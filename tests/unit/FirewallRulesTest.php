@@ -71,7 +71,7 @@ final class FirewallRulesTest extends TestCase {
 			array( 'I love JavaScript: it is great' ),
 			array( 'Use <strong>bold</strong> and <em>italic</em> text' ),
 			array( '{"title":"Hello","content":"World"}' ),
-			array( 'İstanbul, Türkiye — çok güzel' ),
+			array( 'Café menu — crème brûlée, naïve résumé' ),
 			array( 'user@example.com' ),
 			array( '12345' ),
 			array( 'Click on "Save" to continue' ),
