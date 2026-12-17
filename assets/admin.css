@@ -37,3 +37,4 @@
 	.th-table tr, .th-table td { display: block; width: auto; }
 	.th-table td { padding: 4px 10px; }
 }
+.th-wrap select, .th-wrap textarea { max-width: 100%; margin-left: 0; margin-right: 0; }

@@ -34,7 +34,7 @@ final class Rules {
 		return array(
 			// SQL injection.
 			array( 'sqli.union_select', self::SQLI, '/\bunion(?:\s+(?:all|distinct))?[\s(]+select\b/i' ),
-			array( 'sqli.tautology', self::SQLI, '/[\'"`)]\s*(?:or|and|\|\||&&)\s*\(?\s*([\'"`]?)(\w+)\1\s*(?:=|<=>|like)\s*\1\2\1/i' ),
+			array( 'sqli.tautology', self::SQLI, '/[\'"`)]\s*(?:or|and|\|\||&&)\s*\(?\s*([\'"`]?)(\w+)\1\s*(?:=|<=>|like)\s*[\'"`]?\2\b/i' ),
 			array( 'sqli.numeric_tautology', self::SQLI, '/\b(?:or|and)\s+(\d+)\s*=\s*\1\s*(?:--|#|\/\*|;|$)/i' ),
 			array( 'sqli.time_based', self::SQLI, '/\b(?:sleep|pg_sleep)\s*\(\s*\d+(?:\.\d+)?\s*\)|\bbenchmark\s*\(\s*\d+\s*,|\bwaitfor\s+delay\s+[\'"]\d/i' ),
 			array( 'sqli.schema_probe', self::SQLI, '/\binformation_schema\b|\bmysql\.user\b|\bsys\.(?:schema|user)_/i' ),
@@ -71,7 +71,7 @@ final class Rules {
 	 */
 	public static function path_rules() {
 		return array(
-			array( 'probe.sensitive_file', self::PROBE, '/\/(?:\.env(?:\.\w+)?|\.git\/|\.svn\/|\.hg\/|\.DS_Store|\.htpasswd|wp-config\.php[\w.~-]+|(?:backup|dump|db|database)\.(?:sql|tar|tar\.gz|zip))$/i' ),
+			array( 'probe.sensitive_file', self::PROBE, '/\/(?:\.(?:git|svn|hg)\/|(?:\.env(?:\.\w+)?|\.DS_Store|\.htpasswd|wp-config\.php[\w.~-]+|(?:backup|dump|db|database)\.(?:sql|tar|tar\.gz|zip))$)/i' ),
 			array( 'lfi.traversal', self::LFI, '/(?:\.\.[\\\\\/]){2,}/' ),
 			array( 'xss.script_tag', self::XSS, '/<\s*script\b/i' ),
 		);

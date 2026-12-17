@@ -112,7 +112,16 @@ final class AdminPage {
 	 * @return string
 	 */
 	public static function url( $tab = 'dashboard', array $args = array() ) {
-		return add_query_arg( array_merge( array( 'page' => self::SLUG, 'tab' => $tab ), $args ), admin_url( 'admin.php' ) );
+		return add_query_arg(
+			array_merge(
+				array(
+					'page' => self::SLUG,
+					'tab'  => $tab,
+				),
+				$args
+			),
+			admin_url( 'admin.php' )
+		);
 	}
 
 	/**
@@ -162,13 +171,13 @@ final class AdminPage {
 	private static function notice() {
 		$code     = isset( $_GET['th_notice'] ) ? sanitize_key( wp_unslash( $_GET['th_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		$messages = array(
-			'saved'         => __( 'Settings saved.', 'towerhound' ),
-			'scan_started'  => __( 'Scan started. It continues in the background if you leave this page.', 'towerhound' ),
-			'scan_running'  => __( 'A scan is already running.', 'towerhound' ),
-			'scan_cancel'   => __( 'Scan cancelled.', 'towerhound' ),
-			'finding'       => __( 'Finding updated.', 'towerhound' ),
-			'log_cleared'   => __( 'Firewall log cleared.', 'towerhound' ),
-			'unlocked'      => __( 'Lockout removed.', 'towerhound' ),
+			'saved'        => __( 'Settings saved.', 'towerhound' ),
+			'scan_started' => __( 'Scan started. It continues in the background if you leave this page.', 'towerhound' ),
+			'scan_running' => __( 'A scan is already running.', 'towerhound' ),
+			'scan_cancel'  => __( 'Scan cancelled.', 'towerhound' ),
+			'finding'      => __( 'Finding updated.', 'towerhound' ),
+			'log_cleared'  => __( 'Firewall log cleared.', 'towerhound' ),
+			'unlocked'     => __( 'Lockout removed.', 'towerhound' ),
 		);
 		if ( isset( $messages[ $code ] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $messages[ $code ] ) . '</p></div>';

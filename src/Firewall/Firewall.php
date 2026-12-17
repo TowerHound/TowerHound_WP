@@ -208,11 +208,15 @@ final class Firewall {
 		if ( ! headers_sent() ) {
 			nocache_headers();
 		}
-		wp_die(
-			esc_html__( 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.', 'towerhound' ),
-			esc_html__( 'Request blocked', 'towerhound' ),
-			array( 'response' => 403 )
-		);
+		// The firewall runs before "init". Translating here would load the text domain too early (WordPress 6.7+
+		// reports that as a notice), so the response uses the translation only once WordPress allows it.
+		$title   = 'Request blocked';
+		$message = 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.';
+		if ( did_action( 'after_setup_theme' ) ) {
+			$title   = __( 'Request blocked', 'towerhound' );
+			$message = __( 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.', 'towerhound' );
+		}
+		wp_die( esc_html( $message ), esc_html( $title ), array( 'response' => 403 ) );
 	}
 
 	/**

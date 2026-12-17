@@ -83,9 +83,9 @@ final class ScanRunner {
 		// Until one scan has completed there is no reference to compare with, so no changes are reported.
 		$is_baseline = null === Scans::latest( 'completed' );
 
-		// A new signature set means every scannable file has to be matched again.
+		// A new signature set means every file matched with an older set has to be matched again.
 		$rules = self::engine()->version();
-		$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE scanned_rules <> %s", $rules ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE scanned_rules <> '' AND scanned_rules <> %s", $rules ) );
 
 		$scan = Scans::create( $trigger, $is_baseline );
 		Scans::save(
@@ -381,7 +381,8 @@ final class ScanRunner {
 		}
 
 		foreach ( array_chunk( $seen, 500 ) as $chunk ) {
-			$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET seen_scan = %d WHERE id IN (" . implode( ',', $chunk ) . ')', $scan['id'] ) );
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET seen_scan = %d WHERE id IN ({$placeholders})", array_merge( array( $scan['id'] ), $chunk ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
 		}
 
 		if ( $done ) {
@@ -414,7 +415,8 @@ final class ScanRunner {
 				++$scan['files_deleted'];
 				$ids[] = (int) $row['id'];
 			}
-			$wpdb->query( "DELETE FROM {$table} WHERE id IN (" . implode( ',', $ids ) . ')' );
+			$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id IN ({$placeholders})", $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
 		}
 		return false;
 	}
@@ -432,9 +434,9 @@ final class ScanRunner {
 		$checksums = CoreChecksums::get();
 
 		if ( null === $checksums ) {
-			$scan['notes']  = self::append_note( $scan['notes'], __( 'Core file integrity was not checked: WordPress.org checksums for this version could not be loaded.', 'towerhound' ) );
-			$scan['stage']  = 'signatures';
-			$scan['state']  = self::signature_state( $state );
+			$scan['notes'] = self::append_note( $scan['notes'], __( 'Core file integrity was not checked: WordPress.org checksums for this version could not be loaded.', 'towerhound' ) );
+			$scan['stage'] = 'signatures';
+			$scan['state'] = self::signature_state( $state );
 			return $scan;
 		}
 

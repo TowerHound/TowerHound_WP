@@ -213,9 +213,9 @@ final class Scans {
 		$keep_id = $keep ? (int) $keep['id'] : 0;
 		$ids     = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$scans} WHERE started_at < %d AND id <> %d AND status <> 'running'", $before, $keep_id ) );
 		foreach ( array_chunk( array_map( 'intval', $ids ), 200 ) as $chunk ) {
-			$in = implode( ',', $chunk );
-			$wpdb->query( "DELETE FROM {$changes} WHERE scan_id IN ({$in})" );
-			$wpdb->query( "DELETE FROM {$scans} WHERE id IN ({$in})" );
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$changes} WHERE scan_id IN ({$placeholders})", $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$scans} WHERE id IN ({$placeholders})", $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
 		}
 	}
 }

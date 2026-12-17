@@ -47,7 +47,7 @@ final class Settings {
 	public static function defaults() {
 		return array(
 			'scan_schedule'          => 'daily',
-			'scan_exclude'           => array( 'wp-content/cache' ),
+			'scan_exclude'           => array( 'wp-content/cache', 'wp-content/database', 'wp-content/debug.log' ),
 			'scan_max_file_mb'       => 2,
 			'firewall_enabled'       => true,
 			'login_guard_enabled'    => true,

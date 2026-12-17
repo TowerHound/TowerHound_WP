@@ -29,7 +29,7 @@ final class Command {
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Named arguments.
 	 */
-	public function scan( $args, $assoc_args ) {
+	public function scan( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WP-CLI signature.
 		$scan = ScanRunner::start( 'cli' );
 		\WP_CLI::log( sprintf( 'Scan #%d started.', $scan['id'] ) );
 		while ( $scan && 'running' === $scan['status'] ) {
@@ -68,7 +68,7 @@ final class Command {
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Named arguments.
 	 */
-	public function status( $args, $assoc_args ) {
+	public function status( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WP-CLI signature.
 		$last = Scans::latest();
 		if ( $last ) {
 			\WP_CLI::log( sprintf( 'Last scan: #%d %s, started %s UTC.', $last['id'], $last['status'], gmdate( 'Y-m-d H:i:s', $last['started_at'] ) ) );
