@@ -1,0 +1,247 @@
+<?php
+/**
+ * Plugin settings.
+ *
+ * All local settings live in one option (`towerhound_settings`, not autoloaded). A tiny autoloaded option
+ * (`towerhound_boot`) mirrors the flags that are needed on every request, so visitor requests never load the
+ * full settings. Connection data for a future TowerHound account link (license key, site key) is intentionally
+ * kept out of this class and will get its own option, so that local settings and remote identity never mix.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Support;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Reads, sanitizes and stores settings.
+ */
+final class Settings {
+
+	const OPTION      = 'towerhound_settings';
+	const BOOT_OPTION = 'towerhound_boot';
+
+	/**
+	 * Supported client IP sources. The key is stored, the value is the $_SERVER key.
+	 */
+	const IP_SOURCES = array(
+		'remote_addr'      => 'REMOTE_ADDR',
+		'cf_connecting_ip' => 'HTTP_CF_CONNECTING_IP',
+		'x_forwarded_for'  => 'HTTP_X_FORWARDED_FOR',
+		'x_real_ip'        => 'HTTP_X_REAL_IP',
+	);
+
+	/**
+	 * Cached settings for the current request.
+	 *
+	 * @var array|null
+	 */
+	private static $cache = null;
+
+	/**
+	 * Default values.
+	 *
+	 * @return array
+	 */
+	public static function defaults() {
+		return array(
+			'scan_schedule'          => 'daily',
+			'scan_exclude'           => array( 'wp-content/cache', 'wp-content/database', 'wp-content/debug.log' ),
+			'scan_max_file_mb'       => 2,
+			'firewall_enabled'       => true,
+			'login_guard_enabled'    => true,
+			'login_max_attempts'     => 5,
+			'login_window_minutes'   => 15,
+			'login_lockout_minutes'  => 30,
+			'ip_source'              => 'remote_addr',
+			'allowlist_ips'          => array(),
+			'log_retention_days'     => 30,
+			'keep_data_on_uninstall' => false,
+		);
+	}
+
+	/**
+	 * Returns all settings merged with defaults.
+	 *
+	 * @return array
+	 */
+	public static function all() {
+		if ( null === self::$cache ) {
+			$stored      = get_option( self::OPTION, array() );
+			self::$cache = array_merge( self::defaults(), is_array( $stored ) ? $stored : array() );
+		}
+		return self::$cache;
+	}
+
+	/**
+	 * Returns one setting.
+	 *
+	 * @param string $key Setting name.
+	 * @return mixed
+	 */
+	public static function get( $key ) {
+		$all = self::all();
+		return isset( $all[ $key ] ) ? $all[ $key ] : null;
+	}
+
+	/**
+	 * Sanitizes and stores the given values on top of the current settings.
+	 *
+	 * @param array $values Raw values (unslashed).
+	 * @return array The stored settings.
+	 */
+	public static function update( array $values ) {
+		$settings = array_merge( self::all(), self::sanitize( $values ) );
+		update_option( self::OPTION, $settings, false );
+		self::$cache = $settings;
+		self::sync_boot();
+		return $settings;
+	}
+
+	/**
+	 * Flags read on every request (autoloaded).
+	 *
+	 * @return array
+	 */
+	public static function boot() {
+		$boot = get_option( self::BOOT_OPTION, array() );
+		return array_merge(
+			array(
+				'firewall' => true,
+				'login'    => true,
+			),
+			is_array( $boot ) ? $boot : array()
+		);
+	}
+
+	/**
+	 * Writes the autoloaded boot flags from the full settings.
+	 */
+	public static function sync_boot() {
+		$all  = self::all();
+		$boot = array(
+			'firewall' => (bool) $all['firewall_enabled'],
+			'login'    => (bool) $all['login_guard_enabled'],
+		);
+		if ( get_option( self::BOOT_OPTION, null ) !== $boot ) {
+			update_option( self::BOOT_OPTION, $boot, true );
+		}
+	}
+
+	/**
+	 * Forgets the per-request cache.
+	 */
+	public static function flush_cache() {
+		self::$cache = null;
+	}
+
+	/**
+	 * Sanitizes known keys; unknown keys are dropped.
+	 *
+	 * @param array $values Raw values.
+	 * @return array
+	 */
+	public static function sanitize( array $values ) {
+		$clean = array();
+
+		foreach ( $values as $key => $value ) {
+			switch ( $key ) {
+				case 'scan_schedule':
+					$clean[ $key ] = in_array( $value, array( 'daily', 'off' ), true ) ? $value : 'daily';
+					break;
+
+				case 'scan_exclude':
+					$clean[ $key ] = self::sanitize_paths( $value );
+					break;
+
+				case 'scan_max_file_mb':
+					$clean[ $key ] = self::clamp_int( $value, 1, 32 );
+					break;
+
+				case 'firewall_enabled':
+				case 'login_guard_enabled':
+				case 'keep_data_on_uninstall':
+					$clean[ $key ] = (bool) $value;
+					break;
+
+				case 'login_max_attempts':
+					$clean[ $key ] = self::clamp_int( $value, 2, 100 );
+					break;
+
+				case 'login_window_minutes':
+					$clean[ $key ] = self::clamp_int( $value, 1, 1440 );
+					break;
+
+				case 'login_lockout_minutes':
+					$clean[ $key ] = self::clamp_int( $value, 1, 10080 );
+					break;
+
+				case 'ip_source':
+					$clean[ $key ] = ( is_string( $value ) && isset( self::IP_SOURCES[ $value ] ) ) ? $value : 'remote_addr';
+					break;
+
+				case 'allowlist_ips':
+					$clean[ $key ] = self::sanitize_ips( $value );
+					break;
+
+				case 'log_retention_days':
+					$clean[ $key ] = self::clamp_int( $value, 1, 365 );
+					break;
+			}
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * Converts a number-like value to an integer inside the given range.
+	 *
+	 * @param mixed $value Raw value.
+	 * @param int   $min   Minimum.
+	 * @param int   $max   Maximum.
+	 * @return int
+	 */
+	private static function clamp_int( $value, $min, $max ) {
+		$value = is_numeric( $value ) ? (int) $value : $min;
+		return max( $min, min( $max, $value ) );
+	}
+
+	/**
+	 * Parses a list of paths relative to the WordPress root (array or one path per line).
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string[]
+	 */
+	private static function sanitize_paths( $value ) {
+		$lines = is_array( $value ) ? $value : preg_split( '/\r\n|\r|\n/', (string) $value );
+		$paths = array();
+		foreach ( $lines as $line ) {
+			$line = trim( str_replace( '\\', '/', sanitize_text_field( (string) $line ) ), " /\t" );
+			// Relative paths only; ".." would let an exclusion point outside the WordPress tree.
+			if ( '' === $line || false !== strpos( $line, '..' ) ) {
+				continue;
+			}
+			$paths[] = $line;
+		}
+		return array_values( array_unique( array_slice( $paths, 0, 100 ) ) );
+	}
+
+	/**
+	 * Parses a list of IP addresses or CIDR ranges (array or one per line).
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string[]
+	 */
+	private static function sanitize_ips( $value ) {
+		$lines = is_array( $value ) ? $value : preg_split( '/[\s,]+/', (string) $value );
+		$ips   = array();
+		foreach ( $lines as $line ) {
+			$line = trim( (string) $line );
+			if ( '' !== $line && Ip::is_valid_range( $line ) ) {
+				$ips[] = $line;
+			}
+		}
+		return array_values( array_unique( array_slice( $ips, 0, 200 ) ) );
+	}
+}

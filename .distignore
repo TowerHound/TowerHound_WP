@@ -1,0 +1,16 @@
+.git
+.github
+.gitignore
+.distignore
+bin
+docs
+tests
+vendor
+node_modules
+composer.json
+composer.lock
+phpcs.xml.dist
+phpunit.xml.dist
+dist
+README.md
+.phpunit.result.cache

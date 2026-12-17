@@ -1,0 +1,69 @@
+=== TowerHound ===
+Contributors: towerhound
+Tags: security, malware, scanner, firewall, file integrity
+Requires at least: 4.7
+Tested up to: 7.2
+Requires PHP: 7.3
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Malware scanning, changed file detection and a basic firewall for WordPress.
+
+== Description ==
+
+TowerHound watches your WordPress site for malicious code and unexpected file changes, and blocks common attacks.
+
+* **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
+* **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
+* **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
+* **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged.
+* **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
+
+The plugin detects and reports; it never deletes or changes your files.
+
+= External services =
+
+During a scan the plugin downloads the official checksums of your WordPress version from WordPress.org (`https://api.wordpress.org/core/checksums/1.0/`). The request contains the WordPress version and the site locale and nothing else. See the [WordPress.org privacy policy](https://wordpress.org/about/privacy/).
+
+This version sends nothing to TowerHound.
+
+== Installation ==
+
+1. Upload the plugin zip in **Plugins > Add New > Upload Plugin**, or extract it to `wp-content/plugins/towerhound`.
+2. Activate **TowerHound**.
+3. Open **TowerHound** in the admin menu and click **Run scan now**. The first scan records the baseline; file changes are reported from the second scan on.
+
+The firewall and login protection are on from activation and can be switched off on the **Firewall** tab.
+
+= Recovery =
+
+If you lock yourself out, add one of these lines to `wp-config.php`:
+
+`define( 'TOWERHOUND_DISABLE_LOGIN_GUARD', true );`
+`define( 'TOWERHOUND_DISABLE_FIREWALL', true );`
+
+= WP-CLI =
+
+* `wp towerhound scan` runs a scan in the foreground.
+* `wp towerhound status` shows the last scan, open findings and firewall activity.
+* `wp towerhound findings` lists open findings.
+
+== Frequently Asked Questions ==
+
+= How do I check that the scanner works? =
+
+Create a file such as `wp-content/uploads/towerhound-test.php` that contains the line `TOWERHOUND-SCANNER-TEST-FILE-0123ABCD` and run a scan. The scanner reports it as a test file. The file is harmless; delete it afterwards.
+
+= Will the firewall block my own work? =
+
+Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. You can also add your IP address to the allowlist on the Firewall tab.
+
+= My site is behind Cloudflare or a proxy. =
+
+Select the matching client IP source on the Firewall tab, otherwise all visitors appear with the proxy's address and a lockout would affect all of them.
+
+== Changelog ==
+
+= 0.1.0 =
+* First release: malware scan, changed file detection, core file integrity, basic firewall, login protection.
