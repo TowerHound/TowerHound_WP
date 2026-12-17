@@ -1,0 +1,30 @@
+<?php
+/**
+ * Uninstall: removes tables, options and scheduled events unless the admin chose to keep the data.
+ *
+ * @package TowerHound
+ */
+
+if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+	exit;
+}
+
+require_once __DIR__ . '/src/autoload.php';
+
+$towerhound_settings = get_option( 'towerhound_settings', array() );
+
+wp_clear_scheduled_hook( 'towerhound_daily' );
+wp_clear_scheduled_hook( 'towerhound_scan_tick' );
+delete_option( 'towerhound_scan_lock' );
+
+if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {
+	return;
+}
+
+\TowerHound\Support\Schema::drop();
+delete_option( 'towerhound_settings' );
+delete_option( 'towerhound_boot' );
+
+global $wpdb;
+// Cached core checksums (transients named towerhound_core_sums_*).
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_towerhound_' ) . '%', $wpdb->esc_like( '_transient_timeout_towerhound_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

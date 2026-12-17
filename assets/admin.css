@@ -1,0 +1,39 @@
+/* TowerHound admin screen. Loaded only on the TowerHound page. */
+.th-wrap .th-tab { margin-top: 16px; }
+.th-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.th-card { background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; padding: 16px 20px; }
+.th-card h3 { margin: 0 0 8px; font-size: 14px; }
+.th-big { font-size: 24px; line-height: 1.3; margin: 0 0 8px; font-weight: 600; }
+.th-on { color: #00632d; }
+.th-off { color: #b32d2e; }
+.th-sev-list { margin: 0 0 8px; }
+.th-sev-list li { display: inline-block; margin: 0 12px 4px 0; }
+.th-sev { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #dcdcde; color: #1d2327; }
+.th-sev-critical { background: #8a1f11; color: #fff; }
+.th-sev-high { background: #d63638; color: #fff; }
+.th-sev-medium { background: #dba617; color: #1d2327; }
+.th-sev-low { background: #c5d9ed; color: #1d2327; }
+.th-change { font-weight: 600; }
+.th-change-added { color: #00632d; }
+.th-change-modified { color: #8a5a00; }
+.th-change-deleted { color: #b32d2e; }
+.th-table code { background: transparent; padding: 0; }
+.th-path, .th-excerpt, .th-ua { word-break: break-all; }
+.th-excerpt { display: inline-block; margin-top: 4px; color: #50575e; }
+.th-table td form { margin: 0; }
+.th-scan-box { background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; padding: 12px 16px; max-width: 760px; }
+.th-scan-box .notice { margin: 8px 0; }
+.th-progress { width: 100%; max-width: 480px; height: 16px; display: block; margin: 0 0 12px; }
+.th-progress[hidden] { display: none; }
+.th-scan-form { margin: 0; }
+.th-empty { font-style: italic; color: #50575e; }
+.th-filter { margin: 12px 0; }
+.th-filter label { font-weight: 600; }
+.th-clear-log { margin: 0 0 8px; }
+.th-pagination { margin: 12px 0; }
+.th-pagination .page-numbers { display: inline-block; padding: 4px 8px; }
+@media (max-width: 782px) {
+	.th-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.th-table tr, .th-table td { display: block; width: auto; }
+	.th-table td { padding: 4px 10px; }
+}

@@ -1,0 +1,113 @@
+<?php
+/**
+ * WP-CLI commands.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Cli;
+
+use TowerHound\Firewall\Log;
+use TowerHound\Scanner\Findings;
+use TowerHound\Scanner\ScanRunner;
+use TowerHound\Scanner\Scans;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Runs TowerHound scans and shows the site status.
+ */
+final class Command {
+
+	/**
+	 * Runs a full scan in the foreground and prints a summary.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp towerhound scan
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 */
+	public function scan( $args, $assoc_args ) {
+		$scan = ScanRunner::start( 'cli' );
+		\WP_CLI::log( sprintf( 'Scan #%d started.', $scan['id'] ) );
+		while ( $scan && 'running' === $scan['status'] ) {
+			$scan = ScanRunner::tick( 30 );
+			if ( $scan && 'running' === $scan['status'] ) {
+				\WP_CLI::log( sprintf( 'Stage %s: %d files indexed, %d files scanned.', $scan['stage'], $scan['files_indexed'], $scan['files_scanned'] ) );
+			}
+		}
+		if ( ! $scan || 'completed' !== $scan['status'] ) {
+			\WP_CLI::error( sprintf( 'Scan ended with status "%s".', $scan ? $scan['status'] : 'unknown' ) );
+		}
+		\WP_CLI::success(
+			sprintf(
+				'Scan #%d completed: %d files indexed, %d scanned, %d added, %d modified, %d deleted, %d new findings.',
+				$scan['id'],
+				$scan['files_indexed'],
+				$scan['files_scanned'],
+				$scan['files_added'],
+				$scan['files_modified'],
+				$scan['files_deleted'],
+				$scan['findings_new']
+			)
+		);
+		if ( '' !== (string) $scan['notes'] ) {
+			\WP_CLI::warning( $scan['notes'] );
+		}
+	}
+
+	/**
+	 * Shows the last scan, open findings and firewall activity.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp towerhound status
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 */
+	public function status( $args, $assoc_args ) {
+		$last = Scans::latest();
+		if ( $last ) {
+			\WP_CLI::log( sprintf( 'Last scan: #%d %s, started %s UTC.', $last['id'], $last['status'], gmdate( 'Y-m-d H:i:s', $last['started_at'] ) ) );
+		} else {
+			\WP_CLI::log( 'Last scan: none.' );
+		}
+		foreach ( Findings::open_by_severity() as $severity => $count ) {
+			\WP_CLI::log( sprintf( 'Open findings (%s): %d', $severity, $count ) );
+		}
+		\WP_CLI::log( sprintf( 'Firewall log entries in the last 24 hours: %d', Log::count( time() - DAY_IN_SECONDS ) ) );
+	}
+
+	/**
+	 * Lists open findings.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : table, csv or json.
+	 * ---
+	 * default: table
+	 * ---
+	 *
+	 * @subcommand findings
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 */
+	public function findings( $args, $assoc_args ) {
+		$rows = Findings::query( 'open', 1000, 0 );
+		$out  = array();
+		foreach ( $rows as $row ) {
+			$out[] = array(
+				'severity' => $row['severity'],
+				'rule'     => $row['rule_id'],
+				'path'     => $row['path'],
+				'line'     => $row['line'],
+			);
+		}
+		\WP_CLI\Utils\format_items( isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table', $out, array( 'severity', 'rule', 'path', 'line' ) );
+	}
+}

@@ -1,0 +1,108 @@
+<?php
+/**
+ * Plugin bootstrap.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound;
+
+use TowerHound\Admin\AdminPage;
+use TowerHound\Cli\Command;
+use TowerHound\Firewall\Firewall;
+use TowerHound\Firewall\Log;
+use TowerHound\Login\LoginGuard;
+use TowerHound\Scanner\Findings;
+use TowerHound\Scanner\ScanRunner;
+use TowerHound\Scanner\Scans;
+use TowerHound\Support\Schema;
+use TowerHound\Support\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers hooks. Only what the current request needs is loaded.
+ */
+final class Plugin {
+
+	const DAILY_HOOK = 'towerhound_daily';
+
+	/**
+	 * Days that scans, file changes and resolved findings are kept.
+	 */
+	const SCAN_RETENTION_DAYS = 90;
+
+	/**
+	 * Hooks the plugin into WordPress.
+	 */
+	public static function boot() {
+		// Tables must exist before the firewall can log; this is one autoloaded option compare per request.
+		Schema::maybe_upgrade();
+
+		$boot = Settings::boot();
+		if ( $boot['firewall'] ) {
+			Firewall::register();
+		}
+		if ( $boot['login'] ) {
+			LoginGuard::register();
+		}
+
+		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
+		add_action( self::DAILY_HOOK, array( __CLASS__, 'daily' ) );
+		add_action( ScanRunner::CRON_HOOK, array( ScanRunner::class, 'cron_tick' ) );
+
+		if ( is_admin() ) {
+			AdminPage::register();
+		}
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'towerhound', Command::class );
+		}
+	}
+
+	/**
+	 * Loads bundled translations.
+	 */
+	public static function load_textdomain() {
+		load_plugin_textdomain( 'towerhound', false, dirname( plugin_basename( TOWERHOUND_FILE ) ) . '/languages' );
+	}
+
+	/**
+	 * Activation: tables, settings, schedules.
+	 */
+	public static function activate() {
+		Schema::install();
+		add_option( Settings::OPTION, Settings::defaults(), '', 'no' );
+		Settings::flush_cache();
+		Settings::sync_boot();
+		if ( ! wp_next_scheduled( self::DAILY_HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY_HOOK );
+		}
+	}
+
+	/**
+	 * Deactivation: schedules and locks are removed, data stays.
+	 */
+	public static function deactivate() {
+		wp_clear_scheduled_hook( self::DAILY_HOOK );
+		wp_clear_scheduled_hook( ScanRunner::CRON_HOOK );
+		delete_option( ScanRunner::LOCK_OPTION );
+	}
+
+	/**
+	 * Daily maintenance: retention, then the scheduled scan.
+	 */
+	public static function daily() {
+		$now       = time();
+		$log_days  = (int) Settings::get( 'log_retention_days' );
+		$scan_keep = $now - self::SCAN_RETENTION_DAYS * DAY_IN_SECONDS;
+
+		Log::prune( $now - $log_days * DAY_IN_SECONDS );
+		LoginGuard::prune( $now - $log_days * DAY_IN_SECONDS );
+		Scans::prune( $scan_keep );
+		Findings::prune_resolved( $scan_keep );
+
+		if ( 'daily' === Settings::get( 'scan_schedule' ) ) {
+			ScanRunner::start( 'scheduled' );
+		}
+	}
+}
