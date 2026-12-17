@@ -248,12 +248,13 @@ final class AdminPage {
 		echo '<p class="th-big">' . ( $fw_active ? '<span class="th-on">' . esc_html__( 'On', 'towerhound' ) . '</span>' : '<span class="th-off">' . esc_html__( 'Off', 'towerhound' ) . '</span>' ) . '</p>';
 		/* translators: %s: number of blocked requests. */
 		echo '<p>' . esc_html( sprintf( __( '%s requests blocked in the last 24 hours.', 'towerhound' ), number_format_i18n( Log::count( $day ) - Log::count( $day, 'login' ) ) ) ) . '</p>';
-		echo '<p>' . esc_html(
-			$lg_active
-				/* translators: %s: number of lockouts. */
-				? sprintf( __( 'Login protection on: %s lockouts in the last 24 hours.', 'towerhound' ), number_format_i18n( LoginGuard::count_lockouts( $day ) ) )
-				: __( 'Login protection off.', 'towerhound' )
-		) . '</p>';
+		if ( $lg_active ) {
+			/* translators: %s: number of lockouts. */
+			$login_text = sprintf( __( 'Login protection on: %s lockouts in the last 24 hours.', 'towerhound' ), number_format_i18n( LoginGuard::count_lockouts( $day ) ) );
+		} else {
+			$login_text = __( 'Login protection off.', 'towerhound' );
+		}
+		echo '<p>' . esc_html( $login_text ) . '</p>';
 		echo '<p><a href="' . esc_url( self::url( 'firewall' ) ) . '">' . esc_html__( 'View firewall log', 'towerhound' ) . '</a></p></section>';
 
 		echo '</div>';
