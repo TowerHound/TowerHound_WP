@@ -42,6 +42,7 @@ final class AdminPage {
 	public static function register() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_action( 'admin_head', array( __CLASS__, 'menu_icon_style' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( TOWERHOUND_FILE ), array( __CLASS__, 'action_links' ) );
 
 		foreach ( array( 'save_settings', 'finding_status', 'scan_start', 'scan_cancel', 'clear_log', 'unlock' ) as $action ) {
@@ -60,9 +61,33 @@ final class AdminPage {
 			self::CAP,
 			self::SLUG,
 			array( __CLASS__, 'render' ),
-			'dashicons-shield',
+			self::menu_icon_url(),
 			80
 		);
+	}
+
+	/**
+	 * URL of the brand mark used as the menu icon.
+	 *
+	 * The mark keeps its brand colors, so it is loaded as an image instead of a base64 data URI (WordPress
+	 * repaints data URI icons in a single color). Light bars are used on dark admin menus, dark bars on the
+	 * light color scheme.
+	 *
+	 * @return string
+	 */
+	private static function menu_icon_url() {
+		$file = 'light' === get_user_option( 'admin_color' ) ? 'menu-icon-dark.svg' : 'menu-icon.svg';
+		return plugins_url( 'assets/brand/' . $file, TOWERHOUND_FILE );
+	}
+
+	/**
+	 * Sizes the menu icon on every admin screen (the menu is visible everywhere, admin.css is not).
+	 */
+	public static function menu_icon_style() {
+		if ( ! current_user_can( self::CAP ) ) {
+			return;
+		}
+		echo '<style id="towerhound-menu-icon">#toplevel_page_towerhound .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;opacity:1;box-sizing:content-box}</style>' . "\n";
 	}
 
 	/**
@@ -145,7 +170,11 @@ final class AdminPage {
 		}
 
 		echo '<div class="wrap th-wrap">';
-		echo '<h1>' . esc_html__( 'TowerHound', 'towerhound' ) . '</h1>';
+		printf(
+			'<div class="th-header"><h1 class="th-title"><img src="%1$s" alt="%2$s" width="170" height="36"></h1></div><hr class="wp-header-end">',
+			esc_url( plugins_url( 'assets/brand/towerhound-logo-reverse.svg', TOWERHOUND_FILE ) ),
+			esc_attr__( 'TowerHound', 'towerhound' )
+		);
 		self::notice();
 
 		echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'TowerHound sections', 'towerhound' ) . '">';
