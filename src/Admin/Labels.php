@@ -45,6 +45,7 @@ final class Labels {
 		$labels = array(
 			'core.modified'           => __( 'WordPress core file was modified', 'towerhound' ),
 			'core.missing'            => __( 'WordPress core file is missing', 'towerhound' ),
+			'core.unverified'         => __( 'WordPress core file could not be read for verification', 'towerhound' ),
 			'core.unknown_file'       => __( 'Unknown file in a WordPress core directory', 'towerhound' ),
 			'core.unknown_root_php'   => __( 'Unknown PHP file in the site root', 'towerhound' ),
 			'location.php_in_uploads' => __( 'PHP file in the uploads directory', 'towerhound' ),

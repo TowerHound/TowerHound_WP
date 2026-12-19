@@ -17,19 +17,31 @@ final class CoreChecksums {
 	const ENDPOINT = 'https://api.wordpress.org/core/checksums/1.0/';
 
 	/**
-	 * Returns path => md5 for the installed version, or null when WordPress.org has no data or cannot be reached.
+	 * Returns the checksum sets (path => md5) of the installed version: the site locale and en_US.
 	 *
-	 * @return array|null
+	 * A localized site may have been installed from the en_US package or the other way round, and the two
+	 * packages differ in a few files, so a file is official when it matches either set. Returns an empty
+	 * array when WordPress.org has no data for this version (development builds, release candidates) or
+	 * cannot be reached.
+	 *
+	 * @return array[]
 	 */
-	public static function get() {
+	public static function sets() {
 		$version = get_bloginfo( 'version' );
 		$locale  = get_locale();
+		$sets    = array();
 
-		$checksums = self::fetch( $version, $locale );
-		if ( null === $checksums && 'en_US' !== $locale ) {
-			$checksums = self::fetch( $version, 'en_US' );
+		if ( 'en_US' !== $locale ) {
+			$localized = self::fetch( $version, $locale );
+			if ( null !== $localized ) {
+				$sets[] = $localized;
+			}
 		}
-		return $checksums;
+		$default = self::fetch( $version, 'en_US' );
+		if ( null !== $default ) {
+			$sets[] = $default;
+		}
+		return $sets;
 	}
 
 	/**

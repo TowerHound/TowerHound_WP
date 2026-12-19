@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.1.3
+Stable tag: 0.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,13 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 Select the matching client IP source on the Firewall tab, otherwise all visitors appear with the proxy's address and a lockout would affect all of them.
 
 == Changelog ==
+
+= 0.1.4 =
+* Signatures that describe a function call (code run from request data, shell commands, decoded code) ignore comments, docblocks and the text of string literals, so documentation and the rule files of other security tools are no longer reported.
+* Core files are checked against both the site locale and the en_US checksums, and Windows line endings or a byte order mark no longer count as a modification.
+* A core file that cannot be read is reported as "could not be read for verification" (low) instead of "modified".
+* A file in wp-admin or wp-includes whose content is identical to an official core file is not reported; other unknown files there are rated by what they can do (PHP high, server configuration medium, anything else low).
+* When most core PHP files differ from the checksums, the scan notes explain the possible causes.
 
 = 0.1.3 =
 * Plugin URI now points to the plugin's GitHub repository.

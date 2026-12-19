@@ -241,11 +241,20 @@ Tables are created with `dbDelta`, versioned with a schema version option, and d
    unless the rule bundle changed since the file was last scanned. A full re-hash runs weekly (catches mtime-forging
    malware).
 3. **Cheap checks first.** Integrity (one hash comparison per file) runs before pattern matching. Files that match an
-   official checksum are never pattern-scanned.
+   official checksum are never pattern-scanned. A file matches when it equals the site-locale or the en_US
+   checksum, also after undoing Windows line endings and a UTF-8 byte order mark. A listed file that cannot be read
+   is "could not be verified" (low), never "modified". An unlisted file whose content equals an official file (a
+   stray copy, e.g. a name cut short by an archiver) is not reported.
 4. **Pattern matching with prefilters.** Each signature carries one or more literal "anchors". The engine runs
    `strpos`/`stripos` for the anchors first and runs the PCRE pattern only when an anchor is present. Hash signatures
    (whole-file SHA-256 of known malware) are a set lookup. `pcre.backtrack_limit` is capped per match and a regex
-   error marks the signature as faulty instead of stopping the scan.
+   error marks the signature as faulty instead of stopping the scan. Signatures that describe a function call
+   (`"scope": "code"`) run against a tokenized view of the PHP file in which comments, docblocks and the text of
+   string literals are blanked out; array keys and strings passed to code-running constructs stay visible. This
+   keeps documentation and the rule files of other security plugins from being reported as live code. Payload
+   signatures (encoded blobs, web shell markers, hex escapes) keep matching the raw bytes. There are deliberately
+   no path exceptions for `vendor/` or for other security plugins: attackers drop files into exactly those places,
+   and development packages can be dangerous when exposed (the PHPUnit `eval-stdin.php` case).
 5. **Bounded reads.** Files are hashed with `hash_file()` (streamed). Pattern matching reads at most 2 MB per file
    (configurable); bigger PHP files are reported as "too large to scan" instead of silently skipped. Media files are
    pattern-scanned only if they contain a PHP open tag in their first and last 8 KB or have a double extension.

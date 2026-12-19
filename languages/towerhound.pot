@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-19T12:12:18+00:00\n"
-"Project-Id-Version: TowerHound 0.1.3\n"
+"POT-Creation-Date: 2026-12-19T12:41:48+00:00\n"
+"Project-Id-Version: TowerHound 0.1.4\n"
 "Report-Msgid-Bugs-To: https://github.com/TowerHound/TowerHound_WP/issues\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -605,118 +605,122 @@ msgid "WordPress core file is missing"
 msgstr ""
 
 #: src/Admin/Labels.php:48
-msgid "Unknown file in a WordPress core directory"
+msgid "WordPress core file could not be read for verification"
 msgstr ""
 
 #: src/Admin/Labels.php:49
-msgid "Unknown PHP file in the site root"
+msgid "Unknown file in a WordPress core directory"
 msgstr ""
 
 #: src/Admin/Labels.php:50
-msgid "PHP file in the uploads directory"
+msgid "Unknown PHP file in the site root"
 msgstr ""
 
 #: src/Admin/Labels.php:51
-msgid "PHP code hidden in an uploaded file"
+msgid "PHP file in the uploads directory"
 msgstr ""
 
 #: src/Admin/Labels.php:52
+msgid "PHP code hidden in an uploaded file"
+msgstr ""
+
+#: src/Admin/Labels.php:53
 msgid "File is larger than the scan limit and was not checked"
 msgstr ""
 
-#: src/Admin/Labels.php:69
+#: src/Admin/Labels.php:70
 msgid "Open"
 msgstr ""
 
-#: src/Admin/Labels.php:70
+#: src/Admin/Labels.php:71
 msgid "Ignored"
 msgstr ""
 
-#: src/Admin/Labels.php:71
+#: src/Admin/Labels.php:72
 msgid "Resolved"
 msgstr ""
 
-#: src/Admin/Labels.php:84
+#: src/Admin/Labels.php:85
 msgid "Running"
 msgstr ""
 
-#: src/Admin/Labels.php:85
+#: src/Admin/Labels.php:86
 msgid "Completed"
 msgstr ""
 
-#: src/Admin/Labels.php:86
+#: src/Admin/Labels.php:87
 msgid "Cancelled"
 msgstr ""
 
-#: src/Admin/Labels.php:87
+#: src/Admin/Labels.php:88
 msgid "Failed"
 msgstr ""
 
-#: src/Admin/Labels.php:100
+#: src/Admin/Labels.php:101
 msgid "Indexing files"
 msgstr ""
 
-#: src/Admin/Labels.php:101
+#: src/Admin/Labels.php:102
 msgid "Checking core files"
 msgstr ""
 
-#: src/Admin/Labels.php:102
+#: src/Admin/Labels.php:103
 msgid "Scanning file contents"
 msgstr ""
 
-#: src/Admin/Labels.php:103
+#: src/Admin/Labels.php:104
 msgid "Finishing"
 msgstr ""
 
-#: src/Admin/Labels.php:116
+#: src/Admin/Labels.php:117
 msgid "Manual"
 msgstr ""
 
-#: src/Admin/Labels.php:117
+#: src/Admin/Labels.php:118
 msgid "Scheduled"
 msgstr ""
 
-#: src/Admin/Labels.php:118
+#: src/Admin/Labels.php:119
 msgid "WP-CLI"
 msgstr ""
 
-#: src/Admin/Labels.php:131
+#: src/Admin/Labels.php:132
 msgid "Added"
 msgstr ""
 
-#: src/Admin/Labels.php:132
+#: src/Admin/Labels.php:133
 msgid "Modified"
 msgstr ""
 
-#: src/Admin/Labels.php:133
+#: src/Admin/Labels.php:134
 msgid "Deleted"
 msgstr ""
 
-#: src/Admin/Labels.php:146
+#: src/Admin/Labels.php:147
 msgid "SQL injection"
 msgstr ""
 
-#: src/Admin/Labels.php:147
+#: src/Admin/Labels.php:148
 msgid "Cross-site scripting"
 msgstr ""
 
-#: src/Admin/Labels.php:148
+#: src/Admin/Labels.php:149
 msgid "Path traversal / file inclusion"
 msgstr ""
 
-#: src/Admin/Labels.php:149
+#: src/Admin/Labels.php:150
 msgid "Code injection"
 msgstr ""
 
-#: src/Admin/Labels.php:150
+#: src/Admin/Labels.php:151
 msgid "Attack tool"
 msgstr ""
 
-#: src/Admin/Labels.php:151
+#: src/Admin/Labels.php:152
 msgid "Sensitive file probe"
 msgstr ""
 
-#: src/Admin/Labels.php:152
+#: src/Admin/Labels.php:153
 msgid "Login lockout"
 msgstr ""
 
@@ -750,8 +754,14 @@ msgstr ""
 msgid "Scan failed: %s"
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:437
+#: src/Scanner/ScanRunner.php:447
 msgid "Core file integrity was not checked: WordPress.org checksums for this version could not be loaded."
+msgstr ""
+
+#. translators: 1: number of modified core PHP files, 2: number of core PHP files checked.
+#: src/Scanner/ScanRunner.php:550
+#, php-format
+msgid "%1$d of %2$d WordPress core PHP files differ from the official checksums. Changes this widespread come from malware that rewrites every PHP file, or from a tool that rewrote the files (deployment, backup restore, encoding conversion). Compare one of the files with the copy in the official WordPress package before ignoring these findings."
 msgstr ""
 
 #. translators: 1: required PHP version, 2: current PHP version.
