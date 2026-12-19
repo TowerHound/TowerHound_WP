@@ -47,7 +47,6 @@ final class Plugin {
 			LoginGuard::register();
 		}
 
-		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 		add_action( self::DAILY_HOOK, array( __CLASS__, 'daily' ) );
 		add_action( ScanRunner::CRON_HOOK, array( ScanRunner::class, 'cron_tick' ) );
 
@@ -57,13 +56,6 @@ final class Plugin {
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'towerhound', Command::class );
 		}
-	}
-
-	/**
-	 * Loads bundled translations.
-	 */
-	public static function load_textdomain() {
-		load_plugin_textdomain( 'towerhound', false, dirname( plugin_basename( TOWERHOUND_FILE ) ) . '/languages' );
 	}
 
 	/**

@@ -42,7 +42,7 @@ final class Findings {
 	 */
 	public static function record( $scan_id, $path, $category, $rule_id, $severity, $line = 0, $excerpt = '', $sha256 = '' ) {
 		global $wpdb;
-		$table = Schema::table( 'findings' );
+		$table = esc_sql( Schema::table( 'findings' ) );
 		$hash  = md5( $path );
 		$now   = time();
 
@@ -104,7 +104,7 @@ final class Findings {
 	 */
 	public static function resolve_stale_for_path( $path, $scan_id ) {
 		global $wpdb;
-		$table = Schema::table( 'findings' );
+		$table = esc_sql( Schema::table( 'findings' ) );
 		$wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND category = %s AND status <> 'resolved' AND last_scan_id <> %d",
@@ -122,7 +122,7 @@ final class Findings {
 	 */
 	public static function resolve_path( $path_hash ) {
 		global $wpdb;
-		$table = Schema::table( 'findings' );
+		$table = esc_sql( Schema::table( 'findings' ) );
 		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND status <> 'resolved'", $path_hash ) );
 	}
 
@@ -134,7 +134,7 @@ final class Findings {
 	 */
 	public static function resolve_unconfirmed( $category, $scan_id ) {
 		global $wpdb;
-		$table = Schema::table( 'findings' );
+		$table = esc_sql( Schema::table( 'findings' ) );
 		$wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$table} SET status = 'resolved' WHERE category = %s AND status <> 'resolved' AND last_scan_id < %d",
@@ -169,7 +169,7 @@ final class Findings {
 	 */
 	public static function query( $status, $limit, $offset ) {
 		global $wpdb;
-		$table = Schema::table( 'findings' );
+		$table = esc_sql( Schema::table( 'findings' ) );
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM {$table} WHERE status = %s
@@ -191,7 +191,7 @@ final class Findings {
 	 */
 	public static function count( $status ) {
 		global $wpdb;
-		$table = Schema::table( 'findings' );
+		$table = esc_sql( Schema::table( 'findings' ) );
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE status = %s", $status ) );
 	}
 
@@ -202,7 +202,7 @@ final class Findings {
 	 */
 	public static function open_by_severity() {
 		global $wpdb;
-		$table  = Schema::table( 'findings' );
+		$table  = esc_sql( Schema::table( 'findings' ) );
 		$counts = array_fill_keys( SignatureEngine::SEVERITIES, 0 );
 		$rows   = $wpdb->get_results( "SELECT severity, COUNT(*) AS n FROM {$table} WHERE status = 'open' GROUP BY severity", ARRAY_A );
 		foreach ( (array) $rows as $row ) {
@@ -220,7 +220,7 @@ final class Findings {
 	 */
 	public static function prune_resolved( $before ) {
 		global $wpdb;
-		$table = Schema::table( 'findings' );
+		$table = esc_sql( Schema::table( 'findings' ) );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE status = 'resolved' AND last_seen < %d", $before ) );
 	}
 }

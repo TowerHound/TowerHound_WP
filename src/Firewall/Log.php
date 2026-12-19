@@ -54,7 +54,7 @@ final class Log {
 	 */
 	public static function query( $limit, $offset ) {
 		global $wpdb;
-		$table = Schema::table( 'firewall_log' );
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d OFFSET %d", $limit, $offset ), ARRAY_A );
 	}
 
@@ -67,7 +67,7 @@ final class Log {
 	 */
 	public static function count( $since = 0, $category = '' ) {
 		global $wpdb;
-		$table = Schema::table( 'firewall_log' );
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		if ( '' === $category ) {
 			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE created_at >= %d", $since ) );
 		}
@@ -79,7 +79,7 @@ final class Log {
 	 */
 	public static function clear() {
 		global $wpdb;
-		$table = Schema::table( 'firewall_log' );
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$wpdb->query( "DELETE FROM {$table}" );
 	}
 
@@ -90,7 +90,7 @@ final class Log {
 	 */
 	public static function prune( $before ) {
 		global $wpdb;
-		$table = Schema::table( 'firewall_log' );
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE created_at < %d", $before ) );
 		$cutoff = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} ORDER BY id DESC LIMIT 1 OFFSET %d", self::MAX_ROWS ) );
 		if ( null !== $cutoff ) {
