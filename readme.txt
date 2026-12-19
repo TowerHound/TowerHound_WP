@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.1.4
+Stable tag: 0.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,11 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 Select the matching client IP source on the Firewall tab, otherwise all visitors appear with the proxy's address and a lockout would affect all of them.
 
 == Changelog ==
+
+= 0.1.5 =
+* Large PHP files (above 512 KB, such as the Freemius SDK) are also matched without comments and strings when the memory limit allows; otherwise matches on comment lines are skipped.
+* The web shell marker signature ignores names written as part of a regular expression, as in the Wordfence firewall rules file (wflogs/rules.php).
+* Scan slices raise the memory limit the way WordPress does for admin tasks.
 
 = 0.1.4 =
 * Signatures that describe a function call (code run from request data, shell commands, decoded code) ignore comments, docblocks and the text of string literals, so documentation and the rule files of other security tools are no longer reported.

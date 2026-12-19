@@ -1,5 +1,5 @@
 {
- "version": "2026.12.19.1",
+ "version": "2026.12.19.2",
  "signatures": [
   {
    "id": "test.signature",
@@ -176,7 +176,7 @@
     "alfa_data",
     "anonymousfox"
    ],
-   "pattern": "/(?:\\bFilesMan\\b|\\bb374k\\b|\\bc99shell\\b|\\br57shell\\b|\\bWSO\\s+\\d\\.\\d|\\bIndoXploit\\b|\\balfa_data\\b|\\bAnonymousFox\\b)/i"
+   "pattern": "/(?<![\\^#\\/|(])(?:\\bFilesMan\\b|\\bb374k\\b|\\bc99shell\\b|\\br57shell\\b|\\bWSO\\s+\\d\\.\\d|\\bIndoXploit\\b|\\balfa_data\\b|\\bAnonymousFox\\b)(?![|)]|[#\\/][imsxuADSUXJ]*['\"])/i"
   },
   {
    "id": "php.upload_by_name",

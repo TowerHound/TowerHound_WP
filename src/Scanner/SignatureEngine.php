@@ -29,9 +29,15 @@ final class SignatureEngine {
 	const SCOPE_CODE = 'code';
 
 	/**
-	 * Files above this size are matched as raw bytes: tokenizing them could exhaust the memory limit.
+	 * Files up to this size are always tokenized. Larger files are tokenized only when the memory limit leaves
+	 * room for the token list (measured at 26 to 36 times the file size).
 	 */
 	const CODE_VIEW_MAX_BYTES = 524288;
+
+	/**
+	 * Memory reserved per byte of source when a large file is tokenized.
+	 */
+	const TOKEN_MEMORY_FACTOR = 48;
 
 	/**
 	 * Functions whose arguments are executed as PHP code. String literals passed to them stay in the code view.
@@ -159,7 +165,7 @@ final class SignatureEngine {
 		}
 
 		$is_php = FileTypes::PHP === $target || FileTypes::UPLOADED === $target;
-		$code   = null;
+		$code   = false; // Not built yet; null when the file cannot be tokenized.
 
 		foreach ( $this->signatures as $sig ) {
 			if ( ! in_array( $target, $sig['targets'], true ) && ! in_array( 'any', $sig['targets'], true ) ) {
@@ -168,28 +174,103 @@ final class SignatureEngine {
 			if ( ! $this->has_anchor( $content, $sig['anchors'] ) ) {
 				continue;
 			}
-			$subject = $content;
+			$subject  = $content;
+			$fallback = false;
 			if ( $is_php && self::SCOPE_CODE === $sig['scope'] ) {
-				if ( null === $code ) {
+				if ( false === $code ) {
 					$code = self::code_view( $content );
 				}
-				$subject = $code;
+				if ( null === $code ) {
+					$fallback = true;
+				} else {
+					$subject = $code;
+				}
 			}
-			$found = @preg_match( $sig['pattern'], $subject, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error only skips this signature.
-			if ( 1 !== $found ) {
+			$m = self::first_match( $sig['pattern'], $subject, $fallback );
+			if ( null === $m ) {
 				continue;
 			}
-			$offset = $m[0][1];
+			$offset = $m[1];
 			// The code view has the same length and line breaks as the file, so the excerpt comes from the file.
 			$matches[] = array(
 				'id'       => $sig['id'],
 				'title'    => $sig['title'],
 				'severity' => $sig['severity'],
 				'line'     => substr_count( $content, "\n", 0, $offset ) + 1,
-				'excerpt'  => self::excerpt( (string) substr( $content, $offset, strlen( $m[0][0] ) ) ),
+				'excerpt'  => self::excerpt( (string) substr( $content, $offset, strlen( $m[0] ) ) ),
 			);
 		}
 		return $matches;
+	}
+
+	/**
+	 * First match of a pattern as [text, offset], or null.
+	 *
+	 * In fallback mode (a PHP file that could not be tokenized) matches on comment lines, which start with
+	 * "//", "#", "*" or a comment opener, are skipped.
+	 *
+	 * @param string $pattern       Pattern.
+	 * @param string $subject       Subject.
+	 * @param bool   $skip_comments Skip matches on comment lines.
+	 * @return array|null
+	 */
+	private static function first_match( $pattern, $subject, $skip_comments ) {
+		if ( ! $skip_comments ) {
+			$found = @preg_match( $pattern, $subject, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error only skips this signature.
+			return 1 === $found ? $m[0] : null;
+		}
+		$found = @preg_match_all( $pattern, $subject, $all, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error only skips this signature.
+		if ( ! $found ) {
+			return null;
+		}
+		foreach ( $all[0] as $m ) {
+			$start  = 0 === $m[1] ? false : strrpos( $subject, "\n", $m[1] - strlen( $subject ) - 1 );
+			$start  = false === $start ? 0 : $start + 1;
+			$prefix = (string) substr( $subject, $start, $m[1] - $start );
+			if ( ! preg_match( '~^\s*(?://|#|\*|/\*)~', $prefix ) ) {
+				return $m;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a source of the given size can be tokenized within the memory limit.
+	 *
+	 * @param int    $size         Source size in bytes.
+	 * @param string $memory_limit The memory_limit setting, such as "256M" or "-1".
+	 * @param int    $usage        Memory in use.
+	 * @return bool
+	 */
+	public static function fits_in_memory( $size, $memory_limit, $usage ) {
+		if ( $size <= self::CODE_VIEW_MAX_BYTES ) {
+			return true;
+		}
+		$limit = self::to_bytes( $memory_limit );
+		if ( $limit <= 0 ) {
+			return true; // No limit.
+		}
+		return $size * self::TOKEN_MEMORY_FACTOR < ( $limit - $usage ) / 2;
+	}
+
+	/**
+	 * Converts a php.ini size ("128M", "1G", "-1") to bytes.
+	 *
+	 * @param string $value Value.
+	 * @return int
+	 */
+	private static function to_bytes( $value ) {
+		$value = strtolower( trim( (string) $value ) );
+		$bytes = (int) $value;
+		$unit  = substr( $value, -1 );
+		if ( 'g' === $unit ) {
+			$bytes *= 1073741824;
+		} elseif ( 'm' === $unit ) {
+			$bytes *= 1048576;
+		} elseif ( 'k' === $unit ) {
+			$bytes *= 1024;
+		}
+		return $bytes;
 	}
 
 	/**
@@ -199,19 +280,22 @@ final class SignatureEngine {
 	 * valid. Kept as they are:
 	 * - all code tokens, including variables interpolated into strings and backtick (shell) expressions;
 	 * - string literals used as array keys, such as $_SERVER['HTTP_X'] or $_FILES['f']['name'] (but not the
- *   first element of a short array literal);
+	 *   first element of a short array literal);
 	 * - string literals inside the argument list of a construct that runs PHP code (the eval language
 	 *   construct, assert, create_function), because that text is executed;
 	 * - text outside the PHP tags, because a server with short_open_tag enabled may execute it.
 	 *
-	 * Without the tokenizer extension, or for very large files, the source is returned unchanged.
+	 * Returns null without the tokenizer extension or when the memory limit leaves no room for a large file.
 	 *
 	 * @param string $source PHP source.
-	 * @return string
+	 * @return string|null
 	 */
 	public static function code_view( $source ) {
-		if ( ! function_exists( 'token_get_all' ) || strlen( $source ) > self::CODE_VIEW_MAX_BYTES || false === strpos( $source, '<?' ) ) {
-			return $source;
+		if ( false === strpos( $source, '<?' ) ) {
+			return $source; // No PHP code at all.
+		}
+		if ( ! function_exists( 'token_get_all' ) || ! self::fits_in_memory( strlen( $source ), (string) ini_get( 'memory_limit' ), memory_get_usage() ) ) {
+			return null;
 		}
 
 		$tokens       = @token_get_all( $source ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- broken or binary input only produces warnings.
@@ -268,8 +352,9 @@ final class SignatureEngine {
 			$prev_name   = T_VARIABLE === $id || T_STRING === $id;
 		}
 
-		// The tokenizer never drops bytes; if it did, matching the original is the safe choice.
-		return strlen( $out ) === strlen( $source ) ? $out : $source;
+		unset( $tokens );
+		// The tokenizer never drops bytes; if it did, the line-based fallback is used.
+		return strlen( $out ) === strlen( $source ) ? $out : null;
 	}
 
 	/**
