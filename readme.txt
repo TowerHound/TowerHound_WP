@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,9 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 Select the matching client IP source on the Firewall tab, otherwise all visitors appear with the proxy's address and a lockout would affect all of them.
 
 == Changelog ==
+
+= 0.1.2 =
+* Plugin header: removed the Plugin URI, which was the same as the Author URI.
 
 = 0.1.1 =
 * Admin screen uses the TowerHound logo as its menu icon and header, and the brand colour palette.

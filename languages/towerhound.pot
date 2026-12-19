@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "POT-Creation-Date: 2026-12-17T19:08:26+00:00\n"
-"Project-Id-Version: TowerHound 0.1.1\n"
+"Project-Id-Version: TowerHound 0.1.2\n"
 "Report-Msgid-Bugs-To: https://github.com/TowerHound/TowerHound_WP/issues\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -17,22 +17,20 @@ msgstr ""
 #. Plugin Name of the plugin
 #. Author of the plugin
 #: towerhound.php:3
-#: towerhound.php:9
+#: towerhound.php:8
 #: src/Admin/AdminPage.php:58
 #: src/Admin/AdminPage.php:59
 #: src/Admin/AdminPage.php:148
 msgid "TowerHound"
 msgstr ""
 
-#. Plugin URI of the plugin
 #. Author URI of the plugin
-#: towerhound.php:4
-#: towerhound.php:10
+#: towerhound.php:9
 msgid "https://towerhound.com"
 msgstr ""
 
 #. Description of the plugin
-#: towerhound.php:5
+#: towerhound.php:4
 msgid "Malware scanning, changed file detection and a basic firewall for WordPress."
 msgstr ""
 
@@ -752,21 +750,21 @@ msgid "Core file integrity was not checked: WordPress.org checksums for this ver
 msgstr ""
 
 #. translators: 1: required PHP version, 2: current PHP version.
-#: towerhound.php:41
+#: towerhound.php:40
 #, php-format
 msgid "TowerHound requires PHP %1$s or newer. This site runs PHP %2$s."
 msgstr ""
 
 #. translators: 1: required WordPress version, 2: current WordPress version.
-#: towerhound.php:45
+#: towerhound.php:44
 #, php-format
 msgid "TowerHound requires WordPress %1$s or newer. This site runs WordPress %2$s."
 msgstr ""
 
-#: towerhound.php:48
+#: towerhound.php:47
 msgid "TowerHound 0.1 does not support WordPress multisite yet."
 msgstr ""
 
-#: towerhound.php:60
+#: towerhound.php:59
 msgid "Plugin could not be activated"
 msgstr ""
