@@ -458,7 +458,7 @@ final class ScanRunner {
 		while ( microtime( true ) < $deadline ) {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT id, path, sha256 FROM {$table} WHERE id > %d AND (path LIKE %s OR path LIKE %s OR path NOT LIKE %s) ORDER BY id LIMIT 300",
+					"SELECT id, path, sha256, needs_scan FROM {$table} WHERE id > %d AND (path LIKE %s OR path LIKE %s OR path NOT LIKE %s) ORDER BY id LIMIT 300",
 					$cursor,
 					'wp-admin/%',
 					'wp-includes/%',
@@ -490,8 +490,12 @@ final class ScanRunner {
 				$verdict = $integrity->verify( $path, Paths::abs( $path ) );
 
 				if ( CoreIntegrity::OK === $verdict ) {
-					// An official, unmodified core file is never pattern-scanned.
-					$wpdb->update( $table, array( 'needs_scan' => 0 ), array( 'id' => $cursor ) );
+					// An official, unmodified core file is never pattern-scanned. If it changed since the last scan
+					// (for example a modified file was restored), findings from its earlier content are closed.
+					if ( (int) $row['needs_scan'] ) {
+						$wpdb->update( $table, array( 'needs_scan' => 0 ), array( 'id' => $cursor ) );
+						Findings::resolve_stale_for_path( $path, $scan['id'] );
+					}
 				} elseif ( CoreIntegrity::MODIFIED === $verdict ) {
 					self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, 'core.modified', 'high', $row['sha256'] );
 					$wpdb->update( $table, array( 'needs_scan' => 1 ), array( 'id' => $cursor ) );

@@ -71,6 +71,7 @@ Select the matching client IP source on the Firewall tab, otherwise all visitors
 * A core file that cannot be read is reported as "could not be read for verification" (low) instead of "modified".
 * A file in wp-admin or wp-includes whose content is identical to an official core file is not reported; other unknown files there are rated by what they can do (PHP high, server configuration medium, anything else low).
 * When most core PHP files differ from the checksums, the scan notes explain the possible causes.
+* When a modified core file is restored to the official version, the signature findings of its earlier content are closed.
 
 = 0.1.3 =
 * Plugin URI now points to the plugin's GitHub repository.
