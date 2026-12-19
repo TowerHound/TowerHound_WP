@@ -78,7 +78,7 @@ final class LoginGuard {
 		}
 
 		$now      = time();
-		$failures = Schema::table( 'login_failures' );
+		$failures = esc_sql( Schema::table( 'login_failures' ) );
 		$wpdb->insert(
 			$failures,
 			array(
@@ -132,7 +132,7 @@ final class LoginGuard {
 	 */
 	public static function locked_until( $ip ) {
 		global $wpdb;
-		$table = Schema::table( 'lockouts' );
+		$table = esc_sql( Schema::table( 'lockouts' ) );
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(locked_until) FROM {$table} WHERE ip = %s AND locked_until > %d", $ip, time() ) );
 	}
 
@@ -144,7 +144,7 @@ final class LoginGuard {
 	 */
 	public static function count_lockouts( $since ) {
 		global $wpdb;
-		$table = Schema::table( 'lockouts' );
+		$table = esc_sql( Schema::table( 'lockouts' ) );
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE created_at >= %d", $since ) );
 	}
 
@@ -155,7 +155,7 @@ final class LoginGuard {
 	 */
 	public static function active_lockouts() {
 		global $wpdb;
-		$table = Schema::table( 'lockouts' );
+		$table = esc_sql( Schema::table( 'lockouts' ) );
 		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, ip, created_at, locked_until, attempts FROM {$table} WHERE locked_until > %d ORDER BY locked_until DESC LIMIT 100", time() ), ARRAY_A );
 	}
 
@@ -176,8 +176,8 @@ final class LoginGuard {
 	 */
 	public static function prune( $before ) {
 		global $wpdb;
-		$failures = Schema::table( 'login_failures' );
-		$lockouts = Schema::table( 'lockouts' );
+		$failures = esc_sql( Schema::table( 'login_failures' ) );
+		$lockouts = esc_sql( Schema::table( 'lockouts' ) );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$failures} WHERE created_at < %d", time() - DAY_IN_SECONDS ) );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$lockouts} WHERE locked_until < %d", $before ) );
 	}

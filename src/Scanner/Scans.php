@@ -54,7 +54,7 @@ final class Scans {
 	 */
 	public static function get( $id ) {
 		global $wpdb;
-		$table = Schema::table( 'scans' );
+		$table = esc_sql( Schema::table( 'scans' ) );
 		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
 		return $row ? self::decode( $row ) : null;
 	}
@@ -66,7 +66,7 @@ final class Scans {
 	 */
 	public static function running() {
 		global $wpdb;
-		$table = Schema::table( 'scans' );
+		$table = esc_sql( Schema::table( 'scans' ) );
 		$row   = $wpdb->get_row( "SELECT * FROM {$table} WHERE status = 'running' ORDER BY id DESC LIMIT 1", ARRAY_A );
 		return $row ? self::decode( $row ) : null;
 	}
@@ -79,7 +79,7 @@ final class Scans {
 	 */
 	public static function latest( $status = null ) {
 		global $wpdb;
-		$table = Schema::table( 'scans' );
+		$table = esc_sql( Schema::table( 'scans' ) );
 		if ( null === $status ) {
 			$row = $wpdb->get_row( "SELECT * FROM {$table} ORDER BY id DESC LIMIT 1", ARRAY_A );
 		} else {
@@ -96,7 +96,7 @@ final class Scans {
 	 */
 	public static function recent_completed( $limit ) {
 		global $wpdb;
-		$table = Schema::table( 'scans' );
+		$table = esc_sql( Schema::table( 'scans' ) );
 		return (array) $wpdb->get_results(
 			$wpdb->prepare( "SELECT id, started_at, finished_at, is_baseline, files_added, files_modified, files_deleted FROM {$table} WHERE status = 'completed' ORDER BY id DESC LIMIT %d", $limit ),
 			ARRAY_A
@@ -175,7 +175,7 @@ final class Scans {
 	 */
 	public static function changes( $scan_id, $type, $limit, $offset ) {
 		global $wpdb;
-		$table = Schema::table( 'changes' );
+		$table = esc_sql( Schema::table( 'changes' ) );
 		if ( '' === $type ) {
 			$sql = $wpdb->prepare( "SELECT * FROM {$table} WHERE scan_id = %d ORDER BY change_type, path LIMIT %d OFFSET %d", $scan_id, $limit, $offset );
 		} else {
@@ -193,7 +193,7 @@ final class Scans {
 	 */
 	public static function count_changes( $scan_id, $type = '' ) {
 		global $wpdb;
-		$table = Schema::table( 'changes' );
+		$table = esc_sql( Schema::table( 'changes' ) );
 		if ( '' === $type ) {
 			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE scan_id = %d", $scan_id ) );
 		}
@@ -207,8 +207,8 @@ final class Scans {
 	 */
 	public static function prune( $before ) {
 		global $wpdb;
-		$scans   = Schema::table( 'scans' );
-		$changes = Schema::table( 'changes' );
+		$scans   = esc_sql( Schema::table( 'scans' ) );
+		$changes = esc_sql( Schema::table( 'changes' ) );
 		$keep    = self::latest( 'completed' );
 		$keep_id = $keep ? (int) $keep['id'] : 0;
 		$ids     = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$scans} WHERE started_at < %d AND id <> %d AND status <> 'running'", $before, $keep_id ) );

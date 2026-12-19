@@ -79,7 +79,7 @@ final class ScanRunner {
 			);
 		}
 
-		$files = Schema::table( 'files' );
+		$files = esc_sql( Schema::table( 'files' ) );
 		// Until one scan has completed there is no reference to compare with, so no changes are reported.
 		$is_baseline = null === Scans::latest( 'completed' );
 
@@ -272,7 +272,7 @@ final class ScanRunner {
 	 */
 	private static function walk_dir( array &$scan, array &$state, $deadline ) {
 		global $wpdb;
-		$table   = Schema::table( 'files' );
+		$table   = esc_sql( Schema::table( 'files' ) );
 		$dir_rel = $state['dir'];
 		$dir_abs = '' === $dir_rel ? untrailingslashit( Paths::root() ) : Paths::abs( $dir_rel );
 
@@ -401,7 +401,7 @@ final class ScanRunner {
 	 */
 	private static function detect_deleted( array &$scan, array &$state, $deadline ) {
 		global $wpdb;
-		$table = Schema::table( 'files' );
+		$table = esc_sql( Schema::table( 'files' ) );
 
 		while ( microtime( true ) < $deadline ) {
 			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, path_hash, path, size, sha256, mtime FROM {$table} WHERE seen_scan <> %d ORDER BY id LIMIT 200", $scan['id'] ), ARRAY_A );
@@ -440,7 +440,7 @@ final class ScanRunner {
 			return $scan;
 		}
 
-		$table   = Schema::table( 'files' );
+		$table   = esc_sql( Schema::table( 'files' ) );
 		$cursor  = isset( $state['int_cursor'] ) ? (int) $state['int_cursor'] : 0;
 		$uploads = Paths::uploads_prefix();
 
@@ -519,7 +519,7 @@ final class ScanRunner {
 	 */
 	private static function signature_state( array $state ) {
 		global $wpdb;
-		$table               = Schema::table( 'files' );
+		$table               = esc_sql( Schema::table( 'files' ) );
 		$state['phase']      = 'signatures';
 		$state['sig_cursor'] = 0;
 		$state['sig_total']  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE needs_scan = 1" );
@@ -536,7 +536,7 @@ final class ScanRunner {
 	private static function stage_signatures( array $scan, $deadline ) {
 		global $wpdb;
 		$state   = $scan['state'];
-		$table   = Schema::table( 'files' );
+		$table   = esc_sql( Schema::table( 'files' ) );
 		$cursor  = isset( $state['sig_cursor'] ) ? (int) $state['sig_cursor'] : 0;
 		$engine  = self::engine();
 		$rules   = $engine->version();

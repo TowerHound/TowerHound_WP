@@ -175,7 +175,7 @@ final class Schema {
 	public static function drop() {
 		global $wpdb;
 		foreach ( self::TABLES as $name ) {
-			$table = self::table( $name );
+			$table = esc_sql( self::table( $name ) );
 			$wpdb->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- table name built from a constant list.
 		}
 		delete_option( self::VERSION_OPTION );
