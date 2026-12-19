@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-17T19:08:26+00:00\n"
-"Project-Id-Version: TowerHound 0.1.2\n"
+"POT-Creation-Date: 2026-12-19T12:12:18+00:00\n"
+"Project-Id-Version: TowerHound 0.1.3\n"
 "Report-Msgid-Bugs-To: https://github.com/TowerHound/TowerHound_WP/issues\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -17,557 +17,562 @@ msgstr ""
 #. Plugin Name of the plugin
 #. Author of the plugin
 #: towerhound.php:3
-#: towerhound.php:8
-#: src/Admin/AdminPage.php:58
+#: towerhound.php:9
 #: src/Admin/AdminPage.php:59
-#: src/Admin/AdminPage.php:148
+#: src/Admin/AdminPage.php:60
+#: src/Admin/AdminPage.php:176
 msgid "TowerHound"
 msgstr ""
 
-#. Author URI of the plugin
-#: towerhound.php:9
-msgid "https://towerhound.com"
+#. Plugin URI of the plugin
+#: towerhound.php:4
+msgid "https://github.com/TowerHound/TowerHound_WP"
 msgstr ""
 
 #. Description of the plugin
-#: towerhound.php:4
+#: towerhound.php:5
 msgid "Malware scanning, changed file detection and a basic firewall for WordPress."
 msgstr ""
 
-#: src/Admin/AdminPage.php:75
-#: src/Admin/AdminPage.php:136
-msgid "Dashboard"
-msgstr ""
-
-#: src/Admin/AdminPage.php:98
-msgid "Starting scan…"
-msgstr ""
-
-#: src/Admin/AdminPage.php:99
-msgid "The scan request failed. The scan continues in the background; reload the page to see its state."
+#. Author URI of the plugin
+#: towerhound.php:10
+msgid "https://towerhound.com"
 msgstr ""
 
 #: src/Admin/AdminPage.php:100
+#: src/Admin/AdminPage.php:161
+msgid "Dashboard"
+msgstr ""
+
+#: src/Admin/AdminPage.php:123
+msgid "Starting scan…"
+msgstr ""
+
+#: src/Admin/AdminPage.php:124
+msgid "The scan request failed. The scan continues in the background; reload the page to see its state."
+msgstr ""
+
+#: src/Admin/AdminPage.php:125
 msgid "Scan finished. Loading results…"
 msgstr ""
 
-#: src/Admin/AdminPage.php:101
+#: src/Admin/AdminPage.php:126
 msgid "Delete all firewall log entries?"
 msgstr ""
 
-#: src/Admin/AdminPage.php:132
+#: src/Admin/AdminPage.php:157
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: src/Admin/AdminPage.php:137
+#: src/Admin/AdminPage.php:162
 msgid "Scan results"
 msgstr ""
 
-#: src/Admin/AdminPage.php:138
-#: src/Admin/AdminPage.php:233
-#: src/Admin/AdminPage.php:338
+#: src/Admin/AdminPage.php:163
+#: src/Admin/AdminPage.php:262
+#: src/Admin/AdminPage.php:367
 msgid "File changes"
 msgstr ""
 
-#: src/Admin/AdminPage.php:139
-#: src/Admin/AdminPage.php:247
+#: src/Admin/AdminPage.php:164
+#: src/Admin/AdminPage.php:276
 msgid "Firewall"
 msgstr ""
 
-#: src/Admin/AdminPage.php:140
+#: src/Admin/AdminPage.php:165
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/AdminPage.php:151
+#: src/Admin/AdminPage.php:180
 msgid "TowerHound sections"
 msgstr ""
 
-#: src/Admin/AdminPage.php:174
+#: src/Admin/AdminPage.php:203
 msgid "Settings saved."
 msgstr ""
 
-#: src/Admin/AdminPage.php:175
+#: src/Admin/AdminPage.php:204
 msgid "Scan started. It continues in the background if you leave this page."
 msgstr ""
 
-#: src/Admin/AdminPage.php:176
+#: src/Admin/AdminPage.php:205
 msgid "A scan is already running."
 msgstr ""
 
-#: src/Admin/AdminPage.php:177
+#: src/Admin/AdminPage.php:206
 msgid "Scan cancelled."
 msgstr ""
 
-#: src/Admin/AdminPage.php:178
+#: src/Admin/AdminPage.php:207
 msgid "Finding updated."
 msgstr ""
 
-#: src/Admin/AdminPage.php:179
+#: src/Admin/AdminPage.php:208
 msgid "Firewall log cleared."
 msgstr ""
 
-#: src/Admin/AdminPage.php:180
+#: src/Admin/AdminPage.php:209
 msgid "Lockout removed."
 msgstr ""
 
-#: src/Admin/AdminPage.php:204
+#: src/Admin/AdminPage.php:233
 msgid "Status summary"
 msgstr ""
 
-#: src/Admin/AdminPage.php:208
+#: src/Admin/AdminPage.php:237
 msgid "Last scan"
 msgstr ""
 
 #. translators: 1: number of files, 2: human readable duration.
-#: src/Admin/AdminPage.php:212
+#: src/Admin/AdminPage.php:241
 #, php-format
 msgid "%1$s files indexed in %2$s."
 msgstr ""
 
-#: src/Admin/AdminPage.php:214
+#: src/Admin/AdminPage.php:243
 msgid "Never"
 msgstr ""
 
-#: src/Admin/AdminPage.php:214
+#: src/Admin/AdminPage.php:243
 msgid "Run the first scan to create the baseline for change detection."
 msgstr ""
 
-#: src/Admin/AdminPage.php:217
+#: src/Admin/AdminPage.php:246
 msgid "A scan is running now."
 msgstr ""
 
-#: src/Admin/AdminPage.php:223
+#: src/Admin/AdminPage.php:252
 msgid "Open findings"
 msgstr ""
 
-#: src/Admin/AdminPage.php:230
+#: src/Admin/AdminPage.php:259
 msgid "View scan results"
 msgstr ""
 
 #. translators: 1: added files, 2: modified files, 3: deleted files.
-#: src/Admin/AdminPage.php:238
+#: src/Admin/AdminPage.php:267
 #, php-format
 msgid "%1$s added, %2$s modified, %3$s deleted since the previous scan."
 msgstr ""
 
-#: src/Admin/AdminPage.php:240
+#: src/Admin/AdminPage.php:269
 msgid "Baseline"
 msgstr ""
 
-#: src/Admin/AdminPage.php:240
+#: src/Admin/AdminPage.php:269
 msgid "The first scan recorded the current files. Changes are reported from the next scan on."
 msgstr ""
 
-#: src/Admin/AdminPage.php:244
+#: src/Admin/AdminPage.php:273
 msgid "View file changes"
 msgstr ""
 
-#: src/Admin/AdminPage.php:248
+#: src/Admin/AdminPage.php:277
 msgid "On"
 msgstr ""
 
-#: src/Admin/AdminPage.php:248
+#: src/Admin/AdminPage.php:277
 msgid "Off"
 msgstr ""
 
 #. translators: %s: number of blocked requests.
-#: src/Admin/AdminPage.php:250
+#: src/Admin/AdminPage.php:279
 #, php-format
 msgid "%s requests blocked in the last 24 hours."
 msgstr ""
 
 #. translators: %s: number of lockouts.
-#: src/Admin/AdminPage.php:253
+#: src/Admin/AdminPage.php:282
 #, php-format
 msgid "Login protection on: %s lockouts in the last 24 hours."
 msgstr ""
 
-#: src/Admin/AdminPage.php:255
+#: src/Admin/AdminPage.php:284
 msgid "Login protection off."
 msgstr ""
 
-#: src/Admin/AdminPage.php:258
+#: src/Admin/AdminPage.php:287
 msgid "View firewall log"
 msgstr ""
 
-#: src/Admin/AdminPage.php:272
-#: src/Admin/AdminPage.php:365
+#: src/Admin/AdminPage.php:301
+#: src/Admin/AdminPage.php:394
 msgid "Scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:278
+#: src/Admin/AdminPage.php:307
 msgid "Findings"
 msgstr ""
 
-#: src/Admin/AdminPage.php:293
+#: src/Admin/AdminPage.php:322
 msgid "No open findings."
 msgstr ""
 
-#: src/Admin/AdminPage.php:293
+#: src/Admin/AdminPage.php:322
 msgid "No ignored findings."
 msgstr ""
 
-#: src/Admin/AdminPage.php:298
+#: src/Admin/AdminPage.php:327
 msgid "Severity"
 msgstr ""
 
-#: src/Admin/AdminPage.php:299
+#: src/Admin/AdminPage.php:328
 msgid "Finding"
 msgstr ""
 
-#: src/Admin/AdminPage.php:300
-#: src/Admin/AdminPage.php:403
+#: src/Admin/AdminPage.php:329
+#: src/Admin/AdminPage.php:432
 msgid "File"
 msgstr ""
 
-#: src/Admin/AdminPage.php:301
+#: src/Admin/AdminPage.php:330
 msgid "First seen"
 msgstr ""
 
-#: src/Admin/AdminPage.php:302
-#: src/Admin/AdminPage.php:502
+#: src/Admin/AdminPage.php:331
+#: src/Admin/AdminPage.php:531
 msgid "Action"
 msgstr ""
 
 #. translators: %d: line number.
-#: src/Admin/AdminPage.php:316
+#: src/Admin/AdminPage.php:345
 #, php-format
 msgid "Line %d"
 msgstr ""
 
-#: src/Admin/AdminPage.php:325
+#: src/Admin/AdminPage.php:354
 msgid "Ignore"
 msgstr ""
 
-#: src/Admin/AdminPage.php:325
+#: src/Admin/AdminPage.php:354
 msgid "Restore"
 msgstr ""
 
-#: src/Admin/AdminPage.php:339
+#: src/Admin/AdminPage.php:368
 msgid "Every scan compares file size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted in between."
 msgstr ""
 
-#: src/Admin/AdminPage.php:342
+#: src/Admin/AdminPage.php:371
 msgid "No completed scan yet."
 msgstr ""
 
-#: src/Admin/AdminPage.php:369
+#: src/Admin/AdminPage.php:398
 msgid "baseline"
 msgstr ""
 
 #. translators: %s: number of changed files.
-#: src/Admin/AdminPage.php:373
+#: src/Admin/AdminPage.php:402
 #, php-format
 msgid "%s change"
 msgid_plural "%s changes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/AdminPage.php:379
+#: src/Admin/AdminPage.php:408
 msgid "Type"
 msgstr ""
 
-#: src/Admin/AdminPage.php:380
+#: src/Admin/AdminPage.php:409
 msgid "All"
 msgstr ""
 
-#: src/Admin/AdminPage.php:385
+#: src/Admin/AdminPage.php:414
 msgid "Filter"
 msgstr ""
 
-#: src/Admin/AdminPage.php:389
+#: src/Admin/AdminPage.php:418
 msgid "This was the baseline scan: it recorded the files, so it has no changes to show."
 msgstr ""
 
-#: src/Admin/AdminPage.php:397
+#: src/Admin/AdminPage.php:426
 msgid "No file changes in this scan."
 msgstr ""
 
-#: src/Admin/AdminPage.php:402
+#: src/Admin/AdminPage.php:431
 msgid "Change"
 msgstr ""
 
-#: src/Admin/AdminPage.php:404
+#: src/Admin/AdminPage.php:433
 msgid "Size"
 msgstr ""
 
-#: src/Admin/AdminPage.php:405
+#: src/Admin/AdminPage.php:434
 msgid "Modified at"
 msgstr ""
 
-#: src/Admin/AdminPage.php:406
+#: src/Admin/AdminPage.php:435
 msgid "SHA-256"
 msgstr ""
 
 #. translators: %s: previous file size.
-#: src/Admin/AdminPage.php:417
+#: src/Admin/AdminPage.php:446
 #, php-format
 msgid "was %s"
 msgstr ""
 
-#: src/Admin/AdminPage.php:434
+#: src/Admin/AdminPage.php:463
 msgid "Firewall settings"
 msgstr ""
 
-#: src/Admin/AdminPage.php:436
+#: src/Admin/AdminPage.php:465
 msgid "The firewall is disabled by the TOWERHOUND_DISABLE_FIREWALL constant in wp-config.php."
 msgstr ""
 
-#: src/Admin/AdminPage.php:439
+#: src/Admin/AdminPage.php:468
 msgid "Login protection is disabled by the TOWERHOUND_DISABLE_LOGIN_GUARD constant in wp-config.php."
 msgstr ""
 
-#: src/Admin/AdminPage.php:445
+#: src/Admin/AdminPage.php:474
 msgid "Request firewall"
 msgstr ""
 
-#: src/Admin/AdminPage.php:446
+#: src/Admin/AdminPage.php:475
 msgid "Block requests that contain SQL injection, cross-site scripting, path traversal or code injection patterns"
 msgstr ""
 
-#: src/Admin/AdminPage.php:447
+#: src/Admin/AdminPage.php:476
 msgid "Logged-in administrators and editors are never blocked."
 msgstr ""
 
-#: src/Admin/AdminPage.php:449
+#: src/Admin/AdminPage.php:478
 msgid "Login protection"
 msgstr ""
 
-#: src/Admin/AdminPage.php:450
+#: src/Admin/AdminPage.php:479
 msgid "Limit failed login attempts (login form, XML-RPC, application passwords)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:453
+#: src/Admin/AdminPage.php:482
 msgid "Failed attempts allowed"
 msgstr ""
 
-#: src/Admin/AdminPage.php:455
+#: src/Admin/AdminPage.php:484
 msgid "within"
 msgstr ""
 
-#: src/Admin/AdminPage.php:455
-#: src/Admin/AdminPage.php:459
+#: src/Admin/AdminPage.php:484
+#: src/Admin/AdminPage.php:488
 msgid "minutes"
 msgstr ""
 
-#: src/Admin/AdminPage.php:458
+#: src/Admin/AdminPage.php:487
 msgid "Lockout duration"
 msgstr ""
 
-#: src/Admin/AdminPage.php:462
+#: src/Admin/AdminPage.php:491
 msgid "Client IP source"
 msgstr ""
 
-#: src/Admin/AdminPage.php:465
+#: src/Admin/AdminPage.php:494
 msgid "Direct connection (REMOTE_ADDR) — recommended"
 msgstr ""
 
-#: src/Admin/AdminPage.php:466
+#: src/Admin/AdminPage.php:495
 msgid "Cloudflare (CF-Connecting-IP header)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:467
+#: src/Admin/AdminPage.php:496
 msgid "Proxy (X-Forwarded-For header)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:468
+#: src/Admin/AdminPage.php:497
 msgid "Proxy (X-Real-IP header)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:473
+#: src/Admin/AdminPage.php:502
 msgid "Choose a header only if the site is really behind that proxy; otherwise visitors can fake their IP address."
 msgstr ""
 
 #. translators: %s: detected client IP address.
-#: src/Admin/AdminPage.php:475
+#: src/Admin/AdminPage.php:504
 #, php-format
 msgid "Your IP address with the current setting: %s"
 msgstr ""
 
-#: src/Admin/AdminPage.php:477
+#: src/Admin/AdminPage.php:506
 msgid "Allowlisted IP addresses"
 msgstr ""
 
-#: src/Admin/AdminPage.php:479
+#: src/Admin/AdminPage.php:508
 msgid "One IP address or CIDR range per line. These addresses are never blocked or locked out."
 msgstr ""
 
-#: src/Admin/AdminPage.php:481
+#: src/Admin/AdminPage.php:510
 msgid "Keep log entries for"
 msgstr ""
 
-#: src/Admin/AdminPage.php:482
+#: src/Admin/AdminPage.php:511
 msgid "days"
 msgstr ""
 
-#: src/Admin/AdminPage.php:485
+#: src/Admin/AdminPage.php:514
 msgid "Save firewall settings"
 msgstr ""
 
-#: src/Admin/AdminPage.php:497
+#: src/Admin/AdminPage.php:526
 msgid "Locked out IP addresses"
 msgstr ""
 
-#: src/Admin/AdminPage.php:499
+#: src/Admin/AdminPage.php:528
 msgid "No IP address is locked out."
 msgstr ""
 
-#: src/Admin/AdminPage.php:502
 #: src/Admin/AdminPage.php:531
+#: src/Admin/AdminPage.php:560
 msgid "IP address"
 msgstr ""
 
-#: src/Admin/AdminPage.php:502
+#: src/Admin/AdminPage.php:531
 msgid "Failed attempts"
 msgstr ""
 
-#: src/Admin/AdminPage.php:502
+#: src/Admin/AdminPage.php:531
 msgid "Locked until"
 msgstr ""
 
-#: src/Admin/AdminPage.php:507
+#: src/Admin/AdminPage.php:536
 msgid "Unlock"
 msgstr ""
 
-#: src/Admin/AdminPage.php:520
+#: src/Admin/AdminPage.php:549
 msgid "Firewall log"
 msgstr ""
 
-#: src/Admin/AdminPage.php:522
+#: src/Admin/AdminPage.php:551
 msgid "No blocked requests yet."
 msgstr ""
 
-#: src/Admin/AdminPage.php:527
+#: src/Admin/AdminPage.php:556
 msgid "Clear log"
 msgstr ""
 
-#: src/Admin/AdminPage.php:530
+#: src/Admin/AdminPage.php:559
 msgid "Time"
 msgstr ""
 
-#: src/Admin/AdminPage.php:532
+#: src/Admin/AdminPage.php:561
 msgid "Reason"
 msgstr ""
 
-#: src/Admin/AdminPage.php:533
+#: src/Admin/AdminPage.php:562
 msgid "Request"
 msgstr ""
 
-#: src/Admin/AdminPage.php:534
+#: src/Admin/AdminPage.php:563
 msgid "Matched"
 msgstr ""
 
-#: src/Admin/AdminPage.php:561
+#: src/Admin/AdminPage.php:590
 msgid "Scan settings"
 msgstr ""
 
-#: src/Admin/AdminPage.php:565
+#: src/Admin/AdminPage.php:594
 msgid "Automatic scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:566
+#: src/Admin/AdminPage.php:595
 msgid "Scan the site once a day (WP-Cron)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:569
+#: src/Admin/AdminPage.php:598
 msgid "Excluded paths"
 msgstr ""
 
-#: src/Admin/AdminPage.php:571
+#: src/Admin/AdminPage.php:600
 msgid "One path per line, relative to the WordPress root (for example wp-content/cache). Files below these paths are not indexed or scanned."
 msgstr ""
 
-#: src/Admin/AdminPage.php:573
+#: src/Admin/AdminPage.php:602
 msgid "Maximum file size to scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:575
+#: src/Admin/AdminPage.php:604
 msgid "Larger code files are reported as \"not checked\" instead of being read."
 msgstr ""
 
-#: src/Admin/AdminPage.php:577
+#: src/Admin/AdminPage.php:606
 msgid "Uninstall"
 msgstr ""
 
-#: src/Admin/AdminPage.php:578
+#: src/Admin/AdminPage.php:607
 msgid "Keep TowerHound data (scan history, logs, settings) when the plugin is deleted"
 msgstr ""
 
-#: src/Admin/AdminPage.php:582
+#: src/Admin/AdminPage.php:611
 msgid "Save settings"
 msgstr ""
 
-#: src/Admin/AdminPage.php:585
+#: src/Admin/AdminPage.php:614
 msgid "About this version"
 msgstr ""
 
 #. translators: 1: plugin version, 2: signature set version, 3: number of signatures.
-#: src/Admin/AdminPage.php:587
+#: src/Admin/AdminPage.php:616
 #, php-format
 msgid "TowerHound %1$s, signature set %2$s (%3$s signatures)."
 msgstr ""
 
-#: src/Admin/AdminPage.php:588
+#: src/Admin/AdminPage.php:617
 msgid "This version works on its own and sends nothing to TowerHound. Core file checksums are downloaded from WordPress.org during a scan."
 msgstr ""
 
-#: src/Admin/AdminPage.php:606
+#: src/Admin/AdminPage.php:635
 msgid "Cancel scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:608
+#: src/Admin/AdminPage.php:637
 msgid "Run scan now"
 msgstr ""
 
 #. translators: 1: scan status, 2: date and time, 3: trigger.
-#: src/Admin/AdminPage.php:629
+#: src/Admin/AdminPage.php:658
 #, php-format
 msgid "Last scan: %1$s on %2$s (%3$s)."
 msgstr ""
 
 #. translators: 1: files indexed, 2: files scanned, 3: new findings.
-#: src/Admin/AdminPage.php:634
+#: src/Admin/AdminPage.php:663
 #, php-format
 msgid "%1$s files indexed, %2$s scanned, %3$s new findings."
 msgstr ""
 
-#: src/Admin/AdminPage.php:642
+#: src/Admin/AdminPage.php:671
 msgid "No scan has run yet."
 msgstr ""
 
 #. translators: 1: stage name, 2: files done, 3: files total.
-#: src/Admin/AdminPage.php:667
+#: src/Admin/AdminPage.php:696
 #, php-format
 msgid "%1$s: %2$s of %3$s files"
 msgstr ""
 
 #. translators: 1: stage name, 2: number of files indexed so far.
-#: src/Admin/AdminPage.php:670
+#: src/Admin/AdminPage.php:699
 #, php-format
 msgid "%1$s: %2$s files indexed"
 msgstr ""
 
-#: src/Admin/AdminPage.php:689
+#: src/Admin/AdminPage.php:718
 msgid "You are not allowed to run scans."
 msgstr ""
 
-#: src/Admin/AdminPage.php:700
+#: src/Admin/AdminPage.php:729
 msgid "Unknown operation."
 msgstr ""
 
-#: src/Admin/AdminPage.php:802
+#: src/Admin/AdminPage.php:831
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/AdminPage.php:888
+#: src/Admin/AdminPage.php:917
 msgid "&laquo; Previous"
 msgstr ""
 
-#: src/Admin/AdminPage.php:889
+#: src/Admin/AdminPage.php:918
 msgid "Next &raquo;"
 msgstr ""
 
-#: src/Admin/AdminPage.php:892
+#: src/Admin/AdminPage.php:921
 msgid "Pagination"
 msgstr ""
 
@@ -750,21 +755,21 @@ msgid "Core file integrity was not checked: WordPress.org checksums for this ver
 msgstr ""
 
 #. translators: 1: required PHP version, 2: current PHP version.
-#: towerhound.php:40
+#: towerhound.php:41
 #, php-format
 msgid "TowerHound requires PHP %1$s or newer. This site runs PHP %2$s."
 msgstr ""
 
 #. translators: 1: required WordPress version, 2: current WordPress version.
-#: towerhound.php:44
+#: towerhound.php:45
 #, php-format
 msgid "TowerHound requires WordPress %1$s or newer. This site runs WordPress %2$s."
 msgstr ""
 
-#: towerhound.php:47
+#: towerhound.php:48
 msgid "TowerHound 0.1 does not support WordPress multisite yet."
 msgstr ""
 
-#: towerhound.php:59
+#: towerhound.php:60
 msgid "Plugin could not be activated"
 msgstr ""
