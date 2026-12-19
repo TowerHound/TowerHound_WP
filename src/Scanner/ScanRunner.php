@@ -146,6 +146,9 @@ final class ScanRunner {
 			return $scan; // Another slice is running.
 		}
 
+		// Large PHP files are tokenized for the code-scope signatures; allow what WordPress allows its admin.
+		wp_raise_memory_limit( 'towerhound_scan' );
+
 		$deadline = microtime( true ) + $budget;
 		try {
 			$scan = self::run_stages( $scan, $deadline );

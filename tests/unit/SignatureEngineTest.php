@@ -167,8 +167,23 @@ final class SignatureEngineTest extends TestCase {
 		$this->assertContains( 'php.hex_obfuscation', array_column( $this->engine()->scan( $payload, FileTypes::PHP ), 'id' ) );
 	}
 
-	public function test_large_files_fall_back_to_raw_bytes() {
-		$big = "<?php\n// " . str_repeat( 'a', SignatureEngine::CODE_VIEW_MAX_BYTES ) . "\n";
-		$this->assertSame( $big, SignatureEngine::code_view( $big ) );
+	public function test_large_files_are_tokenized_only_when_memory_allows() {
+		$this->assertTrue( SignatureEngine::fits_in_memory( 100000, '40M', 30 * 1048576 ) );
+		$this->assertTrue( SignatureEngine::fits_in_memory( 1048576, '256M', 40 * 1048576 ) );
+		$this->assertFalse( SignatureEngine::fits_in_memory( 1048576, '64M', 30 * 1048576 ) );
+		$this->assertTrue( SignatureEngine::fits_in_memory( 8388608, '-1', 0 ) );
+	}
+
+	public function test_comment_lines_are_skipped_when_the_file_cannot_be_tokenized() {
+		$method = new ReflectionMethod( SignatureEngine::class, 'first_match' );
+		$method->setAccessible( true );
+		$sig    = $this->engine()->get( 'php.backtick_request' );
+		$doc    = base64_decode( trim( file_get_contents( dirname( __DIR__ ) . '/fixtures/benign/docblock-request-backtick.txt' ) ) );
+		$this->assertNull( $method->invoke( null, $sig['pattern'], $doc, true ) );
+		$this->assertNotNull( $method->invoke( null, $sig['pattern'], $doc, false ) );
+
+		$real = $doc . 'echo `$_REQUEST[c]`;' . "\n";
+		$m    = $method->invoke( null, $sig['pattern'], $real, true );
+		$this->assertSame( strpos( $real, 'echo' ) + 5, $m[1] );
 	}
 }
