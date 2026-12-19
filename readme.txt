@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.1.5
+Stable tag: 0.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,9 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 Select the matching client IP source on the Firewall tab, otherwise all visitors appear with the proxy's address and a lockout would affect all of them.
 
 == Changelog ==
+
+= 0.1.6 =
+* Sites behind Cloudflare: with the default IP source, requests from Cloudflare edge addresses are attributed to the visitor (CF-Connecting-IP). The firewall log and login lockouts used to record the Cloudflare edge address, so one lockout could block unrelated visitors.
 
 = 0.1.5 =
 * Large PHP files (above 512 KB, such as the Freemius SDK) are also matched without comments and strings when the memory limit allows; otherwise matches on comment lines are skipped.

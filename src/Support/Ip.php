@@ -15,11 +15,43 @@ defined( 'ABSPATH' ) || exit;
 final class Ip {
 
 	/**
+	 * Published Cloudflare edge ranges (https://www.cloudflare.com/ips/). A request whose REMOTE_ADDR is in one
+	 * of them came through Cloudflare, so its CF-Connecting-IP header was set by Cloudflare and can be trusted.
+	 */
+	const CLOUDFLARE_RANGES = array(
+		'173.245.48.0/20',
+		'103.21.244.0/22',
+		'103.22.200.0/22',
+		'103.31.4.0/22',
+		'141.101.64.0/18',
+		'108.162.192.0/18',
+		'190.93.240.0/20',
+		'188.114.96.0/20',
+		'197.234.240.0/22',
+		'198.41.128.0/17',
+		'162.158.0.0/15',
+		'104.16.0.0/13',
+		'104.24.0.0/14',
+		'172.64.0.0/13',
+		'131.0.72.0/22',
+		'2400:cb00::/32',
+		'2606:4700::/32',
+		'2803:f800::/32',
+		'2405:b500::/32',
+		'2405:8100::/32',
+		'2a06:98c0::/29',
+		'2c0f:f248::/32',
+	);
+
+	/**
 	 * Returns the client IP from the configured source.
 	 *
 	 * REMOTE_ADDR is the default. A proxy header is used only when the admin selected it, because a header that
 	 * is not set by a trusted proxy can be forged by any client (which would let attackers dodge lockouts or lock
-	 * out other people).
+	 * out other people). The one exception is Cloudflare: when REMOTE_ADDR is a Cloudflare edge address, the
+	 * CF-Connecting-IP header is used, because only Cloudflare can connect from those addresses. Without this,
+	 * every visitor of a site behind Cloudflare would appear as a handful of edge addresses, and one lockout
+	 * would block unrelated visitors.
 	 *
 	 * @param string $source One of Settings::IP_SOURCES keys.
 	 * @param array  $server Server variables (defaults to $_SERVER).
@@ -29,6 +61,10 @@ final class Ip {
 		$server  = null === $server ? $_SERVER : $server; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- validated below with filter_var.
 		$sources = Settings::IP_SOURCES;
 		$key     = isset( $sources[ $source ] ) ? $sources[ $source ] : 'REMOTE_ADDR';
+
+		if ( 'REMOTE_ADDR' === $key && self::is_cloudflare( $server ) ) {
+			$key = 'HTTP_CF_CONNECTING_IP';
+		}
 
 		$candidates = array();
 		if ( isset( $server[ $key ] ) && is_string( $server[ $key ] ) ) {
@@ -46,6 +82,19 @@ final class Ip {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Whether the request came from a Cloudflare edge address and carries a valid CF-Connecting-IP header.
+	 *
+	 * @param array $server Server variables.
+	 * @return bool
+	 */
+	public static function is_cloudflare( array $server ) {
+		return isset( $server['REMOTE_ADDR'], $server['HTTP_CF_CONNECTING_IP'] )
+			&& is_string( $server['REMOTE_ADDR'] ) && is_string( $server['HTTP_CF_CONNECTING_IP'] )
+			&& false !== filter_var( trim( $server['HTTP_CF_CONNECTING_IP'] ), FILTER_VALIDATE_IP )
+			&& self::in_ranges( trim( $server['REMOTE_ADDR'] ), self::CLOUDFLARE_RANGES );
 	}
 
 	/**

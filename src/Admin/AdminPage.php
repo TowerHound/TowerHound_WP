@@ -491,7 +491,7 @@ final class AdminPage {
 		echo '<tr><th scope="row"><label for="th-ip-source">' . esc_html__( 'Client IP source', 'towerhound' ) . '</label></th><td>';
 		echo '<select id="th-ip-source" name="ip_source">';
 		$sources = array(
-			'remote_addr'      => __( 'Direct connection (REMOTE_ADDR) — recommended', 'towerhound' ),
+			'remote_addr'      => __( 'Direct connection (REMOTE_ADDR, Cloudflare detected automatically) — recommended', 'towerhound' ),
 			'cf_connecting_ip' => __( 'Cloudflare (CF-Connecting-IP header)', 'towerhound' ),
 			'x_forwarded_for'  => __( 'Proxy (X-Forwarded-For header)', 'towerhound' ),
 			'x_real_ip'        => __( 'Proxy (X-Real-IP header)', 'towerhound' ),
