@@ -1,5 +1,5 @@
 {
- "version": "2026.12.17.1",
+ "version": "2026.12.19.1",
  "signatures": [
   {
    "id": "test.signature",
@@ -37,7 +37,8 @@
     "eval",
     "assert"
    ],
-   "pattern": "/\\b(?:eval|assert)\\s*\\(\\s*(?:@\\s*)?(?:(?:stripslashes|trim|base64_decode|urldecode|rawurldecode|str_rot13|gzinflate|gzuncompress|hex2bin)\\s*\\(\\s*)*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i"
+   "pattern": "/\\b(?:eval|assert)\\s*\\(\\s*(?:@\\s*)?(?:(?:stripslashes|trim|base64_decode|urldecode|rawurldecode|str_rot13|gzinflate|gzuncompress|hex2bin)\\s*\\(\\s*)*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
   },
   {
    "id": "php.exec_request",
@@ -54,7 +55,8 @@
     "popen",
     "proc_open"
    ],
-   "pattern": "/\\b(?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)\\s*\\(\\s*(?:@\\s*)?(?:(?:stripslashes|trim|base64_decode|urldecode)\\s*\\(\\s*)*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i"
+   "pattern": "/\\b(?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)\\s*\\(\\s*(?:@\\s*)?(?:(?:stripslashes|trim|base64_decode|urldecode)\\s*\\(\\s*)*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
   },
   {
    "id": "php.backtick_request",
@@ -67,7 +69,8 @@
    "anchors": [
     "`"
    ],
-   "pattern": "/`\\s*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/"
+   "pattern": "/`\\s*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/",
+   "scope": "code"
   },
   {
    "id": "php.include_request",
@@ -81,7 +84,8 @@
     "include",
     "require"
    ],
-   "pattern": "/\\b(?:include|require)(?:_once)?\\s*\\(?\\s*(?:@\\s*)?\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i"
+   "pattern": "/\\b(?:include|require)(?:_once)?\\s*\\(?\\s*(?:@\\s*)?\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
   },
   {
    "id": "php.callable_request",
@@ -94,7 +98,8 @@
    "anchors": [
     "$_"
    ],
-   "pattern": "/\\$_(?:GET|POST|REQUEST|COOKIE)\\s*\\[[^\\]]{1,64}\\]\\s*\\(/"
+   "pattern": "/\\$_(?:GET|POST|REQUEST|COOKIE)\\s*\\[[^\\]]{1,64}\\]\\s*\\(/",
+   "scope": "code"
   },
   {
    "id": "php.create_function_request",
@@ -107,7 +112,8 @@
    "anchors": [
     "create_function"
    ],
-   "pattern": "/\\bcreate_function\\s*\\([^;]{0,300}\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i"
+   "pattern": "/\\bcreate_function\\s*\\([^;]{0,300}\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
   },
   {
    "id": "php.preg_replace_eval",
@@ -134,7 +140,8 @@
     "eval",
     "assert"
    ],
-   "pattern": "/\\b(?:eval|assert)\\s*\\(\\s*(?:@\\s*)?(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13|strrev|hex2bin|convert_uudecode|pack)\\s*\\(/i"
+   "pattern": "/\\b(?:eval|assert)\\s*\\(\\s*(?:@\\s*)?(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13|strrev|hex2bin|convert_uudecode|pack)\\s*\\(/i",
+   "scope": "code"
   },
   {
    "id": "php.include_image",
@@ -182,7 +189,8 @@
    "anchors": [
     "move_uploaded_file"
    ],
-   "pattern": "/\\bmove_uploaded_file\\s*\\(\\s*\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]tmp_name['\\\"]\\s*\\]\\s*,\\s*(?:[^;]{0,80}\\.\\s*)?\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]name['\\\"]\\s*\\]\\s*\\)/i"
+   "pattern": "/\\bmove_uploaded_file\\s*\\(\\s*\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]tmp_name['\\\"]\\s*\\]\\s*,\\s*(?:[^;]{0,80}\\.\\s*)?\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]name['\\\"]\\s*\\]\\s*\\)/i",
+   "scope": "code"
   },
   {
    "id": "php.write_request",
@@ -197,7 +205,8 @@
     "fwrite",
     "fputs"
    ],
-   "pattern": "/\\b(?:file_put_contents|fwrite|fputs)\\s*\\([^;]{0,200}?(?:base64_decode\\s*\\(\\s*)?\\$_(?:GET|POST|REQUEST|COOKIE)\\s*\\[/i"
+   "pattern": "/\\b(?:file_put_contents|fwrite|fputs)\\s*\\([^;]{0,200}?(?:base64_decode\\s*\\(\\s*)?\\$_(?:GET|POST|REQUEST|COOKIE)\\s*\\[/i",
+   "scope": "code"
   },
   {
    "id": "php.large_encoded_payload",

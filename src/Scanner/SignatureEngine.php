@@ -15,10 +15,28 @@ defined( 'ABSPATH' ) || exit;
  * Signatures are data, never code. Each one has literal anchors that are checked with stripos() first; the
  * (more expensive) regular expression only runs when an anchor is present. A broken pattern disables its own
  * signature instead of stopping the scan.
+ *
+ * A signature with the "code" scope describes a function call, so it is matched against the PHP code view of
+ * the file: comments, docblocks and the text of string literals are blanked out, which keeps documentation and
+ * the rule descriptions of other security tools from being reported as live code. Signatures without a scope
+ * ("raw") look at the bytes as they are, because what they look for usually sits inside strings.
  */
 final class SignatureEngine {
 
 	const SEVERITIES = array( 'critical', 'high', 'medium', 'low', 'info' );
+
+	const SCOPE_RAW  = 'raw';
+	const SCOPE_CODE = 'code';
+
+	/**
+	 * Files above this size are matched as raw bytes: tokenizing them could exhaust the memory limit.
+	 */
+	const CODE_VIEW_MAX_BYTES = 524288;
+
+	/**
+	 * Functions whose arguments are executed as PHP code. String literals passed to them stay in the code view.
+	 */
+	const CODE_RUNNERS = array( 'assert', 'create_function' );
 
 	/**
 	 * Valid signatures.
@@ -58,7 +76,7 @@ final class SignatureEngine {
 	/**
 	 * Constructor.
 	 *
-	 * @param array $data Decoded signature set: {version, signatures: [{id, title, severity, targets, anchors, pattern}]}.
+	 * @param array $data Decoded signature set: {version, signatures: [{id, title, severity, targets, anchors, pattern, scope}]}.
 	 */
 	public function __construct( array $data ) {
 		$this->version = isset( $data['version'] ) ? (string) $data['version'] : '0';
@@ -80,6 +98,7 @@ final class SignatureEngine {
 				'targets'  => array_map( 'strval', (array) $sig['targets'] ),
 				'anchors'  => array_map( 'strval', (array) $sig['anchors'] ),
 				'pattern'  => (string) $sig['pattern'],
+				'scope'    => isset( $sig['scope'] ) && self::SCOPE_CODE === $sig['scope'] ? self::SCOPE_CODE : self::SCOPE_RAW,
 			);
 		}
 	}
@@ -139,6 +158,9 @@ final class SignatureEngine {
 			return $matches;
 		}
 
+		$is_php = FileTypes::PHP === $target || FileTypes::UPLOADED === $target;
+		$code   = null;
+
 		foreach ( $this->signatures as $sig ) {
 			if ( ! in_array( $target, $sig['targets'], true ) && ! in_array( 'any', $sig['targets'], true ) ) {
 				continue;
@@ -146,20 +168,133 @@ final class SignatureEngine {
 			if ( ! $this->has_anchor( $content, $sig['anchors'] ) ) {
 				continue;
 			}
-			$found = @preg_match( $sig['pattern'], $content, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error only skips this signature.
+			$subject = $content;
+			if ( $is_php && self::SCOPE_CODE === $sig['scope'] ) {
+				if ( null === $code ) {
+					$code = self::code_view( $content );
+				}
+				$subject = $code;
+			}
+			$found = @preg_match( $sig['pattern'], $subject, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error only skips this signature.
 			if ( 1 !== $found ) {
 				continue;
 			}
-			$offset    = $m[0][1];
+			$offset = $m[0][1];
+			// The code view has the same length and line breaks as the file, so the excerpt comes from the file.
 			$matches[] = array(
 				'id'       => $sig['id'],
 				'title'    => $sig['title'],
 				'severity' => $sig['severity'],
 				'line'     => substr_count( $content, "\n", 0, $offset ) + 1,
-				'excerpt'  => self::excerpt( $m[0][0] ),
+				'excerpt'  => self::excerpt( (string) substr( $content, $offset, strlen( $m[0][0] ) ) ),
 			);
 		}
 		return $matches;
+	}
+
+	/**
+	 * PHP source with comments and the text of string literals replaced by spaces.
+	 *
+	 * The result has exactly the same length and line breaks as the input, so offsets and line numbers stay
+	 * valid. Kept as they are:
+	 * - all code tokens, including variables interpolated into strings and backtick (shell) expressions;
+	 * - string literals used as array keys, such as $_SERVER['HTTP_X'] or $_FILES['f']['name'] (but not the
+ *   first element of a short array literal);
+	 * - string literals inside the argument list of a construct that runs PHP code (the eval language
+	 *   construct, assert, create_function), because that text is executed;
+	 * - text outside the PHP tags, because a server with short_open_tag enabled may execute it.
+	 *
+	 * Without the tokenizer extension, or for very large files, the source is returned unchanged.
+	 *
+	 * @param string $source PHP source.
+	 * @return string
+	 */
+	public static function code_view( $source ) {
+		if ( ! function_exists( 'token_get_all' ) || strlen( $source ) > self::CODE_VIEW_MAX_BYTES || false === strpos( $source, '<?' ) ) {
+			return $source;
+		}
+
+		$tokens       = @token_get_all( $source ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- broken or binary input only produces warnings.
+		$out          = '';
+		$depth        = 0;      // Parenthesis depth.
+		$runner_depth = array(); // Depths at which a code-running argument list was opened.
+		$runner_next  = false;  // The next "(" opens such an argument list.
+		$prev         = '';     // Previous significant token text.
+		$prev_name    = false;  // The previous significant token was a variable or a name.
+		$index_open   = false;  // The last "[" indexes a value (not a short array literal).
+
+		foreach ( $tokens as $token ) {
+			if ( is_string( $token ) ) {
+				if ( '(' === $token ) {
+					++$depth;
+					if ( $runner_next ) {
+						$runner_depth[] = $depth;
+					}
+				} elseif ( '[' === $token ) {
+					$index_open = $prev_name || in_array( $prev, array( ']', ')', '}' ), true );
+				} elseif ( ')' === $token ) {
+					if ( ! empty( $runner_depth ) && end( $runner_depth ) === $depth ) {
+						array_pop( $runner_depth );
+					}
+					$depth = max( 0, $depth - 1 );
+				}
+				$runner_next = false;
+				$prev        = $token;
+				$prev_name   = false;
+				$out        .= $token;
+				continue;
+			}
+
+			list( $id, $text ) = $token;
+
+			if ( T_WHITESPACE === $id ) {
+				$out .= $text;
+				continue;
+			}
+			if ( T_COMMENT === $id || T_DOC_COMMENT === $id ) {
+				$out .= self::blank( $text );
+				continue;
+			}
+
+			if ( T_CONSTANT_ENCAPSED_STRING === $id || T_ENCAPSED_AND_WHITESPACE === $id ) {
+				$keep = ! empty( $runner_depth ) || ( T_CONSTANT_ENCAPSED_STRING === $id && '[' === $prev && $index_open );
+				$out .= $keep ? $text : self::blank( $text );
+			} else {
+				$out .= $text;
+			}
+
+			$runner_next = T_EVAL === $id || self::is_runner_name( $id, $text );
+			$prev        = $text;
+			$prev_name   = T_VARIABLE === $id || T_STRING === $id;
+		}
+
+		// The tokenizer never drops bytes; if it did, matching the original is the safe choice.
+		return strlen( $out ) === strlen( $source ) ? $out : $source;
+	}
+
+	/**
+	 * Whether a token names a function that runs its argument as PHP code.
+	 *
+	 * @param int    $id   Token ID.
+	 * @param string $text Token text.
+	 * @return bool
+	 */
+	private static function is_runner_name( $id, $text ) {
+		$names = array( T_STRING );
+		if ( defined( 'T_NAME_FULLY_QUALIFIED' ) ) {
+			$names[] = T_NAME_FULLY_QUALIFIED;
+		}
+		return in_array( $id, $names, true ) && in_array( strtolower( ltrim( $text, '\\' ) ), self::CODE_RUNNERS, true );
+	}
+
+	/**
+	 * Replaces every byte except line breaks with a space.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function blank( $text ) {
+		return (string) preg_replace( '/[^\n]/', ' ', $text );
 	}
 
 	/**
