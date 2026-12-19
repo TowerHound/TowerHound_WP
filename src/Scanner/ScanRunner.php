@@ -424,30 +424,41 @@ final class ScanRunner {
 	/**
 	 * Integrity stage: compares core files with the official checksums.
 	 *
+	 * Outcomes per file (see CoreIntegrity):
+	 * - official, also after undoing line ending or byte order mark changes: no finding, not pattern-scanned;
+	 * - listed but different: "core.modified" (high), pattern-scanned;
+	 * - listed but unreadable: "core.unverified" (low), because nothing is known about its content;
+	 * - not listed but identical to an official file (a stray copy): no finding;
+	 * - not listed: "core.unknown_file" in wp-admin/wp-includes, high for PHP, medium for server
+	 *   configuration, low for other files (they cannot run code), and "core.unknown_root_php" in the root.
+	 *
+	 * Without checksums for the installed version nothing is reported and the scan notes say why.
+	 *
 	 * @param array $scan     Scan row.
 	 * @param float $deadline Deadline.
 	 * @return array
 	 */
 	private static function stage_integrity( array $scan, $deadline ) {
 		global $wpdb;
-		$state     = $scan['state'];
-		$checksums = CoreChecksums::get();
+		$state = $scan['state'];
+		$sets  = CoreChecksums::sets();
 
-		if ( null === $checksums ) {
+		if ( empty( $sets ) ) {
 			$scan['notes'] = self::append_note( $scan['notes'], __( 'Core file integrity was not checked: WordPress.org checksums for this version could not be loaded.', 'towerhound' ) );
 			$scan['stage'] = 'signatures';
 			$scan['state'] = self::signature_state( $state );
 			return $scan;
 		}
 
-		$table   = esc_sql( Schema::table( 'files' ) );
-		$cursor  = isset( $state['int_cursor'] ) ? (int) $state['int_cursor'] : 0;
-		$uploads = Paths::uploads_prefix();
+		$integrity = new CoreIntegrity( $sets );
+		$table     = esc_sql( Schema::table( 'files' ) );
+		$cursor    = isset( $state['int_cursor'] ) ? (int) $state['int_cursor'] : 0;
+		$uploads   = Paths::uploads_prefix();
 
 		while ( microtime( true ) < $deadline ) {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT id, path, sha256 FROM {$table} WHERE id > %d AND (path LIKE %s OR path LIKE %s OR path NOT LIKE %s) ORDER BY id LIMIT 300",
+					"SELECT id, path, sha256, needs_scan FROM {$table} WHERE id > %d AND (path LIKE %s OR path LIKE %s OR path NOT LIKE %s) ORDER BY id LIMIT 300",
 					$cursor,
 					'wp-admin/%',
 					'wp-includes/%',
@@ -456,7 +467,8 @@ final class ScanRunner {
 				ARRAY_A
 			);
 			if ( empty( $rows ) ) {
-				self::check_missing_core( $scan, $checksums );
+				self::check_missing_core( $scan, $integrity );
+				$scan['notes'] = self::append_note( $scan['notes'], self::bulk_modification_note( $state ) );
 				Findings::resolve_unconfirmed( Findings::CATEGORY_INTEGRITY, $scan['id'] );
 				$scan['stage'] = 'signatures';
 				$scan['state'] = self::signature_state( $state );
@@ -464,26 +476,40 @@ final class ScanRunner {
 			}
 
 			foreach ( $rows as $row ) {
-				$cursor = (int) $row['id'];
-				$path   = $row['path'];
-				$abs    = Paths::abs( $path );
-				$is_php = FileTypes::PHP === FileTypes::classify( $path, $uploads );
+				$cursor  = (int) $row['id'];
+				$path    = $row['path'];
+				$type    = FileTypes::classify( $path, $uploads );
+				$is_php  = FileTypes::PHP === $type;
+				$in_core = 0 === strpos( $path, 'wp-admin/' ) || 0 === strpos( $path, 'wp-includes/' );
 
-				if ( isset( $checksums[ $path ] ) ) {
-					if ( @md5_file( $abs ) === $checksums[ $path ] ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- unreadable file counts as modified.
-						// An official, unmodified core file is never pattern-scanned.
-						$wpdb->update( $table, array( 'needs_scan' => 0 ), array( 'id' => $cursor ) );
-					} else {
-						self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, 'core.modified', 'high', $row['sha256'] );
-						$wpdb->update( $table, array( 'needs_scan' => 1 ), array( 'id' => $cursor ) );
-					}
+				// Root files other than PHP are not part of the check (robots.txt, sitemaps, verification files).
+				if ( ! $in_core && ! $is_php && ! $integrity->is_listed( $path ) ) {
 					continue;
 				}
 
-				if ( 0 === strpos( $path, 'wp-admin/' ) || 0 === strpos( $path, 'wp-includes/' ) ) {
-					self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, 'core.unknown_file', $is_php ? 'high' : 'medium', $row['sha256'] );
-				} elseif ( $is_php && 'wp-config.php' !== $path && false === strpos( $path, '/' ) ) {
+				$verdict = $integrity->verify( $path, Paths::abs( $path ) );
+
+				if ( CoreIntegrity::OK === $verdict ) {
+					// An official, unmodified core file is never pattern-scanned. If it changed since the last scan
+					// (for example a modified file was restored), findings from its earlier content are closed.
+					if ( (int) $row['needs_scan'] ) {
+						$wpdb->update( $table, array( 'needs_scan' => 0 ), array( 'id' => $cursor ) );
+						Findings::resolve_stale_for_path( $path, $scan['id'] );
+					}
+				} elseif ( CoreIntegrity::MODIFIED === $verdict ) {
+					self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, 'core.modified', 'high', $row['sha256'] );
+					$wpdb->update( $table, array( 'needs_scan' => 1 ), array( 'id' => $cursor ) );
+				} elseif ( CoreIntegrity::UNREADABLE === $verdict ) {
+					self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, 'core.unverified', 'low', $row['sha256'] );
+				} elseif ( CoreIntegrity::UNKNOWN === $verdict && $in_core ) {
+					self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, 'core.unknown_file', self::unknown_file_severity( $type ), $row['sha256'] );
+				} elseif ( CoreIntegrity::UNKNOWN === $verdict && $is_php && 'wp-config.php' !== $path ) {
 					self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, 'core.unknown_root_php', 'medium', $row['sha256'] );
+				}
+
+				if ( $is_php && $integrity->is_listed( $path ) ) {
+					$state['int_php_listed']   = ( isset( $state['int_php_listed'] ) ? (int) $state['int_php_listed'] : 0 ) + 1;
+					$state['int_php_modified'] = ( isset( $state['int_php_modified'] ) ? (int) $state['int_php_modified'] : 0 ) + ( CoreIntegrity::MODIFIED === $verdict ? 1 : 0 );
 				}
 			}
 			$state['int_cursor'] = $cursor;
@@ -494,13 +520,51 @@ final class ScanRunner {
 	}
 
 	/**
-	 * Reports core files that are listed in the checksums but missing on disk.
+	 * Severity of an unknown file in wp-admin or wp-includes: PHP can run code, server configuration can
+	 * change how code runs, anything else is only stored there.
 	 *
-	 * @param array $scan      Scan row.
-	 * @param array $checksums Checksums.
+	 * @param string|null $type FileTypes constant.
+	 * @return string
 	 */
-	private static function check_missing_core( array &$scan, array $checksums ) {
-		foreach ( array_keys( $checksums ) as $path ) {
+	private static function unknown_file_severity( $type ) {
+		if ( FileTypes::PHP === $type ) {
+			return 'high';
+		}
+		return FileTypes::SERVER === $type ? 'medium' : 'low';
+	}
+
+	/**
+	 * Scan note when most core PHP files differ from the checksums.
+	 *
+	 * The findings keep their severity: a mass rewrite of PHP files is also what file-infecting malware does.
+	 * The note tells the reader what else causes this pattern, so the findings are checked rather than
+	 * dismissed or trusted blindly.
+	 *
+	 * @param array $state Scan state.
+	 * @return string Empty when the pattern is not present.
+	 */
+	private static function bulk_modification_note( array $state ) {
+		$listed   = isset( $state['int_php_listed'] ) ? (int) $state['int_php_listed'] : 0;
+		$modified = isset( $state['int_php_modified'] ) ? (int) $state['int_php_modified'] : 0;
+		if ( $modified < 50 || $modified * 2 < $listed ) {
+			return '';
+		}
+		return sprintf(
+			/* translators: 1: number of modified core PHP files, 2: number of core PHP files checked. */
+			__( '%1$d of %2$d WordPress core PHP files differ from the official checksums. Changes this widespread come from malware that rewrites every PHP file, or from a tool that rewrote the files (deployment, backup restore, encoding conversion). Compare one of the files with the copy in the official WordPress package before ignoring these findings.', 'towerhound' ),
+			$modified,
+			$listed
+		);
+	}
+
+	/**
+	 * Reports core files that every checksum set lists but that are missing on disk.
+	 *
+	 * @param array         $scan      Scan row.
+	 * @param CoreIntegrity $integrity Checksums.
+	 */
+	private static function check_missing_core( array &$scan, CoreIntegrity $integrity ) {
+		foreach ( $integrity->required_paths() as $path ) {
 			// Bundled themes and plugins under wp-content may be removed or updated legitimately.
 			if ( 0 === strpos( $path, 'wp-content/' ) ) {
 				continue;
@@ -714,6 +778,9 @@ final class ScanRunner {
 	 * @return string
 	 */
 	private static function append_note( $notes, $line ) {
+		if ( '' === (string) $line ) {
+			return (string) $notes;
+		}
 		return '' === (string) $notes ? $line : $notes . "\n" . $line;
 	}
 
