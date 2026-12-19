@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-19T12:56:57+00:00\n"
-"Project-Id-Version: TowerHound 0.1.5\n"
+"POT-Creation-Date: 2026-12-19T13:17:07+00:00\n"
+"Project-Id-Version: TowerHound 0.1.6\n"
 "Report-Msgid-Bugs-To: https://github.com/TowerHound/TowerHound_WP/issues\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -364,7 +364,7 @@ msgid "Client IP source"
 msgstr ""
 
 #: src/Admin/AdminPage.php:494
-msgid "Direct connection (REMOTE_ADDR) — recommended"
+msgid "Direct connection (REMOTE_ADDR, Cloudflare detected automatically) — recommended"
 msgstr ""
 
 #: src/Admin/AdminPage.php:495
