@@ -72,10 +72,11 @@
 /* ---- Base ---- */
 
 .towerhound-admin .th-app {
+	background: #fff;
 	color: var(--th-night);
 	font-family: var(--th-body);
 	font-size: 14px;
-	line-height: 1.55;
+	line-height: normal;
 	-webkit-font-smoothing: antialiased;
 }
 
@@ -91,6 +92,10 @@
 	font-size: inherit;
 	line-height: inherit;
 	color: inherit;
+}
+
+.towerhound-admin .th-app :where(p) {
+	line-height: 1.55;
 }
 
 .towerhound-admin .th-app :where(ul, ol) {
@@ -160,6 +165,7 @@
 }
 
 .towerhound-admin .th-app .th-muted b {
+	font-weight: 700;
 	color: var(--th-night);
 }
 
@@ -303,7 +309,7 @@
 	border-radius: 10px;
 	background: var(--th-signal);
 	color: var(--th-night);
-	font: 600 14px/1.55 var(--th-body);
+	font: 600 14px/normal var(--th-body);
 	white-space: nowrap;
 	cursor: pointer;
 }
@@ -414,7 +420,7 @@
 	border-radius: 8px;
 	background: #fff;
 	color: var(--th-night);
-	font: 600 14px/1.55 var(--th-body);
+	font: 600 14px/normal var(--th-body);
 	white-space: nowrap;
 	cursor: pointer;
 }
@@ -601,7 +607,7 @@
 	background: transparent;
 	box-shadow: none;
 	color: var(--th-night);
-	font: 400 14px/1.55 var(--th-body);
+	font: 400 14px/normal var(--th-body);
 }
 
 .towerhound-admin .th-app input::placeholder {
@@ -664,6 +670,7 @@
 }
 
 .towerhound-admin .th-app .th-big {
+	line-height: normal;
 	color: var(--th-slate);
 }
 
@@ -679,6 +686,10 @@
 	align-items: center;
 	gap: 14px;
 	padding: 18px;
+}
+
+.towerhound-admin .th-app .th-line > p {
+	line-height: normal;
 }
 
 .towerhound-admin .th-line-20 {
@@ -1114,6 +1125,7 @@
 
 .towerhound-admin .th-app .th-block ol {
 	padding-left: 20px;
+	line-height: 1.55;
 	list-style: decimal;
 }
 
@@ -1169,7 +1181,7 @@
 .towerhound-admin .th-app .th-facts dd {
 	font-family: var(--th-mono);
 	font-size: 12.5px;
-	line-height: 1.5;
+	line-height: 1.6;
 	text-align: right;
 	overflow-wrap: anywhere;
 }
@@ -1436,7 +1448,7 @@
 	background: #fff;
 	box-shadow: none;
 	color: var(--th-night);
-	font: 400 14px/1.55 var(--th-body);
+	font: 400 14px/normal var(--th-body);
 }
 
 .towerhound-admin .th-app .th-input:focus,
