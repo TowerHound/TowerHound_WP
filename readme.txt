@@ -82,7 +82,7 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * Ignored findings have their own list and come back when the file changes.
 * Quick search for files, findings, IP addresses and settings (press `/`).
 * Firewall: chart of the last 24 hours, attack types, and a button that allows the address of a blocked request.
-* File changes are grouped by plugin, theme and folder, and earlier scans can be selected.
+* File changes are grouped by plugin, theme and folder and can be searched.
 * A scan that was stopped can no longer be marked as completed by work that was still in progress.
 * File changes found by a scan that was stopped or failed are included in the report of the next completed scan.
 
