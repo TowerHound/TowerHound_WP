@@ -53,7 +53,11 @@ final class ScanScreen {
 		}
 		echo '</ol></section></div>';
 
-		echo '<div class="th-col-4"><section class="th-card th-stack th-stack-16"><h2 class="th-h3">' . esc_html__( 'Found so far', 'towerhound' ) . '</h2><p class="th-big"><b data-th-scan="found">' . esc_html( $p['found'] ) . '</b> <span data-th-scan="found_text">' . esc_html( $p['found_text'] ) . '</span></p><p class="th-muted" data-th-scan="earlier">' . esc_html( $p['earlier'] ) . '</p><div><a class="th-btn" href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'list' ) ) ) . '">' . esc_html__( 'See open findings', 'towerhound' ) . '</a></div></section></div></div>';
+		echo '<div class="th-col-4"><section class="th-card th-stack th-stack-16"><h2 class="th-h3">' . esc_html__( 'Found so far', 'towerhound' ) . '</h2><p class="th-big"><b data-th-scan="found">' . esc_html( $p['found'] ) . '</b> <span data-th-scan="found_text">' . esc_html( $p['found_text'] ) . '</span></p><p class="th-muted" data-th-scan="earlier">' . esc_html( $p['earlier'] ) . '</p>';
+		if ( Findings::count( 'open' ) > 0 ) {
+			echo '<div><a class="th-btn" href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'list' ) ) ) . '">' . esc_html__( 'See open findings', 'towerhound' ) . '</a></div>';
+		}
+		echo '</section></div></div>';
 	}
 
 	/**

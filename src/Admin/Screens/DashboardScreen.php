@@ -37,7 +37,9 @@ final class DashboardScreen {
 		$latest = Scans::latest_finished();
 
 		echo '<div class="th-grid"><div class="th-col-8">';
-		self::hero( $counts, $running, $last, $latest );
+		$high    = $counts['critical'] + $counts['high'];
+		$verdict = Verdict::decide( $high, array_sum( $counts ) - $high, null !== $last, $latest ? $latest['status'] : '', null !== $running );
+		self::hero( $verdict, $counts, $last, $latest );
 		echo '</div><div class="th-col-4">';
 		self::protection();
 		echo '</div></div>';
@@ -47,7 +49,7 @@ final class DashboardScreen {
 		}
 
 		echo '<div class="th-grid"><div class="th-col-4">';
-		self::findings( $counts, null !== $last );
+		self::findings( $counts, Verdict::CLEAR === $verdict );
 		echo '</div><div class="th-col-4">';
 		self::changes( $last );
 		echo '</div><div class="th-col-4">';
@@ -60,15 +62,13 @@ final class DashboardScreen {
 	/**
 	 * Prints the status box.
 	 *
+	 * @param string     $verdict One of the Verdict constants.
 	 * @param int[]      $counts  Open findings by severity.
-	 * @param array|null $running Running scan.
 	 * @param array|null $last    Last completed scan.
 	 * @param array|null $latest  Last scan that is not running any more.
 	 */
-	private static function hero( array $counts, $running, $last, $latest ) {
-		$high                 = $counts['critical'] + $counts['high'];
+	private static function hero( $verdict, array $counts, $last, $latest ) {
 		$open                 = array_sum( $counts );
-		$verdict              = Verdict::decide( $high, $open - $high, null !== $last, $latest ? $latest['status'] : '', null !== $running );
 		$tones                = array(
 			Verdict::CLEAR     => 'clear',
 			Verdict::NEVER     => 'plain',
@@ -286,10 +286,10 @@ final class DashboardScreen {
 	/**
 	 * Prints the open findings by severity.
 	 *
-	 * @param int[] $counts  Open findings by severity.
-	 * @param bool  $scanned Whether any scan has completed.
+	 * @param int[] $counts Open findings by severity.
+	 * @param bool  $clear  Whether an empty bar may be green: only when the last scan finished.
 	 */
-	private static function findings( array $counts, $scanned ) {
+	private static function findings( array $counts, $clear ) {
 		$groups = array(
 			'high'   => $counts['critical'] + $counts['high'],
 			'medium' => $counts['medium'],
@@ -307,7 +307,7 @@ final class DashboardScreen {
 			}
 		}
 		if ( 0 === $open ) {
-			echo '<span class="' . ( $scanned ? 'th-sevbar-clear' : 'th-sevbar-none' ) . '"></span>';
+			echo '<span class="' . ( $clear ? 'th-sevbar-clear' : 'th-sevbar-none' ) . '"></span>';
 		}
 		echo '</div><ul class="th-counts th-counts-2">';
 		foreach ( $groups as $severity => $count ) {

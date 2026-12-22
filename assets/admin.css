@@ -1753,6 +1753,7 @@
 	padding: 12px 20px;
 	border-top: 1px solid var(--th-line);
 	font-size: 13px;
+	line-height: normal;
 	color: var(--th-slate);
 }
 
