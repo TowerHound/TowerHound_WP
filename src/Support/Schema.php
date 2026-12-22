@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '1';
+	const VERSION        = '2';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
@@ -91,6 +91,8 @@ final class Schema {
   findings_new int(10) unsigned NOT NULL DEFAULT 0,
   notes text NULL,
   state longtext NULL,
+  progress text NULL,
+  background tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY status (status)
 ) $charset;";

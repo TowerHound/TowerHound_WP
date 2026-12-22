@@ -89,6 +89,18 @@ final class Scans {
 	}
 
 	/**
+	 * Returns the most recent scan that is not running any more, or null.
+	 *
+	 * @return array|null
+	 */
+	public static function latest_finished() {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'scans' ) );
+		$row   = $wpdb->get_row( "SELECT * FROM {$table} WHERE status <> 'running' ORDER BY id DESC LIMIT 1", ARRAY_A );
+		return $row ? self::decode( $row ) : null;
+	}
+
+	/**
 	 * Recent completed scans, newest first (without state).
 	 *
 	 * @param int $limit Number of scans.
@@ -119,15 +131,71 @@ final class Scans {
 	}
 
 	/**
-	 * Decodes the state column.
+	 * Saves the given columns only while the scan is still running, so that a slice that is finishing can never
+	 * bring a scan back that was stopped from another request in the meantime.
+	 *
+	 * @param int   $id     Scan ID.
+	 * @param array $fields Columns.
+	 */
+	public static function save_running( $id, array $fields ) {
+		global $wpdb;
+		if ( isset( $fields['state'] ) && is_array( $fields['state'] ) ) {
+			$fields['state'] = wp_json_encode( $fields['state'] );
+		}
+		$fields['updated_at'] = time();
+		$wpdb->update(
+			Schema::table( 'scans' ),
+			$fields,
+			array(
+				'id'     => (int) $id,
+				'status' => 'running',
+			)
+		);
+	}
+
+	/**
+	 * Stores what the running slice is doing right now (display only, never used to resume) and tells the slice
+	 * whether it may go on.
+	 *
+	 * @param int   $id       Scan ID.
+	 * @param array $progress {files_indexed, files_scanned, findings_new, current}.
+	 * @return bool False when the scan was stopped.
+	 */
+	public static function beat( $id, array $progress ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'scans' ) );
+		self::save_running( $id, array( 'progress' => wp_json_encode( $progress ) ) );
+		return 'running' === $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$table} WHERE id = %d", $id ) );
+	}
+
+	/**
+	 * Moves the changes recorded by unfinished scans since the last completed scan to the given scan.
+	 *
+	 * A scan that was stopped or failed has already updated the file index, so the next scan would not see
+	 * those changes again. Without this step they would never show up in any report.
+	 *
+	 * @param int $scan_id   New scan.
+	 * @param int $completed Last completed scan.
+	 * @return int Number of changes taken over.
+	 */
+	public static function adopt_changes( $scan_id, $completed ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'changes' ) );
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET scan_id = %d WHERE scan_id > %d AND scan_id < %d", $scan_id, $completed, $scan_id ) );
+	}
+
+	/**
+	 * Decodes the JSON and number columns.
 	 *
 	 * @param array $row Scan row.
 	 * @return array
 	 */
 	private static function decode( array $row ) {
-		$state        = ! empty( $row['state'] ) ? json_decode( $row['state'], true ) : array();
-		$row['state'] = is_array( $state ) ? $state : array();
-		foreach ( array( 'id', 'is_baseline', 'started_at', 'updated_at', 'finished_at', 'files_indexed', 'files_scanned', 'files_added', 'files_modified', 'files_deleted', 'findings_new' ) as $key ) {
+		foreach ( array( 'state', 'progress' ) as $key ) {
+			$value       = ! empty( $row[ $key ] ) ? json_decode( $row[ $key ], true ) : array();
+			$row[ $key ] = is_array( $value ) ? $value : array();
+		}
+		foreach ( array( 'id', 'is_baseline', 'background', 'started_at', 'updated_at', 'finished_at', 'files_indexed', 'files_scanned', 'files_added', 'files_modified', 'files_deleted', 'findings_new' ) as $key ) {
 			$row[ $key ] = (int) $row[ $key ];
 		}
 		return $row;
@@ -165,39 +233,147 @@ final class Scans {
 	}
 
 	/**
-	 * Changes found by a scan.
+	 * Records a file change on top of a change that the same report may already contain for the path (taken over
+	 * from an unfinished scan).
 	 *
-	 * @param int    $scan_id Scan ID.
-	 * @param string $type    Change type filter, empty for all.
-	 * @param int    $limit   Page size.
-	 * @param int    $offset  Offset.
-	 * @return array[]
+	 * @param int    $scan_id    Scan ID.
+	 * @param string $path       Stored path.
+	 * @param string $type       added, modified or deleted.
+	 * @param int    $size       Current size.
+	 * @param int    $old_size   Previous size.
+	 * @param string $sha256     Current hash.
+	 * @param string $old_sha256 Previous hash.
+	 * @param int    $mtime      Modification time.
 	 */
-	public static function changes( $scan_id, $type, $limit, $offset ) {
+	public static function merge_change( $scan_id, $path, $type, $size, $old_size, $sha256, $old_sha256, $mtime ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'changes' ) );
-		if ( '' === $type ) {
-			$sql = $wpdb->prepare( "SELECT * FROM {$table} WHERE scan_id = %d ORDER BY change_type, path LIMIT %d OFFSET %d", $scan_id, $limit, $offset );
-		} else {
-			$sql = $wpdb->prepare( "SELECT * FROM {$table} WHERE scan_id = %d AND change_type = %s ORDER BY path LIMIT %d OFFSET %d", $scan_id, $type, $limit, $offset );
+		$prev  = $wpdb->get_row( $wpdb->prepare( "SELECT id, change_type, old_size, old_sha256 FROM {$table} WHERE scan_id = %d AND path_hash = %s LIMIT 1", $scan_id, md5( $path ) ), ARRAY_A );
+		if ( ! $prev ) {
+			self::add_change( $scan_id, $path, $type, $size, $old_size, $sha256, $old_sha256, $mtime );
+			return;
 		}
-		return (array) $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
+		$merged = self::merged_type( $prev['change_type'], $type );
+		if ( '' === $merged || ( 'modified' === $merged && '' !== $sha256 && $sha256 === $prev['old_sha256'] ) ) {
+			$wpdb->delete( $table, array( 'id' => (int) $prev['id'] ), array( '%d' ) );
+			return;
+		}
+		$wpdb->update(
+			$table,
+			array(
+				'change_type' => $merged,
+				'size'        => $size,
+				'sha256'      => $sha256,
+				'mtime'       => $mtime,
+			),
+			array( 'id' => (int) $prev['id'] ),
+			array( '%s', '%d', '%s', '%d' ),
+			array( '%d' )
+		);
 	}
 
 	/**
-	 * Number of changes found by a scan.
+	 * Combines two consecutive changes of one path.
+	 *
+	 * @param string $first  Earlier change type.
+	 * @param string $second Later change type.
+	 * @return string Combined type, empty when they cancel each other out.
+	 */
+	public static function merged_type( $first, $second ) {
+		if ( 'added' === $first ) {
+			return 'deleted' === $second ? '' : 'added';
+		}
+		if ( 'deleted' === $first && 'deleted' !== $second ) {
+			return 'modified';
+		}
+		return $second;
+	}
+
+	/**
+	 * Light rows (id, path, change_type) of the changes of a scan, for grouping. Read in pages by ID so that a
+	 * very large report does not have to fit into one result set.
 	 *
 	 * @param int    $scan_id Scan ID.
 	 * @param string $type    Change type filter, empty for all.
-	 * @return int
+	 * @param string $search  Part of the path, empty for all.
+	 * @param int    $after   Only rows with a larger ID.
+	 * @param int    $limit   Page size.
+	 * @return array[]
 	 */
-	public static function count_changes( $scan_id, $type = '' ) {
+	public static function change_paths( $scan_id, $type, $search, $after, $limit ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'changes' ) );
-		if ( '' === $type ) {
-			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE scan_id = %d", $scan_id ) );
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, path, change_type FROM {$table} WHERE scan_id = %d AND id > %d AND change_type LIKE %s AND path LIKE %s ORDER BY id LIMIT %d",
+				$scan_id,
+				$after,
+				'' === $type ? '%' : $type,
+				'%' . $wpdb->esc_like( $search ) . '%',
+				$limit
+			),
+			ARRAY_A
+		);
+	}
+
+	/**
+	 * Full change rows by ID, keyed by ID.
+	 *
+	 * @param int[] $ids Row IDs.
+	 * @return array[]
+	 */
+	public static function changes_by_id( array $ids ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'changes' ) );
+		$rows  = array();
+		foreach ( array_chunk( array_map( 'intval', $ids ), 200 ) as $chunk ) {
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE id IN ({$placeholders})", $chunk ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+				$rows[ (int) $row['id'] ] = $row;
+			}
 		}
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE scan_id = %d AND change_type = %s", $scan_id, $type ) );
+		return $rows;
+	}
+
+	/**
+	 * Finds changed files by path, newest scan first.
+	 *
+	 * @param string $search Part of the path.
+	 * @param int    $limit  Maximum rows.
+	 * @return array[] {scan_id, path, change_type}
+	 */
+	public static function find_changes( $search, $limit ) {
+		global $wpdb;
+		$changes = esc_sql( Schema::table( 'changes' ) );
+		$scans   = esc_sql( Schema::table( 'scans' ) );
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT c.scan_id, c.path, c.change_type FROM {$changes} c INNER JOIN {$scans} s ON s.id = c.scan_id WHERE s.status = 'completed' AND c.path LIKE %s ORDER BY c.id DESC LIMIT %d",
+				'%' . $wpdb->esc_like( $search ) . '%',
+				$limit
+			),
+			ARRAY_A
+		);
+	}
+
+	/**
+	 * Number of changes found by a scan, by type.
+	 *
+	 * @param int $scan_id Scan ID.
+	 * @return int[] Keys added, modified, deleted.
+	 */
+	public static function count_changes( $scan_id ) {
+		global $wpdb;
+		$table  = esc_sql( Schema::table( 'changes' ) );
+		$counts = array(
+			'added'    => 0,
+			'modified' => 0,
+			'deleted'  => 0,
+		);
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT change_type, COUNT(*) AS n FROM {$table} WHERE scan_id = %d GROUP BY change_type", $scan_id ), ARRAY_A ) as $row ) {
+			$counts[ $row['change_type'] ] = (int) $row['n'];
+		}
+		return $counts;
 	}
 
 	/**

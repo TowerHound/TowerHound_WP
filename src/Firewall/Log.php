@@ -46,32 +46,92 @@ final class Log {
 	}
 
 	/**
-	 * Lists entries, newest first.
+	 * Lists blocked requests, newest first. Login lockouts are not included.
 	 *
-	 * @param int $limit  Page size.
-	 * @param int $offset Offset.
+	 * @param int    $limit  Page size.
+	 * @param string $search Part of the IP address or request address, empty for all.
 	 * @return array[]
 	 */
-	public static function query( $limit, $offset ) {
+	public static function requests( $limit, $search = '' ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d OFFSET %d", $limit, $offset ), ARRAY_A );
+		$like  = '%' . $wpdb->esc_like( $search ) . '%';
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE category <> 'login' AND (ip LIKE %s OR uri LIKE %s) ORDER BY id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A );
 	}
 
 	/**
-	 * Number of entries, optionally since a time and in a category.
+	 * Number of blocked requests that match a search.
 	 *
-	 * @param int    $since    Unix time, 0 for all.
-	 * @param string $category Category, empty for all.
+	 * @param string $search Part of the IP address or request address, empty for all.
 	 * @return int
 	 */
-	public static function count( $since = 0, $category = '' ) {
+	public static function count_requests( $search = '' ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		if ( '' === $category ) {
-			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE created_at >= %d", $since ) );
+		$like  = '%' . $wpdb->esc_like( $search ) . '%';
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE category <> 'login' AND (ip LIKE %s OR uri LIKE %s)", $like, $like ) );
+	}
+
+	/**
+	 * Addresses that match a search, most recent first.
+	 *
+	 * @param string $search Start of an IP address.
+	 * @param int    $limit  Maximum rows.
+	 * @return array[] {ip, n, last}
+	 */
+	public static function find_ips( $search, $limit ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT ip, COUNT(*) AS n, MAX(created_at) AS last FROM {$table} WHERE ip LIKE %s AND category <> 'login' GROUP BY ip ORDER BY last DESC LIMIT %d", $wpdb->esc_like( $search ) . '%', $limit ), ARRAY_A );
+	}
+
+	/**
+	 * Blocked requests per hour. Login lockouts are not included.
+	 *
+	 * @param int $since Unix time of the start of the first hour.
+	 * @param int $hours Number of hours.
+	 * @return int[] One number per hour, oldest first.
+	 */
+	public static function hourly( $since, $hours ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		$bars  = array_fill( 0, $hours, 0 );
+		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT FLOOR((created_at - %d) / 3600) AS slot, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category <> 'login' GROUP BY slot", $since, $since ), ARRAY_A );
+		foreach ( $rows as $row ) {
+			$slot = min( $hours - 1, (int) $row['slot'] );
+			if ( isset( $bars[ $slot ] ) ) {
+				$bars[ $slot ] += (int) $row['n'];
+			}
 		}
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE created_at >= %d AND category = %s", $since, $category ) );
+		return $bars;
+	}
+
+	/**
+	 * Blocked requests per attack type, most frequent first. Login lockouts are not included.
+	 *
+	 * @param int $since Unix time.
+	 * @return int[] Category => count.
+	 */
+	public static function by_category( $since ) {
+		global $wpdb;
+		$table  = esc_sql( Schema::table( 'firewall_log' ) );
+		$counts = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT category, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category <> 'login' GROUP BY category ORDER BY n DESC, category", $since ), ARRAY_A ) as $row ) {
+			$counts[ $row['category'] ] = (int) $row['n'];
+		}
+		return $counts;
+	}
+
+	/**
+	 * Number of entries since a time, including login lockouts.
+	 *
+	 * @param int $since Unix time, 0 for all.
+	 * @return int
+	 */
+	public static function count( $since = 0 ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE created_at >= %d", $since ) );
 	}
 
 	/**

@@ -1,0 +1,289 @@
+<?php
+/**
+ * Firewall tab.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Admin\Screens;
+
+use TowerHound\Admin\AdminPage;
+use TowerHound\Admin\Format;
+use TowerHound\Admin\Labels;
+use TowerHound\Admin\Ui;
+use TowerHound\Firewall\Log;
+use TowerHound\Login\LoginGuard;
+use TowerHound\Support\Ip;
+use TowerHound\Support\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Blocked requests and lockouts, and the settings of both.
+ */
+final class FirewallScreen {
+
+	const ROWS = 6;
+	const MORE = 25;
+
+	/**
+	 * Prints the tab.
+	 */
+	public static function render() {
+		$is_settings = 'settings' === AdminPage::arg( 'view' );
+		$views       = array(
+			array( __( 'Activity', 'towerhound' ), array(), ! $is_settings ),
+			array( __( 'Firewall settings', 'towerhound' ), array( 'view' => 'settings' ), $is_settings ),
+		);
+
+		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . esc_html__( 'Firewall', 'towerhound' ) . '</h1><p class="th-muted">' . esc_html__( 'Requests and logins TowerHound stopped before they reached WordPress.', 'towerhound' ) . '</p></div></div>';
+		echo '<nav class="th-subnav" aria-label="' . esc_attr__( 'Firewall', 'towerhound' ) . '">';
+		foreach ( $views as $view ) {
+			echo '<a href="' . esc_url( AdminPage::url( 'firewall', $view[1] ) ) . '"' . ( $view[2] ? ' aria-current="page"' : '' ) . '>' . esc_html( $view[0] ) . '</a>';
+		}
+		echo '</nav>';
+
+		if ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL ) {
+			Ui::note( 'medium', __( 'The firewall is disabled by the TOWERHOUND_DISABLE_FIREWALL constant in wp-config.php.', 'towerhound' ) );
+		}
+		if ( defined( 'TOWERHOUND_DISABLE_LOGIN_GUARD' ) && TOWERHOUND_DISABLE_LOGIN_GUARD ) {
+			Ui::note( 'medium', __( 'Login protection is disabled by the TOWERHOUND_DISABLE_LOGIN_GUARD constant in wp-config.php.', 'towerhound' ) );
+		}
+
+		if ( $is_settings ) {
+			self::settings();
+		} else {
+			self::numbers();
+			self::requests();
+			self::lockouts();
+		}
+	}
+
+	/**
+	 * Prints the hourly chart and the attack types.
+	 */
+	private static function numbers() {
+		$since = Format::hour_start( 23 );
+		$bars  = Log::hourly( $since, 24 );
+		$total = array_sum( $bars );
+		$types = Log::by_category( $since );
+
+		echo '<div class="th-grid"><div class="th-col-7"><section class="th-card th-stack th-stack-20"><p class="th-big"><b>' . esc_html( Format::number( $total ) ) . '</b> ' . esc_html( _n( 'request blocked in the last 24 hours', 'requests blocked in the last 24 hours', $total, 'towerhound' ) ) . '</p>';
+		Ui::hourly_chart( $bars, $since, 96 );
+		echo '</section></div><div class="th-col-5"><section class="th-card th-stack th-stack-16"><h2 class="th-h3">' . esc_html__( 'What was blocked', 'towerhound' ) . '</h2>';
+		if ( empty( $types ) ) {
+			echo '<p class="th-muted">' . esc_html__( 'Nothing in the last 24 hours. Attack types are listed here when something is blocked.', 'towerhound' ) . '</p>';
+		} else {
+			echo '<ul class="th-types">';
+			foreach ( $types as $type => $count ) {
+				echo '<li><span>' . esc_html( Labels::firewall_category( $type ) ) . '</span><span class="th-type-bar" aria-hidden="true"><span style="width:' . (int) max( 2, round( 100 * $count / max( $types ) ) ) . '%"></span></span><b>' . esc_html( Format::number( $count ) ) . '</b></li>';
+			}
+			echo '</ul>';
+		}
+		echo '</section></div></div>';
+	}
+
+	/**
+	 * Prints the blocked requests. Everything in these rows was sent by the blocked client.
+	 */
+	private static function requests() {
+		$search = AdminPage::arg( 's' );
+		$show   = AdminPage::int_arg( 'show', self::ROWS );
+		$total  = Log::count_requests( $search );
+		$rows   = Log::requests( $show, $search );
+		$any    = $total > 0 || '' !== $search;
+
+		echo '<section class="th-card th-card-list" id="th-requests"><div class="th-list-head"><h2 class="th-h3">' . esc_html__( 'Blocked requests', 'towerhound' ) . '</h2>';
+		if ( $any ) {
+			Ui::search( 'th-search', __( 'Search by IP or address', 'towerhound' ), $search, array( 'tab' => 'firewall' ) );
+		}
+		echo '</div>';
+
+		if ( empty( $rows ) ) {
+			if ( '' !== $search ) {
+				Ui::nothing( __( 'No blocked requests match', 'towerhound' ), __( 'Try part of an IP address or of a page address.', 'towerhound' ) );
+			} elseif ( Settings::firewall_active() ) {
+				Ui::nothing( __( 'No blocked requests yet', 'towerhound' ), __( 'The firewall is on. Requests it stops are listed here with the time, the address and the reason.', 'towerhound' ) );
+			} else {
+				Ui::nothing( __( 'The request firewall is off', 'towerhound' ), __( 'Switch it on under Firewall settings to block injection attempts.', 'towerhound' ) );
+			}
+			echo '</section>';
+			return;
+		}
+
+		$allowed = (array) Settings::get( 'allowlist_ips' );
+		echo '<table class="th-table th-table-requests"><thead><tr><th scope="col">' . esc_html__( 'Time', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'IP address', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Reason', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Request', 'towerhound' ) . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__( 'Action', 'towerhound' ) . '</span></th></tr></thead><tbody>';
+		foreach ( $rows as $row ) {
+			$time = (int) $row['created_at'];
+			echo '<tr><td class="th-date"><time title="' . esc_attr( Format::full( $time ) ) . '">' . esc_html( 0 === Format::day_offset( $time ) ? Format::time( $time ) : Format::when( $time ) ) . '</time></td>';
+			echo '<td><span class="th-mono">' . esc_html( $row['ip'] ) . '</span></td><td>';
+			self::reason( $row );
+			echo '</td><td><span class="th-mono th-mono-muted">' . esc_html( trim( $row['method'] . ' ' . $row['uri'] ) ) . '</span></td><td class="th-end">';
+			if ( Ip::in_ranges( $row['ip'], $allowed ) ) {
+				echo '<span class="th-muted">' . esc_html__( 'Allowed', 'towerhound' ) . '</span>';
+			} else {
+				Ui::form( 'allow_ip', 'towerhound_allow_' . $row['ip'], array( 'ip' => $row['ip'] ) );
+				/* translators: %s: IP address. */
+				echo '<button type="submit" class="th-btn th-btn-small" data-th-confirm="' . esc_attr( sprintf( __( 'Allow %s?', 'towerhound' ), $row['ip'] ) ) . '" data-th-confirm-text="' . esc_attr__( 'TowerHound will never block or lock out this address again, whatever it sends. Only allow addresses you know. You can remove it under Firewall settings.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Allow this IP', 'towerhound' ) . '">' . esc_html__( 'Allow this IP', 'towerhound' ) . '</button></form>';
+			}
+			echo '</td></tr>';
+		}
+		echo '</tbody></table>';
+
+		$days = (int) Settings::get( 'log_retention_days' );
+		/* translators: 1: number of rows shown, 2: number of all rows. */
+		$text = sprintf( __( 'Showing %1$s of %2$s.', 'towerhound' ), Format::number( count( $rows ) ), Format::number( $total ) );
+		/* translators: %s: number of days. */
+		$text .= ' ' . sprintf( _n( 'Entries are kept for %s day.', 'Entries are kept for %s days.', $days, 'towerhound' ), Format::number( $days ) );
+		echo '<div class="th-list-foot"><p>' . esc_html( $text ) . '</p><div class="th-actions">';
+		Ui::form( 'clear_log', 'towerhound_clear_log' );
+		echo '<button type="submit" class="th-btn th-btn-small th-btn-plain" data-th-confirm="' . esc_attr__( 'Delete all blocked requests?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'This empties the log and the chart. It cannot be undone.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Clear log', 'towerhound' ) . '">' . esc_html__( 'Clear log', 'towerhound' ) . '</button></form>';
+		if ( $total > $show ) {
+			$url = AdminPage::url(
+				'firewall',
+				array(
+					's'    => $search,
+					'show' => $show + self::MORE,
+				)
+			);
+			echo '<a class="th-btn th-btn-small" data-th-nav href="' . esc_url( $url ) . '">' . esc_html__( 'Show more', 'towerhound' ) . '</a>';
+		}
+		echo '</div></div></section>';
+	}
+
+	/**
+	 * Prints why a request was blocked. The details open on click.
+	 *
+	 * @param array $row Log entry.
+	 */
+	private static function reason( array $row ) {
+		$details = array_filter(
+			array(
+				__( 'Rule', 'towerhound' )     => (string) $row['rule_id'],
+				__( 'Found in', 'towerhound' ) => (string) $row['location'],
+				__( 'Match', 'towerhound' )    => (string) $row['excerpt'],
+				__( 'Browser', 'towerhound' )  => (string) $row['user_agent'],
+			),
+			'strlen'
+		);
+		echo '<details class="th-reason"><summary>' . esc_html( Labels::firewall_category( $row['category'] ) );
+		Ui::icon( 'down', 14 );
+		echo '</summary><dl>';
+		foreach ( $details as $name => $value ) {
+			echo '<dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( $value ) . '</dd>';
+		}
+		echo '</dl></details>';
+	}
+
+	/**
+	 * Prints the addresses that are locked out.
+	 */
+	private static function lockouts() {
+		$rows  = LoginGuard::active_lockouts();
+		$s     = Settings::all();
+		$limit = AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-login_max_attempts';
+
+		if ( empty( $rows ) ) {
+			if ( Settings::login_guard_active() ) {
+				$title = __( 'No one is locked out', 'towerhound' );
+				/* translators: 1: number of failed logins, 2: minutes in which they happen, 3: minutes of the lockout. */
+				$text = sprintf( __( 'After %1$s failed logins in %2$s minutes an address is locked out for %3$s minutes and listed here.', 'towerhound' ), Format::number( $s['login_max_attempts'] ), Format::number( $s['login_window_minutes'] ), Format::number( $s['login_lockout_minutes'] ) );
+			} else {
+				$title = __( 'Login protection is off', 'towerhound' );
+				$text  = __( 'Failed logins are not limited. Switch it on under Firewall settings.', 'towerhound' );
+			}
+			echo '<section class="th-card th-line th-line-20" id="th-lockouts">';
+			Ui::icon( 'login', 22 );
+			echo '<div><h2 class="th-h4">' . esc_html( $title ) . '</h2><p class="th-muted">' . esc_html( $text ) . '</p></div><a class="th-link" href="' . esc_url( $limit ) . '">' . esc_html__( 'Change limits', 'towerhound' ) . '</a></section>';
+			return;
+		}
+
+		echo '<section class="th-card th-card-list" id="th-lockouts"><div class="th-list-head"><h2 class="th-h3">' . esc_html__( 'Locked out addresses', 'towerhound' ) . '</h2><a class="th-link" href="' . esc_url( $limit ) . '">' . esc_html__( 'Change limits', 'towerhound' ) . '</a></div>';
+		echo '<table class="th-table th-table-lockouts"><thead><tr><th scope="col">' . esc_html__( 'IP address', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Failed logins', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Locked until', 'towerhound' ) . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__( 'Action', 'towerhound' ) . '</span></th></tr></thead><tbody>';
+		foreach ( $rows as $row ) {
+			echo '<tr><td><span class="th-mono">' . esc_html( $row['ip'] ) . '</span></td><td>' . esc_html( Format::number( (int) $row['attempts'] ) ) . '</td><td>' . esc_html( Format::when( (int) $row['locked_until'] ) ) . '</td><td class="th-end">';
+			Ui::form( 'unlock', 'towerhound_unlock_' . $row['id'], array( 'id' => $row['id'] ) );
+			echo '<button type="submit" class="th-btn th-btn-small">' . esc_html__( 'Unlock', 'towerhound' ) . '<span class="screen-reader-text"> ' . esc_html( $row['ip'] ) . '</span></button></form></td></tr>';
+		}
+		echo '</tbody></table></section>';
+	}
+
+	/**
+	 * Prints the firewall settings.
+	 */
+	private static function settings() {
+		$s = Settings::all();
+		Ui::form( 'save_settings', 'towerhound_settings', array( 'section' => 'firewall' ), 'th-form' );
+
+		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Requests', 'towerhound' ) . '</h2>';
+		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ), false );
+		Ui::toggle( 'firewall_enabled', $s['firewall_enabled'] );
+		Ui::row_end();
+		echo '</section>';
+
+		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Logins', 'towerhound' ) . '</h2>';
+		Ui::row( 'login_guard_enabled', __( 'Login protection', 'towerhound' ), __( 'Covers the login form, XML-RPC and application passwords.', 'towerhound' ), false );
+		Ui::toggle( 'login_guard_enabled', $s['login_guard_enabled'] );
+		Ui::row_end();
+		Ui::row( 'login_max_attempts', __( 'Failed attempts allowed', 'towerhound' ), __( 'Count of wrong passwords from one address before it is locked out.', 'towerhound' ) );
+		echo '<div class="th-inline">';
+		Ui::number( 'login_max_attempts', $s['login_max_attempts'], 2, 100, __( 'Failed attempts allowed', 'towerhound' ) );
+		echo '<span>' . esc_html_x( 'in', 'attempts in minutes', 'towerhound' ) . '</span>';
+		Ui::number( 'login_window_minutes', $s['login_window_minutes'], 1, 1440, __( 'Minutes in which the attempts are counted', 'towerhound' ) );
+		echo '<span>' . esc_html__( 'minutes', 'towerhound' ) . '</span></div>';
+		Ui::row_end();
+		Ui::row( 'login_lockout_minutes', __( 'Lockout duration', 'towerhound' ), __( 'How long the address has to wait.', 'towerhound' ) );
+		echo '<div class="th-inline">';
+		Ui::number( 'login_lockout_minutes', $s['login_lockout_minutes'], 1, 10080, __( 'Lockout duration in minutes', 'towerhound' ) );
+		echo '<span>' . esc_html__( 'minutes', 'towerhound' ) . '</span></div>';
+		Ui::row_end();
+		echo '</section>';
+
+		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Visitor addresses', 'towerhound' ) . '</h2>';
+		self::ip_source( $s['ip_source'] );
+		Ui::row( 'allowlist_ips', __( 'Always allowed addresses', 'towerhound' ), __( 'One IP address or CIDR range per line. These are never blocked or locked out.', 'towerhound' ) );
+		echo '<textarea class="th-input th-textarea" id="th-allowlist_ips" name="allowlist_ips" rows="4" spellcheck="false" aria-describedby="th-allowlist_ips-help">' . esc_textarea( implode( "\n", (array) $s['allowlist_ips'] ) ) . '</textarea><div><button type="submit" class="th-btn th-btn-small" name="add_my_address" value="1" data-th-add-ip>';
+		Ui::icon( 'added', 16 );
+		echo esc_html__( 'Add my address', 'towerhound' ) . '</button></div>';
+		Ui::row_end();
+		Ui::row( 'log_retention_days', __( 'Keep log entries for', 'towerhound' ), __( 'Older entries are deleted automatically.', 'towerhound' ) );
+		echo '<div class="th-inline">';
+		Ui::number( 'log_retention_days', $s['log_retention_days'], 1, 365, __( 'Keep log entries for this many days', 'towerhound' ) );
+		echo '<span>' . esc_html__( 'days', 'towerhound' ) . '</span></div>';
+		Ui::row_end();
+		echo '</section>';
+
+		Ui::save_bar();
+		echo '</form>';
+	}
+
+	/**
+	 * Prints the field for the source of visitor addresses together with the address it finds for this request.
+	 *
+	 * @param string $current Selected source.
+	 */
+	private static function ip_source( $current ) {
+		$sources = array(
+			'remote_addr'      => __( 'Direct connection, Cloudflare detected automatically (recommended)', 'towerhound' ),
+			'cf_connecting_ip' => __( 'Cloudflare (CF-Connecting-IP header)', 'towerhound' ),
+			'x_forwarded_for'  => __( 'Proxy (X-Forwarded-For header)', 'towerhound' ),
+			'x_real_ip'        => __( 'Proxy (X-Real-IP header)', 'towerhound' ),
+		);
+		$ips     = array();
+		foreach ( array_keys( $sources ) as $source ) {
+			$ips[ $source ] = Ip::client( $source );
+		}
+
+		Ui::row( 'ip_source', __( 'Where to read the visitor’s IP', 'towerhound' ), __( 'Pick a proxy header only if your site is behind that proxy. Otherwise visitors can fake their address.', 'towerhound' ) );
+		echo '<span class="th-select"><select id="th-ip_source" name="ip_source" aria-describedby="th-ip_source-help" data-th-ips="' . esc_attr( (string) wp_json_encode( $ips ) ) . '">';
+		foreach ( $sources as $key => $label ) {
+			echo '<option value="' . esc_attr( $key ) . '"' . selected( $key, $current, false ) . '>' . esc_html( $label ) . '</option>';
+		}
+		echo '</select>';
+		Ui::icon( 'down', 16 );
+		echo '</span><div class="th-your-ip" role="status">';
+		Ui::icon( 'ok', 18 );
+		echo '<span>' . esc_html__( 'Your address right now:', 'towerhound' ) . ' <span class="th-mono" data-th-my-ip>' . esc_html( $ips[ $current ] ) . '</span></span></div>';
+		Ui::row_end();
+	}
+}

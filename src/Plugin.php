@@ -49,6 +49,9 @@ final class Plugin {
 
 		add_action( self::DAILY_HOOK, array( __CLASS__, 'daily' ) );
 		add_action( ScanRunner::CRON_HOOK, array( ScanRunner::class, 'cron_tick' ) );
+		// Sent by the site to itself without a login and authorized by a token, see ScanRunner::dispatch().
+		add_action( 'wp_ajax_' . ScanRunner::LOOPBACK, array( ScanRunner::class, 'loopback' ) );
+		add_action( 'wp_ajax_nopriv_' . ScanRunner::LOOPBACK, array( ScanRunner::class, 'loopback' ) );
 
 		if ( is_admin() ) {
 			AdminPage::register();

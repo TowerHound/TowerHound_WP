@@ -152,6 +152,15 @@ final class SignatureEngine {
 	}
 
 	/**
+	 * Titles of all usable signatures.
+	 *
+	 * @return string[] Signature ID => title.
+	 */
+	public function titles() {
+		return array_column( $this->signatures, 'title', 'id' );
+	}
+
+	/**
 	 * Scans content and returns one match per matching signature.
 	 *
 	 * @param string $content File content.
