@@ -45,6 +45,7 @@ final class Actions {
 			'saved'            => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
 			'scan_running'     => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
 			'scan_cancel'      => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
+			'scan_over'        => array( 'ok', __( 'The scan had already ended.', 'towerhound' ) ),
 			'ignored'          => array( 'ok', __( 'Finding ignored. It comes back if the file changes.', 'towerhound' ) ),
 			'restored'         => array( 'ok', __( 'Finding restored to the open list.', 'towerhound' ) ),
 			'finding_missing'  => array( 'error', __( 'This finding no longer exists.', 'towerhound' ) ),
@@ -174,7 +175,7 @@ final class Actions {
 	 */
 	public static function handle_scan_cancel() {
 		self::guard( 'towerhound_scan_cancel' );
-		self::redirect( 'findings', ScanRunner::cancel() ? 'scan_cancel' : '' );
+		self::redirect( 'findings', ScanRunner::cancel() ? 'scan_cancel' : 'scan_over' );
 	}
 
 	/**
