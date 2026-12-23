@@ -47,3 +47,15 @@ if ( ! function_exists( 'wp_unslash' ) ) {
 		return str_replace( '\\', '/', $path );
 	}
 }
+
+// Reads the headers from the first 8 KB of a file, like the original.
+if ( ! function_exists( 'get_file_data' ) ) {
+	function get_file_data( $file, $headers ) {
+		$start = str_replace( "\r", "\n", (string) file_get_contents( $file, false, null, 0, 8192 ) );
+		foreach ( $headers as $key => $name ) {
+			$found           = preg_match( '/^(?:[ \t]*<\?php)?[ \t\/*#@]*' . preg_quote( $name, '/' ) . ':(.*)$/mi', $start, $m );
+			$headers[ $key ] = $found ? trim( preg_replace( '/\s*(?:\*\/|\?>).*/', '', $m[1] ) ) : '';
+		}
+		return $headers;
+	}
+}

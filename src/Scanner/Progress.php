@@ -19,8 +19,9 @@ final class Progress {
 	 */
 	const RANGES = array(
 		'inventory'  => array( 0, 40 ),
-		'integrity'  => array( 40, 50 ),
-		'signatures' => array( 50, 95 ),
+		'integrity'  => array( 40, 45 ),
+		'packages'   => array( 45, 60 ),
+		'signatures' => array( 60, 95 ),
 		'compare'    => array( 95, 99 ),
 		'done'       => array( 99, 100 ),
 	);
@@ -47,6 +48,8 @@ final class Progress {
 			$expected = isset( $state['expected'] ) ? (int) $state['expected'] : 0;
 			// Without an earlier scan the number of files is unknown: the bar slows down but never stands still.
 			$part = $expected > 0 ? $done / $expected : $done / ( $done + 20000 );
+		} elseif ( 'packages' === $scan['stage'] && ! empty( $state['pkg_queue'] ) ) {
+			$part = (int) $state['pkg_pos'] / count( $state['pkg_queue'] );
 		} elseif ( 'signatures' === $scan['stage'] && ! empty( $state['sig_total'] ) ) {
 			$part = self::counter( $scan, 'files_scanned' ) / (int) $state['sig_total'];
 		}

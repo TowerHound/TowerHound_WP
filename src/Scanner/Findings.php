@@ -116,6 +116,31 @@ final class Findings {
 	}
 
 	/**
+	 * Paths with open or ignored findings of a category.
+	 *
+	 * @param string $category Category.
+	 * @return string[]
+	 */
+	public static function paths( $category ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		return (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT path FROM {$table} WHERE category = %s AND status <> 'resolved'", $category ) );
+	}
+
+	/**
+	 * Resolves the findings of a category for several paths.
+	 *
+	 * @param string[] $path_hashes Path hashes, a few hundred at most.
+	 * @param string   $category    Category.
+	 */
+	public static function resolve_paths( array $path_hashes, $category ) {
+		global $wpdb;
+		$table        = esc_sql( Schema::table( 'findings' ) );
+		$placeholders = implode( ',', array_fill( 0, count( $path_hashes ), '%s' ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE category = %s AND status <> 'resolved' AND path_hash IN ({$placeholders})", array_merge( array( $category ), $path_hashes ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above.
+	}
+
+	/**
 	 * Resolves the findings of a deleted file, except the one that reports the file as missing.
 	 *
 	 * @param string $path_hash Path hash.

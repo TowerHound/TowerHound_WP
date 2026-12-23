@@ -65,7 +65,7 @@ final class CoreChecksums {
 			),
 			self::ENDPOINT
 		);
-		$response = wp_remote_get( $url, array( 'timeout' => 15 ) );
+		$response = wp_remote_get( $url, PackageChecksums::request_args( 15 ) );
 		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			return null;
 		}

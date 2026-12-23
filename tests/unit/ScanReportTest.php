@@ -32,12 +32,14 @@ final class ScanReportTest extends TestCase {
 			$this->scan( array( 'files_indexed' => 500, 'state' => array( 'expected' => 1000 ) ) ),
 			$this->scan( array( 'files_indexed' => 5000, 'state' => array( 'expected' => 1000 ) ) ),
 			$this->scan( array( 'stage' => 'integrity' ) ),
+			$this->scan( array( 'stage' => 'packages' ) ),
+			$this->scan( array( 'stage' => 'packages', 'state' => array( 'pkg_queue' => array( array(), array(), array() ), 'pkg_pos' => 1 ) ) ),
 			$this->scan( array( 'stage' => 'signatures', 'state' => array( 'sig_total' => 10 ) ) ),
 			$this->scan( array( 'stage' => 'signatures', 'state' => array( 'sig_total' => 10 ), 'files_scanned' => 5 ) ),
 			$this->scan( array( 'stage' => 'signatures', 'state' => array( 'sig_total' => 0 ) ) ),
 			$this->scan( array( 'stage' => 'compare' ) ),
 		);
-		$this->assertSame( array( 0, 20, 40, 40, 50, 72, 50, 95 ), array_map( array( Progress::class, 'percent' ), $steps ) );
+		$this->assertSame( array( 0, 20, 40, 40, 45, 50, 60, 77, 60, 95 ), array_map( array( Progress::class, 'percent' ), $steps ) );
 		$this->assertSame( 100, Progress::percent( $this->scan( array( 'status' => 'completed', 'stage' => 'done' ) ) ) );
 	}
 

@@ -22,9 +22,10 @@ defined( 'ABSPATH' ) || exit;
  * Stages:
  * 1. inventory  - walk the WordPress tree, update the file index, record added and modified files;
  * 2. integrity  - compare core files with the official WordPress.org checksums;
- * 3. signatures - match new or changed files against the signature set;
- * 4. compare    - record files that disappeared since the previous scan;
- * 5. done.
+ * 3. packages   - compare plugin and theme files with the release in the WordPress.org directory;
+ * 4. signatures - match new or changed files against the signature set;
+ * 5. compare    - record files that disappeared since the previous scan;
+ * 6. done.
  *
  * Every slice stops at a time budget and stores its cursor in the scan row. A slice that ends before the scan
  * does starts the next one with a non-blocking request to the site itself (see dispatch()), so a scan goes on
@@ -39,6 +40,8 @@ final class ScanRunner {
 	const HASH_MAX_BYTES = 67108864; // 64 MB; bigger files are tracked by size and mtime only.
 	const MEDIA_PEEK     = 8192;     // Bytes read from the start and end of an uploaded non-PHP file.
 	const STALE_AFTER    = 1800;     // A running scan without progress for 30 minutes is marked failed.
+	const PACKAGE_BATCH  = 2000;     // Files of one plugin or theme read from the index at once.
+	const MAX_FAILURES   = 2;        // After this many failed downloads in a row the scan stops asking WordPress.org.
 
 	/**
 	 * Signature engine (lazy).
@@ -100,9 +103,10 @@ final class ScanRunner {
 		$previous    = Scans::latest( 'completed' );
 		$is_baseline = null === $previous;
 
-		// A new signature set means every file matched with an older set has to be matched again.
+		// A new signature set means every file matched with an older set has to be matched again. Files marked as
+		// original are looked after by the packages stage.
 		$rules = self::engine()->version();
-		$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE scanned_rules <> '' AND scanned_rules <> %s", $rules ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE scanned_rules <> '' AND scanned_rules <> %s AND scanned_rules NOT LIKE %s", $rules, Packages::TAG_PREFIX . '%' ) );
 
 		$scan    = Scans::create( $trigger, $is_baseline );
 		$adopted = $previous ? Scans::adopt_changes( $scan['id'], $previous['id'] ) : 0;
@@ -329,6 +333,9 @@ final class ScanRunner {
 				case 'integrity':
 					$scan = self::stage_integrity( $scan, $deadline );
 					break;
+				case 'packages':
+					$scan = self::stage_packages( $scan, $deadline );
+					break;
 				case 'signatures':
 					$scan = self::stage_signatures( $scan, $deadline );
 					break;
@@ -400,6 +407,11 @@ final class ScanRunner {
 		if ( false === $entries ) {
 			return true;
 		}
+		$package = Packages::type_of( $dir_rel, Packages::site_roots(), Paths::uploads_prefix() );
+		if ( null !== $package ) {
+			$state['packages'][ $dir_rel ] = $package;
+		}
+
 		$entries  = array_values( array_diff( $entries, array( '.', '..' ) ) );
 		$excluded = (array) Settings::get( 'scan_exclude' );
 		$files    = array();
@@ -585,8 +597,8 @@ final class ScanRunner {
 
 		if ( empty( $sets ) ) {
 			$scan['notes'] = self::append_note( $scan['notes'], __( 'Core file integrity was not checked: WordPress.org checksums for this version could not be loaded.', 'towerhound' ) );
-			$scan['stage'] = 'signatures';
-			$scan['state'] = self::signature_state( $state, $scan['id'] );
+			$scan['stage'] = 'packages';
+			$scan['state'] = $state;
 			return $scan;
 		}
 
@@ -612,8 +624,8 @@ final class ScanRunner {
 				$scan['notes'] = self::append_note( $scan['notes'], self::bulk_modification_note( $state ) );
 				Findings::resolve_unconfirmed( Findings::CATEGORY_INTEGRITY, $scan['id'] );
 				$state['core_checked'] = true;
-				$scan['stage']         = 'signatures';
-				$scan['state']         = self::signature_state( $state, $scan['id'] );
+				$scan['stage']         = 'packages';
+				$scan['state']         = $state;
 				return $scan;
 			}
 
@@ -750,6 +762,255 @@ final class ScanRunner {
 				++$state['int_missing'];
 			}
 		}
+	}
+
+	/**
+	 * Packages stage: finds plugin and theme files that are identical to the release in the WordPress.org
+	 * directory. They are not pattern-scanned, and findings from earlier scans are closed.
+	 *
+	 * Everything that cannot be confirmed goes on to the signatures stage like any other file: paid and custom
+	 * plugins and themes, versions that the directory does not have, changed files, files that are not part of
+	 * the release, and all files when WordPress.org cannot be reached.
+	 *
+	 * @param array $scan     Scan row.
+	 * @param float $deadline Deadline.
+	 * @return array
+	 */
+	private static function stage_packages( array $scan, $deadline ) {
+		if ( ! isset( $scan['state']['pkg_queue'] ) ) {
+			$scan['state'] = self::package_state( $scan['state'] );
+		}
+		while ( ! self::out_of_time( $scan, $deadline ) ) {
+			$state = $scan['state'];
+			$pos   = $state['pkg_pos'];
+			if ( ! isset( $state['pkg_queue'][ $pos ] ) ) {
+				if ( $state['pkg_failed'] ) {
+					$scan['notes'] = self::append_note( $scan['notes'], __( 'Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files.', 'towerhound' ) );
+				}
+				$scan['stage'] = 'signatures';
+				$scan['state'] = self::signature_state( $state, $scan['id'] );
+				break;
+			}
+			if ( ! self::compare_package( $scan, $state['pkg_queue'][ $pos ], $deadline ) ) {
+				break;
+			}
+			$scan['state']['pkg_pos']    = $pos + 1;
+			$scan['state']['pkg_cursor'] = 0;
+		}
+		return $scan;
+	}
+
+	/**
+	 * Initial state of the packages stage. Also queues the files that have to be compared again although they did
+	 * not change:
+	 * - files marked as original for a release that is not the installed one any more. After an update such a file
+	 *   may be a leftover that the new release does not contain;
+	 * - files with findings, so that a finding is closed as soon as the file can be confirmed.
+	 *
+	 * @param array $state Scan state.
+	 * @return array
+	 */
+	private static function package_state( array $state ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'files' ) );
+		$rules = self::engine()->version();
+		$queue = array();
+		$dirs  = array();
+		$tags  = array( '' ); // Never an empty list.
+
+		foreach ( isset( $state['packages'] ) ? $state['packages'] : array() as $dir => $type ) {
+			$versions = Packages::versions( $type, Paths::abs( $dir ) );
+			if ( empty( $versions ) ) {
+				continue;
+			}
+			$dirs[ $dir ] = true;
+			$queue[]      = array(
+				'type'     => $type,
+				'slug'     => basename( $dir ),
+				'dir'      => $dir,
+				'versions' => $versions,
+			);
+			foreach ( $versions as $version ) {
+				$tags[] = Packages::tag( $type, $dir, $version, $rules );
+			}
+		}
+		// Plugins first, because their checksums are small downloads. Copies of the same plugin follow each other.
+		usort(
+			$queue,
+			function ( $a, $b ) {
+				return strcmp( $a['type'] . '/' . $a['slug'], $b['type'] . '/' . $b['slug'] );
+			}
+		);
+
+		$placeholders = implode( ',', array_fill( 0, count( $tags ), '%s' ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET needs_scan = 1 WHERE scanned_rules LIKE %s AND scanned_rules NOT IN ({$placeholders})", array_merge( array( Packages::TAG_PREFIX . '%' ), $tags ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above.
+
+		$roots   = Packages::site_roots();
+		$uploads = Paths::uploads_prefix();
+		$flagged = array();
+		foreach ( Findings::paths( Findings::CATEGORY_FILE ) as $path ) {
+			if ( array_intersect_key( Packages::containing( $path, $roots, $uploads ), $dirs ) ) {
+				$flagged[] = Paths::hash( $path );
+			}
+		}
+		foreach ( array_chunk( $flagged, 200 ) as $chunk ) {
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%s' ) );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET needs_scan = 1 WHERE path_hash IN ({$placeholders})", $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+		}
+
+		unset( $state['packages'] );
+		$state['pkg_queue']    = $queue;
+		$state['pkg_pos']      = 0;
+		$state['pkg_cursor']   = 0;
+		$state['pkg_original'] = 0;
+		$state['pkg_failures'] = 0;
+		$state['pkg_failed']   = false;
+		return $state;
+	}
+
+	/**
+	 * Compares the queued files of one plugin or theme with its release.
+	 *
+	 * @param array $scan     Scan row (the state is updated).
+	 * @param array $package  Entry of the package queue.
+	 * @param float $deadline Deadline.
+	 * @return bool True when the plugin or theme is finished, false when the time is up.
+	 */
+	private static function compare_package( array &$scan, array $package, $deadline ) {
+		global $wpdb;
+		$table  = esc_sql( Schema::table( 'files' ) );
+		$prefix = $package['dir'] . '/';
+		$first  = true;
+
+		do {
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, path_hash, path FROM {$table} WHERE needs_scan = 1 AND seen_scan = %d AND id > %d AND path LIKE %s ORDER BY id LIMIT %d", $scan['id'], $scan['state']['pkg_cursor'], $wpdb->esc_like( $prefix ) . '%', self::PACKAGE_BATCH ), ARRAY_A );
+			if ( empty( $rows ) ) {
+				break; // Nothing new since the last scan: no request is sent.
+			}
+			$more    = self::PACKAGE_BATCH === count( $rows );
+			$release = self::package_release( $scan, $package, $deadline );
+			if ( null === $release ) {
+				break;
+			}
+
+			$tag      = Packages::tag( $package['type'], $package['dir'], $release['version'], self::engine()->version() );
+			$original = array();
+			$finished = true;
+			foreach ( $rows as $row ) {
+				// At least one file per slice, so that a slow download cannot use up the time of every slice.
+				if ( ! $first && self::out_of_time( $scan, $deadline, $row['path'] ) ) {
+					$finished = false;
+					break;
+				}
+				$first                       = false;
+				$scan['state']['pkg_cursor'] = (int) $row['id'];
+				// The database may compare paths without regard to case.
+				if ( 0 === strpos( $row['path'], $prefix ) && Packages::is_original( $release['checksums'], substr( $row['path'], strlen( $prefix ) ), Paths::abs( $row['path'] ) ) ) {
+					$original[ (int) $row['id'] ] = $row['path_hash'];
+				}
+			}
+
+			foreach ( array_chunk( $original, 200, true ) as $chunk ) {
+				$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+				Findings::resolve_paths( array_values( $chunk ), Findings::CATEGORY_FILE );
+				$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET needs_scan = 0, scanned_rules = %s WHERE id IN ({$placeholders})", array_merge( array( $tag ), array_keys( $chunk ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above.
+			}
+			$scan['state']['pkg_original'] += count( $original );
+			if ( ! $finished ) {
+				return false;
+			}
+		} while ( $more );
+
+		// Keep the checksums only when the next entry is another copy of the same plugin or theme.
+		$next = $scan['state']['pkg_pos'] + 1;
+		$next = isset( $scan['state']['pkg_queue'][ $next ] ) ? $scan['state']['pkg_queue'][ $next ] : null;
+		if ( isset( $release ) && ( ! $next || $next['slug'] !== $package['slug'] || $next['type'] !== $package['type'] ) ) {
+			PackageChecksums::forget( $package['type'], $package['slug'], $release['version'] );
+		}
+		return true;
+	}
+
+	/**
+	 * Checksums of the release that a plugin or theme directory was installed from.
+	 *
+	 * @param array $scan     Scan row (the state is updated).
+	 * @param array $package  Entry of the package queue.
+	 * @param float $deadline Deadline.
+	 * @return array|null {version, checksums}, or null when there is nothing to compare with.
+	 */
+	private static function package_release( array &$scan, array $package, $deadline ) {
+		foreach ( $package['versions'] as $version ) {
+			$checksums = PackageChecksums::cached( $package['type'], $package['slug'], $version );
+			if ( null === $checksums && $scan['state']['pkg_failures'] < self::MAX_FAILURES ) {
+				$checksums = self::download_checksums( $scan, $package, $version, $deadline );
+			}
+			if ( is_array( $checksums ) ) {
+				return array(
+					'version'   => $version,
+					'checksums' => $checksums,
+				);
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Downloads the checksums of one release and keeps count of failures.
+	 *
+	 * The attempt is written down first. When the server ends the request during the download, the next slice sees
+	 * the note and moves on instead of running into the same limit again.
+	 *
+	 * @param array  $scan     Scan row (the state is updated).
+	 * @param array  $package  Entry of the package queue.
+	 * @param string $version  Version.
+	 * @param float  $deadline Deadline.
+	 * @return array[]|string See PackageChecksums::fetch().
+	 */
+	private static function download_checksums( array &$scan, array $package, $version, $deadline ) {
+		$attempt = $package['type'] . '|' . $package['dir'] . '|' . $version;
+		if ( isset( $scan['state']['pkg_attempt'] ) && $scan['state']['pkg_attempt'] === $attempt ) {
+			$result = PackageChecksums::FAILED;
+		} else {
+			$scan['state']['pkg_attempt'] = $attempt;
+			Scans::save_running( $scan['id'], array( 'state' => $scan['state'] ) );
+			// budget() leaves 10 seconds below max_execution_time; a download may use up to 8 of them.
+			$timeout = (int) min( 15, max( 0, $deadline - microtime( true ) ) + 8 );
+			$result  = PackageChecksums::fetch( $package['type'], $package['slug'], $version, $timeout );
+		}
+		unset( $scan['state']['pkg_attempt'] );
+
+		if ( PackageChecksums::FAILED === $result ) {
+			++$scan['state']['pkg_failures'];
+			$scan['state']['pkg_failed'] = true;
+		} else {
+			$scan['state']['pkg_failures'] = 0;
+		}
+		return $result;
+	}
+
+	/**
+	 * Whether a single file is identical to the same file of the installed plugin or theme release.
+	 *
+	 * @param string $path    Stored path.
+	 * @param string $uploads Uploads prefix.
+	 * @return bool
+	 */
+	private static function is_original_package_file( $path, $uploads ) {
+		foreach ( Packages::containing( $path, Packages::site_roots(), $uploads ) as $dir => $type ) {
+			foreach ( Packages::versions( $type, Paths::abs( $dir ) ) as $version ) {
+				$checksums = PackageChecksums::cached( $type, basename( $dir ), $version );
+				if ( null === $checksums ) {
+					$checksums = PackageChecksums::fetch( $type, basename( $dir ), $version, 10 );
+				}
+				if ( is_array( $checksums ) ) {
+					if ( Packages::is_original( $checksums, substr( $path, strlen( $dir ) + 1 ), Paths::abs( $path ) ) ) {
+						return true;
+					}
+					break;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -934,7 +1195,7 @@ final class ScanRunner {
 		}
 
 		$confirmed = array();
-		if ( ! $official ) {
+		if ( ! $official && ! self::is_original_package_file( $path, $uploads ) ) {
 			foreach ( self::match_file( $path, $size, self::engine(), $uploads, (int) Settings::get( 'scan_max_file_mb' ) * 1048576 ) as $m ) {
 				Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $m['id'], $m['severity'], $m['line'], $m['excerpt'], $sha );
 				$confirmed[] = $m['id'];
