@@ -1,0 +1,268 @@
+<?php
+/**
+ * Admin actions.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Admin;
+
+use TowerHound\Firewall\Log;
+use TowerHound\Login\LoginGuard;
+use TowerHound\Scanner\Findings;
+use TowerHound\Scanner\ScanRunner;
+use TowerHound\Scanner\Scans;
+use TowerHound\Support\Ip;
+use TowerHound\Support\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Handles everything the admin page can change. Each action checks the capability and a nonce first.
+ */
+final class Actions {
+
+	const AJAX_NONCE = 'towerhound_ajax';
+
+	/**
+	 * Registers the handlers.
+	 */
+	public static function register() {
+		foreach ( array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'clear_log', 'unlock' ) as $action ) {
+			add_action( 'admin_post_towerhound_' . $action, array( __CLASS__, 'handle_' . $action ) );
+		}
+		add_action( 'wp_ajax_towerhound_scan', array( __CLASS__, 'ajax_scan' ) );
+		add_action( 'wp_ajax_towerhound_find', array( __CLASS__, 'ajax_find' ) );
+	}
+
+	/**
+	 * Messages shown after an action: code => {tone, text}.
+	 *
+	 * @return array[]
+	 */
+	public static function messages() {
+		return array(
+			'saved'            => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
+			'scan_running'     => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
+			'scan_cancel'      => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
+			'scan_over'        => array( 'ok', __( 'The scan had already ended.', 'towerhound' ) ),
+			'ignored'          => array( 'ok', __( 'Finding ignored. It comes back if the file changes.', 'towerhound' ) ),
+			'restored'         => array( 'ok', __( 'Finding restored to the open list.', 'towerhound' ) ),
+			'finding_missing'  => array( 'error', __( 'This finding no longer exists.', 'towerhound' ) ),
+			'recheck_open'     => array( 'ok', __( 'File checked again. The finding still applies.', 'towerhound' ) ),
+			'recheck_resolved' => array( 'ok', __( 'File checked again. The problem is gone, so the finding was closed.', 'towerhound' ) ),
+			'recheck_unknown'  => array( 'error', __( 'The file could not be checked. The web server cannot read it, or the WordPress.org checksums could not be loaded.', 'towerhound' ) ),
+			'ip_allowed'       => array( 'ok', __( 'Address added to the always allowed addresses.', 'towerhound' ) ),
+			'ip_failed'        => array( 'error', __( 'The address could not be added. The list may be full.', 'towerhound' ) ),
+			'log_cleared'      => array( 'ok', __( 'Blocked requests deleted.', 'towerhound' ) ),
+			'unlocked'         => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
+		);
+	}
+
+	/**
+	 * AJAX: progress of the running scan. With op=step the request also works on the scan, which keeps it going on
+	 * sites that cannot send requests to themselves.
+	 */
+	public static function ajax_scan() {
+		self::ajax_guard();
+		$op = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in ajax_guard().
+
+		$scan = 'step' === $op ? ScanRunner::tick( ScanRunner::budget( 8 ) ) : Scans::running();
+		$busy = ! empty( $scan['busy'] );
+		if ( ! $scan ) {
+			$scan = Scans::latest();
+		}
+		wp_send_json_success( $scan ? Screens\ScanScreen::payload( $scan ) + array( 'busy' => $busy ) : array( 'status' => 'none' ) );
+	}
+
+	/**
+	 * AJAX: search.
+	 */
+	public static function ajax_find() {
+		self::ajax_guard();
+		$query = isset( $_POST['q'] ) && is_string( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in ajax_guard().
+		wp_send_json_success( Finder::search( substr( $query, 0, 200 ) ) );
+	}
+
+	/**
+	 * Saves a settings section.
+	 */
+	public static function handle_save_settings() {
+		self::guard( 'towerhound_settings' );
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified in guard().
+		$section = isset( $_POST['section'] ) ? sanitize_key( wp_unslash( $_POST['section'] ) ) : '';
+		$post    = wp_unslash( $_POST );
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$text = function ( $key ) use ( $post ) {
+			return isset( $post[ $key ] ) && is_scalar( $post[ $key ] ) ? (string) $post[ $key ] : '';
+		};
+
+		if ( 'firewall' === $section ) {
+			$source = $text( 'ip_source' );
+			$list   = $text( 'allowlist_ips' );
+			if ( ! empty( $post['add_my_address'] ) ) {
+				$list .= "\n" . Ip::client( $source ); // The button works without JavaScript as well.
+			}
+			Settings::update(
+				array(
+					'firewall_enabled'      => ! empty( $post['firewall_enabled'] ),
+					'login_guard_enabled'   => ! empty( $post['login_guard_enabled'] ),
+					'login_max_attempts'    => $text( 'login_max_attempts' ),
+					'login_window_minutes'  => $text( 'login_window_minutes' ),
+					'login_lockout_minutes' => $text( 'login_lockout_minutes' ),
+					'ip_source'             => $source,
+					'allowlist_ips'         => $list,
+					'log_retention_days'    => $text( 'log_retention_days' ),
+				)
+			);
+			self::redirect( 'firewall', 'saved', array( 'view' => 'settings' ) );
+		}
+		if ( 'scan' === $section ) {
+			Settings::update(
+				array(
+					'scan_schedule'          => ! empty( $post['scan_daily'] ) ? 'daily' : 'off',
+					'scan_exclude'           => $text( 'scan_exclude' ),
+					'scan_max_file_mb'       => $text( 'scan_max_file_mb' ),
+					'keep_data_on_uninstall' => ! empty( $post['keep_data_on_uninstall'] ),
+				)
+			);
+		}
+		self::redirect( 'settings', 'saved' );
+	}
+
+	/**
+	 * Ignores or restores a finding.
+	 */
+	public static function handle_finding_status() {
+		$id = self::posted_id();
+		self::guard( 'towerhound_finding_' . $id );
+		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+		$row    = Findings::get( $id );
+		if ( ! $row || ! Findings::set_status( $id, $status ) ) {
+			self::redirect( 'findings', 'finding_missing', self::list_args() );
+		}
+		self::redirect( 'findings', 'ignored' === $status ? 'ignored' : 'restored', self::list_args( true ) );
+	}
+
+	/**
+	 * Checks the file of a finding again.
+	 */
+	public static function handle_recheck() {
+		$id = self::posted_id();
+		self::guard( 'towerhound_finding_' . $id );
+		$row = Findings::get( $id );
+		if ( ! $row ) {
+			self::redirect( 'findings', 'finding_missing', self::list_args() );
+		}
+		$result = ScanRunner::recheck( $row );
+		$args   = 'resolved' === $result ? self::list_args( true ) : array( 'finding' => $id ) + self::list_args();
+		self::redirect( 'findings', 'recheck_' . $result, $args );
+	}
+
+	/**
+	 * Starts a scan.
+	 */
+	public static function handle_scan_start() {
+		self::guard( 'towerhound_scan_start' );
+		ScanRunner::expire_stale();
+		$was_running = null !== Scans::running();
+		ScanRunner::start( 'manual' );
+		self::redirect( 'findings', $was_running ? 'scan_running' : '' );
+	}
+
+	/**
+	 * Stops the running scan.
+	 */
+	public static function handle_scan_cancel() {
+		self::guard( 'towerhound_scan_cancel' );
+		self::redirect( 'findings', ScanRunner::cancel() ? 'scan_cancel' : 'scan_over' );
+	}
+
+	/**
+	 * Adds the address of a blocked request to the allowlist.
+	 */
+	public static function handle_allow_ip() {
+		$ip = isset( $_POST['ip'] ) && is_string( $_POST['ip'] ) ? sanitize_text_field( wp_unslash( $_POST['ip'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+		self::guard( 'towerhound_allow_' . $ip );
+		self::redirect( 'firewall', Settings::allow_ip( $ip ) ? 'ip_allowed' : 'ip_failed' );
+	}
+
+	/**
+	 * Clears the firewall log.
+	 */
+	public static function handle_clear_log() {
+		self::guard( 'towerhound_clear_log' );
+		Log::clear();
+		self::redirect( 'firewall', 'log_cleared' );
+	}
+
+	/**
+	 * Ends a lockout.
+	 */
+	public static function handle_unlock() {
+		$id = self::posted_id();
+		self::guard( 'towerhound_unlock_' . $id );
+		LoginGuard::unlock( $id );
+		self::redirect( 'firewall', 'unlocked' );
+	}
+
+	/**
+	 * Row ID sent with an action.
+	 *
+	 * @return int
+	 */
+	private static function posted_id() {
+		return isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- part of the nonce action that is verified next.
+	}
+
+	/**
+	 * Filters of the findings list that the action was started from.
+	 *
+	 * @param bool $move_on Whether to select the next finding of the list.
+	 * @return array
+	 */
+	private static function list_args( $move_on = false ) {
+		$args = array( 'view' => 'list' );
+		foreach ( array( 'list_status', 'severity', 's', 'show' ) as $name ) {
+			$args[ 'list_status' === $name ? 'status' : $name ] = isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ? sanitize_text_field( wp_unslash( $_POST[ $name ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- called after guard().
+		}
+		if ( $move_on && ! empty( $_POST['next'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- called after guard().
+			$args['finding'] = absint( $_POST['next'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- called after guard().
+		}
+		return $args;
+	}
+
+	/**
+	 * Checks capability and nonce of an admin-post action; stops the request otherwise.
+	 *
+	 * @param string $action Nonce action.
+	 */
+	private static function guard( $action ) {
+		if ( ! current_user_can( AdminPage::CAP ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'towerhound' ), 403 );
+		}
+		check_admin_referer( $action );
+	}
+
+	/**
+	 * Checks capability and nonce of an AJAX action; stops the request otherwise.
+	 */
+	private static function ajax_guard() {
+		check_ajax_referer( self::AJAX_NONCE, 'nonce' );
+		if ( ! current_user_can( AdminPage::CAP ) ) {
+			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'towerhound' ) ), 403 );
+		}
+	}
+
+	/**
+	 * Redirects to a tab with a notice and ends the request.
+	 *
+	 * @param string $tab    Tab.
+	 * @param string $notice Notice code, empty for none.
+	 * @param array  $args   Extra query args.
+	 */
+	private static function redirect( $tab, $notice, array $args = array() ) {
+		wp_safe_redirect( AdminPage::url( $tab, array_merge( $args, array( 'th_notice' => $notice ) ) ) );
+		exit;
+	}
+}

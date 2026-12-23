@@ -75,7 +75,7 @@ final class Command {
 		} else {
 			\WP_CLI::log( 'Last scan: none.' );
 		}
-		foreach ( Findings::open_by_severity() as $severity => $count ) {
+		foreach ( Findings::by_severity() as $severity => $count ) {
 			\WP_CLI::log( sprintf( 'Open findings (%s): %d', $severity, $count ) );
 		}
 		\WP_CLI::log( sprintf( 'Firewall log entries in the last 24 hours: %d', Log::count( time() - DAY_IN_SECONDS ) ) );

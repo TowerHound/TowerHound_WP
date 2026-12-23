@@ -1,7 +1,7 @@
 # TowerHound for WordPress
 
-WordPress security plugin by [TowerHound](https://towerhound.com). Version 0.1 works on its own (no TowerHound
-account needed) and contains:
+WordPress security plugin by [TowerHound](https://towerhound.com). It works on its own (no TowerHound account
+needed) and contains:
 
 - **Malware scan** of core, plugins, themes and uploads with a bundled signature set.
 - **Changed file detection**: added, modified and deleted files since the previous scan (size, mtime, SHA-256).
@@ -9,14 +9,14 @@ account needed) and contains:
 - **Basic firewall**: SQL injection, XSS, path traversal and code injection patterns, attack tools, sensitive file
   probes; blocked requests are logged.
 - **Login protection**: lockout after repeated failed logins (login form, XML-RPC, application passwords).
-- **Admin page** (TowerHound menu): dashboard, scan results, file changes, firewall log, settings. WP-CLI:
-  `wp towerhound scan|status|findings`.
+- **Admin pages** (TowerHound menu): dashboard, scan results with explanations and code preview, file changes,
+  firewall activity, settings, and a search over all of them. WP-CLI: `wp towerhound scan|status|findings`.
 
 User documentation is in [`readme.txt`](readme.txt). Architecture and roadmap: [design document](docs/design.md).
 
 ## Requirements
 
-WordPress 4.7+, PHP 7.3+, single site (multisite is refused on activation in 0.1).
+WordPress 4.7+, PHP 7.3+, single site (multisite is refused on activation).
 
 ## Development
 
@@ -40,28 +40,35 @@ src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core checksums, signature engine, findings
 src/Firewall/         request rules, request inspection, log
 src/Login/            failed login counter and lockouts
-src/Admin/            admin page and labels
+src/Admin/            page frame, actions, search, explanations of the findings
+src/Admin/Screens/    one class per tab
 src/Cli/              WP-CLI commands
 src/Support/          settings, schema, paths, client IP
+assets/               stylesheet, script, logo and fonts of the admin pages (loaded on TowerHound pages only)
 languages/            translation template (text domain "towerhound")
 ```
 
 ### How a scan runs
 
-A scan is a job with stages `inventory → integrity → signatures`. Each request processes files until a time budget
-(8 s from the admin screen, 20 s from WP-Cron, kept below `max_execution_time`) and stores its cursor in the
-`th_scans` row, so scans fit shared hosting limits and survive interruptions. Slices are driven by the open admin
-screen (AJAX) and by WP-Cron, so a scan continues when the admin leaves the page. A lock option prevents two slices
-from running at the same time.
+A scan is a job with stages `inventory → integrity → signatures → compare`. Each request processes files until a
+time budget (8 s from the admin screen, 20 s in the background, kept below `max_execution_time`) and stores its
+cursor in the `th_scans` row, so scans fit shared hosting limits and survive interruptions. A lock option prevents two
+slices from running at the same time. Slices are driven by, in this order:
+
+1. **The site itself.** Every slice starts the next one with a non-blocking request to `admin-ajax.php`, authorized by
+   a random token that exists only while the scan runs. The scan goes on when the admin leaves the page.
+2. **The open admin page** (AJAX), when the site cannot send requests to itself. The page says so.
+3. **WP-Cron**, for scheduled scans and as the fallback for everything else.
 
 - **Inventory** walks the WordPress tree (symlinks are not followed) and updates the `th_files` index. New and
   changed files (size/mtime changed, then SHA-256 compared) are recorded in `th_changes` and queued for the
-  signature stage. Files that disappeared are recorded as deleted. The first completed scan is the baseline.
+  signature stage. The first completed scan is the baseline.
 - **Integrity** downloads the checksums of the installed WordPress version once per day and compares core files.
   Verified core files are never pattern-scanned.
 - **Signatures** reads queued files (up to the configured size) and runs the signature set: cheap literal anchors
   first, the regular expression only when an anchor is present. PHP files in uploads and PHP code hidden in
   uploaded media are reported by location.
+- **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
 
 ### Firewall
 

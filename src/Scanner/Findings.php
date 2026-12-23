@@ -116,14 +116,29 @@ final class Findings {
 	}
 
 	/**
-	 * Resolves every finding of a path (the file was deleted).
+	 * Resolves the findings of a deleted file, except the one that reports the file as missing.
 	 *
 	 * @param string $path_hash Path hash.
 	 */
-	public static function resolve_path( $path_hash ) {
+	public static function resolve_deleted_path( $path_hash ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'findings' ) );
-		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND status <> 'resolved'", $path_hash ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND status <> 'resolved' AND rule_id <> 'core.missing'", $path_hash ) );
+	}
+
+	/**
+	 * Resolves the findings of a path in a category, except the given rules.
+	 *
+	 * @param string   $path     Stored path.
+	 * @param string   $category Category.
+	 * @param string[] $keep     Rule IDs that still apply.
+	 */
+	public static function resolve_except( $path, $category, array $keep ) {
+		global $wpdb;
+		$table        = esc_sql( Schema::table( 'findings' ) );
+		$keep[]       = ''; // Never an empty list.
+		$placeholders = implode( ',', array_fill( 0, count( $keep ), '%s' ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND category = %s AND status <> 'resolved' AND rule_id NOT IN ({$placeholders})", array_merge( array( md5( $path ), $category ), $keep ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above.
 	}
 
 	/**
@@ -160,6 +175,19 @@ final class Findings {
 	}
 
 	/**
+	 * Returns a finding, or null.
+	 *
+	 * @param int $id Finding ID.
+	 * @return array|null
+	 */
+	public static function get( $id ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		return $row ? $row : null;
+	}
+
+	/**
 	 * Lists findings with the given status, most severe first.
 	 *
 	 * @param string $status Status.
@@ -168,19 +196,93 @@ final class Findings {
 	 * @return array[]
 	 */
 	public static function query( $status, $limit, $offset ) {
+		return self::by_ids( array_slice( self::ids( $status ), $offset, $limit ) );
+	}
+
+	/**
+	 * IDs of the matching findings: most severe first, then the oldest report first.
+	 *
+	 * @param string   $status     Status.
+	 * @param string[] $severities Only these severities, empty for all.
+	 * @param string   $search     Part of the path, empty for all.
+	 * @param string[] $rules      Rule IDs that match the search as well (their titles contain the text).
+	 * @return int[]
+	 */
+	public static function ids( $status, array $severities = array(), $search = '', array $rules = array() ) {
+		global $wpdb;
+		$table      = esc_sql( Schema::table( 'findings' ) );
+		$severities = empty( $severities ) ? SignatureEngine::SEVERITIES : array_values( $severities );
+		$rules[]    = ''; // Never an empty list.
+		$in_sev     = implode( ',', array_fill( 0, count( $severities ), '%s' ) );
+		$in_rules   = implode( ',', array_fill( 0, count( $rules ), '%s' ) );
+		$ids        = $wpdb->get_col(
+			$wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the array holds one value per placeholder.
+				"SELECT id FROM {$table} WHERE status = %s AND severity IN ({$in_sev}) AND (path LIKE %s OR rule_id IN ({$in_rules}))
+				ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, first_seen, id", // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+				array_merge( array( $status ), $severities, array( '%' . $wpdb->esc_like( $search ) . '%' ), $rules )
+			)
+		);
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
+	 * Rows of the given findings, in the given order.
+	 *
+	 * @param int[] $ids IDs.
+	 * @return array[]
+	 */
+	public static function by_ids( array $ids ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'findings' ) );
-		return $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT * FROM {$table} WHERE status = %s
-				ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, last_seen DESC, id DESC
-				LIMIT %d OFFSET %d",
-				$status,
-				$limit,
-				$offset
-			),
-			ARRAY_A
-		);
+		$rows  = array_fill_keys( $ids, null );
+		foreach ( array_chunk( $ids, 200 ) as $chunk ) {
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE id IN ({$placeholders})", $chunk ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+				$rows[ (int) $row['id'] ] = $row;
+			}
+		}
+		return array_values( array_filter( $rows ) );
+	}
+
+	/**
+	 * Open findings counted by rule, most frequent first.
+	 *
+	 * @param string $severity Severity.
+	 * @return int[] Rule ID => count.
+	 */
+	public static function open_by_rule( $severity ) {
+		global $wpdb;
+		$table  = esc_sql( Schema::table( 'findings' ) );
+		$counts = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT rule_id, COUNT(*) AS n FROM {$table} WHERE status = 'open' AND severity = %s GROUP BY rule_id ORDER BY n DESC, rule_id", $severity ), ARRAY_A ) as $row ) {
+			$counts[ $row['rule_id'] ] = (int) $row['n'];
+		}
+		return $counts;
+	}
+
+	/**
+	 * Number of different files with an open finding.
+	 *
+	 * @param string[] $severities Severities.
+	 * @return int
+	 */
+	public static function open_files( array $severities ) {
+		global $wpdb;
+		$table        = esc_sql( Schema::table( 'findings' ) );
+		$placeholders = implode( ',', array_fill( 0, count( $severities ), '%s' ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT path_hash) FROM {$table} WHERE status = 'open' AND severity IN ({$placeholders})", $severities ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+	}
+
+	/**
+	 * Number of open or ignored findings of a rule.
+	 *
+	 * @param string $rule_id Rule ID.
+	 * @return int
+	 */
+	public static function count_rule( $rule_id ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE rule_id = %s AND status <> 'resolved'", $rule_id ) );
 	}
 
 	/**
@@ -196,15 +298,16 @@ final class Findings {
 	}
 
 	/**
-	 * Open findings counted by severity.
+	 * Findings counted by severity.
 	 *
+	 * @param string $status Status.
 	 * @return int[]
 	 */
-	public static function open_by_severity() {
+	public static function by_severity( $status = 'open' ) {
 		global $wpdb;
 		$table  = esc_sql( Schema::table( 'findings' ) );
 		$counts = array_fill_keys( SignatureEngine::SEVERITIES, 0 );
-		$rows   = $wpdb->get_results( "SELECT severity, COUNT(*) AS n FROM {$table} WHERE status = 'open' GROUP BY severity", ARRAY_A );
+		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT severity, COUNT(*) AS n FROM {$table} WHERE status = %s GROUP BY severity", $status ), ARRAY_A );
 		foreach ( (array) $rows as $row ) {
 			if ( isset( $counts[ $row['severity'] ] ) ) {
 				$counts[ $row['severity'] ] = (int) $row['n'];

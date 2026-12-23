@@ -100,6 +100,43 @@ final class Settings {
 	}
 
 	/**
+	 * Adds one address to the allowlist.
+	 *
+	 * @param string $ip IP address.
+	 * @return bool False when the value is not an IP address or the list is full.
+	 */
+	public static function allow_ip( $ip ) {
+		if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+			return false;
+		}
+		$list = (array) self::get( 'allowlist_ips' );
+		if ( Ip::in_ranges( $ip, $list ) ) {
+			return true;
+		}
+		$list[]   = $ip;
+		$settings = self::update( array( 'allowlist_ips' => $list ) );
+		return in_array( $ip, $settings['allowlist_ips'], true );
+	}
+
+	/**
+	 * Whether the request firewall runs: switched on and not disabled in wp-config.php.
+	 *
+	 * @return bool
+	 */
+	public static function firewall_active() {
+		return self::get( 'firewall_enabled' ) && ! ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL );
+	}
+
+	/**
+	 * Whether login protection runs: switched on and not disabled in wp-config.php.
+	 *
+	 * @return bool
+	 */
+	public static function login_guard_active() {
+		return self::get( 'login_guard_enabled' ) && ! ( defined( 'TOWERHOUND_DISABLE_LOGIN_GUARD' ) && TOWERHOUND_DISABLE_LOGIN_GUARD );
+	}
+
+	/**
 	 * Flags read on every request (autoloaded).
 	 *
 	 * @return array

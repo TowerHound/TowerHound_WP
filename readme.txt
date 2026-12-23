@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.1.6
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,13 +20,18 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 * **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 
+* **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
+* **Quick search.** Press `/` on any TowerHound page to find a file, a finding, an IP address or a setting.
+
 The plugin detects and reports; it never deletes or changes your files.
 
 = External services =
 
 During a scan the plugin downloads the official checksums of your WordPress version from WordPress.org (`https://api.wordpress.org/core/checksums/1.0/`). The request contains the WordPress version and the site locale and nothing else. See the [WordPress.org privacy policy](https://wordpress.org/about/privacy/).
 
-This version sends nothing to TowerHound.
+While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only.
+
+This version sends nothing to TowerHound. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
 == Installation ==
 
@@ -57,13 +62,29 @@ Create a file such as `wp-content/uploads/towerhound-test.php` that contains the
 
 = Will the firewall block my own work? =
 
-Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. You can also add your IP address to the allowlist on the Firewall tab.
+Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. You can also add your IP address to the always allowed addresses under **Firewall > Firewall settings**.
 
 = My site is behind Cloudflare or a proxy. =
 
-Select the matching client IP source on the Firewall tab, otherwise all visitors appear with the proxy's address and a lockout would affect all of them.
+Cloudflare is detected automatically. For another proxy, select the matching header under **Firewall > Firewall settings**, otherwise all visitors appear with the proxy's address and a lockout would affect all of them. The page shows which address it finds for you.
+
+= What happens to a finding that I ignore? =
+
+It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.2.0 =
+* New design for all admin pages: dashboard, scan results, file changes, firewall and settings.
+* Findings explain why a file was reported, where it may come from and what to do. The lines in question are shown with passwords and keys masked.
+* A single file can be checked again without a full scan.
+* Scans show their stages, the percentage and the current file, can be stopped, and go on after you leave the page.
+* Ignored findings have their own list and come back when the file changes.
+* Quick search for files, findings, IP addresses and settings (press `/`).
+* Firewall: chart of the last 24 hours, attack types, and a button that allows the address of a blocked request.
+* File changes are grouped by plugin, theme and folder and can be searched.
+* A scan that was stopped can no longer be marked as completed by work that was still in progress.
+* File changes found by a scan that was stopped or failed are included in the report of the next completed scan.
 
 = 0.1.6 =
 * Sites behind Cloudflare: with the default IP source, requests from Cloudflare edge addresses are attributed to the visitor (CF-Connecting-IP). The firewall log and login lockouts used to record the Cloudflare edge address, so one lockout could block unrelated visitors.
