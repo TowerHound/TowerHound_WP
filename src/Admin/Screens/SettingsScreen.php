@@ -75,7 +75,7 @@ final class SettingsScreen {
 		echo '<div><h2 class="th-h3">' . esc_html( sprintf( __( 'TowerHound %s', 'towerhound' ), TOWERHOUND_VERSION ) ) . '</h2><p class="th-muted">';
 		/* translators: 1: version of the signature set, 2: number of signatures. */
 		echo esc_html( sprintf( _n( 'Signature set %1$s with %2$s signature.', 'Signature set %1$s with %2$s signatures.', $engine->count(), 'towerhound' ), $engine->version(), Format::number( $engine->count() ) ) );
-		echo ' ' . esc_html__( 'This version works on its own and sends nothing to TowerHound. Core file checksums are downloaded from WordPress.org during a scan.', 'towerhound' ) . '</p></div></section>';
+		echo ' ' . esc_html__( 'This version works on its own and sends nothing to TowerHound. During a scan it downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org.', 'towerhound' ) . '</p></div></section>';
 
 		Ui::save_bar();
 		echo '</form>';
