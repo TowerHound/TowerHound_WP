@@ -41,7 +41,6 @@ final class AdminPage {
 		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'removable_query_args', array( __CLASS__, 'removable_args' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
-		add_action( 'admin_head', array( __CLASS__, 'menu_style' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( TOWERHOUND_FILE ), array( __CLASS__, 'action_links' ) );
 		Actions::register();
 	}
@@ -195,16 +194,6 @@ final class AdminPage {
 	}
 
 	/**
-	 * Styles the menu entry on every admin screen (the menu is visible everywhere, admin.css is not).
-	 */
-	public static function menu_style() {
-		if ( ! current_user_can( self::CAP ) ) {
-			return;
-		}
-		echo '<style id="towerhound-menu">#toplevel_page_towerhound .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;opacity:1;box-sizing:content-box}#adminmenu #toplevel_page_towerhound .towerhound-count{background:#b42318;color:#fff}</style>' . "\n";
-	}
-
-	/**
 	 * Adds a "Dashboard" link on the plugins screen.
 	 *
 	 * @param array $links Links.
@@ -216,15 +205,19 @@ final class AdminPage {
 	}
 
 	/**
-	 * Loads CSS/JS on the TowerHound screen only.
+	 * Loads the menu style on every admin screen (the menu is visible everywhere) and the rest of the CSS/JS on the
+	 * TowerHound screen only.
 	 *
 	 * @param string $hook Current screen hook.
 	 */
 	public static function assets( $hook ) {
+		$base = plugins_url( 'assets/', TOWERHOUND_FILE );
+		if ( current_user_can( self::CAP ) ) {
+			wp_enqueue_style( 'towerhound-menu', $base . 'menu.css', array(), TOWERHOUND_VERSION );
+		}
 		if ( $hook !== self::$hook ) {
 			return;
 		}
-		$base = plugins_url( 'assets/', TOWERHOUND_FILE );
 		wp_enqueue_style( 'towerhound-admin', $base . 'admin.css', array(), TOWERHOUND_VERSION );
 		wp_enqueue_script( 'towerhound-admin', $base . 'admin.js', array(), TOWERHOUND_VERSION, true );
 		wp_localize_script(

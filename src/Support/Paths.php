@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Converts between absolute paths and the paths stored by the plugin.
  *
  * Stored paths are relative to the WordPress root (ABSPATH) and use forward slashes. A content directory that
- * lives outside ABSPATH is stored with its absolute path.
+ * lives outside ABSPATH is stored with its absolute path ("/srv/content", on Windows also "D:/content").
  */
 final class Paths {
 
@@ -41,16 +41,31 @@ final class Paths {
 	}
 
 	/**
+	 * Whether a stored path is absolute.
+	 *
+	 * Drive letters only count on Windows. Elsewhere "C:" is an ordinary directory name, and treating it as absolute
+	 * would let someone hide files from the scan in a directory with that name.
+	 *
+	 * @param string $stored  Stored path (forward slashes).
+	 * @param bool   $windows Whether the site runs on Windows.
+	 * @return bool
+	 */
+	public static function is_absolute( $stored, $windows = '\\' === DIRECTORY_SEPARATOR ) {
+		if ( 0 === strpos( $stored, '/' ) ) {
+			return true;
+		}
+		return $windows && 1 === preg_match( '/^[a-z]:\//i', $stored );
+	}
+
+	/**
 	 * Absolute path for a stored path.
 	 *
-	 * @param string $stored Stored path.
+	 * @param string $stored  Stored path.
+	 * @param bool   $windows Whether the site runs on Windows.
 	 * @return string
 	 */
-	public static function abs( $stored ) {
-		if ( '' !== $stored && '/' === $stored[0] ) {
-			return $stored;
-		}
-		return self::root() . $stored;
+	public static function abs( $stored, $windows = '\\' === DIRECTORY_SEPARATOR ) {
+		return self::is_absolute( $stored, $windows ) ? $stored : self::root() . $stored;
 	}
 
 	/**

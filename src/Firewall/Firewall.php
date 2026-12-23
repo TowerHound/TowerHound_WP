@@ -19,6 +19,10 @@ defined( 'ABSPATH' ) || exit;
  * database for a clean request: settings, the allowlist and the current user are only looked up after a rule
  * matched. Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because
  * their normal work (custom HTML, code snippets) looks like the payloads these rules detect.
+ *
+ * The rules have to see the request as it was sent: sanitizing removes the very payloads they look for. Raw values are
+ * therefore only compared with the rules and never used for anything else. What is kept of them, the log entry, is
+ * sanitized in Log::sanitize() before it is stored.
  */
 final class Firewall {
 
@@ -65,11 +69,11 @@ final class Firewall {
 				'ip'         => $ip,
 				'rule_id'    => $hit['id'],
 				'category'   => $hit['category'],
-				'method'     => self::server( 'REQUEST_METHOD' ),
-				'uri'        => self::server( 'REQUEST_URI' ),
+				'method'     => self::raw_server( 'REQUEST_METHOD' ),
+				'uri'        => self::raw_server( 'REQUEST_URI' ),
 				'location'   => $hit['location'],
 				'excerpt'    => $hit['excerpt'],
-				'user_agent' => self::server( 'HTTP_USER_AGENT' ),
+				'user_agent' => self::raw_server( 'HTTP_USER_AGENT' ),
 			)
 		);
 		self::block();
@@ -83,13 +87,13 @@ final class Firewall {
 	public static function evaluate() {
 		self::$inspected = 0;
 
-		$agent = self::server( 'HTTP_USER_AGENT' );
+		$agent = self::raw_server( 'HTTP_USER_AGENT' );
 		$hit   = Rules::match( $agent, Rules::agent_rules() );
 		if ( $hit ) {
 			return $hit + array( 'location' => 'header:user-agent' );
 		}
 
-		$path = (string) wp_parse_url( self::server( 'REQUEST_URI' ), PHP_URL_PATH );
+		$path = (string) wp_parse_url( self::raw_server( 'REQUEST_URI' ), PHP_URL_PATH );
 		$hit  = Rules::match( $path, Rules::path_rules() );
 		if ( $hit ) {
 			return $hit + array( 'location' => 'path' );
@@ -97,13 +101,13 @@ final class Firewall {
 
 		$rules = Rules::parameter_rules();
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- inspection only, nothing is processed.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared with the rules only, sanitized before it is logged.
 		$hit = self::walk( wp_unslash( $_GET ), 'query', $rules, 0 );
 		if ( $hit ) {
 			return $hit;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- inspection only, nothing is processed.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared with the rules only, sanitized before it is logged.
 		$hit = self::walk( wp_unslash( $_POST ), 'body', $rules, 0 );
 		if ( $hit ) {
 			return $hit;
@@ -173,13 +177,13 @@ final class Firewall {
 	}
 
 	/**
-	 * Decoded JSON request body, or null.
+	 * Decoded JSON request body, or null. Like the form fields it is only compared with the rules.
 	 *
 	 * @return array|null
 	 */
 	private static function json_body() {
-		$type   = strtolower( self::server( 'CONTENT_TYPE' ) );
-		$length = (int) self::server( 'CONTENT_LENGTH' );
+		$type   = strtolower( self::raw_server( 'CONTENT_TYPE' ) );
+		$length = (int) self::raw_server( 'CONTENT_LENGTH' );
 		if ( false === strpos( $type, 'json' ) || $length <= 0 || $length > self::MAX_JSON ) {
 			return null;
 		}
@@ -220,12 +224,12 @@ final class Firewall {
 	}
 
 	/**
-	 * Reads a $_SERVER value as a string.
+	 * Reads a $_SERVER value as it was sent, for matching. Sanitize it before any other use.
 	 *
 	 * @param string $key Key.
 	 * @return string
 	 */
-	private static function server( $key ) {
-		return isset( $_SERVER[ $key ] ) && is_string( $_SERVER[ $key ] ) ? wp_unslash( $_SERVER[ $key ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- matched against rules, escaped on output.
+	private static function raw_server( $key ) {
+		return isset( $_SERVER[ $key ] ) && is_string( $_SERVER[ $key ] ) ? wp_unslash( $_SERVER[ $key ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared with the rules, which need the original; Log::sanitize() cleans what is stored.
 	}
 }

@@ -91,22 +91,24 @@ final class Actions {
 		self::guard( 'towerhound_settings' );
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified in guard().
 		$section = isset( $_POST['section'] ) ? sanitize_key( wp_unslash( $_POST['section'] ) ) : '';
-		$post    = wp_unslash( $_POST );
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
-		$text = function ( $key ) use ( $post ) {
-			return isset( $post[ $key ] ) && is_scalar( $post[ $key ] ) ? (string) $post[ $key ] : '';
+		$text    = function ( $key ) {
+			return isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) : '';
 		};
+		$checked = function ( $key ) {
+			return ! empty( $_POST[ $key ] );
+		};
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( 'firewall' === $section ) {
 			$source = $text( 'ip_source' );
 			$list   = $text( 'allowlist_ips' );
-			if ( ! empty( $post['add_my_address'] ) ) {
+			if ( $checked( 'add_my_address' ) ) {
 				$list .= "\n" . Ip::client( $source ); // The button works without JavaScript as well.
 			}
 			Settings::update(
 				array(
-					'firewall_enabled'      => ! empty( $post['firewall_enabled'] ),
-					'login_guard_enabled'   => ! empty( $post['login_guard_enabled'] ),
+					'firewall_enabled'      => $checked( 'firewall_enabled' ),
+					'login_guard_enabled'   => $checked( 'login_guard_enabled' ),
 					'login_max_attempts'    => $text( 'login_max_attempts' ),
 					'login_window_minutes'  => $text( 'login_window_minutes' ),
 					'login_lockout_minutes' => $text( 'login_lockout_minutes' ),
@@ -120,10 +122,10 @@ final class Actions {
 		if ( 'scan' === $section ) {
 			Settings::update(
 				array(
-					'scan_schedule'          => ! empty( $post['scan_daily'] ) ? 'daily' : 'off',
+					'scan_schedule'          => $checked( 'scan_daily' ) ? 'daily' : 'off',
 					'scan_exclude'           => $text( 'scan_exclude' ),
 					'scan_max_file_mb'       => $text( 'scan_max_file_mb' ),
-					'keep_data_on_uninstall' => ! empty( $post['keep_data_on_uninstall'] ),
+					'keep_data_on_uninstall' => $checked( 'keep_data_on_uninstall' ),
 				)
 			);
 		}
