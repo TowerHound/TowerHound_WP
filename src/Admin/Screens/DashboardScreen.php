@@ -39,7 +39,7 @@ final class DashboardScreen {
 		echo '<div class="th-grid"><div class="th-col-8">';
 		$high    = $counts['critical'] + $counts['high'];
 		$verdict = Verdict::decide( $high, array_sum( $counts ) - $high, null !== $last, $latest ? $latest['status'] : '', null !== $running );
-		self::hero( $verdict, $counts, $last, $latest );
+		self::hero( $verdict, $counts, $last, $latest, $running );
 		echo '</div><div class="th-col-4">';
 		self::protection();
 		echo '</div></div>';
@@ -66,8 +66,9 @@ final class DashboardScreen {
 	 * @param int[]      $counts  Open findings by severity.
 	 * @param array|null $last    Last completed scan.
 	 * @param array|null $latest  Last scan that is not running any more.
+	 * @param array|null $running Running scan.
 	 */
-	private static function hero( $verdict, array $counts, $last, $latest ) {
+	private static function hero( $verdict, array $counts, $last, $latest, $running ) {
 		$open                 = array_sum( $counts );
 		$tones                = array(
 			Verdict::CLEAR     => 'clear',

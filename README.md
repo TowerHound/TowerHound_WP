@@ -44,7 +44,7 @@ src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
 src/Cli/              WP-CLI commands
 src/Support/          settings, schema, paths, client IP
-assets/               stylesheet, script, logo and fonts of the admin pages (loaded on TowerHound pages only)
+assets/               stylesheet, script, logo and fonts of the admin pages (only menu.css is loaded on other admin pages)
 languages/            translation template (text domain "towerhound")
 ```
 

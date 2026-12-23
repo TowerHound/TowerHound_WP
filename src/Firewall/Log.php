@@ -22,7 +22,7 @@ final class Log {
 	const MAX_ROWS = 20000;
 
 	/**
-	 * Adds an entry.
+	 * Adds an entry. Every value is sanitized here, whoever the caller is.
 	 *
 	 * @param array $entry {ip, rule_id, category, method, uri, location, excerpt, user_agent}.
 	 */
@@ -30,19 +30,63 @@ final class Log {
 		global $wpdb;
 		$wpdb->insert(
 			Schema::table( 'firewall_log' ),
-			array(
-				'created_at' => time(),
-				'ip'         => substr( (string) $entry['ip'], 0, 45 ),
-				'rule_id'    => substr( (string) $entry['rule_id'], 0, 64 ),
-				'category'   => substr( (string) $entry['category'], 0, 20 ),
-				'method'     => substr( (string) $entry['method'], 0, 10 ),
-				'uri'        => substr( (string) $entry['uri'], 0, 1000 ),
-				'location'   => substr( (string) $entry['location'], 0, 191 ),
-				'excerpt'    => substr( (string) $entry['excerpt'], 0, 500 ),
-				'user_agent' => substr( (string) $entry['user_agent'], 0, 255 ),
-			),
+			array( 'created_at' => time() ) + self::sanitize( $entry ),
 			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
+	}
+
+	/**
+	 * Sanitizes an entry and cuts the values to the size of their columns.
+	 *
+	 * @param array $entry Entry, see add().
+	 * @return string[]
+	 */
+	public static function sanitize( array $entry ) {
+		return array(
+			'ip'         => self::text( $entry['ip'], 45 ),
+			'rule_id'    => self::text( $entry['rule_id'], 64 ),
+			'category'   => self::text( $entry['category'], 20 ),
+			'method'     => self::text( $entry['method'], 10 ),
+			'uri'        => self::uri( $entry['uri'], 1000 ),
+			'location'   => self::text( $entry['location'], 191 ),
+			'excerpt'    => self::text( $entry['excerpt'], 500 ),
+			'user_agent' => self::text( $entry['user_agent'], 255 ),
+		);
+	}
+
+	/**
+	 * Sanitizes a line of text.
+	 *
+	 * Angle brackets become square brackets first. sanitize_text_field() would otherwise remove a tag with all of its
+	 * content, and the log would no longer show why a request was blocked.
+	 *
+	 * @param mixed $value  Raw value.
+	 * @param int   $length Maximum number of characters.
+	 * @return string
+	 */
+	private static function text( $value, $length ) {
+		$value = str_replace( array( '<', '>' ), array( '[', ']' ), wp_check_invalid_utf8( (string) $value, true ) );
+		return mb_substr( sanitize_text_field( $value ), 0, $length );
+	}
+
+	/**
+	 * Sanitizes a request address.
+	 *
+	 * Characters that do not belong in an address are percent-encoded first, because esc_url_raw() would drop them.
+	 *
+	 * @param mixed $value  Raw value.
+	 * @param int   $length Maximum number of characters.
+	 * @return string
+	 */
+	private static function uri( $value, $length ) {
+		$encoded = preg_replace_callback(
+			'/[^\x21-\x7E]|["<>\\\\^`{}]/',
+			function ( $found ) {
+				return rawurlencode( $found[0] );
+			},
+			(string) $value
+		);
+		return substr( esc_url_raw( (string) $encoded ), 0, $length );
 	}
 
 	/**

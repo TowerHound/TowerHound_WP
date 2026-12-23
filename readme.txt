@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.2.0
+Stable tag: 0.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Cloudflare is detected automatically. For another proxy, select the matching hea
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.2.1 =
+* Values in the firewall log (request address, field names, matched text, browser) are sanitized before they are stored. Tags are shown with square brackets, for example [script].
+* The style of the menu entry is loaded as a style sheet.
+* Windows: a content directory on another drive is scanned.
+* Dashboard: fixed a PHP warning that appeared before the first scan and after a stopped or failed scan.
 
 = 0.2.0 =
 * New design for all admin pages: dashboard, scan results, file changes, firewall and settings.

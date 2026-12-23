@@ -7,6 +7,8 @@
 
 namespace TowerHound\Scanner;
 
+use TowerHound\Support\Paths;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -121,7 +123,7 @@ final class ChangeGroups {
 			$depth = 1;
 		} elseif ( isset( $parts[1] ) && 'wp-content' === $parts[0] ) {
 			$depth = 3;
-		} elseif ( isset( $parts[0] ) && '' === $parts[0] ) {
+		} elseif ( Paths::is_absolute( $path ) ) {
 			$depth = max( 2, count( $parts ) ); // Content directory outside the WordPress root.
 		}
 		$parts = array_slice( $parts, 0, $depth );
