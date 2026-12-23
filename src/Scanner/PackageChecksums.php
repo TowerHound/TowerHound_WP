@@ -1,0 +1,231 @@
+<?php
+/**
+ * Checksums of plugins and themes in the WordPress.org directories.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Scanner;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Fetches the SHA-256 checksums of one plugin or theme release.
+ *
+ * WordPress.org publishes checksum lists for plugins. It has none for themes, so the theme package itself is
+ * downloaded to a temporary file, hashed and deleted. Only files that the scanner would read are kept.
+ */
+final class PackageChecksums {
+
+	const PLUGIN_ENDPOINT = 'https://downloads.wordpress.org/plugin-checksums/';
+	const THEME_ENDPOINT  = 'https://downloads.wordpress.org/theme/';
+
+	/** The directory does not have this plugin, theme or version. */
+	const MISSING = 'missing';
+
+	/** No usable answer: WordPress.org could not be reached or the download failed. */
+	const FAILED = 'failed';
+
+	/** Larger responses are cut off, which makes them unusable. */
+	const MAX_BYTES = 52428800;
+
+	/**
+	 * The release used last. A scan asks for the same one many times in a row.
+	 *
+	 * @var array {key, checksums}
+	 */
+	private static $last = array( '', array() );
+
+	/**
+	 * Checksums that were fetched within the last hour.
+	 *
+	 * @param string $type    Packages::PLUGIN or Packages::THEME.
+	 * @param string $slug    Directory name.
+	 * @param string $version Version.
+	 * @return array[]|null Path inside the package => SHA-256 values.
+	 */
+	public static function cached( $type, $slug, $version ) {
+		$key = self::key( $type, $slug, $version );
+		if ( self::$last[0] === $key ) {
+			return self::$last[1];
+		}
+		$cached = get_transient( $key );
+		if ( ! is_array( $cached ) ) {
+			return null;
+		}
+		self::$last = array( $key, $cached );
+		return $cached;
+	}
+
+	/**
+	 * Fetches the checksums from WordPress.org and caches them for an hour, which is enough for a scan that is
+	 * interrupted and for a second copy of the site.
+	 *
+	 * @param string $type    Packages::PLUGIN or Packages::THEME.
+	 * @param string $slug    Directory name.
+	 * @param string $version Version.
+	 * @param int    $timeout Seconds.
+	 * @return array[]|string Path inside the package => SHA-256 values, or MISSING or FAILED.
+	 */
+	public static function fetch( $type, $slug, $version, $timeout ) {
+		$checksums = Packages::THEME === $type
+			? self::fetch_theme( $slug, $version, $timeout )
+			: self::fetch_plugin( $slug, $version, $timeout );
+		if ( is_array( $checksums ) ) {
+			$key        = self::key( $type, $slug, $version );
+			self::$last = array( $key, $checksums );
+			set_transient( $key, $checksums, HOUR_IN_SECONDS );
+		}
+		return $checksums;
+	}
+
+	/**
+	 * Drops the cached checksums of a release that is not needed any more.
+	 *
+	 * @param string $type    Packages::PLUGIN or Packages::THEME.
+	 * @param string $slug    Directory name.
+	 * @param string $version Version.
+	 */
+	public static function forget( $type, $slug, $version ) {
+		delete_transient( self::key( $type, $slug, $version ) );
+	}
+
+	/**
+	 * Transient name.
+	 *
+	 * @param string $type    Type.
+	 * @param string $slug    Directory name.
+	 * @param string $version Version.
+	 * @return string
+	 */
+	private static function key( $type, $slug, $version ) {
+		return 'towerhound_package_sums_' . md5( $type . '|' . $slug . '|' . $version );
+	}
+
+	/**
+	 * Checksum list of a plugin release.
+	 *
+	 * @param string $slug    Directory name.
+	 * @param string $version Version.
+	 * @param int    $timeout Seconds.
+	 * @return array[]|string
+	 */
+	private static function fetch_plugin( $slug, $version, $timeout ) {
+		$response = wp_remote_get( self::PLUGIN_ENDPOINT . rawurlencode( $slug ) . '/' . rawurlencode( $version ) . '.json', self::request_args( $timeout ) );
+		$problem  = self::problem( $response );
+		return '' !== $problem ? $problem : self::parse( (string) wp_remote_retrieve_body( $response ) );
+	}
+
+	/**
+	 * Reads a plugin checksum list. The checksum of a file is a string, or a list when the release was published
+	 * more than once with different content.
+	 *
+	 * @param string $json Response body.
+	 * @return array[]|string
+	 */
+	public static function parse( $json ) {
+		$body = json_decode( $json, true );
+		if ( ! is_array( $body ) || empty( $body['files'] ) || ! is_array( $body['files'] ) ) {
+			return self::FAILED;
+		}
+		$checksums = array();
+		foreach ( $body['files'] as $path => $sums ) {
+			$path = (string) $path;
+			if ( ! isset( $sums['sha256'] ) || null === FileTypes::classify( $path, '' ) ) {
+				continue;
+			}
+			$valid = preg_grep( '/^[a-f0-9]{64}$/D', array_filter( (array) $sums['sha256'], 'is_string' ) );
+			if ( ! empty( $valid ) ) {
+				$checksums[ $path ] = array_values( $valid );
+			}
+		}
+		return $checksums;
+	}
+
+	/**
+	 * Downloads a theme release and hashes its files.
+	 *
+	 * @param string $slug    Directory name.
+	 * @param string $version Version.
+	 * @param int    $timeout Seconds.
+	 * @return array[]|string
+	 */
+	private static function fetch_theme( $slug, $version, $timeout ) {
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			return self::MISSING;
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		$file = wp_tempnam( 'towerhound' );
+		if ( ! $file ) {
+			return self::FAILED;
+		}
+		$response = wp_remote_get(
+			self::THEME_ENDPOINT . rawurlencode( $slug . '.' . $version ) . '.zip',
+			array(
+				'stream'              => true,
+				'filename'            => $file,
+				'limit_response_size' => self::MAX_BYTES,
+			) + self::request_args( $timeout )
+		);
+		$problem  = self::problem( $response );
+		$result   = '' !== $problem ? $problem : self::hash_zip( $file, $slug );
+		wp_delete_file( $file );
+		return $result;
+	}
+
+	/**
+	 * Hashes the files of a package.
+	 *
+	 * @param string $file Absolute path of the zip file.
+	 * @param string $slug Directory at the top of the package.
+	 * @return array[]|string
+	 */
+	public static function hash_zip( $file, $slug ) {
+		$zip = new \ZipArchive();
+		if ( true !== $zip->open( $file ) ) {
+			return self::FAILED;
+		}
+		$checksums = array();
+		$prefix    = $slug . '/';
+		for ( $i = 0; $i < $zip->numFiles; $i++ ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHP class.
+			$name = (string) $zip->getNameIndex( $i );
+			if ( 0 !== strpos( $name, $prefix ) || '/' === substr( $name, -1 ) || null === FileTypes::classify( $name, '' ) ) {
+				continue;
+			}
+			$content = $zip->getFromIndex( $i );
+			if ( is_string( $content ) ) {
+				$checksums[ substr( $name, strlen( $prefix ) ) ] = array( hash( 'sha256', $content ) );
+			}
+		}
+		$zip->close();
+		return $checksums;
+	}
+
+	/**
+	 * Request options. The default user agent of WordPress contains the address of the site; these requests do not
+	 * need it.
+	 *
+	 * @param int $timeout Seconds.
+	 * @return array
+	 */
+	public static function request_args( $timeout ) {
+		return array(
+			'timeout'    => $timeout,
+			'user-agent' => 'TowerHound/' . TOWERHOUND_VERSION,
+		);
+	}
+
+	/**
+	 * What went wrong with a request.
+	 *
+	 * @param array|\WP_Error $response Response.
+	 * @return string MISSING, FAILED, or empty when the response can be used.
+	 */
+	private static function problem( $response ) {
+		$code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 === $code ) {
+			return '';
+		}
+		return 404 === $code ? self::MISSING : self::FAILED;
+	}
+}

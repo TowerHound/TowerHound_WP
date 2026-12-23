@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-23T10:03:30+00:00\n"
-"Project-Id-Version: TowerHound 0.2.1\n"
-"Report-Msgid-Bugs-To: https://github.com/TowerHound/TowerHound_WP/issues\n"
+"POT-Creation-Date: 2026-12-23T10:44:51+00:00\n"
+"Project-Id-Version: TowerHound 0.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -1840,72 +1840,85 @@ msgstr ""
 msgid "Compare core files with WordPress.org"
 msgstr ""
 
+#: src/Admin/Screens/ScanScreen.php:129
+msgid "Compare plugins and themes with WordPress.org"
+msgstr ""
+
 #. translators: %s: number of signatures.
-#: src/Admin/Screens/ScanScreen.php:130
+#: src/Admin/Screens/ScanScreen.php:131
 #, php-format
 msgid "Check code against %s signature"
 msgid_plural "Check code against %s signatures"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/ScanScreen.php:132
+#: src/Admin/Screens/ScanScreen.php:133
 msgid "Save the file list for the next scan"
 msgstr ""
 
-#: src/Admin/Screens/ScanScreen.php:134
+#: src/Admin/Screens/ScanScreen.php:135
 #, php-format
 msgid "Compare with %s"
 msgstr ""
 
-#: src/Admin/Screens/ScanScreen.php:141
+#: src/Admin/Screens/ScanScreen.php:142
 msgid "Waiting"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/ScanScreen.php:166
+#: src/Admin/Screens/ScanScreen.php:167
 #, php-format
 msgid "%s file found"
 msgid_plural "%s files found"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/ScanScreen.php:166
+#: src/Admin/Screens/ScanScreen.php:167
 #, php-format
 msgid "%s file found so far"
 msgid_plural "%s files found so far"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/ScanScreen.php:168
-#: src/Admin/Screens/ScanScreen.php:174
+#: src/Admin/Screens/ScanScreen.php:169
+#: src/Admin/Screens/ScanScreen.php:173
+#: src/Admin/Screens/ScanScreen.php:179
 msgid "Comparing"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/ScanScreen.php:172
+#: src/Admin/Screens/ScanScreen.php:173
+#, php-format
+msgid "%s new or changed file is identical to the original"
+msgid_plural "%s new or changed files are identical to the originals"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of files.
+#: src/Admin/Screens/ScanScreen.php:177
 #, php-format
 msgid "%s new or changed file checked"
 msgid_plural "%s new or changed files checked"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/ScanScreen.php:172
+#: src/Admin/Screens/ScanScreen.php:177
 #, php-format
 msgid "%s file checked so far"
 msgid_plural "%s files checked so far"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/ScanScreen.php:174
+#: src/Admin/Screens/ScanScreen.php:179
 msgid "Done"
 msgstr ""
 
-#: src/Admin/Screens/ScanScreen.php:186
+#: src/Admin/Screens/ScanScreen.php:191
 msgid "Skipped, the checksums could not be downloaded"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/ScanScreen.php:194
+#: src/Admin/Screens/ScanScreen.php:199
 #, php-format
 msgid "%s file is modified"
 msgid_plural "%s files are modified"
@@ -1913,7 +1926,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/ScanScreen.php:198
+#: src/Admin/Screens/ScanScreen.php:203
 #, php-format
 msgid "%s file is missing"
 msgid_plural "%s files are missing"
@@ -1921,7 +1934,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/ScanScreen.php:202
+#: src/Admin/Screens/ScanScreen.php:207
 #, php-format
 msgid "%s file is unknown"
 msgid_plural "%s files are unknown"
@@ -1929,14 +1942,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/ScanScreen.php:206
+#: src/Admin/Screens/ScanScreen.php:211
 #, php-format
 msgid "%s file could not be read"
 msgid_plural "%s files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/ScanScreen.php:208
+#: src/Admin/Screens/ScanScreen.php:213
 msgid "All core files match"
 msgstr ""
 
@@ -2009,7 +2022,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/SettingsScreen.php:78
-msgid "This version works on its own and sends nothing to TowerHound. Core file checksums are downloaded from WordPress.org during a scan."
+msgid "This version works on its own and sends nothing to TowerHound. During a scan it downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org."
 msgstr ""
 
 #: src/Admin/Ui.php:286
@@ -2070,24 +2083,28 @@ msgstr ""
 msgid "%d failed logins"
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:142
+#: src/Scanner/ScanRunner.php:146
 msgid "The scan stopped making progress and was abandoned."
 msgstr ""
 
 #. translators: %s: error message.
-#: src/Scanner/ScanRunner.php:257
+#: src/Scanner/ScanRunner.php:261
 #, php-format
 msgid "Scan failed: %s"
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:587
+#: src/Scanner/ScanRunner.php:599
 msgid "Core file integrity was not checked: WordPress.org checksums for this version could not be loaded."
 msgstr ""
 
 #. translators: 1: number of modified core PHP files, 2: number of core PHP files checked.
-#: src/Scanner/ScanRunner.php:728
+#: src/Scanner/ScanRunner.php:740
 #, php-format
 msgid "%1$d of %2$d WordPress core PHP files differ from the official checksums. Changes this widespread come from malware that rewrites every PHP file, or from a tool that rewrote the files (deployment, backup restore, encoding conversion). Compare one of the files with the copy in the official WordPress package before ignoring these findings."
+msgstr ""
+
+#: src/Scanner/ScanRunner.php:788
+msgid "Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files."
 msgstr ""
 
 #. translators: 1: required PHP version, 2: current PHP version.

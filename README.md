@@ -6,6 +6,7 @@ needed) and contains:
 - **Malware scan** of core, plugins, themes and uploads with a bundled signature set.
 - **Changed file detection**: added, modified and deleted files since the previous scan (size, mtime, SHA-256).
 - **Core file integrity** against the official WordPress.org checksums.
+- **Comparison with the originals**: plugin and theme files identical to their WordPress.org release are not reported.
 - **Basic firewall**: SQL injection, XSS, path traversal and code injection patterns, attack tools, sensitive file
   probes; blocked requests are logged.
 - **Login protection**: lockout after repeated failed logins (login form, XML-RPC, application passwords).
@@ -37,7 +38,7 @@ towerhound.php        plugin header, requirement checks, bootstrap
 uninstall.php         drops tables and options (unless "keep data" is set)
 data/signatures.json  signature set (data only: anchors + regular expressions, never code)
 src/Plugin.php        hook registration, activation, daily maintenance
-src/Scanner/          time-sliced scan job, file index, core checksums, signature engine, findings
+src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Firewall/         request rules, request inspection, log
 src/Login/            failed login counter and lockouts
 src/Admin/            page frame, actions, search, explanations of the findings
@@ -50,7 +51,7 @@ languages/            translation template (text domain "towerhound")
 
 ### How a scan runs
 
-A scan is a job with stages `inventory → integrity → signatures → compare`. Each request processes files until a
+A scan is a job with stages `inventory → integrity → packages → signatures → compare`. Each request processes files until a
 time budget (8 s from the admin screen, 20 s in the background, kept below `max_execution_time`) and stores its
 cursor in the `th_scans` row, so scans fit shared hosting limits and survive interruptions. A lock option prevents two
 slices from running at the same time. Slices are driven by, in this order:
@@ -65,6 +66,11 @@ slices from running at the same time. Slices are driven by, in this order:
   signature stage. The first completed scan is the baseline.
 - **Integrity** downloads the checksums of the installed WordPress version once per day and compares core files.
   Verified core files are never pattern-scanned.
+- **Packages** compares the queued files of every plugin and theme directory, also in other WordPress copies below the
+  site, with the release of the installed version: checksum lists for plugins, the theme package itself for themes
+  (WordPress.org has no checksums for them). Files with identical content (SHA-256) are marked in `th_files` and not
+  pattern-scanned; their earlier findings are closed. Everything else goes on to the signature stage. A plugin or theme
+  without queued files causes no request, and after two failed downloads in a row the scan stops asking.
 - **Signatures** reads queued files (up to the configured size) and runs the signature set: cheap literal anchors
   first, the regular expression only when an anchor is present. PHP files in uploads and PHP code hidden in
   uploaded media are reported by location.

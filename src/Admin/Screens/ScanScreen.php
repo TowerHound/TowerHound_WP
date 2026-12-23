@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ScanScreen {
 
-	const STAGES = array( 'inventory', 'integrity', 'signatures', 'compare' );
+	const STAGES = array( 'inventory', 'integrity', 'packages', 'signatures', 'compare' );
 
 	/**
 	 * Seconds without progress after which the page stops promising that the scan goes on by itself.
@@ -115,7 +115,7 @@ final class ScanScreen {
 	}
 
 	/**
-	 * The four steps.
+	 * The steps.
 	 *
 	 * @param array $scan Scan.
 	 * @return array[] {title, state: done|current|waiting, text, mono}
@@ -126,6 +126,7 @@ final class ScanScreen {
 		$titles     = array(
 			'inventory'  => __( 'Index files', 'towerhound' ),
 			'integrity'  => __( 'Compare core files with WordPress.org', 'towerhound' ),
+			'packages'   => __( 'Compare plugins and themes with WordPress.org', 'towerhound' ),
 			/* translators: %s: number of signatures. */
 			'signatures' => sprintf( _n( 'Check code against %s signature', 'Check code against %s signatures', $signatures, 'towerhound' ), Format::number( $signatures ) ),
 			'compare'    => $scan['is_baseline'] || ! $previous
@@ -139,7 +140,7 @@ final class ScanScreen {
 		foreach ( self::STAGES as $i => $stage ) {
 			$state   = $i < $now ? 'done' : ( $i === $now ? 'current' : 'waiting' );
 			$text    = 'waiting' === $state ? __( 'Waiting', 'towerhound' ) : self::step_text( $scan, $stage, 'done' === $state );
-			$path    = 'current' === $state && 'signatures' === $stage && ! empty( $scan['progress']['current'] ) ? (string) $scan['progress']['current'] : '';
+			$path    = 'current' === $state && in_array( $stage, array( 'packages', 'signatures' ), true ) && ! empty( $scan['progress']['current'] ) ? (string) $scan['progress']['current'] : '';
 			$steps[] = array(
 				'title' => $titles[ $stage ],
 				'state' => $state,
@@ -166,6 +167,10 @@ final class ScanScreen {
 				return sprintf( $done ? _n( '%s file found', '%s files found', $files, 'towerhound' ) : _n( '%s file found so far', '%s files found so far', $files, 'towerhound' ), Format::number( $files ) );
 			case 'integrity':
 				return $done ? self::integrity_text( $scan['state'] ) : __( 'Comparing', 'towerhound' );
+			case 'packages':
+				$files = isset( $scan['state']['pkg_original'] ) ? (int) $scan['state']['pkg_original'] : 0;
+				/* translators: %s: number of files. */
+				return $done ? sprintf( _n( '%s new or changed file is identical to the original', '%s new or changed files are identical to the originals', $files, 'towerhound' ), Format::number( $files ) ) : __( 'Comparing', 'towerhound' );
 			case 'signatures':
 				$files = Progress::counter( $scan, 'files_scanned' );
 				/* translators: %s: number of files. */
