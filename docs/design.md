@@ -234,7 +234,7 @@ Tables are created with `dbDelta`, versioned with a schema version option, and d
 
 **How the engine stays inside them**
 
-1. **Slices.** A scan is a job with stages (`inventory → integrity → signatures → vulnerabilities → hardening →
+1. **Slices.** A scan is a job with stages (`inventory → integrity → packages → signatures → vulnerabilities → hardening →
    report`). Each request processes files until it reaches a time budget (default 20 s, lowered automatically if
    `max_execution_time` is smaller) or a file budget, saves its cursor and exits. The next slice continues.
 2. **Incremental by default.** The file index stores size, mtime, inode and SHA-256. Unchanged files are skipped
@@ -245,6 +245,12 @@ Tables are created with `dbDelta`, versioned with a schema version option, and d
    checksum, also after undoing Windows line endings and a UTF-8 byte order mark. A listed file that cannot be read
    is "could not be verified" (low), never "modified". An unlisted file whose content equals an official file (a
    stray copy, e.g. a name cut short by an archiver) is not reported.
+   Plugin and theme files are compared with the WordPress.org release of the installed version, in the site and in
+   every WordPress copy below it. This comparison is exact, without the line ending tolerance. A file that cannot be
+   confirmed (no such release, not part of it, different, download failed) is pattern-scanned; "could not be
+   verified" never counts as clean. A match is stored with the file as a tag of type, directory, version and
+   signature set, so an update or a new signature set makes the scanner compare again. Directories in uploads are
+   not compared, because PHP there is reported for its location.
 4. **Pattern matching with prefilters.** Each signature carries one or more literal "anchors". The engine runs
    `strpos`/`stripos` for the anchors first and runs the PCRE pattern only when an anchor is present. Hash signatures
    (whole-file SHA-256 of known malware) are a set lookup. `pcre.backtrack_limit` is capped per match and a regex
@@ -298,7 +304,7 @@ trigger problem.
 |---|---|---|
 | Core file checksums | `api.wordpress.org/core/checksums/1.0` | official; no TowerHound involvement; cached per WordPress version + locale |
 | WordPress.org plugin checksums | `downloads.wordpress.org/plugin-checksums/<slug>/<version>.json` | official (MD5 + SHA-256 per file). Premium/custom plugins and themes have no official checksums (see below). |
-| Theme originals | WordPress.org theme zip for the installed version | no checksum API for themes; v1.1 downloads the zip and hashes it in a slice, cached |
+| Theme originals | WordPress.org theme zip for the installed version | no checksum API for themes; the zip (50 MB at most) is downloaded, hashed in a slice and deleted. Needs the PHP zip extension; without it themes are pattern-scanned |
 | Malware signatures | **TowerHound rule bundle** (§5.2) | ours; seed set per Q4 (§9) |
 | Vulnerability data | **Wordfence Intelligence vulnerability feed** (Q3), normalized and redistributed through the TowerHound rule bundle | an API key already exists |
 | Non-WordPress.org plugins/themes | "known good hash" list built from what paid sites report (hash only, §6.4) | later; v1 treats them as "no reference, pattern scan only" |

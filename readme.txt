@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.2.1
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,7 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 * **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
 * **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
 * **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
+* **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported. This also covers other copies of WordPress below your site, such as a staging copy.
 * **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 
@@ -27,7 +28,15 @@ The plugin detects and reports; it never deletes or changes your files.
 
 = External services =
 
-During a scan the plugin downloads the official checksums of your WordPress version from WordPress.org (`https://api.wordpress.org/core/checksums/1.0/`). The request contains the WordPress version and the site locale and nothing else. See the [WordPress.org privacy policy](https://wordpress.org/about/privacy/).
+TowerHound uses WordPress.org to find out whether files are original. It sends requests only during a scan and when you click **Check file again** on a finding:
+
+* **WordPress checksums** from `https://api.wordpress.org/core/checksums/1.0/`. The request contains the WordPress version and the site locale.
+* **Plugin checksums** from `https://downloads.wordpress.org/plugin-checksums/`. The request contains the directory name and the version of one plugin.
+* **Original themes** from `https://downloads.wordpress.org/theme/`. The request contains the directory name and the version of one theme. The theme is downloaded to a temporary file, compared and deleted; it is never installed or run.
+
+Plugins and themes are asked for one by one, and only when they have files that are new, changed or reported. This includes inactive ones, those in other copies of WordPress below your site, and paid or custom ones, because the plugin cannot know beforehand whether the directory has them. Plugins and themes whose header names another update source (`Update URI`) are left out. The requests do not contain the address of your site, file contents or personal data. As with every web request, WordPress.org sees the IP address of your server.
+
+WordPress.org is run by the WordPress project: [privacy policy](https://wordpress.org/about/privacy/).
 
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only.
 
@@ -56,6 +65,10 @@ If you lock yourself out, add one of these lines to `wp-config.php`:
 
 == Frequently Asked Questions ==
 
+= Why is a file of a plugin or theme still reported? =
+
+Files that are identical to the release in the WordPress.org directory are not reported. A file is still checked like any other file when it differs from the original by a single byte, when it is not part of the release, when the directory does not have the plugin, theme or version (paid and custom ones, for example), or when WordPress.org could not be reached. A finding closes by itself with the next scan that can confirm the file.
+
 = How do I check that the scanner works? =
 
 Create a file such as `wp-content/uploads/towerhound-test.php` that contains the line `TOWERHOUND-SCANNER-TEST-FILE-0123ABCD` and run a scan. The scanner reports it as a test file. The file is harmless; delete it afterwards.
@@ -73,6 +86,12 @@ Cloudflare is detected automatically. For another proxy, select the matching hea
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.3.0 =
+* Plugin and theme files that are identical to the release in the WordPress.org directory are no longer reported, and findings of earlier scans for such files are closed. Files that cannot be confirmed are checked as before.
+* The same applies to other copies of WordPress below the site, such as a staging copy.
+* "Check file again" compares the file with the original as well.
+* Requests to WordPress.org no longer contain the address of the site.
 
 = 0.2.1 =
 * Values in the firewall log (request address, field names, matched text, browser) are sanitized before they are stored. Tags are shown with square brackets, for example [script].
