@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-23T10:01:44+00:00\n"
+"POT-Creation-Date: 2026-12-23T10:03:30+00:00\n"
 "Project-Id-Version: TowerHound 0.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/TowerHound/TowerHound_WP/issues\n"
 "X-Domain: towerhound\n"
@@ -113,12 +113,12 @@ msgstr ""
 
 #: src/Admin/AdminPage.php:57
 #: src/Admin/Screens/ChangesScreen.php:43
-#: src/Admin/Screens/DashboardScreen.php:343
+#: src/Admin/Screens/DashboardScreen.php:344
 msgid "File changes"
 msgstr ""
 
 #: src/Admin/AdminPage.php:58
-#: src/Admin/Screens/DashboardScreen.php:363
+#: src/Admin/Screens/DashboardScreen.php:364
 #: src/Admin/Screens/FirewallScreen.php:39
 #: src/Admin/Screens/FirewallScreen.php:40
 msgid "Firewall"
@@ -471,7 +471,7 @@ msgid "Activity"
 msgstr ""
 
 #: src/Admin/Finder.php:45
-#: src/Admin/Screens/DashboardScreen.php:302
+#: src/Admin/Screens/DashboardScreen.php:303
 msgid "Findings"
 msgstr ""
 
@@ -500,7 +500,7 @@ msgid "Settings, Your data"
 msgstr ""
 
 #: src/Admin/Finder.php:106
-#: src/Admin/Screens/DashboardScreen.php:254
+#: src/Admin/Screens/DashboardScreen.php:255
 #: src/Admin/Screens/FirewallScreen.php:225
 msgid "Login protection"
 msgstr ""
@@ -527,7 +527,7 @@ msgid "login block time minutes"
 msgstr ""
 
 #: src/Admin/Finder.php:109
-#: src/Admin/Screens/DashboardScreen.php:247
+#: src/Admin/Screens/DashboardScreen.php:248
 #: src/Admin/Screens/FirewallScreen.php:219
 msgid "Request firewall"
 msgstr ""
@@ -847,7 +847,7 @@ msgid "The first scan records your files. From the second scan on, this page sho
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:52
-#: src/Admin/Screens/DashboardScreen.php:111
+#: src/Admin/Screens/DashboardScreen.php:112
 #: src/Admin/Screens/FindingsScreen.php:72
 msgid "Run the first scan"
 msgstr ""
@@ -996,55 +996,55 @@ msgid_plural "They are in %s folders. Expected if you updated WordPress, plugins
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:93
+#: src/Admin/Screens/DashboardScreen.php:94
 msgid "Review the file"
 msgid_plural "Review the files"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:95
+#: src/Admin/Screens/DashboardScreen.php:96
 #, php-format
 msgid "See %s finding"
 msgid_plural "See all %s findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:99
+#: src/Admin/Screens/DashboardScreen.php:100
 msgid "Review"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:102
+#: src/Admin/Screens/DashboardScreen.php:103
 msgid "See what was checked"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:105
-#: src/Admin/Screens/DashboardScreen.php:109
+#: src/Admin/Screens/DashboardScreen.php:106
+#: src/Admin/Screens/DashboardScreen.php:110
 #: src/Admin/Screens/FindingsScreen.php:56
 msgid "See the progress"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:111
+#: src/Admin/Screens/DashboardScreen.php:112
 msgid "Run the scan again"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:115
+#: src/Admin/Screens/DashboardScreen.php:116
 #, php-format
 msgid "See %s open finding"
 msgid_plural "See %s open findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:136
+#: src/Admin/Screens/DashboardScreen.php:137
 msgid "The last scan did not finish, so there may be more."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:140
+#: src/Admin/Screens/DashboardScreen.php:141
 msgid "One file needs your review"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:142
+#: src/Admin/Screens/DashboardScreen.php:143
 #, php-format
 msgid "%s file needs your review"
 msgid_plural "%s files need your review"
@@ -1052,43 +1052,43 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:150
+#: src/Admin/Screens/DashboardScreen.php:151
 #, php-format
 msgid "%s file to check when you have time"
 msgid_plural "%s files to check when you have time"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:151
+#: src/Admin/Screens/DashboardScreen.php:152
 msgid "Nothing here is urgent. Look at each file once: ignore the ones you know and remove the ones you don’t."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:159
+#: src/Admin/Screens/DashboardScreen.php:160
 #, php-format
 msgid "Today’s scan checked %s files and found no problems."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:162
+#: src/Admin/Screens/DashboardScreen.php:163
 #, php-format
 msgid "Yesterday’s scan checked %s files and found no problems."
 msgstr ""
 
 #. translators: 1: short date, 2: number of files.
-#: src/Admin/Screens/DashboardScreen.php:165
+#: src/Admin/Screens/DashboardScreen.php:166
 #, php-format
 msgid "The last scan on %1$s checked %2$s files and found no problems."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:170
+#: src/Admin/Screens/DashboardScreen.php:171
 #, php-format
 msgid "The last scan checked %s files and found nothing new."
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:172
+#: src/Admin/Screens/DashboardScreen.php:173
 #, php-format
 msgid "%s finding is ignored."
 msgid_plural "%s findings are ignored."
@@ -1096,178 +1096,178 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: day and time, e.g. "tomorrow at about 2:43 pm".
-#: src/Admin/Screens/DashboardScreen.php:176
+#: src/Admin/Screens/DashboardScreen.php:177
 msgid "Automatic scans are switched off."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:176
+#: src/Admin/Screens/DashboardScreen.php:177
 #, php-format
 msgid "The next one runs %s."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:177
+#: src/Admin/Screens/DashboardScreen.php:178
 msgid "Nothing needs your attention"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:181
+#: src/Admin/Screens/DashboardScreen.php:182
 msgid "The last scan did not finish"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:184
+#: src/Admin/Screens/DashboardScreen.php:185
 #, php-format
 msgid "TowerHound cannot tell whether anything changed on your site since %s. Run the scan again to find out."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:185
+#: src/Admin/Screens/DashboardScreen.php:186
 msgid "No scan has been completed yet, so TowerHound cannot tell whether your site is clean. Run the scan again to find out."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:190
+#: src/Admin/Screens/DashboardScreen.php:191
 msgid "The last scan was stopped"
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/DashboardScreen.php:192
+#: src/Admin/Screens/DashboardScreen.php:193
 #, php-format
 msgid "The numbers below come from %s. Run the scan again to bring them up to date."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:197
+#: src/Admin/Screens/DashboardScreen.php:198
 msgid "The first scan is running"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:198
+#: src/Admin/Screens/DashboardScreen.php:199
 msgid "TowerHound is reading your files for the first time. This can take a few minutes on a large site. The results will show up here."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:203
+#: src/Admin/Screens/DashboardScreen.php:204
 msgid "Your site has not been scanned yet"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:204
+#: src/Admin/Screens/DashboardScreen.php:205
 #: src/Admin/Screens/FindingsScreen.php:71
 msgid "The first scan lists all files, compares WordPress with the official release and looks for malicious code. It only reads files and changes nothing."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:220
+#: src/Admin/Screens/DashboardScreen.php:221
 msgid "There is a PHP file in your uploads folder, where WordPress only keeps media. Attackers often hide scripts there, so check this one first."
 msgstr ""
 
 #. translators: 1: title of a finding, 2: file name.
-#: src/Admin/Screens/DashboardScreen.php:226
+#: src/Admin/Screens/DashboardScreen.php:227
 #, php-format
 msgid "Start with “%1$s” in %2$s. It is at the top of the list, and every finding explains what to do."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:239
+#: src/Admin/Screens/DashboardScreen.php:240
 msgid "Daily scan"
 msgstr ""
 
 #. translators: %s: day and time, e.g. "tomorrow, 2:43 pm".
-#: src/Admin/Screens/DashboardScreen.php:241
+#: src/Admin/Screens/DashboardScreen.php:242
 msgid "Scans run only when you start them"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:241
+#: src/Admin/Screens/DashboardScreen.php:242
 #, php-format
 msgid "Next one %s"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:248
+#: src/Admin/Screens/DashboardScreen.php:249
 msgid "Blocks injection attempts"
 msgstr ""
 
 #. translators: 1: number of attempts, 2: number of minutes.
-#: src/Admin/Screens/DashboardScreen.php:256
+#: src/Admin/Screens/DashboardScreen.php:257
 #, php-format
 msgid "%1$s tries in %2$s minutes"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:262
+#: src/Admin/Screens/DashboardScreen.php:263
 msgid "Protection"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:268
+#: src/Admin/Screens/DashboardScreen.php:269
 #: src/Admin/Ui.php:196
 msgid "On"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:268
+#: src/Admin/Screens/DashboardScreen.php:269
 #: src/Admin/Ui.php:197
 msgid "Off"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:302
-#: src/Admin/Screens/DashboardScreen.php:343
+#: src/Admin/Screens/DashboardScreen.php:303
+#: src/Admin/Screens/DashboardScreen.php:344
 msgid "Open list"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:303
+#: src/Admin/Screens/DashboardScreen.php:304
 msgid "open"
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/DashboardScreen.php:335
+#: src/Admin/Screens/DashboardScreen.php:336
 #, php-format
 msgid "since %s"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:337
+#: src/Admin/Screens/DashboardScreen.php:338
 msgid "shown from the second scan on"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:339
+#: src/Admin/Screens/DashboardScreen.php:340
 msgid "no scan yet"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:363
+#: src/Admin/Screens/DashboardScreen.php:364
 msgid "Open log"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:364
+#: src/Admin/Screens/DashboardScreen.php:365
 msgid "request blocked in 24 hours"
 msgid_plural "requests blocked in 24 hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:366
+#: src/Admin/Screens/DashboardScreen.php:367
 msgid "login lockout"
 msgid_plural "login lockouts"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: title of a finding, 2: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:382
+#: src/Admin/Screens/DashboardScreen.php:383
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:388
+#: src/Admin/Screens/DashboardScreen.php:389
 #, php-format
 msgid "Check %s suspicious file"
 msgid_plural "Check %s suspicious files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:390
+#: src/Admin/Screens/DashboardScreen.php:391
 msgid "Show files"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:405
+#: src/Admin/Screens/DashboardScreen.php:406
 #, php-format
 msgid "Confirm %s modified file"
 msgid_plural "Confirm %s modified files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:407
+#: src/Admin/Screens/DashboardScreen.php:408
 msgid "Compare"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:417
+#: src/Admin/Screens/DashboardScreen.php:418
 #, php-format
 msgid "%s file was too large to check"
 msgid_plural "%s files were too large to check"
@@ -1275,16 +1275,16 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of megabytes.
-#: src/Admin/Screens/DashboardScreen.php:419
+#: src/Admin/Screens/DashboardScreen.php:420
 #, php-format
 msgid "Files over the %s MB limit you set are listed but not read."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:420
+#: src/Admin/Screens/DashboardScreen.php:421
 msgid "Change limit"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:428
+#: src/Admin/Screens/DashboardScreen.php:429
 msgid "When you have time"
 msgstr ""
 

@@ -78,6 +78,7 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * Values in the firewall log (request address, field names, matched text, browser) are sanitized before they are stored. Tags are shown with square brackets, for example [script].
 * The style of the menu entry is loaded as a style sheet.
 * Windows: a content directory on another drive is scanned.
+* Dashboard: fixed a PHP warning that appeared before the first scan and after a stopped or failed scan.
 
 = 0.2.0 =
 * New design for all admin pages: dashboard, scan results, file changes, firewall and settings.
