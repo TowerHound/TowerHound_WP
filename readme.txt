@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,6 +14,8 @@ Malware scanning, changed file detection and a basic firewall for WordPress.
 
 TowerHound watches your WordPress site for malicious code and unexpected file changes, and blocks common attacks.
 
+The firewall and login protection work as soon as you activate the plugin. Scans need a TowerHound key. It is free: enter your email address in the plugin, confirm the email, and the first scan starts.
+
 * **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
 * **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
 * **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
@@ -22,16 +24,36 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
-
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
 * **Quick search.** Press `/` on any TowerHound page to find a file, a finding, an IP address or a setting.
+* **Panel.** Connected sites are listed in your account at TowerHound. With a paid plan you also see the findings of all your sites there and can start scans, quarantine or repair files and block addresses from it.
 
-TowerHound never changes your files on its own. It does so only when an administrator asks for it and confirms it with the password.
+TowerHound never changes your files on its own. It does so only when an administrator asks for it and confirms it with the password, or when you ask for it in the panel of a paid plan. `define( 'TOWERHOUND_MONITOR_ONLY', true );` in `wp-config.php` turns off all changes from the panel.
 
 = External services =
 
-TowerHound uses WordPress.org to find out whether files are original. It sends requests only during a scan and when you click **Check file again** or **Fix this file** on a finding:
+The plugin uses two services: TowerHound, for the key, the connection and the panel, and WordPress.org, to find out whether files are original.
+
+**TowerHound** (`https://api.towerhound.com`)
+
+Nothing is sent before you send the form with your email address or your key. The dashboard of the plugin shows this list next to the form.
+
+* **When you connect the site:** your email address and the version of the terms you accepted, or your key; the address and language of the site; the versions of WordPress, PHP and TowerHound; a public key that the site makes for itself. The email address is used to send you the key and the link to confirm, and it becomes the login of your TowerHound account. While the site waits for the confirmation, it asks about once an hour whether you have confirmed, and every few seconds while the page is open.
+* **While the site is connected,** about every 15 minutes, after a scan and after changes you make in the plugin: the address and versions as above; the time, state and number of files of the last scan; the number of findings by severity, ignored findings and quarantined files; whether changes from the panel are allowed. The answer contains the plan and, with a paid plan, what you started in the panel.
+* **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
+* **When you change the key:** the new key and the address of the site.
+* **When you disconnect the site or delete the plugin:** that the site is to be removed, and which of the two it was.
+
+The contents of your files, the code that was found, data from your database or `wp-config.php`, the users of your site, the addresses of visitors and passwords are never sent. As with every web request, TowerHound sees the IP address of your server.
+
+When something is started in the panel, TowerHound calls your site (`/?towerhound-wake=1`) so that it asks for it right away. This call contains no data and no command.
+
+TowerHound is run by the makers of this plugin: [terms of service](https://towerhound.com/terms), [privacy policy](https://towerhound.com/privacy).
+
+**WordPress.org**
+
+Requests are sent only during a scan, when you check a file again or fix it, here or in the panel, and, with a paid plan, before findings are reported, to find out whether an original exists:
 
 * **WordPress checksums** from `https://api.wordpress.org/core/checksums/1.0/`. The request contains the WordPress version and the site locale.
 * **Plugin checksums** from `https://downloads.wordpress.org/plugin-checksums/`. The request contains the directory name and the version of one plugin.
@@ -42,15 +64,16 @@ Plugins and themes are asked for one by one, and only when they have files that 
 
 WordPress.org is run by the WordPress project: [privacy policy](https://wordpress.org/about/privacy/).
 
-While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page.
+While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page. For a change from the panel there is no login; `wp-admin/admin-ajax.php` is opened instead.
 
-This version sends nothing to TowerHound. The firewall log and the live traffic stay in the database of your site. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
+The firewall log and the live traffic stay in the database of your site. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
 == Installation ==
 
 1. Upload the plugin zip in **Plugins > Add New > Upload Plugin**, or extract it to `wp-content/plugins/towerhound`.
 2. Activate **TowerHound**.
-3. Open **TowerHound** in the admin menu and click **Run scan now**. The first scan records the baseline; file changes are reported from the second scan on.
+3. Open **TowerHound** in the admin menu, enter your email address and click **Email me a key**. If you have a key already, choose **I already have a key**.
+4. Open the link in the email and confirm that the site is yours. The first scan starts by itself and records the baseline; file changes are reported from the second scan on.
 
 The firewall and login protection are on from activation and can be switched off on the **Firewall** tab.
 
@@ -65,11 +88,31 @@ The second line also suspends blocked addresses.
 
 = WP-CLI =
 
-* `wp towerhound scan` runs a scan in the foreground.
-* `wp towerhound status` shows the last scan, open findings and firewall activity.
+* `wp towerhound scan` runs a scan in the foreground. The site has to be connected.
+* `wp towerhound status` shows the connection, the last scan, open findings and firewall activity.
 * `wp towerhound findings` lists open findings.
 
 == Frequently Asked Questions ==
+
+= Do I have to register? =
+
+For scans, yes. The key is free and needs only an email address. Without a key the firewall, the login protection and the settings work, but no scan runs. One key works for all your sites.
+
+= I updated from a version that needed no key. What changes? =
+
+Your settings, blocked addresses, earlier results and quarantined files stay, and the firewall and login protection go on without a break. New scans start once the site is connected.
+
+= What happens when TowerHound cannot be reached? =
+
+Nothing changes on a connected site: scans, firewall and login protection go on. The report is sent later. Only connecting a site needs the service.
+
+= I copied my site to another address. =
+
+The copy keeps scanning, but does nothing that is started in the panel and reports no results. The dashboard asks whether the site moved or is a copy. Confirm a move in the panel; choose **Separate this copy** for a staging site and connect it as a site of its own.
+
+= Can someone take over my site through the panel? =
+
+The panel can only ask for a fixed list of actions: start or stop a scan, check, ignore, quarantine, restore or replace the file of a finding, block, unblock or allow an address, and remove a lockout. It cannot run code, send files or change other settings. Every command is signed, is meant for one site, expires after a few hours at most and works once. A file is only touched if it still has the content you saw. Add `define( 'TOWERHOUND_MONITOR_ONLY', true );` to `wp-config.php` to allow only scans and checks.
 
 = Why is a file of a plugin or theme still reported? =
 
@@ -118,6 +161,15 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.7.0 =
+* New: scans need a free TowerHound key. Enter your email address on the dashboard and confirm the email, or paste a key you have. The page notices the confirmation by itself.
+* The firewall and login protection work without a key. Settings, earlier results and quarantined files stay after the update.
+* New: connected sites report to the panel. With a paid plan the panel shows the findings and can start scans, quarantine, restore or replace files, and block or allow addresses.
+* New: `TOWERHOUND_MONITOR_ONLY` in `wp-config.php` turns off changes from the panel.
+* New: **Settings > Connection to TowerHound** shows the plan and the last contact, changes the key and disconnects the site.
+* A copy of the site at another address is recognized. It takes no commands until you say what it is.
+* What is sent is listed next to the form and under "External services".
 
 = 0.6.0 =
 * New: **Fix this file** on a finding. Replaces a changed WordPress, plugin or theme file with the original from WordPress.org, or moves the file to quarantine.
