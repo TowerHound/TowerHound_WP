@@ -72,7 +72,7 @@ The firewall log and the live traffic stay in the database of your site. The fon
 
 1. Upload the plugin zip in **Plugins > Add New > Upload Plugin**, or extract it to `wp-content/plugins/towerhound`.
 2. Activate **TowerHound**.
-3. Open **TowerHound** in the admin menu, enter your email address and your WordPress password and click **Email me a key**. The password is only checked on your site; it makes sure that a stolen login cannot connect the site to someone else's account. If you have a key already, choose **I already have a key**.
+3. Open **TowerHound** in the admin menu, enter your email address and your WordPress password and click **Email me a key**. The password is only checked on your site. It makes a stolen login harder to misuse. If you have a key already, choose **I already have a key**.
 4. Open the link in the email and confirm that the site is yours. The first scan starts by itself and records the baseline; file changes are reported from the second scan on.
 
 The firewall and login protection are on from activation and can be switched off on the **Firewall** tab.

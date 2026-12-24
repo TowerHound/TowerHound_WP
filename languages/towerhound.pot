@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T21:39:22+00:00\n"
+"POT-Creation-Date: 2026-12-24T22:01:05+00:00\n"
 "Project-Id-Version: TowerHound 0.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/towerhound\n"
 "X-Domain: towerhound\n"
@@ -254,112 +254,108 @@ msgid "Nothing was changed. The password is not correct."
 msgstr ""
 
 #: src/Admin/Actions.php:131
-msgid "Nothing was changed. Your password is being checked in another request. Try again."
-msgstr ""
-
-#: src/Admin/Actions.php:132
 msgid "Nothing was changed. There were too many wrong passwords. Try again in 15 minutes."
 msgstr ""
 
-#: src/Admin/Actions.php:143
+#: src/Admin/Actions.php:142
 msgid "The email is on its way. Open the link in it to confirm."
 msgstr ""
 
-#: src/Admin/Actions.php:144
+#: src/Admin/Actions.php:143
 #: src/Admin/AdminPage.php:253
 msgid "This site is connected. Scans can run now."
 msgstr ""
 
-#: src/Admin/Actions.php:145
+#: src/Admin/Actions.php:144
 msgid "This site uses the other key now."
 msgstr ""
 
-#: src/Admin/Actions.php:146
+#: src/Admin/Actions.php:145
 msgid "This site is no longer connected. The firewall and login protection go on."
 msgstr ""
 
-#: src/Admin/Actions.php:147
+#: src/Admin/Actions.php:146
 msgid "This site is no longer connected, but TowerHound could not be reached. If it still shows up in your panel, remove it there."
 msgstr ""
 
-#: src/Admin/Actions.php:148
+#: src/Admin/Actions.php:147
 msgid "Registration cancelled. The link in the email no longer works."
 msgstr ""
 
-#: src/Admin/Actions.php:149
+#: src/Admin/Actions.php:148
 msgid "Not confirmed yet. Open the link in the email and press the button on the page that opens. If there is no email, look in the spam folder or send it again."
 msgstr ""
 
-#: src/Admin/Actions.php:150
+#: src/Admin/Actions.php:149
 msgid "This site is not connected any more. Reload the page to connect it again."
 msgstr ""
 
-#: src/Admin/Actions.php:151
+#: src/Admin/Actions.php:150
 msgid "Nothing was sent. Please accept the terms of service first."
 msgstr ""
 
-#: src/Admin/Actions.php:152
+#: src/Admin/Actions.php:151
 msgid "Enter an email address such as name@example.com."
 msgstr ""
 
-#: src/Admin/Actions.php:153
+#: src/Admin/Actions.php:152
 msgid "This is not a TowerHound key. It starts with th_lic_ and has 32 letters and digits after that."
 msgstr ""
 
-#: src/Admin/Actions.php:154
+#: src/Admin/Actions.php:153
 msgid "TowerHound does not know this key. It may have been replaced by a new one. You find your keys in the TowerHound panel."
 msgstr ""
 
-#: src/Admin/Actions.php:155
+#: src/Admin/Actions.php:154
 msgid "This key does not work yet. Open the link in the email that it came with first."
 msgstr ""
 
-#: src/Admin/Actions.php:156
+#: src/Admin/Actions.php:155
 msgid "The TowerHound account of this key is closed or cannot be changed at the moment."
 msgstr ""
 
-#: src/Admin/Actions.php:157
+#: src/Admin/Actions.php:156
 msgid "The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key."
 msgstr ""
 
-#: src/Admin/Actions.php:158
+#: src/Admin/Actions.php:157
 msgid "The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own."
 msgstr ""
 
-#: src/Admin/Actions.php:159
+#: src/Admin/Actions.php:158
 msgid "TowerHound cannot use the address of this site. Check the site address under Settings, General."
 msgstr ""
 
-#: src/Admin/Actions.php:160
+#: src/Admin/Actions.php:159
 msgid "There were too many attempts. Try again in an hour."
 msgstr ""
 
-#: src/Admin/Actions.php:161
+#: src/Admin/Actions.php:160
 msgid "The site is already being connected. Wait a moment and reload the page."
 msgstr ""
 
-#: src/Admin/Actions.php:162
+#: src/Admin/Actions.php:161
 msgid "TowerHound did not accept the request because the clock of your server is wrong. Ask your host to correct it."
 msgstr ""
 
-#: src/Admin/Actions.php:163
+#: src/Admin/Actions.php:162
 msgid "TowerHound could not be reached. Try again in a few minutes. If this goes on, ask your host whether the server may send requests to api.towerhound.com."
 msgstr ""
 
-#: src/Admin/Actions.php:164
+#: src/Admin/Actions.php:163
 msgid "The site could not be connected. Try again later."
 msgstr ""
 
-#: src/Admin/Actions.php:165
+#: src/Admin/Actions.php:164
 msgid "This site cannot be connected, because its server cannot sign requests. Update WordPress to 5.2 or newer, or ask your host to turn on the sodium extension of PHP."
 msgstr ""
 
-#: src/Admin/Actions.php:577
-#: src/Admin/Actions.php:601
+#: src/Admin/Actions.php:576
+#: src/Admin/Actions.php:600
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:583
+#: src/Admin/Actions.php:582
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 
@@ -784,12 +780,12 @@ msgid "These rules make the server run images or text files as PHP, so a picture
 msgstr ""
 
 #. translators: %s: number of minutes.
-#: src/Admin/Confirm.php:101
+#: src/Admin/Confirm.php:85
 #, php-format
 msgid "You are not asked again for the next %s minutes."
 msgstr ""
 
-#: src/Admin/Confirm.php:102
+#: src/Admin/Confirm.php:86
 msgid "Your WordPress password"
 msgstr ""
 
