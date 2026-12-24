@@ -66,7 +66,8 @@ TowerHound panel and get threat data in real time.
 | **WAF, plugin mode**: request rules evaluated as early as WordPress allows (must-use plugin loader) | | | ✅ | A real WAF needs a rule language, a rule feed, a false-positive workflow and a learning mode. Shipping a weak one is worse than shipping none. |
 | **WAF, extended mode** (`auto_prepend_file`, runs before WordPress) | | | ✅ | Host-specific setup (`.user.ini`, `.htaccess`, Nginx); highest risk of taking a site down. Opt-in only, after plugin mode is stable. |
 | **IP reputation / real-time blocklist** | | | ✅ | Needs opt-in attack telemetry from many sites first (§6.4). |
-| **Country blocking, live traffic view** | | | later | Nice to have; not a reason to choose a security plugin. |
+| **Manual IP blocking, live traffic view** | ✅ (0.5) | | | Owner decision of December 2026. Both work inside WordPress and do not see cached responses; the screens say so. |
+| **Country blocking** | | | later | Nice to have; not a reason to choose a security plugin. |
 
 ### 2.2 v1.0 in one paragraph
 
@@ -218,6 +219,8 @@ docs/                     this document, later site-protocol.md
 | Scans, findings | tables `wp_th_scans`, `wp_th_findings` | queryable history, statuses |
 | Login attempts, lockouts | table `wp_th_login_events` | fast counters; pruned after 30 days |
 | Audit log (who ignored, quarantined, restored, registered, key changed) | table `wp_th_audit` | accountability; never deleted by the plugin except on uninstall |
+| Blocked addresses (max. 1,000) and the end of the live traffic recording | options `towerhound_blocks`, `towerhound_live`, autoloaded | needed on every request without an additional query |
+| Live traffic (path without query string, no body, no cookies) | table `wp_th_traffic` | recorded only while the screen is open; deleted within 48 hours |
 | Verified rule bundle | `wp-content/uploads/towerhound/rules/` (+ hash in an option) | the plugin directory is replaced on every update, so data cannot live there |
 | Quarantined files | `wp-content/uploads/towerhound/quarantine-<random>/` | see §8.4 for how they are made non-executable |
 | Site key pair, `site_id`, license state (key prefix only) | option `towerhound_connection`, `autoload = no` | see §6.2 |
