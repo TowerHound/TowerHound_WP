@@ -76,7 +76,7 @@ function wp_json_encode( $value, $flags = 0 ) {
 function add_filter( $hook, $callback, $priority = 10, $args = 1 ) {}
 function remove_filter( $hook, $callback, $priority = 10 ) {}
 function wp_remote_retrieve_header( $response, $name ) {
-	return '';
+	return isset( $GLOBALS['th_site']['retry_after'] ) ? $GLOBALS['th_site']['retry_after'] : '';
 }
 function wp_remote_request( $url, $args ) {
 	$GLOBALS['th_site']['sent'][] = array( 'url' => $url ) + $args;

@@ -9,6 +9,7 @@ namespace TowerHound\Admin\Screens;
 
 use TowerHound\Admin\Actions;
 use TowerHound\Admin\AdminPage;
+use TowerHound\Admin\Confirm;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Ui;
 use TowerHound\Connect\Address;
@@ -125,7 +126,9 @@ final class ConnectScreen {
 			esc_html( date_i18n( get_option( 'date_format' ), (int) strtotime( Trust::TERMS_VERSION . ' 12:00:00 UTC' ) ) ),
 			'<a class="th-inline-link" href="' . esc_url( Trust::PRIVACY ) . '" target="_blank" rel="noopener">' . esc_html__( 'privacy policy', 'towerhound' ) . '</a>'
 		);
-		echo '</label></div><div class="th-actions"><button type="submit" class="th-btn' . ( $primary ? ' th-btn-primary' : '' ) . '">' . esc_html( $button ) . '</button></div></form>';
+		echo '</label></div>';
+		Confirm::field( 'th-connect-email-password' );
+		echo '<div class="th-actions"><button type="submit" class="th-btn' . ( $primary ? ' th-btn-primary' : '' ) . '">' . esc_html( $button ) . '</button></div></form>';
 	}
 
 	/**
@@ -141,6 +144,9 @@ final class ConnectScreen {
 		echo '<div class="th-field"><label for="th-connect-key">' . esc_html__( 'TowerHound key', 'towerhound' ) . '</label>';
 		echo '<input type="text" class="th-input th-input-text" id="th-connect-key" name="key" maxlength="64" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="th-connect-key-help"></div>';
 		echo '<p class="th-muted" id="th-connect-key-help">' . esc_html__( 'It starts with th_lic_ and is in the email that came with it. One key works for all your sites. This site does not store it.', 'towerhound' ) . '</p>';
+		if ( 'connect_key' === $action ) {
+			Confirm::field( 'th-connect-key-password' );
+		}
 		echo '<div class="th-actions"><button type="submit" class="th-btn">' . esc_html( $button ) . '</button></div></form></details>';
 	}
 
@@ -218,10 +224,12 @@ final class ConnectScreen {
 		echo '<section class="th-card th-connect th-stack th-stack-16"><div class="th-connect-head"><h2 class="th-h2">' . esc_html__( 'Did this site move, or is it a copy?', 'towerhound' ) . '</h2><p>';
 		/* translators: 1: registered address, 2: current address. */
 		echo esc_html( sprintf( __( 'TowerHound knows this site as %1$s, but its address is now %2$s. Scans and protection go on. Until this is settled, nothing can be done on this site from the panel, and its results do not show up there.', 'towerhound' ), Connection::get()['url'], '' === $url ? __( 'unknown', 'towerhound' ) : $url ) );
-		echo '</p></div><ul class="th-options"><li><b>' . esc_html__( 'It moved:', 'towerhound' ) . '</b> ' . esc_html__( 'open the panel and confirm the new address there.', 'towerhound' ) . '</li><li><b>' . esc_html__( 'It is a copy, such as a staging site:', 'towerhound' ) . '</b> ' . esc_html__( 'separate it from the original and connect it as a site of its own. The original stays connected.', 'towerhound' ) . '</li></ul><div class="th-actions">';
+		echo '</p></div><ul class="th-options"><li><b>' . esc_html__( 'It moved:', 'towerhound' ) . '</b> ' . esc_html__( 'open the panel and confirm the new address there.', 'towerhound' ) . '</li><li><b>' . esc_html__( 'It is a copy, such as a staging site:', 'towerhound' ) . '</b> ' . esc_html__( 'separate it from the original and connect it as a site of its own. The original stays connected.', 'towerhound' ) . '</li></ul>';
+		Ui::form( 'disconnect', 'towerhound_connect', array(), 'th-connect-form' );
+		Confirm::field( 'th-separate-password' );
+		echo '<div class="th-actions">';
 		self::panel_link( 'th-btn th-btn-primary' );
-		Ui::form( 'disconnect', 'towerhound_connect' );
-		echo '<button type="submit" class="th-btn">' . esc_html__( 'Separate this copy', 'towerhound' ) . '</button></form></div></section>';
+		echo '<button type="submit" class="th-btn">' . esc_html__( 'Separate this copy', 'towerhound' ) . '</button></div></form></section>';
 	}
 
 	/**
@@ -261,9 +269,13 @@ final class ConnectScreen {
 		}
 		echo '</dl><div class="th-actions">';
 		self::panel_link( 'th-btn' );
-		Ui::form( 'disconnect', 'towerhound_connect' );
-		echo '<button type="submit" class="th-btn th-btn-plain" data-th-confirm="' . esc_attr__( 'Disconnect this site?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'Scans stop until you connect the site again, and it is removed from your TowerHound panel. The firewall, login protection, settings and earlier results stay.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Disconnect', 'towerhound' ) . '">' . esc_html__( 'Disconnect', 'towerhound' ) . '</button></form></div>';
+		echo '</div>';
 		self::key_form( 'change_key', __( 'Use another key', 'towerhound' ), __( 'Change the key', 'towerhound' ) );
+		self::details( 'th-disconnect', __( 'Disconnect this site', 'towerhound' ) );
+		Ui::form( 'disconnect', 'towerhound_connect', array(), 'th-connect-form' );
+		echo '<p class="th-muted">' . esc_html__( 'Scans stop until you connect the site again, and it is removed from your TowerHound panel. The firewall, login protection, settings and earlier results stay.', 'towerhound' ) . '</p>';
+		Confirm::field( 'th-disconnect-password' );
+		echo '<div class="th-actions"><button type="submit" class="th-btn">' . esc_html__( 'Disconnect', 'towerhound' ) . '</button></div></form></details>';
 		echo '</section>';
 	}
 

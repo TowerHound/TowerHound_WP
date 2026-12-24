@@ -186,13 +186,108 @@ final class ConnectionTest extends TestCase {
 		$this->assertSame( 'https://shop.example', json_decode( self::sent()[0]['body'], true )['site']['url'] );
 	}
 
+	/** Runs an action of the admin page as an administrator with a valid nonce. */
+	private static function action( $name, array $fields = array() ) {
+		$GLOBALS['th_test'] = array( 'hook' => '', 'ajax' => true, 'can' => true, 'nonce' => true );
+		$GLOBALS['th_site'] += array( 'session' => 'login', 'password' => 'right' );
+		$_POST              = $fields;
+		if ( ! empty( $_POST['password'] ) ) {
+			$_POST['password'] = addslashes( $_POST['password'] );
+		}
+		$method = new \ReflectionMethod( Actions::class, $name );
+		$method->setAccessible( true );
+		$outcome = $method->invoke( null );
+		$_POST   = array();
+		return $outcome[1];
+	}
+
+	public function test_a_stolen_login_cannot_change_the_owner_of_the_site() {
+		$email = array( 'email' => 'me@shop.example', 'terms' => '1' );
+		$this->assertSame( 'password_wrong', self::action( 'connect_email', $email ) );
+		$this->assertSame( 'password_wrong', self::action( 'connect_key', array( 'key' => self::KEY, 'password' => 'guess' ) ) );
+		self::connect();
+		$this->assertSame( 'password_wrong', self::action( 'disconnect' ) );
+		$this->assertTrue( Connection::is_active() );
+		$this->assertSame( array(), self::sent() );
+
+		$this->assertSame( 'disconnected', self::action( 'disconnect', array( 'password' => 'right' ) ) );
+		$GLOBALS['th_site']['transients'] = array(); // The confirmation is over.
+		$this->assertSame( 'connect_sent', self::action( 'connect_email', $email + array( 'password' => 'right' ) ) );
+	}
+
+	public function test_a_pending_registration_can_be_repeated_and_cancelled_but_not_redirected() {
+		Registration::with_email( 'me@shop.example' );
+		$count = count( self::sent() );
+		$this->assertSame( 'password_wrong', self::action( 'connect_email', array( 'email' => 'thief@evil.example', 'terms' => '1' ) ) );
+		$this->assertSame( 'password_wrong', self::action( 'connect_key', array( 'key' => self::KEY ) ) );
+		$this->assertCount( $count, self::sent() );
+		$this->assertSame( 'connect_sent', self::action( 'connect_email', array( 'email' => 'me@shop.example', 'terms' => '1' ) ) );
+		$this->assertSame( 'connect_cancelled', self::action( 'disconnect' ) );
+		$this->assertSame( Connection::NONE, Connection::get()['state'] );
+	}
+
+	public function test_cancelling_while_the_registration_is_answered() {
+		foreach ( array( 'with_email' => 'me@shop.example', 'with_key' => self::KEY ) as $way => $value ) {
+			$GLOBALS['th_site']['sent'] = array();
+			$GLOBALS['th_site']['api']  = function ( $path, $body ) {
+				if ( '/register' === $path ) {
+					Registration::disconnect(); // In another request.
+				}
+				return $this->api( $path, $body );
+			};
+			$this->assertSame( 'connect_cancelled', Registration::$way( $value ) );
+			$this->assertArrayNotHasKey( Connection::OPTION, $GLOBALS['th_options'] );
+			$this->assertStringEndsWith( '/deregister', self::sent()[1]['url'] ); // TowerHound does not keep a site without a key pair.
+			$this->assertSame( self::ID, self::sent()[1]['headers']['X-TH-Site'] );
+		}
+	}
+
 	/* ---- While connected ---- */
+
+	public function test_a_pause_that_towerhound_asks_for_is_kept() {
+		self::connect();
+		$this->answer_with( self::error( 429, 'rate_limited' ) );
+		$GLOBALS['th_site']['retry_after'] = '3600';
+		Sync::run();
+		$this->assertCount( 1, self::sent() );
+		$this->assertEqualsWithDelta( time() + 3600, $GLOBALS['th_events'][ Sync::HOOK ], 2 );
+		Sync::run(); // What a wake-up does.
+		Sync::soon();
+		$this->assertCount( 1, self::sent() );
+		$this->assertEqualsWithDelta( time() + 3600, $GLOBALS['th_events'][ Sync::HOOK ], 2 );
+		Sync::schedule( 900 );
+		wp_clear_scheduled_hook( Sync::HOOK );
+		Sync::soon();
+		$this->assertEqualsWithDelta( time() + 3600, $GLOBALS['th_events'][ Sync::HOOK ], 2 );
+
+		Connection::save( array( 'wait_until' => time() - 1 ) );
+		$GLOBALS['th_site']['api'] = array( $this, 'api' );
+		$this->assertTrue( Sync::run() );
+		$this->assertSame( 0, Connection::wait() );
+	}
+
+	public function test_the_server_cannot_be_blocked_from_the_command_line_either() {
+		self::connect();
+		update_option( Blocks::OPTION, array() );
+		$_SERVER['SERVER_ADDR'] = '8.8.4.4';
+		Sync::run();
+		$_SERVER['SERVER_ADDR'] = '2a01:4f8::1';
+		Sync::run();
+		unset( $_SERVER['SERVER_ADDR'] );
+		foreach ( array( '8.8.4.4', '8.8.0.0/16', '2a01:4f8::/32' ) as $range ) {
+			$GLOBALS['wpdb']->commands = array();
+			$this->assertSame( 'block_server', self::handle( self::command( 'ip.block', array( 'ip' => $range, 'seconds' => 0 ) ) )['error']['code'], $range );
+		}
+		$this->assertSame( array(), Blocks::active() );
+	}
 
 	public function test_an_unreachable_service_does_not_stop_a_connected_site() {
 		self::connect();
 		foreach ( array( null, array( 500, 'x' ), array( 200, '<html>' ), self::error( 503, 'maintenance' ), self::error( 401, 'bad_signature' ), self::error( 401, 'unknown_site' ), self::error( 403, 'organization_suspended' ) ) as $answer ) {
 			$this->answer_with( $answer );
+			Connection::save( array( 'wait_until' => 0 ) );
 			$this->assertFalse( Sync::run() );
+			$this->assertGreaterThan( 0, Connection::wait() );
 			$this->assertTrue( Connection::can_scan() );
 		}
 	}
@@ -274,6 +369,9 @@ final class ConnectionTest extends TestCase {
 		self::handle( self::command( 'scan.stop' ) );
 		$GLOBALS['th_site']['sent'] = array();
 		$GLOBALS['th_site']['api']  = array( $this, 'api' );
+		$this->assertFalse( Sync::run() );
+		$this->assertSame( array(), self::sent() ); // Not at once: TowerHound did not answer.
+		Connection::save( array( 'wait_until' => 0 ) );
 		Sync::run();
 		$this->assertStringEndsWith( '/result', self::sent()[0]['url'] );
 		$this->assertCount( 1, self::sent( '/result' ) );

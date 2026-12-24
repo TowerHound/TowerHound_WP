@@ -9,6 +9,7 @@ namespace TowerHound\Connect;
 
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
+use TowerHound\Support\Ip;
 use TowerHound\Support\Lock;
 use TowerHound\Support\Settings;
 
@@ -97,14 +98,16 @@ final class Registration {
 					'url'  => $url,
 				) + Report::versions(),
 			);
-			$answer = self::send_registration( $body, $state['seed'] );
-			if ( in_array( $answer['code'], array( 'key_pair_in_use', 'site_revoked' ), true ) ) {
-				$answer = self::send_registration( $body, '' ); // A key pair belongs to one site, ever.
+			$seed   = $state['seed'];
+			$answer = self::send_registration( $body, $seed );
+			if ( in_array( $answer['code'], array( 'key_pair_in_use', 'site_revoked' ), true ) && Connection::fresh()['seed'] === $seed ) {
+				$seed   = ''; // A key pair belongs to one site, ever.
+				$answer = self::send_registration( $body, $seed );
 			}
 			if ( ! $answer['ok'] ) {
 				return self::problem( $answer );
 			}
-			return self::accept( $answer['data'], $url, isset( $who['email'] ) ? $who['email'] : '' );
+			return self::accept( $answer['data'], $url, isset( $who['email'] ) ? $who['email'] : '', $seed );
 		} finally {
 			$lock->release();
 		}
@@ -115,10 +118,10 @@ final class Registration {
 	 * recognized as the same site.
 	 *
 	 * @param array  $body Fields without the public key.
-	 * @param string $seed Stored seed, empty for a new pair.
+	 * @param string $seed Stored seed, empty for a new pair. Afterwards the seed of the pair that was used.
 	 * @return array See Client::send().
 	 */
-	private static function send_registration( array $body, $seed ) {
+	private static function send_registration( array $body, &$seed ) {
 		$keys = '' === $seed ? null : KeyPair::from_seed( $seed );
 		if ( ! $keys ) {
 			$seed = KeyPair::new_seed();
@@ -142,12 +145,19 @@ final class Registration {
 	 * @param array  $data  Answer.
 	 * @param string $url   Address that was registered.
 	 * @param string $email Address that has to be confirmed.
+	 * @param string $seed  Seed of the key pair that signed the request.
 	 * @return string Notice code.
 	 */
-	private static function accept( array $data, $url, $email ) {
+	private static function accept( array $data, $url, $email, $seed ) {
 		$id = isset( $data['site_id'] ) && is_string( $data['site_id'] ) ? $data['site_id'] : '';
 		if ( ! preg_match( self::ID, $id ) || ! isset( $data['state'] ) ) {
 			return 'connect_failed';
+		}
+		if ( Connection::fresh()['seed'] !== $seed ) {
+			// The user cancelled while TowerHound was answering, and disconnect() did not know the site yet.
+			$client = new Client( KeyPair::from_seed( $seed ), $id, 5 );
+			$client->send( 'POST', '/deregister', self::farewell( 'reset' ) );
+			return 'connect_cancelled';
 		}
 		if ( 'pending_confirmation' === $data['state'] ) {
 			$is_stored = Connection::save(
@@ -160,8 +170,11 @@ final class Registration {
 					'contact_at' => time(),
 					'problem'    => '',
 					'problem_at' => 0,
+					'wait_until' => 0,
 					'lost'       => '',
-				)
+				),
+				null,
+				$seed
 			);
 			Sync::schedule( HOUR_IN_SECONDS );
 			return $is_stored ? 'connect_sent' : 'connect_failed';
@@ -179,12 +192,16 @@ final class Registration {
 				'contact_at' => time(),
 				'problem'    => '',
 				'problem_at' => 0,
+				'wait_until' => 0,
 				'lost'       => '',
-			) + self::plan( $data )
+			) + self::plan( $data ),
+			null,
+			$seed
 		);
 		if ( ! $is_stored ) {
 			return 'connect_failed';
 		}
+		Ip::remember_own();
 		Sync::schedule( 30 );
 		if ( self::starts_scan() ) {
 			ScanRunner::start( 'connected' );
@@ -246,7 +263,7 @@ final class Registration {
 				return $now['state'];
 			}
 			if ( $answer['ok'] ) {
-				self::accept( $answer['data'], $now['url'], $now['email'] );
+				self::accept( $answer['data'], $now['url'], $now['email'], $now['seed'] );
 			} else {
 				Connection::failed( $state['site_id'], $answer['code'] );
 			}
@@ -305,19 +322,25 @@ final class Registration {
 		$client = Connection::client( $timeout );
 		$is_out = true;
 		if ( $client ) {
-			$answer = $client->send(
-				'POST',
-				'/deregister',
-				array(
-					'v'      => 1,
-					'reason' => $reason,
-					'site'   => array( 'url' => Address::current() ),
-				)
-			);
+			$answer = $client->send( 'POST', '/deregister', self::farewell( $reason ) );
 			$is_out = $answer['ok'] || in_array( $answer['code'], array( 'site_revoked', 'unknown_site' ), true );
 		}
 		Connection::end();
 		return $is_out ? 'disconnected' : 'disconnected_here';
+	}
+
+	/**
+	 * What the site says when it ends the connection.
+	 *
+	 * @param string $reason uninstall or reset.
+	 * @return array
+	 */
+	private static function farewell( $reason ) {
+		return array(
+			'v'      => 1,
+			'reason' => $reason,
+			'site'   => array( 'url' => Address::current() ),
+		);
 	}
 
 	/**

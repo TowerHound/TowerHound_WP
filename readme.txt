@@ -43,7 +43,7 @@ Nothing is sent before you send the form with your email address or your key. Th
 * **While the site is connected,** about every 15 minutes, after a scan and after changes you make in the plugin: the address and versions as above; the time, state and number of files of the last scan; the number of findings by severity, ignored findings and quarantined files; whether changes from the panel are allowed. The answer contains the plan and, with a paid plan, what you started in the panel.
 * **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
 * **When you change the key:** the new key and the address of the site.
-* **When you disconnect the site or delete the plugin:** that the site is to be removed, and which of the two it was.
+* **When you disconnect the site or delete the plugin:** the address of the site, that it is to be removed, and which of the two it was.
 
 The contents of your files, the code that was found, data from your database or `wp-config.php`, the users of your site, the addresses of visitors and passwords are never sent. As with every web request, TowerHound sees the IP address of your server.
 
@@ -72,7 +72,7 @@ The firewall log and the live traffic stay in the database of your site. The fon
 
 1. Upload the plugin zip in **Plugins > Add New > Upload Plugin**, or extract it to `wp-content/plugins/towerhound`.
 2. Activate **TowerHound**.
-3. Open **TowerHound** in the admin menu, enter your email address and click **Email me a key**. If you have a key already, choose **I already have a key**.
+3. Open **TowerHound** in the admin menu, enter your email address and your WordPress password and click **Email me a key**. The password is only checked on your site; it makes sure that a stolen login cannot connect the site to someone else's account. If you have a key already, choose **I already have a key**.
 4. Open the link in the email and confirm that the site is yours. The first scan starts by itself and records the baseline; file changes are reported from the second scan on.
 
 The firewall and login protection are on from activation and can be switched off on the **Firewall** tab.
@@ -169,6 +169,7 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * New: `TOWERHOUND_MONITOR_ONLY` in `wp-config.php` turns off changes from the panel.
 * New: **Settings > Connection to TowerHound** shows the plan and the last contact, changes the key and disconnects the site.
 * A copy of the site at another address is recognized. It takes no commands until you say what it is.
+* Connecting and disconnecting the site needs the password of the administrator, like changes of files.
 * What is sent is listed next to the form and under "External services".
 
 = 0.6.0 =

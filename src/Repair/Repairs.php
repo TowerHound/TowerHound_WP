@@ -123,13 +123,14 @@ final class Repairs {
 	 * @param int    $finding_id ID of the finding.
 	 * @param string $kind       QUARANTINE or REPLACE.
 	 * @param int    $user_id    User who asked for it, 0 for a command from the panel.
+	 * @param string $expected   SHA-256 that the file must have, empty for any.
 	 * @return string Notice code.
 	 */
-	public static function fix( $finding_id, $kind, $user_id ) {
+	public static function fix( $finding_id, $kind, $user_id, $expected = '' ) {
 		return self::alone(
-			function () use ( $finding_id, $kind, $user_id ) {
+			function () use ( $finding_id, $kind, $user_id, $expected ) {
 				$finding = Findings::get( $finding_id ); // Another request may have solved it in the meantime.
-				return $finding && 'resolved' !== $finding['status'] ? self::fix_now( $finding, $kind, $user_id ) : 'finding_missing';
+				return $finding && 'resolved' !== $finding['status'] ? self::fix_now( $finding, $kind, $user_id, $expected ) : 'finding_missing';
 			}
 		);
 	}
@@ -137,12 +138,13 @@ final class Repairs {
 	/**
 	 * See fix().
 	 *
-	 * @param array  $finding Finding.
-	 * @param string $kind    QUARANTINE or REPLACE.
-	 * @param int    $user_id User who asked for it.
+	 * @param array  $finding  Finding.
+	 * @param string $kind     QUARANTINE or REPLACE.
+	 * @param int    $user_id  User who asked for it.
+	 * @param string $expected See fix().
 	 * @return string Notice code.
 	 */
-	private static function fix_now( array $finding, $kind, $user_id ) {
+	private static function fix_now( array $finding, $kind, $user_id, $expected ) {
 		$path = $finding['path'];
 		$code = self::refusal( $path );
 		if ( '' !== $code ) {
@@ -171,6 +173,11 @@ final class Repairs {
 		$copy  = Vault::store( $abs );
 		if ( ! $copy ) {
 			return 'vault_failed';
+		}
+		// The download and the check of the site take a while. change() moves the file only if it is the one in the vault.
+		if ( '' !== $expected && ! hash_equals( $expected, $copy['sha256'] ) ) {
+			Vault::delete( $copy['vault_file'] );
+			return 'file_changed';
 		}
 		if ( $original ) {
 			$new  = SafeFile::beside( $abs );

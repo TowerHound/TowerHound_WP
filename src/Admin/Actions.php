@@ -464,7 +464,11 @@ final class Actions {
 		}
 		$email = isset( $_POST['email'] ) && is_string( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
-		return self::outcome( 'dashboard', Registration::with_email( $email ) );
+		$state = Connection::get();
+		// Sending the same email again changes nothing about who owns the site.
+		$is_repeated = Connection::PENDING === $state['state'] && '' !== $email && $state['email'] === $email;
+		$code        = $is_repeated ? '' : Confirm::check();
+		return self::outcome( 'dashboard', '' === $code ? Registration::with_email( $email ) : $code );
 	}
 
 	/**
@@ -474,7 +478,8 @@ final class Actions {
 	 */
 	private static function connect_key() {
 		self::guard( 'towerhound_connect' );
-		return self::outcome( 'dashboard', Registration::with_key( self::posted_key() ) );
+		$code = Confirm::check();
+		return self::outcome( 'dashboard', '' === $code ? Registration::with_key( self::posted_key() ) : $code );
 	}
 
 	/**
@@ -493,7 +498,7 @@ final class Actions {
 	}
 
 	/**
-	 * Moves the site to another key.
+	 * Moves the site to another key. This needs no password: TowerHound accepts only keys of the same account.
 	 *
 	 * @return array See outcome().
 	 */
@@ -503,13 +508,17 @@ final class Actions {
 	}
 
 	/**
-	 * Ends the connection, or cancels a registration.
+	 * Ends the connection, or cancels a registration that waits for the email to be confirmed.
 	 *
 	 * @return array See outcome().
 	 */
 	private static function disconnect() {
 		self::guard( 'towerhound_connect' );
 		$was_pending = Connection::PENDING === Connection::get()['state'];
+		$code        = $was_pending ? '' : Confirm::check();
+		if ( '' !== $code ) {
+			return self::outcome( Connection::is_elsewhere() ? 'dashboard' : 'settings', $code );
+		}
 		ScanRunner::cancel();
 		$code = Registration::disconnect();
 		return self::outcome( 'dashboard', $was_pending ? 'connect_cancelled' : $code );

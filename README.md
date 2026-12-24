@@ -122,17 +122,22 @@ repair a site. It never overwrites a file that changed since. The owner of a res
 - **Identity.** The site makes an Ed25519 key pair (`KeyPair`) when the form is sent and signs every request with it
   (`Client`). The license key is sent once and not stored. Without the sodium functions (PHP extension, or WordPress
   5.2+) the site cannot register; the connection screen says so.
+- **Password.** Connecting and disconnecting asks for the password (`Admin\Confirm`), because the owner of the connection
+  can change files from the panel. A stolen login must not be enough for that. No password is needed to send the same
+  email again, to cancel a registration that waits, or to change the key (the service accepts keys of the same account).
 - **Without a connection** only scans are off (`Connection::can_scan()`). Firewall, login protection, settings, earlier
   results and quarantine work as before, also after an update from a version that needed no key. When TowerHound cannot
   be reached or answers with an error, a connected site keeps scanning.
 - **Reports** (`Sync`, `Report`): every 15 minutes with WP-Cron, after a scan and after a change made by an
   administrator. Findings are sent only if the plan includes them in the panel, and only those that changed.
 - **Wake-up** (`Wake`): `POST /?towerhound-wake=1` makes the site report now. It carries no data, needs no signature and
-  is ignored more often than every 10 seconds. Commands come only as the answer to a signed request of the site.
+  is ignored more often than every 10 seconds. After an error the site does not report for a minute, or for as long as
+  `Retry-After` says; a wake-up does not change that. Commands come only as the answer to a signed request of the site.
 - **Commands** (`Commands`) are signed with a key whose public half is built into the plugin (`Trust`). Signature, site
   ID, period of validity and single use are checked, in this order, then the arguments. The list of actions is closed.
-  A file is changed only if it still has the content that the site reported. `Repairs` does the work, with the same
-  checks as for an administrator, except that `Probe` cannot open a page with a login and asks `admin-ajax.php` instead.
+  A file is changed only if it still has the content that the site reported; the copy in the vault is compared again.
+  `Repairs` does the work, with the same checks as for an administrator, except that `Probe` cannot open a page with a
+  login and asks `admin-ajax.php` instead.
 - **Copies.** Before a command is carried out and before its result is sent, the address of the site (`home`) is compared
   with the registered one. A copy at another address does neither. It only tells TowerHound where it is and asks the
   administrator what it is.
@@ -177,6 +182,7 @@ Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`
 `quarantine`, `commands`.
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
 login guard), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
-`towerhound_connection` (not autoloaded: state, site ID, private key of the site, registered address, plan). Firewall
+`towerhound_connection` (not autoloaded: state, site ID, private key of the site, registered address, plan),
+`towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them). Firewall
 log entries are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
 expire.

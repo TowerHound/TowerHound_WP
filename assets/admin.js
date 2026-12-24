@@ -390,15 +390,15 @@
 	}
 
 	/**
-	 * Whether the content must not be replaced: there are unsaved changes, the cursor is in a field of the settings, or
-	 * a password is being asked for.
+	 * Whether the content must not be replaced: there are unsaved changes, the cursor is in a field of the settings or of
+	 * the connection, or a password is being asked for.
 	 *
 	 * @return {boolean}
 	 */
 	function isEditing() {
 		var form = settingsForm();
 		var active = document.activeElement;
-		return isDirty() || !! find( '.th-fix-form' ) || ( !! form && form.contains( active ) && active.matches( 'input, textarea, select' ) );
+		return isDirty() || !! find( '.th-fix-form' ) || ( active.matches( 'input, textarea, select' ) && ( ( !! form && form.contains( active ) ) || !! active.closest( '.th-connect-form' ) ) );
 	}
 
 	function showDirty() {

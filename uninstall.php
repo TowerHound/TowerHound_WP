@@ -22,6 +22,7 @@ wp_clear_scheduled_hook( 'towerhound_scan_tick' );
 wp_clear_scheduled_hook( 'towerhound_traffic_expire' );
 delete_option( 'towerhound_scan_lock' );
 delete_option( 'towerhound_live' );
+delete_option( 'towerhound_server' );
 
 global $wpdb;
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'towerhound_lock_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

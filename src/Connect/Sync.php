@@ -8,6 +8,7 @@
 namespace TowerHound\Connect;
 
 use TowerHound\Scanner\Findings;
+use TowerHound\Support\Ip;
 use TowerHound\Support\Lock;
 
 defined( 'ABSPATH' ) || exit;
@@ -54,12 +55,13 @@ final class Sync {
 	}
 
 	/**
-	 * Plans an exchange within seconds, because something changed.
+	 * Plans an exchange within seconds, because something changed, or as soon as TowerHound allows it.
 	 */
 	public static function soon() {
-		$next = wp_next_scheduled( self::HOOK );
-		if ( Connection::is_active() && ( ! $next || $next > time() + 20 ) ) {
-			self::schedule( 10 );
+		$next  = wp_next_scheduled( self::HOOK );
+		$delay = max( 10, Connection::wait() );
+		if ( Connection::is_active() && ( ! $next || $next > time() + $delay + 10 ) ) {
+			self::schedule( $delay );
 		}
 	}
 
@@ -78,9 +80,10 @@ final class Sync {
 	 * @return bool Whether TowerHound was reached.
 	 */
 	public static function run() {
-		if ( ! Connection::is_active() ) {
+		if ( ! Connection::is_active() || Connection::wait() > 0 ) {
 			return false;
 		}
+		Ip::remember_own();
 		$lock = new Lock( 'sync', self::TIMEOUT );
 		if ( ! $lock->take() ) {
 			self::soon();
@@ -102,6 +105,9 @@ final class Sync {
 					}
 				}
 				$complete = $answer['snapshot_wanted'];
+				if ( Connection::wait() > 0 ) {
+					break; // A result was not accepted.
+				}
 				if ( ! $answer['commands'] && ! $complete && ! $answer['has_new_plan'] ) {
 					break;
 				}
@@ -127,6 +133,9 @@ final class Sync {
 			return null;
 		}
 		Commands::send_results( $state['site_id'] );
+		if ( Connection::wait() > 0 ) {
+			return null;
+		}
 
 		$result   = array(
 			'commands'        => array(),
@@ -152,8 +161,11 @@ final class Sync {
 			if ( ! $answer['ok'] ) {
 				Connection::failed( $state['site_id'], $answer['code'] );
 				$wait = 'organization_suspended' === $answer['code'] ? HOUR_IN_SECONDS : $answer['wait'];
-				if ( Connection::is_active() && $wait > 0 ) {
-					self::schedule( max( 60, $wait ) );
+				if ( Connection::is_active() ) {
+					Connection::hold( $state['site_id'], $wait );
+					if ( $wait > 0 ) {
+						self::schedule( Connection::wait() );
+					}
 				}
 				return null;
 			}

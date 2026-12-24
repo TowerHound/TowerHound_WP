@@ -31,6 +31,9 @@ final class Connection {
 	 */
 	const DOUBT = 86400;
 
+	/** Seconds without a report after a request that did not work. */
+	const MIN_WAIT = 60;
+
 	const DEFAULTS = array(
 		'state'          => self::NONE,
 		'seed'           => '',    // Seed of the key pair, base64.
@@ -46,6 +49,7 @@ final class Connection {
 		'contact_at'     => 0,     // Last answer from TowerHound.
 		'problem'        => '',    // Error code of the last request, empty when it worked.
 		'problem_at'     => 0,     // Since when.
+		'wait_until'     => 0,     // Nothing is reported before that, because TowerHound asked for it or did not answer.
 		'lost'           => '',    // Why an earlier connection ended: removed, copied or expired.
 	);
 
@@ -75,11 +79,12 @@ final class Connection {
 	 * @param array       $changes See DEFAULTS.
 	 * @param string|null $site_id Only if this is still the ID of the site. A request that takes long must not bring back
 	 *                             a connection that was ended in the meantime.
+	 * @param string|null $seed    Only if this is still the seed of the key pair, for the same reason.
 	 * @return bool Whether the state is stored.
 	 */
-	public static function save( array $changes, $site_id = null ) {
+	public static function save( array $changes, $site_id = null, $seed = null ) {
 		$state = self::fresh();
-		if ( null !== $site_id && $state['site_id'] !== $site_id ) {
+		if ( ( null !== $site_id && $state['site_id'] !== $site_id ) || ( null !== $seed && $state['seed'] !== $seed ) ) {
 			return false;
 		}
 		$next = array_merge( $state, array_intersect_key( $changes, self::DEFAULTS ) );
@@ -151,8 +156,29 @@ final class Connection {
 			'contact_at' => time(),
 			'problem'    => '',
 			'problem_at' => 0,
+			'wait_until' => 0,
 		);
 		self::save( $changes, $site_id );
+	}
+
+	/**
+	 * Keeps the site from reporting for a while. Wake-up requests come from anyone, so they must not get around this.
+	 *
+	 * @param string $site_id ID of the site that asked.
+	 * @param int    $seconds Seconds that TowerHound asked for, at least MIN_WAIT count.
+	 */
+	public static function hold( $site_id, $seconds ) {
+		self::save( array( 'wait_until' => time() + max( self::MIN_WAIT, $seconds ) ), $site_id );
+	}
+
+	/**
+	 * Seconds until the site may report again.
+	 *
+	 * @return int 0 when it may do so now.
+	 */
+	public static function wait() {
+		$wait = self::get()['wait_until'] - time();
+		return $wait > DAY_IN_SECONDS ? 0 : max( 0, $wait ); // Longer than any pause: the clock was wrong when it was stored.
 	}
 
 	/**

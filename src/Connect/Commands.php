@@ -307,9 +307,9 @@ final class Commands {
 			case 'finding.recheck':
 				return 'unknown' === ScanRunner::recheck( $row ) ? self::refused( 'failed', 'recheck_unknown', $id ) : self::done( $id );
 			case 'finding.quarantine':
-				return self::repaired( Repairs::fix( $id, Repairs::QUARANTINE, 0 ), $id );
+				return self::repaired( Repairs::fix( $id, Repairs::QUARANTINE, 0, (string) $args['sha256'] ), $id );
 			case 'finding.replace':
-				return self::repaired( Repairs::fix( $id, Repairs::REPLACE, 0 ), $id );
+				return self::repaired( Repairs::fix( $id, Repairs::REPLACE, 0, (string) $args['sha256'] ), $id );
 			default:
 				if ( 'resolved' === $row['status'] ) {
 					return self::refused( 'failed', 'finding_closed', $id );
@@ -345,6 +345,9 @@ final class Commands {
 	private static function repaired( $code, $id ) {
 		if ( in_array( $code, array( 'file_quarantined', 'file_replaced', 'file_restored', 'restored_unchecked' ), true ) ) {
 			return self::done( $id );
+		}
+		if ( 'file_changed' === $code ) {
+			return self::refused( 'rejected', $code, $id );
 		}
 		$names = array(
 			'finding_missing' => 'finding_closed',
@@ -501,6 +504,7 @@ final class Commands {
 		}
 		$answer = $client->send( 'POST', '/commands/' . $id . '/result', $result );
 		if ( ! $answer['ok'] && ( $answer['status'] < 400 || $answer['status'] >= 500 || in_array( $answer['status'], array( 401, 403, 429 ), true ) ) ) {
+			Connection::hold( $site_id, $answer['wait'] );
 			return false; // Later. Any other answer is final: the command is unknown, or TowerHound no longer waits for it.
 		}
 		global $wpdb;

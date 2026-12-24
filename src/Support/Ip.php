@@ -72,6 +72,10 @@ final class Ip {
 	/** The only IPv6 addresses in public use. */
 	const PUBLIC_IPV6 = '2000::/3';
 
+	/** Option with the latest addresses of the server, not autoloaded, and how many it holds. */
+	const OWN_OPTION = 'towerhound_server';
+	const OWN_MAX    = 4;
+
 	/**
 	 * Returns the client IP from the configured source.
 	 *
@@ -269,7 +273,39 @@ final class Ip {
 	 * @return string[]
 	 */
 	public static function own() {
-		return array( '127.0.0.1', '::1', isset( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '' );
+		return array_merge( array( '127.0.0.1', '::1', self::server() ), self::remembered() );
+	}
+
+	/**
+	 * Notes the address of the server. PHP does not know it when it runs from the command line, as cron often does. A
+	 * server can have several, for example one for IPv4 and one for IPv6.
+	 */
+	public static function remember_own() {
+		$ip    = self::server();
+		$known = self::remembered();
+		if ( '' !== $ip && ! in_array( $ip, $known, true ) ) {
+			array_unshift( $known, $ip );
+			update_option( self::OWN_OPTION, array_slice( $known, 0, self::OWN_MAX ), false );
+		}
+	}
+
+	/**
+	 * Addresses noted by remember_own().
+	 *
+	 * @return string[]
+	 */
+	private static function remembered() {
+		return array_values( array_filter( (array) get_option( self::OWN_OPTION, array() ), 'is_string' ) );
+	}
+
+	/**
+	 * Address of the server that this request came to.
+	 *
+	 * @return string Empty when it is not known.
+	 */
+	private static function server() {
+		$ip = isset( $_SERVER['SERVER_ADDR'] ) && is_string( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '';
+		return false === filter_var( $ip, FILTER_VALIDATE_IP ) ? '' : $ip;
 	}
 
 	/**

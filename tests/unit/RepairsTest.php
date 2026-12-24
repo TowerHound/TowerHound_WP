@@ -177,6 +177,18 @@ final class RepairsTest extends TestCase {
 		}
 	}
 
+	public function test_a_file_that_changes_during_the_check_is_not_moved() {
+		$GLOBALS['th_site']['page'] = function ( $page ) {
+			$this->put( self::SHELL, 'clean' );
+			return self::healthy( $page );
+		};
+		$this->assertSame( 'file_changed', $this->fix( self::SHELL, Repairs::QUARANTINE, 0, hash( 'sha256', self::CODE ) ) );
+		$this->assertSame( 'clean', file_get_contents( ABSPATH . self::SHELL ) );
+		$this->assertSame( array(), $GLOBALS['wpdb']->rows );
+		$this->assertSame( array(), glob( Vault::dir() . '/*.quarantine' ) );
+		$this->assertSame( 'file_quarantined', $this->fix( self::SHELL, Repairs::QUARANTINE, 0, hash( 'sha256', 'clean' ) ) );
+	}
+
 	public function test_a_page_that_was_broken_before_does_not_stop_the_repair() {
 		$GLOBALS['th_site']['page'] = function ( $page ) {
 			return 'home' === $page ? array( 500, '' ) : self::healthy( $page );
@@ -803,7 +815,7 @@ final class RepairsTest extends TestCase {
 
 	/* ---- Helpers ---- */
 
-	private function fix( $path, $kind, $user_id = 1 ) {
+	private function fix( $path, $kind, $user_id = 1, $expected = '' ) {
 		$GLOBALS['wpdb']->finding = array(
 			'id'           => 5,
 			'path'         => $path,
@@ -815,7 +827,7 @@ final class RepairsTest extends TestCase {
 			'sha256'       => '',
 			'original'     => 0,
 		);
-		$code                     = Repairs::fix( 5, $kind, $user_id );
+		$code                     = Repairs::fix( 5, $kind, $user_id, $expected );
 		$this->assertSame( array(), $GLOBALS['wpdb']->locks, 'the lock is given back' );
 		return $code;
 	}
