@@ -7,6 +7,7 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Scanner\ChangeGroups;
@@ -146,6 +147,7 @@ final class Finder {
 	private static function activity() {
 		$locked  = count( LoginGuard::active_lockouts() );
 		$blocked = Log::count_requests();
+		$banned  = count( Blocks::active() );
 		$none    = __( 'Firewall, Activity. None right now', 'towerhound' );
 		return array(
 			array(
@@ -166,11 +168,28 @@ final class Finder {
 				'icon'  => 'wall',
 				'mono'  => false,
 			),
+			array(
+				'title' => __( 'Blocked addresses', 'towerhound' ),
+				/* translators: %s: number of addresses. */
+				'text'  => $banned > 0 ? sprintf( _n( 'Firewall. %s address or range', 'Firewall. %s addresses and ranges', $banned, 'towerhound' ), Format::number( $banned ) ) : __( 'Firewall. None right now', 'towerhound' ),
+				'words' => __( 'ip block unblock ban blacklist blocklist cidr', 'towerhound' ),
+				'url'   => AdminPage::url( 'firewall', array( 'view' => 'blocked' ) ),
+				'icon'  => 'wall',
+				'mono'  => false,
+			),
+			array(
+				'title' => __( 'Live traffic', 'towerhound' ),
+				'text'  => __( 'Firewall. Requests as they arrive', 'towerhound' ),
+				'words' => __( 'visitors realtime requests', 'towerhound' ),
+				'url'   => AdminPage::url( 'firewall', array( 'view' => 'live' ) ),
+				'icon'  => 'wall',
+				'mono'  => false,
+			),
 		);
 	}
 
 	/**
-	 * Addresses in the firewall log and in the lockouts.
+	 * Addresses in the lockouts, in the list of blocked addresses and in the firewall log.
 	 *
 	 * @param string $query Query.
 	 * @return array[]
@@ -191,6 +210,22 @@ final class Finder {
 					'mono'  => true,
 				);
 			}
+		}
+		foreach ( array_slice( Blocks::search( $query ), 0, self::LIMIT, true ) as $range => $block ) {
+			$items[] = array(
+				'title' => $range,
+				/* translators: %s: date and time. */
+				'text'  => $block[1] > 0 ? sprintf( __( 'Blocked until %s', 'towerhound' ), Format::when( (int) $block[1] ) ) : __( 'Blocked permanently', 'towerhound' ),
+				'url'   => AdminPage::url(
+					'firewall',
+					array(
+						'view' => 'blocked',
+						's'    => $range,
+					)
+				),
+				'icon'  => 'wall',
+				'mono'  => true,
+			);
 		}
 		foreach ( Log::find_ips( $query, self::LIMIT ) as $row ) {
 			$items[] = array(

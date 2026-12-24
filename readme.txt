@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,8 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 * **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported. This also covers other copies of WordPress below your site, such as a staging copy.
 * **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged.
+* **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
+* **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
@@ -40,7 +42,7 @@ WordPress.org is run by the WordPress project: [privacy policy](https://wordpres
 
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only.
 
-This version sends nothing to TowerHound. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
+This version sends nothing to TowerHound. The firewall log and the live traffic stay in the database of your site. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
 == Installation ==
 
@@ -56,6 +58,8 @@ If you lock yourself out, add one of these lines to `wp-config.php`:
 
 `define( 'TOWERHOUND_DISABLE_LOGIN_GUARD', true );`
 `define( 'TOWERHOUND_DISABLE_FIREWALL', true );`
+
+The second line also suspends blocked addresses.
 
 = WP-CLI =
 
@@ -77,6 +81,16 @@ Create a file such as `wp-content/uploads/towerhound-test.php` that contains the
 
 Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. You can also add your IP address to the always allowed addresses under **Firewall > Firewall settings**.
 
+= What does the live traffic record? =
+
+The time, IP address, method, path, status and browser of each request that reaches WordPress. Query strings, form fields, cookies and referrers are never recorded, and parts of a path that look like an ID, a token or an e-mail address are replaced. Nothing is recorded unless an administrator has the **Live traffic** screen open: the recording stops at most 2 minutes after the screen is closed or hidden, and the requests are deleted within 48 hours. The deletion relies on WP-Cron, which runs when your site gets visits.
+
+= Why can a blocked address still open some pages? =
+
+TowerHound works inside WordPress. A page that comes from a page cache or from Cloudflare's cache never reaches WordPress, so such a request is neither listed under **Live traffic** nor blocked. The same is true for images and other files that the web server sends by itself. Block the address at Cloudflare or in the server's firewall to shut it out completely.
+
+Always allowed addresses and logged-in administrators are let through even if their address is blocked.
+
 = My site is behind Cloudflare or a proxy. =
 
 Cloudflare is detected automatically. For another proxy, select the matching header under **Firewall > Firewall settings**, otherwise all visitors appear with the proxy's address and a lockout would affect all of them. The page shows which address it finds for you.
@@ -86,6 +100,13 @@ Cloudflare is detected automatically. For another proxy, select the matching hea
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.5.0 =
+* New: block an IP address or a range for 1 hour, 24 hours, 7 days or permanently under **Firewall > Blocked addresses**, or with one click from the firewall log and the live traffic. Up to 1,000 blocks. Your own address, the address of the site and always allowed addresses cannot be blocked.
+* New: **Firewall > Live traffic** shows requests as they arrive. They are recorded only while the screen is open, without query strings, form fields and cookies, and deleted within 48 hours.
+* The firewall screens warn when visitor addresses are probably read from the wrong place, for example behind a proxy that is not selected.
+* Refused requests are marked so that page caches do not store the answer. XML-RPC requests that are refused get status 403.
+* Requests of visitors still cause no additional database query.
 
 = 0.4.0 =
 * Saving settings, ignoring and restoring findings, checking a file again, starting and stopping a scan, allowing an address, clearing the log and removing a lockout no longer reload the page. Lists and counters are updated in place; the scroll position, filters and settings you have not saved yet are kept.

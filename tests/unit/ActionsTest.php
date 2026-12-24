@@ -39,6 +39,8 @@ final class ActionsTest extends TestCase {
 			'scan_start'     => array( 'scan_start', 'towerhound_scan_start' ),
 			'scan_cancel'    => array( 'scan_cancel', 'towerhound_scan_cancel' ),
 			'allow_ip'       => array( 'allow_ip', 'towerhound_allow_192.0.2.7' ),
+			'block_ip'       => array( 'block_ip', 'towerhound_block_ip' ),
+			'unblock_ip'     => array( 'unblock_ip', 'towerhound_unblock_192.0.2.7' ),
 			'clear_log'      => array( 'clear_log', 'towerhound_clear_log' ),
 			'unlock'         => array( 'unlock', 'towerhound_unlock_7' ),
 		);

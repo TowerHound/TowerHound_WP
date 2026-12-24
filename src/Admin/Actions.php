@@ -7,7 +7,9 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -30,7 +32,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'clear_log', 'unlock' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'clear_log', 'unlock' );
 
 	/**
 	 * Registers the handlers.
@@ -42,6 +44,7 @@ final class Actions {
 		}
 		add_action( 'wp_ajax_towerhound_scan', array( __CLASS__, 'ajax_scan' ) );
 		add_action( 'wp_ajax_towerhound_find', array( __CLASS__, 'ajax_find' ) );
+		add_action( 'wp_ajax_towerhound_traffic', array( __CLASS__, 'ajax_traffic' ) );
 	}
 
 	/**
@@ -64,6 +67,17 @@ final class Actions {
 			'recheck_unknown'  => array( 'error', __( 'The file could not be checked. The web server cannot read it, or the WordPress.org checksums could not be loaded.', 'towerhound' ) ),
 			'ip_allowed'       => array( 'ok', __( 'Address added to the always allowed addresses.', 'towerhound' ) ),
 			'ip_failed'        => array( 'error', __( 'The address could not be added. The list may be full.', 'towerhound' ) ),
+			'ip_blocked'       => array( 'ok', __( 'Address blocked. You can remove the block under Blocked addresses.', 'towerhound' ) ),
+			'ip_unblocked'     => array( 'ok', __( 'Block removed.', 'towerhound' ) ),
+			'block_failed'     => array( 'error', __( 'Nothing was changed, because the database did not accept it. Try again.', 'towerhound' ) ),
+			'block_missing'    => array( 'error', __( 'This block no longer exists.', 'towerhound' ) ),
+			/* translators: 1: largest IPv4 range, 2: largest IPv6 range. */
+			'block_invalid'    => array( 'error', sprintf( __( 'Enter an IP address such as 203.0.113.7 or a range such as 203.0.113.0/24. The largest ranges are %1$s for IPv4 and %2$s for IPv6.', 'towerhound' ), '/' . Blocks::MIN_BITS_IPV4, '/' . Blocks::MIN_BITS_IPV6 ) ),
+			'block_self'       => array( 'error', __( 'Not blocked: this is your own address, or your address is in this range.', 'towerhound' ) ),
+			'block_server'     => array( 'error', __( 'Not blocked: this is the address of your site itself, or it is in this range. WordPress and TowerHound send requests from it.', 'towerhound' ) ),
+			'block_allowed'    => array( 'error', __( 'Not blocked: this is on the list of always allowed addresses. Remove it under Firewall settings first.', 'towerhound' ) ),
+			/* translators: %s: number of addresses. */
+			'block_full'       => array( 'error', sprintf( __( 'Not blocked: the list is full (%s). Remove blocks you no longer need, or block a range instead of single addresses.', 'towerhound' ), Blocks::MAX ) ),
 			'log_cleared'      => array( 'ok', __( 'Blocked requests deleted.', 'towerhound' ) ),
 			'unlocked'         => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
 		);
@@ -107,6 +121,14 @@ final class Actions {
 		self::ajax_guard();
 		$query = isset( $_POST['q'] ) && is_string( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in ajax_guard().
 		wp_send_json_success( Finder::search( substr( $query, 0, 200 ) ) );
+	}
+
+	/**
+	 * AJAX: requests that arrived since the last call. Each call keeps the recording going.
+	 */
+	public static function ajax_traffic() {
+		self::ajax_guard();
+		wp_send_json_success( Screens\TrafficScreen::news( isset( $_POST['after'] ) ? absint( $_POST['after'] ) : 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in ajax_guard().
 	}
 
 	/**
@@ -222,9 +244,46 @@ final class Actions {
 	 * @return array See outcome().
 	 */
 	private static function allow_ip() {
-		$ip = isset( $_POST['ip'] ) && is_string( $_POST['ip'] ) ? sanitize_text_field( wp_unslash( $_POST['ip'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+		$ip = self::posted_ip();
 		self::guard( 'towerhound_allow_' . $ip );
 		return self::outcome( 'firewall', Settings::allow_ip( $ip ) ? 'ip_allowed' : 'ip_failed' );
+	}
+
+	/**
+	 * Blocks an address or range.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function block_ip() {
+		self::guard( 'towerhound_block_ip' );
+		$range  = Ip::normalize_range( self::posted_ip() );
+		$server = array( '127.0.0.1', '::1', isset( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '' );
+		$code   = Blocks::refusal( $range, Ip::client( (string) Settings::get( 'ip_source' ) ), $server, (array) Settings::get( 'allowlist_ips' ) );
+		if ( '' === $code ) {
+			$code = Blocks::add( $range, isset( $_POST['duration'] ) ? sanitize_key( wp_unslash( $_POST['duration'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+		}
+		return self::outcome( 'firewall', $code, self::view_args() );
+	}
+
+	/**
+	 * Removes a block.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function unblock_ip() {
+		$range = self::posted_ip();
+		self::guard( 'towerhound_unblock_' . $range );
+		return self::outcome( 'firewall', Blocks::remove( $range ), self::view_args() );
+	}
+
+	/**
+	 * View of the firewall tab that a form without JavaScript returns to. admin.js stays where it is.
+	 *
+	 * @return array
+	 */
+	private static function view_args() {
+		$view = isset( $_POST['from'] ) ? sanitize_key( wp_unslash( $_POST['from'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- called after guard().
+		return wp_doing_ajax() ? array() : array( 'view' => $view );
 	}
 
 	/**
@@ -260,6 +319,15 @@ final class Actions {
 	}
 
 	/**
+	 * Address or range sent with an action.
+	 *
+	 * @return string
+	 */
+	private static function posted_ip() {
+		return isset( $_POST['ip'] ) && is_string( $_POST['ip'] ) ? sanitize_text_field( wp_unslash( $_POST['ip'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- part of the nonce action, or read after guard().
+	}
+
+	/**
 	 * Filters of the findings list that the action was started from.
 	 *
 	 * @param bool $move_on Whether to select the next finding of the list.
@@ -290,12 +358,14 @@ final class Actions {
 			if ( ! check_ajax_referer( $action, '_wpnonce', false ) ) {
 				wp_send_json_error( array( 'message' => __( 'This page has been open for too long, so nothing was changed. Reload the page and try again.', 'towerhound' ) ), 403 );
 			}
+			Traffic::skip();
 			return;
 		}
 		if ( ! current_user_can( AdminPage::CAP ) ) {
 			wp_die( esc_html( $denied ), 403 );
 		}
 		check_admin_referer( $action );
+		Traffic::skip();
 	}
 
 	/**
@@ -306,6 +376,7 @@ final class Actions {
 		if ( ! current_user_can( AdminPage::CAP ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'towerhound' ) ), 403 );
 		}
+		Traffic::skip();
 	}
 
 	/**

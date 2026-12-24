@@ -7,6 +7,7 @@
 
 namespace TowerHound\Scanner;
 
+use TowerHound\Firewall\Traffic;
 use TowerHound\Support\Paths;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
@@ -184,6 +185,7 @@ final class ScanRunner {
 		if ( ! $scan || empty( $scan['state']['token'] ) || ! hash_equals( $scan['state']['token'], $token ) ) {
 			wp_die( '', '', array( 'response' => 403 ) );
 		}
+		Traffic::skip();
 		ignore_user_abort( true );
 		if ( ! $scan['background'] ) {
 			Scans::save_running( $scan['id'], array( 'background' => 1 ) );

@@ -15,7 +15,9 @@ $towerhound_settings = get_option( 'towerhound_settings', array() );
 
 wp_clear_scheduled_hook( 'towerhound_daily' );
 wp_clear_scheduled_hook( 'towerhound_scan_tick' );
+wp_clear_scheduled_hook( 'towerhound_traffic_expire' );
 delete_option( 'towerhound_scan_lock' );
+delete_option( 'towerhound_live' );
 
 if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {
 	return;
@@ -24,6 +26,7 @@ if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_dat
 \TowerHound\Support\Schema::drop();
 delete_option( 'towerhound_settings' );
 delete_option( 'towerhound_boot' );
+delete_option( 'towerhound_blocks' );
 
 global $wpdb;
 // Cached core checksums (transients named towerhound_core_sums_*).

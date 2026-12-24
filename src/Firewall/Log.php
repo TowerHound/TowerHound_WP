@@ -36,6 +36,21 @@ final class Log {
 	}
 
 	/**
+	 * Adds an entry unless there is one for the same address and rule already.
+	 *
+	 * @param array $entry   See add().
+	 * @param int   $seconds How far to look back.
+	 */
+	public static function add_once( array $entry, $seconds ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		$known = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT 1", $entry['ip'], $entry['rule_id'], time() - $seconds ) );
+		if ( null === $known ) {
+			self::add( $entry );
+		}
+	}
+
+	/**
 	 * Sanitizes an entry and cuts the values to the size of their columns.
 	 *
 	 * @param array $entry Entry, see add().
@@ -64,7 +79,7 @@ final class Log {
 	 * @param int   $length Maximum number of characters.
 	 * @return string
 	 */
-	private static function text( $value, $length ) {
+	public static function text( $value, $length ) {
 		$value = str_replace( array( '<', '>' ), array( '[', ']' ), wp_check_invalid_utf8( (string) $value, true ) );
 		return mb_substr( sanitize_text_field( $value ), 0, $length );
 	}
@@ -78,7 +93,7 @@ final class Log {
 	 * @param int   $length Maximum number of characters.
 	 * @return string
 	 */
-	private static function uri( $value, $length ) {
+	public static function uri( $value, $length ) {
 		$encoded = preg_replace_callback(
 			'/[^\x21-\x7E]|["<>\\\\^`{}]/',
 			function ( $found ) {

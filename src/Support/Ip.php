@@ -116,6 +116,93 @@ final class Ip {
 	}
 
 	/**
+	 * Finds out from the current request whether the selected source gives the address of a proxy, or one that
+	 * visitors can fake. Meant for requests of an administrator, who has no reason to send a made-up header.
+	 *
+	 * @param string $source One of Settings::IP_SOURCES keys.
+	 * @param array  $server Server variables.
+	 * @return string "shared" when it is probably the address of a proxy, "forged" when Cloudflare passes on a header
+	 *                that visitors can set, "missing" when the selected header is not sent; empty when all is well.
+	 */
+	public static function source_problem( $source, array $server ) {
+		$sources = Settings::IP_SOURCES;
+		$key     = isset( $sources[ $source ] ) ? $sources[ $source ] : 'REMOTE_ADDR';
+		$read    = function ( $name, $flags = 0 ) use ( $server ) {
+			$parts = isset( $server[ $name ] ) && is_string( $server[ $name ] ) ? explode( ',', $server[ $name ] ) : array( '' );
+			return (string) filter_var( trim( $parts[0] ), FILTER_VALIDATE_IP, $flags );
+		};
+		$found   = self::client( $source, $server );
+
+		if ( 'REMOTE_ADDR' === $key ) {
+			if ( self::is_cloudflare( $server ) ) {
+				return '';
+			}
+			foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' ) as $header ) {
+				$visitor = $read( $header, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+				if ( '' !== $visitor && $visitor !== $found ) {
+					return 'shared';
+				}
+			}
+			return '';
+		}
+		if ( '' === $read( $key ) ) {
+			return 'missing';
+		}
+		if ( 'HTTP_CF_CONNECTING_IP' !== $key ) {
+			$visitor = $read( 'HTTP_CF_CONNECTING_IP' );
+			if ( '' !== $visitor && $visitor !== $found && self::in_ranges( $found, self::CLOUDFLARE_RANGES ) ) {
+				return 'shared';
+			}
+			if ( self::is_cloudflare( $server ) ) {
+				return 'forged';
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Writes an address or range in its shortest form, so that the same range is always the same text:
+	 * "192.0.2.77/24" becomes "192.0.2.0/24" and "192.0.2.7/32" becomes "192.0.2.7".
+	 *
+	 * @param string $range IP or CIDR.
+	 * @return string Empty when it is neither.
+	 */
+	public static function normalize_range( $range ) {
+		if ( ! self::is_valid_range( $range ) ) {
+			return '';
+		}
+		$parts = explode( '/', $range, 2 );
+		$net   = inet_pton( $parts[0] );
+		$size  = strlen( $net ) * 8;
+		$bits  = isset( $parts[1] ) ? (int) $parts[1] : $size;
+		for ( $i = 0; $i < strlen( $net ); $i++ ) { // phpcs:ignore Generic.CodeAnalysis.ForLoopWithTestFunctionCall, Squiz.PHP.DisallowSizeFunctionsInLoops -- at most 16.
+			$keep      = max( 0, min( 8, $bits - 8 * $i ) );
+			$net[ $i ] = chr( ord( $net[ $i ] ) & ( 0xFF << ( 8 - $keep ) ) & 0xFF );
+		}
+		return inet_ntop( $net ) . ( $bits < $size ? '/' . $bits : '' );
+	}
+
+	/**
+	 * Whether an address or range lies completely inside one of the given addresses or ranges.
+	 *
+	 * @param string   $range  IP or CIDR.
+	 * @param string[] $ranges IPs or CIDR ranges.
+	 * @return bool
+	 */
+	public static function is_inside( $range, array $ranges ) {
+		$parts = explode( '/', $range, 2 );
+		$size  = false !== strpos( $parts[0], ':' ) ? 128 : 32;
+		$bits  = isset( $parts[1] ) ? (int) $parts[1] : $size;
+		foreach ( $ranges as $outer ) {
+			$outer_parts = explode( '/', $outer, 2 );
+			if ( $bits >= ( isset( $outer_parts[1] ) ? (int) $outer_parts[1] : $size ) && self::in_ranges( $parts[0], array( $outer ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Whether the IP is inside any of the given IPs or CIDR ranges.
 	 *
 	 * @param string   $ip     IP address.

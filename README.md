@@ -9,6 +9,8 @@ needed) and contains:
 - **Comparison with the originals**: plugin and theme files identical to their WordPress.org release are not reported.
 - **Basic firewall**: SQL injection, XSS, path traversal and code injection patterns, attack tools, sensitive file
   probes; blocked requests are logged.
+- **Blocked addresses**: IP addresses and CIDR ranges, for a limited time or permanently.
+- **Live traffic**: requests that reach WordPress, recorded only while the screen is open.
 - **Login protection**: lockout after repeated failed logins (login form, XML-RPC, application passwords).
 - **Admin pages** (TowerHound menu): dashboard, scan results with explanations and code preview, file changes,
   firewall activity, settings, and a search over all of them. WP-CLI: `wp towerhound scan|status|findings`.
@@ -39,7 +41,7 @@ uninstall.php         drops tables and options (unless "keep data" is set)
 data/signatures.json  signature set (data only: anchors + regular expressions, never code)
 src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
-src/Firewall/         request rules, request inspection, log
+src/Firewall/         request rules, request inspection, blocked addresses, log, live traffic
 src/Login/            failed login counter and lockouts
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
@@ -75,6 +77,22 @@ slices from running at the same time. Slices are driven by, in this order:
   first, the regular expression only when an anchor is present. PHP files in uploads and PHP code hidden in
   uploaded media are reported by location.
 - **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
+
+### What a visitor request costs
+
+Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
+`towerhound_boot` (switches and the source of the visitor's address), `towerhound_blocks` (at most 1,000 blocked
+addresses and ranges) and `towerhound_live` (the time until which requests are recorded). They always exist, because
+WordPress asks the database for options it does not know. A clean request therefore causes no additional query;
+`tests/unit/BlocksTest.php` checks this, also with a full list. Settings, the allowlist and the current user are looked
+up only after a block or a rule matched.
+
+### Live traffic
+
+The open screen asks for new rows every 3 seconds. That request also moves `towerhound_live` at most 90 seconds ahead;
+when the screen is closed, hidden or paused nobody moves it any more and the recording ends. Requests are stored on
+`shutdown`, when the status is known. `towerhound_traffic_expire` (WP-Cron) deletes requests before they are 48 hours
+old and is scheduled only while there are any.
 
 ### Admin actions
 
