@@ -40,7 +40,7 @@ final class FirewallScreen {
 		$current = AdminPage::arg( 'view' );
 		$current = isset( $views[ $current ] ) ? $current : '';
 
-		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . esc_html__( 'Firewall', 'towerhound' ) . '</h1><p class="th-muted">' . esc_html__( 'Requests and logins TowerHound stopped before they reached WordPress.', 'towerhound' ) . '</p></div></div>';
+		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . esc_html__( 'Firewall', 'towerhound' ) . '</h1><p class="th-muted">' . esc_html( 'live' === $current ? __( 'Requests that reach WordPress, as they arrive.', 'towerhound' ) : __( 'Requests and logins TowerHound stopped before they reached WordPress.', 'towerhound' ) ) . '</p></div></div>';
 		echo '<nav class="th-subnav" aria-label="' . esc_attr__( 'Firewall', 'towerhound' ) . '">';
 		foreach ( $views as $view => $label ) {
 			echo '<a href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => $view ) ) ) . '"' . ( $view === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a>';

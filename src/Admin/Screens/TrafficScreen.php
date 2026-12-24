@@ -32,14 +32,14 @@ final class TrafficScreen {
 		echo '<button type="button" class="th-btn th-btn-small" data-th-traffic-show hidden></button>';
 		echo '<span class="th-recording" role="status" data-th-traffic-status>' . esc_html__( 'Recording', 'towerhound' ) . '</span>';
 		echo '<button type="button" class="th-btn th-btn-small" data-th-traffic-pause hidden>' . esc_html__( 'Pause', 'towerhound' ) . '</button></div></div>';
-		echo '<noscript><p class="th-pad">' . esc_html__( 'Reload the page to see new requests.', 'towerhound' ) . '</p></noscript>';
+		echo '<p class="th-pad" data-th-traffic-reload>' . esc_html__( 'Reload the page to see new requests.', 'towerhound' ) . '</p>'; // Hidden by admin.js.
 
 		echo '<div data-th-traffic-empty' . ( $rows ? ' hidden' : '' ) . '>';
 		Ui::nothing( __( 'Waiting for requests', 'towerhound' ), __( 'Requests appear here a few seconds after they arrive. Open your site in another window to try it.', 'towerhound' ) );
 		echo '</div><table class="th-table th-table-traffic"' . ( $rows ? '' : ' hidden' ) . '><thead><tr><th scope="col">' . esc_html__( 'Time', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'IP address', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Request', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Answer', 'towerhound' ) . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__( 'Action', 'towerhound' ) . '</span></th></tr></thead><tbody>';
 		self::rows( $rows );
 		echo '</tbody></table>';
-		echo '<div class="th-list-foot"><p>' . esc_html__( 'Requests are recorded only while this page is open and visible. The recording stops at most 2 minutes after you leave it, and every request is deleted within 48 hours. Query strings, form fields and cookies are never recorded.', 'towerhound' ) . '</p></div></section>';
+		echo '<div class="th-list-foot"><p>' . esc_html__( 'Requests are recorded only while this page is open and visible. The recording stops at most 2 minutes after you leave or pause it, and every request is deleted within 48 hours. Query strings, form fields and cookies are never recorded.', 'towerhound' ) . '</p></div></section>';
 	}
 
 	/**

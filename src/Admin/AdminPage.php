@@ -235,7 +235,7 @@ final class AdminPage {
 					'scanning'    => __( 'Scanning, %s%', 'towerhound' ),
 					'noAddress'   => __( 'not sent by your connection', 'towerhound' ),
 					'recording'   => __( 'Recording', 'towerhound' ),
-					'paused'      => __( 'Paused, nothing is recorded', 'towerhound' ),
+					'paused'      => __( 'Paused', 'towerhound' ),
 					'interrupted' => __( 'Interrupted. Trying again.', 'towerhound' ),
 					'pause'       => __( 'Pause', 'towerhound' ),
 					'resume'      => __( 'Resume', 'towerhound' ),

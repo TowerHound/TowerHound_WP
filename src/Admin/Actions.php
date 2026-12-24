@@ -69,6 +69,7 @@ final class Actions {
 			'ip_failed'        => array( 'error', __( 'The address could not be added. The list may be full.', 'towerhound' ) ),
 			'ip_blocked'       => array( 'ok', __( 'Address blocked. You can remove the block under Blocked addresses.', 'towerhound' ) ),
 			'ip_unblocked'     => array( 'ok', __( 'Block removed.', 'towerhound' ) ),
+			'block_failed'     => array( 'error', __( 'Nothing was changed, because the database did not accept it. Try again.', 'towerhound' ) ),
 			'block_missing'    => array( 'error', __( 'This block no longer exists.', 'towerhound' ) ),
 			/* translators: 1: largest IPv4 range, 2: largest IPv6 range. */
 			'block_invalid'    => array( 'error', sprintf( __( 'Enter an IP address such as 203.0.113.7 or a range such as 203.0.113.0/24. The largest ranges are %1$s for IPv4 and %2$s for IPv6.', 'towerhound' ), '/' . Blocks::MIN_BITS_IPV4, '/' . Blocks::MIN_BITS_IPV6 ) ),
@@ -272,7 +273,7 @@ final class Actions {
 	private static function unblock_ip() {
 		$range = self::posted_ip();
 		self::guard( 'towerhound_unblock_' . $range );
-		return self::outcome( 'firewall', Blocks::remove( $range ) ? 'ip_unblocked' : 'block_missing', self::view_args() );
+		return self::outcome( 'firewall', Blocks::remove( $range ), self::view_args() );
 	}
 
 	/**

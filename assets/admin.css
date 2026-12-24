@@ -1096,7 +1096,8 @@
 .towerhound-admin .th-table-blocks th:nth-child(3) { width: 22%; }
 .towerhound-admin .th-table-blocks th:nth-child(4) { width: 16%; }
 
-.towerhound-admin .th-app [hidden] {
+.towerhound-admin .th-app [hidden],
+.towerhound-admin .th-narrow {
 	display: none;
 }
 
@@ -2142,6 +2143,10 @@
 
 	.towerhound-admin .th-field:first-of-type {
 		max-width: none;
+	}
+
+	.towerhound-admin .th-narrow {
+		display: inline;
 	}
 
 	.towerhound-admin .th-table-changes td:nth-child(4),

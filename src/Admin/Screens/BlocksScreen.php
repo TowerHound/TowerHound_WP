@@ -36,7 +36,7 @@ final class BlocksScreen {
 	 * Prints the form that blocks an address or range.
 	 */
 	private static function block_form() {
-		echo '<section class="th-card th-stack th-stack-16"><div><h2 class="th-h3">' . esc_html__( 'Block an address', 'towerhound' ) . '</h2><p class="th-muted" id="th-block-help">' . esc_html__( 'Nothing on your site opens for a blocked address. Always allowed addresses and logged-in administrators still get through.', 'towerhound' ) . '</p></div>';
+		echo '<section class="th-card th-stack th-stack-16"><div><h2 class="th-h3">' . esc_html__( 'Block an address', 'towerhound' ) . '</h2><p class="th-muted" id="th-block-help">' . esc_html__( 'WordPress refuses every request from a blocked address. Always allowed addresses and logged-in administrators still get through.', 'towerhound' ) . '</p></div>';
 		Ui::form( 'block_ip', 'towerhound_block_ip', array( 'from' => 'blocked' ), 'th-block-form' );
 		echo '<div class="th-field"><label for="th-block-ip">' . esc_html__( 'IP address or CIDR range', 'towerhound' ) . '</label><input type="text" class="th-input th-input-text" id="th-block-ip" name="ip" required maxlength="49" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="203.0.113.7" aria-describedby="th-block-help"></div>';
 		echo '<div class="th-field"><label for="th-block-duration">' . esc_html__( 'Duration', 'towerhound' ) . '</label><span class="th-select"><select id="th-block-duration" name="duration">';
@@ -103,7 +103,14 @@ final class BlocksScreen {
 			if ( Ip::is_inside( $range, $allowed ) ) {
 				echo '<br><span class="th-muted">' . esc_html__( 'No effect, because it is always allowed', 'towerhound' ) . '</span>';
 			}
-			echo '</td><td class="th-date">' . esc_html( Format::when( (int) $block[0] ) ) . '</td><td>' . esc_html( $block[1] > 0 ? Format::when( (int) $block[1] ) : __( 'Permanent', 'towerhound' ) ) . '</td><td class="th-end">';
+			echo '</td><td class="th-date">' . esc_html( Format::when( (int) $block[0] ) ) . '</td><td>';
+			if ( $block[1] > 0 ) {
+				/* translators: before a date, on narrow screens that show no column titles. */
+				echo '<span class="th-narrow">' . esc_html_x( 'Until', 'before a date', 'towerhound' ) . ' </span>' . esc_html( Format::when( (int) $block[1] ) );
+			} else {
+				esc_html_e( 'Permanent', 'towerhound' );
+			}
+			echo '</td><td class="th-end">';
 			self::unblock_button( $range, 'blocked' );
 			echo '</td></tr>';
 		}

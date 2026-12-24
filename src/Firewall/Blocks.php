@@ -144,7 +144,7 @@ final class Blocks {
 	 *
 	 * @param string $range    Address or range that refusal() has nothing against.
 	 * @param string $duration Key of DURATIONS.
-	 * @return string Notice code: ip_blocked or block_full.
+	 * @return string Notice code: ip_blocked, block_full or block_failed.
 	 */
 	public static function add( $range, $duration ) {
 		$blocks = self::active();
@@ -155,24 +155,22 @@ final class Blocks {
 		$now              = time();
 		$seconds          = isset( self::DURATIONS[ $duration ] ) ? self::DURATIONS[ $duration ] : self::DURATIONS['day'];
 		$blocks[ $range ] = array( $now, $seconds > 0 ? $now + $seconds : 0 );
-		self::store( $blocks );
-		return 'ip_blocked';
+		return self::store( $blocks ) ? 'ip_blocked' : 'block_failed';
 	}
 
 	/**
 	 * Removes a block.
 	 *
 	 * @param string $range Blocked address or range.
-	 * @return bool False when there was none.
+	 * @return string Notice code: ip_unblocked, block_missing or block_failed.
 	 */
 	public static function remove( $range ) {
 		$blocks = self::active();
 		if ( ! isset( $blocks[ $range ] ) ) {
-			return false;
+			return 'block_missing';
 		}
 		unset( $blocks[ $range ] );
-		self::store( $blocks );
-		return true;
+		return self::store( $blocks ) ? 'ip_unblocked' : 'block_failed';
 	}
 
 	/**
@@ -210,8 +208,9 @@ final class Blocks {
 	 * Writes the option.
 	 *
 	 * @param array[] $blocks Blocks.
+	 * @return bool Whether the list is stored. update_option() also returns false when nothing changed.
 	 */
 	private static function store( array $blocks ) {
-		update_option( self::OPTION, $blocks, true );
+		return update_option( self::OPTION, $blocks, true ) || self::stored() === $blocks;
 	}
 }

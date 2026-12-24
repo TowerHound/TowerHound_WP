@@ -17,9 +17,10 @@ if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
  * Records every call as a query.
  */
 class TowerHound_Counting_Database {
-	public $prefix  = 'wp_';
-	public $queries = array();
-	public $var     = null;
+	public $prefix    = 'wp_';
+	public $queries   = array();
+	public $var       = null;
+	public $is_locked = false; // Whether options cannot be written.
 
 	public function prepare( $sql, ...$args ) {
 		return vsprintf( str_replace( '%s', "'%s'", $sql ), $args );
@@ -45,6 +46,9 @@ function get_option( $name, $fallback = false ) {
 }
 function update_option( $name, $value, $autoload = null ) {
 	$GLOBALS['wpdb']->queries[]     = 'UPDATE option ' . $name;
+	if ( $GLOBALS['wpdb']->is_locked ) {
+		return false;
+	}
 	$GLOBALS['th_options'][ $name ] = array(
 		'value'    => $value,
 		'autoload' => true === $autoload,

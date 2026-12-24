@@ -671,6 +671,7 @@
 		}
 		traffic = { box: box, news: [], last: box.getAttribute( 'data-th-traffic' ), timer: 0 };
 		find( '[data-th-traffic-pause]', box ).hidden = false;
+		find( '[data-th-traffic-reload]', box ).hidden = true;
 		showTraffic();
 		askTraffic( 3000 );
 	}
@@ -1090,13 +1091,15 @@
 	}
 
 	/**
-	 * Scrolls the tabs to the current one.
+	 * Scrolls the tabs and the views of a tab to the current one.
 	 */
 	function showTab() {
-		var tab = find( '.th-tabs [aria-current]' );
-		if ( tab && tab.parentNode.scrollWidth > tab.parentNode.clientWidth ) {
-			tab.parentNode.scrollLeft = tab.offsetLeft - 16;
-		}
+		findAll( '.th-tabs [aria-current], .th-subnav [aria-current]' ).forEach( function ( tab ) {
+			var bar = tab.parentNode;
+			if ( bar.scrollWidth > bar.clientWidth ) {
+				bar.scrollLeft += tab.getBoundingClientRect().left - bar.getBoundingClientRect().left - 16;
+			}
+		} );
 	}
 
 	/**
@@ -1110,6 +1113,7 @@
 			saved = values( settingsForm() );
 			showDirty();
 		}
+		showTab();
 		followTraffic();
 	}
 

@@ -180,9 +180,16 @@ final class BlocksTest extends TestCase {
 		$this->assertSame( '', Blocks::find( '' ) );
 		$this->assertSame( array( '203.0.113.0/24' ), array_keys( Blocks::search( '203.0.113.77' ) ) );
 		$this->assertSame( array( '2001:db8:1::/48' ), array_keys( Blocks::search( 'DB8' ) ) );
-		$this->assertTrue( Blocks::remove( '203.0.113.0/24' ) );
-		$this->assertFalse( Blocks::remove( '203.0.113.0/24' ) );
+		$this->assertSame( 'ip_unblocked', Blocks::remove( '203.0.113.0/24' ) );
+		$this->assertSame( 'block_missing', Blocks::remove( '203.0.113.0/24' ) );
 		$this->assertSame( '', Blocks::find( '203.0.113.200' ) );
+	}
+
+	public function test_a_block_that_could_not_be_stored_is_not_called_a_success() {
+		Blocks::add( '203.0.113.9', 'week' );
+		$GLOBALS['wpdb']->is_locked = true;
+		$this->assertSame( 'block_failed', Blocks::add( '203.0.113.10', 'week' ) );
+		$this->assertSame( 'block_failed', Blocks::remove( '203.0.113.9' ) );
 	}
 
 	public function refusals() {
