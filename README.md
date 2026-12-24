@@ -76,6 +76,13 @@ slices from running at the same time. Slices are driven by, in this order:
   uploaded media are reported by location.
 - **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
 
+### Admin actions
+
+The forms of the admin pages post to `admin-post.php`, which redirects back with a notice. `assets/admin.js` sends the
+same form, with the same nonce, to `admin-ajax.php` and then loads the current page in the background to update the
+header, the menu counter and the content. Both ways end in `Actions::handle()`. An action is a method that calls
+`guard()` first and returns an `outcome()`.
+
 ### Firewall
 
 The firewall runs at the start of `plugins_loaded` (before other plugins act on the request). A clean request costs

@@ -2,7 +2,8 @@
  * TowerHound admin screens.
  *
  * Every screen is rendered by PHP and works without this file, except for the search dialog. The script saves page
- * loads, follows a running scan and adds small helpers. Text from the server is only ever inserted as text.
+ * loads, sends the forms without leaving the page, follows a running scan and adds small helpers. Text from the server
+ * is only ever inserted as text.
  */
 ( function () {
 	'use strict';
@@ -23,6 +24,32 @@
 		return Array.prototype.slice.call( ( root || app ).querySelectorAll( selector ) );
 	}
 
+	/**
+	 * Sends a request to admin-ajax.php.
+	 *
+	 * @param {FormData} body Fields.
+	 * @return {Promise} Resolves to the answer, rejects with an Error whose message can be shown.
+	 */
+	function send( body ) {
+		return window.fetch( config.ajaxUrl, { method: 'POST', body: body, credentials: 'same-origin' } ).then( function ( response ) {
+			return response.text().then( function ( text ) {
+				var json = null;
+				try {
+					json = JSON.parse( text );
+				} catch ( error ) {} // For example an error page of the server.
+				if ( json && json.success ) {
+					return json.data;
+				}
+				if ( json && json.data && json.data.message ) {
+					throw new Error( json.data.message );
+				}
+				throw new Error( '0' === text.trim() ? i18n.loggedOut : i18n.failed.replace( '%s', response.status ) );
+			} );
+		}, function () {
+			throw new Error( i18n.offline );
+		} );
+	}
+
 	function post( action, fields ) {
 		var body = new window.FormData();
 		body.append( 'action', action );
@@ -30,34 +57,30 @@
 		Object.keys( fields ).forEach( function ( name ) {
 			body.append( name, fields[ name ] );
 		} );
-		return window.fetch( config.ajaxUrl, { method: 'POST', body: body, credentials: 'same-origin' } )
-			.then( function ( response ) {
-				return response.json();
-			} )
-			.then( function ( json ) {
-				if ( ! json || ! json.success ) {
-					throw new Error( 'TowerHound request failed' );
-				}
-				return json.data;
-			} );
+		return send( body );
 	}
 
 	/* ---- Loading parts of the page ---- */
 
 	var loads = 0;
+	var going = null; // Repeats the step to another address that is still being loaded.
 
 	/**
-	 * Loads a TowerHound address and replaces the header and, unless told otherwise, the content.
+	 * Loads a TowerHound address and replaces the header, the counters in the WordPress menu and the content.
 	 *
-	 * @param {string}  url      Address.
-	 * @param {boolean} keepMain Whether to leave the content alone.
+	 * @param {string}   url  Address.
+	 * @param {Function} keep For an update of what is on the screen already: tells, once the new content has arrived,
+	 *                        whether to leave the content alone.
 	 * @return {Promise} Resolves to false when a later load has taken over.
 	 */
-	function load( url, keepMain ) {
+	function load( url, keep ) {
+		if ( keep && going ) {
+			going(); // The user is on the way to something else. Load that again, so that it is up to date as well.
+			return Promise.resolve( false );
+		}
 		var id = ++loads;
-		var main = find( '.th-main' );
-		if ( ! keepMain ) {
-			main.classList.add( 'is-loading' );
+		if ( ! keep ) {
+			find( '.th-main' ).classList.add( 'is-loading' );
 		}
 		return window.fetch( url, { credentials: 'same-origin' } )
 			.then( function ( response ) {
@@ -70,23 +93,63 @@
 				if ( id !== loads ) {
 					return false;
 				}
-				var next = new window.DOMParser().parseFromString( html, 'text/html' ).querySelector( '.th-app' );
+				var page = new window.DOMParser().parseFromString( html, 'text/html' );
+				var next = page.querySelector( '.th-app' );
 				if ( ! next ) {
 					throw new Error( 'TowerHound page missing' ); // For example a login form.
 				}
 				find( '.th-header' ).replaceWith( find( '.th-header', next ) );
-				if ( ! keepMain ) {
-					find( '.th-main' ).replaceWith( find( '.th-main', next ) );
-				}
+				showTab();
+				[ '.wp-menu-name', '.wp-submenu-head' ].forEach( function ( name ) {
+					var now = document.querySelector( '#toplevel_page_towerhound ' + name );
+					var then = page.querySelector( '#toplevel_page_towerhound ' + name );
+					if ( now && then ) {
+						now.replaceWith( then );
+					}
+				} );
 				if ( next.hasAttribute( 'data-th-running' ) ) {
 					app.setAttribute( 'data-th-running', '1' );
 					follow();
 				} else {
 					app.removeAttribute( 'data-th-running' );
+					isFollowing = false;
 				}
-				prepare();
+				if ( ! keep ) {
+					find( '.th-main' ).replaceWith( find( '.th-main', next ) );
+					prepare();
+				} else if ( ! keep() ) {
+					update( find( '.th-main', next ) );
+				}
 				return true;
 			} );
+	}
+
+	/**
+	 * Replaces the content with a newer version of itself: open details stay open, and the cursor stays in its field.
+	 *
+	 * @param {Element} next New content.
+	 */
+	function update( next ) {
+		var main = find( '.th-main' );
+		var active = main.contains( document.activeElement ) ? document.activeElement : null;
+		var open = findAll( 'details[open][id]', main );
+		main.replaceWith( next );
+		open.forEach( function ( details ) {
+			var same = document.getElementById( details.id );
+			if ( same ) {
+				same.open = true;
+			}
+		} );
+		prepare();
+		var field = active && active.id && active.matches( 'input, textarea, select' ) ? document.getElementById( active.id ) : null;
+		if ( ! field ) {
+			return;
+		}
+		field.focus( { preventScroll: true } );
+		if ( 'search' === field.type && field.value !== active.value ) {
+			field.value = active.value; // Typed, but not searched for yet.
+			search( field.form );
+		}
 	}
 
 	/**
@@ -97,10 +160,14 @@
 	 * @param {Function} after   Called when the content has been replaced.
 	 */
 	function go( url, replace, after ) {
+		going = function () {
+			go( url, replace, after );
+		};
 		load( url ).then( function ( done ) {
 			if ( ! done ) {
 				return;
 			}
+			going = null;
 			window.history[ replace ? 'replaceState' : 'pushState' ]( { towerhound: true }, '', url );
 			if ( after ) {
 				after();
@@ -149,6 +216,7 @@
 	} );
 
 	window.addEventListener( 'popstate', function () {
+		going = null;
 		load( window.location.href ).catch( function () {
 			window.location.reload();
 		} );
@@ -221,7 +289,7 @@
 		var text = button.getAttribute( 'data-th-confirm-text' );
 		if ( ! hasDialog ) {
 			if ( window.confirm( title + '\n\n' + text ) ) {
-				button.form.submit();
+				submit( button.form );
 			}
 			return;
 		}
@@ -234,7 +302,9 @@
 
 	app.addEventListener( 'click', function ( event ) {
 		if ( event.target.closest( '[data-th-ok]' ) && confirmed ) {
-			confirmed.submit();
+			event.target.closest( 'dialog' ).close();
+			submit( confirmed );
+			confirmed = null;
 		} else if ( event.target.closest( '[data-th-close]' ) ) {
 			event.target.closest( 'dialog' ).close();
 		}
@@ -301,7 +371,6 @@
 	/* ---- Settings forms ---- */
 
 	var saved = '';
-	var isSaving = false;
 
 	function settingsForm() {
 		return find( '.th-form' );
@@ -317,7 +386,18 @@
 
 	function isDirty() {
 		var form = settingsForm();
-		return !! form && ! isSaving && values( form ) !== saved;
+		return !! form && values( form ) !== saved;
+	}
+
+	/**
+	 * Whether the settings must not be replaced: there are unsaved changes or the cursor is in a field.
+	 *
+	 * @return {boolean}
+	 */
+	function isEditing() {
+		var form = settingsForm();
+		var active = document.activeElement;
+		return isDirty() || ( !! form && form.contains( active ) && active.matches( 'input, textarea, select' ) );
 	}
 
 	function showDirty() {
@@ -367,8 +447,9 @@
 		if ( event.target.hasAttribute( 'data-th-search' ) ) {
 			event.preventDefault();
 			search( event.target );
-		} else if ( event.target === settingsForm() ) {
-			isSaving = true;
+		} else if ( actionOf( event.target ) ) {
+			event.preventDefault();
+			submit( event.target );
 		}
 	} );
 
@@ -379,10 +460,198 @@
 		}
 	} );
 
+	/* ---- Actions ---- */
+
+	// One at a time: two actions at once could overwrite each other's change of the settings.
+	var queue = Promise.resolve();
+	var messageTimer = 0;
+
+	// Where the keyboard goes when the button that was used is no longer there.
+	var focusAfter = {
+		towerhound_save_settings: '.th-savebar button',
+		towerhound_scan_start: '.th-scanning',
+		towerhound_scan_cancel: '.th-run',
+		towerhound_allow_ip: '#th-requests',
+		towerhound_clear_log: '#th-requests',
+		towerhound_unlock: '#th-lockouts'
+	};
+
+	/**
+	 * Name of the action that a form stands for. The field is called "action", which hides form.action.
+	 *
+	 * @param {Element} form Form.
+	 * @return {string} Empty for other forms.
+	 */
+	function actionOf( form ) {
+		var field = find( 'input[name="action"]', form );
+		return field && 0 === field.value.indexOf( 'towerhound_' ) ? field.value : '';
+	}
+
+	/**
+	 * Button that sends a form.
+	 *
+	 * @param {Element} form Form.
+	 * @return {Element}
+	 */
+	function buttonOf( form ) {
+		return find( '.th-savebar [type="submit"]', form ) || find( '[type="submit"]', form );
+	}
+
+	/**
+	 * Sends an action and updates the page. What the user is doing elsewhere on the page is left alone.
+	 *
+	 * @param {Element} form Form.
+	 */
+	function submit( form ) {
+		var button = buttonOf( form );
+		if ( button.classList.contains( 'is-busy' ) ) {
+			return;
+		}
+		var body = new window.FormData( form );
+		var sent = form === settingsForm() ? values( form ) : null;
+		var from = window.location.href;
+		button.classList.add( 'is-busy' );
+		button.setAttribute( 'aria-disabled', 'true' );
+		showMessage( '' );
+		showProblem( form, '' );
+
+		queue = queue.catch( function () {} ).then( function () {
+			return send( body );
+		} ).then( function ( result ) {
+			release( button );
+			if ( null !== sent && form === settingsForm() ) {
+				saved = sent;
+				showDirty();
+			}
+			showMessage( result.message, 'ok' );
+			// The next finding belongs to the list that the action was started from.
+			refresh( result.url && from === window.location.href ? result.url : window.location.href, form, null === sent ? isEditing : isDirty );
+		}, function ( error ) {
+			release( button );
+			showProblem( form, error.message );
+		} );
+	}
+
+	function release( button ) {
+		button.classList.remove( 'is-busy' );
+		button.removeAttribute( 'aria-disabled' );
+	}
+
+	/**
+	 * Shows the state after an action without moving the page.
+	 *
+	 * @param {string}   url  Address.
+	 * @param {Element}  form Form of the action.
+	 * @param {Function} keep Whether to leave the content alone, see load().
+	 */
+	function refresh( url, form, keep ) {
+		load( url, keep ).then( function ( done ) {
+			if ( ! done ) {
+				return;
+			}
+			if ( url !== window.location.href ) {
+				window.history.replaceState( { towerhound: true }, '', url );
+			}
+			if ( document.activeElement && document.activeElement !== document.body ) {
+				return;
+			}
+			var action = actionOf( form );
+			var same = findAll( '.th-detail form' ).filter( function ( other ) {
+				return actionOf( other ) === action;
+			} )[ 0 ];
+			var target = focusAfter[ action ] ? find( focusAfter[ action ] ) : same && buttonOf( same );
+			target = target || find( '.th-main h1' );
+			if ( target ) {
+				if ( ! target.matches( 'a, button' ) ) {
+					target.tabIndex = -1;
+				}
+				target.focus( { preventScroll: true } );
+			}
+		} ).catch( function () {
+			showMessage( i18n.outdated, 'error' );
+		} );
+	}
+
+	function icon( name ) {
+		return find( '#th-finder-icons' ).content.querySelector( '.th-icon-' + name ).cloneNode( true );
+	}
+
+	/**
+	 * Shows a message on top of the content, so that nothing on the page moves.
+	 *
+	 * @param {string} text Text, empty to remove the message.
+	 * @param {string} tone ok or error. Errors stay until they are closed or the next action is started.
+	 */
+	function showMessage( text, tone ) {
+		var live = find( '[data-th-live]' );
+		window.clearTimeout( messageTimer );
+		live.textContent = '';
+		if ( ! text ) {
+			return;
+		}
+		var box = element( 'div', 'th-flash th-flash-' + tone );
+		var close = element( 'button', 'th-flash-close' );
+		close.type = 'button';
+		close.setAttribute( 'aria-label', i18n.close );
+		close.appendChild( icon( 'close' ) );
+		close.addEventListener( 'click', function () {
+			showMessage( '' );
+		} );
+		box.appendChild( icon( 'error' === tone ? 'medium' : 'ok' ) );
+		box.appendChild( element( 'p', '', text ) );
+		box.appendChild( close );
+		live.appendChild( box );
+		if ( 'error' !== tone ) {
+			messageTimer = window.setTimeout( function () {
+				showMessage( '' );
+			}, 6000 );
+		}
+	}
+
+	/**
+	 * Shows next to the button why an action failed.
+	 *
+	 * @param {Element} form Form of the action.
+	 * @param {string}  text Text, empty to remove the message.
+	 */
+	function showProblem( form, text ) {
+		var bar = find( '.th-savebar', form );
+		var row = form.closest( 'tr' );
+		var place = row || form.closest( '.th-actions' ) || form;
+		var old = bar ? bar.firstElementChild : place.nextElementSibling;
+		if ( old && old.matches( '.th-problem, .th-problem-row' ) ) {
+			old.remove();
+		}
+		if ( ! text ) {
+			return;
+		}
+		if ( ! app.contains( form ) || form.closest( '.th-header' ) ) {
+			showMessage( text, 'error' ); // Right below the header, or the row is no longer there.
+			return;
+		}
+		var problem = element( 'p', 'th-problem' );
+		problem.setAttribute( 'role', 'alert' );
+		problem.appendChild( icon( 'medium' ) );
+		problem.appendChild( element( 'span', '', text ) );
+		if ( bar ) {
+			bar.insertBefore( problem, bar.firstChild );
+		} else if ( row ) {
+			var line = element( 'tr', 'th-problem-row' );
+			var cell = element( 'td' );
+			cell.colSpan = row.cells.length;
+			cell.appendChild( problem );
+			line.appendChild( cell );
+			row.parentNode.insertBefore( line, row.nextSibling );
+		} else {
+			place.parentNode.insertBefore( problem, place.nextSibling );
+		}
+	}
+
 	/* ---- Running scan ---- */
 
 	var isFollowing = false;
 	var isStepping = false;
+	var follows = 0;
 
 	function setText( name, text ) {
 		var element = find( '[data-th-scan="' + name + '"]' );
@@ -426,18 +695,23 @@
 			return;
 		}
 		isFollowing = true;
+		var id = ++follows;
 		var started = Date.now();
 		var errors = 0;
 
 		function ended() {
 			isFollowing = false;
 			app.removeAttribute( 'data-th-running' );
-			var isTyping = document.activeElement && find( '.th-main' ).contains( document.activeElement ) && document.activeElement.matches( 'input, textarea, select' );
-			load( window.location.href, isDirty() || isTyping ).catch( function () {} );
+			load( window.location.href, isEditing ).catch( function () {} );
+		}
+
+		// A scan that was stopped on this page is no longer followed, even if another one has been started since.
+		function isOver() {
+			return ! isFollowing || id !== follows;
 		}
 
 		function work() {
-			if ( isStepping || ! isFollowing ) {
+			if ( isStepping || isOver() ) {
 				return;
 			}
 			isStepping = true;
@@ -447,7 +721,13 @@
 		}
 
 		function check() {
+			if ( isOver() ) {
+				return;
+			}
 			post( 'towerhound_scan', { op: 'status' } ).then( function ( data ) {
+				if ( isOver() ) {
+					return;
+				}
 				errors = 0;
 				if ( 'running' !== data.status ) {
 					ended();
@@ -460,6 +740,9 @@
 				window.setTimeout( check, 1500 );
 			} ).catch( function () {
 				errors++;
+				if ( isOver() ) {
+					return;
+				}
 				if ( errors < 20 ) {
 					window.setTimeout( check, Math.min( 30000, 1500 * errors ) );
 				} else {
@@ -541,7 +824,6 @@
 
 	function showResults( groups, query ) {
 		var words = query.toLowerCase().split( /\s+/ ).filter( Boolean );
-		var icons = find( '#th-finder-icons' ).content;
 		var count = 0;
 		finderList.textContent = '';
 		groups.forEach( function ( group, index ) {
@@ -555,14 +837,11 @@
 				var link = element( 'a', 'th-finder-item' );
 				var text = element( 'span' );
 				var name = element( 'b', item.mono ? 'is-mono' : '' );
-				var icon = icons.querySelector( '.th-icon-' + item.icon );
 				link.id = 'th-finder-item-' + count++;
 				link.href = item.url;
 				link.tabIndex = -1;
 				link.setAttribute( 'role', 'option' );
-				if ( icon ) {
-					link.appendChild( icon.cloneNode( true ) );
-				}
+				link.appendChild( icon( item.icon ) );
 				mark( name, item.title, words );
 				text.appendChild( name );
 				text.appendChild( element( 'span', '', item.text ) );
@@ -686,13 +965,19 @@
 	}
 
 	/**
-	 * Prepares content that has just been put on the page.
+	 * Scrolls the tabs to the current one.
 	 */
-	function prepare() {
+	function showTab() {
 		var tab = find( '.th-tabs [aria-current]' );
 		if ( tab && tab.parentNode.scrollWidth > tab.parentNode.clientWidth ) {
 			tab.parentNode.scrollLeft = tab.offsetLeft - 16;
 		}
+	}
+
+	/**
+	 * Prepares content that has just been put on the page.
+	 */
+	function prepare() {
 		findAll( '[data-th-copy]' ).forEach( function ( button ) {
 			button.hidden = false;
 		} );
@@ -702,6 +987,7 @@
 		}
 	}
 
+	showTab();
 	prepare();
 	focusTarget();
 	if ( app.hasAttribute( 'data-th-running' ) ) {

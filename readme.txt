@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -86,6 +86,12 @@ Cloudflare is detected automatically. For another proxy, select the matching hea
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.4.0 =
+* Saving settings, ignoring and restoring findings, checking a file again, starting and stopping a scan, allowing an address, clearing the log and removing a lockout no longer reload the page. Lists and counters are updated in place; the scroll position, filters and settings you have not saved yet are kept.
+* When something fails, the reason is shown next to the button.
+* Everything still works without JavaScript.
+* Firewall settings: pressing Enter in a field saves the settings. It used to add your own address to the always allowed addresses.
 
 = 0.3.0 =
 * Plugin and theme files that are identical to the release in the WordPress.org directory are no longer reported, and findings of earlier scans for such files are closed. Files that cannot be confirmed are checked as before.

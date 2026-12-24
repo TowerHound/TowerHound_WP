@@ -19,17 +19,26 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Handles everything the admin page can change. Each action checks the capability and a nonce first.
+ *
+ * The forms of the page post to admin-post.php, which redirects back to the page. With JavaScript, admin.js sends the
+ * same form to admin-ajax.php instead and updates the page in place. Both ways run the same code.
  */
 final class Actions {
 
 	const AJAX_NONCE = 'towerhound_ajax';
 
 	/**
+	 * Actions that change something. Each one is a method of this class that returns an outcome().
+	 */
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'clear_log', 'unlock' );
+
+	/**
 	 * Registers the handlers.
 	 */
 	public static function register() {
-		foreach ( array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'clear_log', 'unlock' ) as $action ) {
-			add_action( 'admin_post_towerhound_' . $action, array( __CLASS__, 'handle_' . $action ) );
+		foreach ( self::CHANGES as $action ) {
+			add_action( 'admin_post_towerhound_' . $action, array( __CLASS__, 'handle' ) );
+			add_action( 'wp_ajax_towerhound_' . $action, array( __CLASS__, 'handle' ) );
 		}
 		add_action( 'wp_ajax_towerhound_scan', array( __CLASS__, 'ajax_scan' ) );
 		add_action( 'wp_ajax_towerhound_find', array( __CLASS__, 'ajax_find' ) );
@@ -43,6 +52,7 @@ final class Actions {
 	public static function messages() {
 		return array(
 			'saved'            => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
+			'scan_started'     => array( 'ok', __( 'Scan started.', 'towerhound' ) ),
 			'scan_running'     => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
 			'scan_cancel'      => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
 			'scan_over'        => array( 'ok', __( 'The scan had already ended.', 'towerhound' ) ),
@@ -57,6 +67,21 @@ final class Actions {
 			'log_cleared'      => array( 'ok', __( 'Blocked requests deleted.', 'towerhound' ) ),
 			'unlocked'         => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
 		);
+	}
+
+	/**
+	 * Runs the action that the current hook stands for and answers the request.
+	 */
+	public static function handle() {
+		$action = str_replace( array( 'admin_post_towerhound_', 'wp_ajax_towerhound_' ), '', current_action() );
+		if ( ! in_array( $action, self::CHANGES, true ) ) {
+			return;
+		}
+		list( $tab, $notice, $args ) = call_user_func( array( __CLASS__, $action ) );
+		if ( wp_doing_ajax() ) {
+			self::answer( $tab, $notice, $args );
+		}
+		self::redirect( $tab, $notice, $args );
 	}
 
 	/**
@@ -86,8 +111,10 @@ final class Actions {
 
 	/**
 	 * Saves a settings section.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_save_settings() {
+	private static function save_settings() {
 		self::guard( 'towerhound_settings' );
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified in guard().
 		$section = isset( $_POST['section'] ) ? sanitize_key( wp_unslash( $_POST['section'] ) ) : '';
@@ -117,7 +144,7 @@ final class Actions {
 					'log_retention_days'    => $text( 'log_retention_days' ),
 				)
 			);
-			self::redirect( 'firewall', 'saved', array( 'view' => 'settings' ) );
+			return self::outcome( 'firewall', 'saved', array( 'view' => 'settings' ) );
 		}
 		if ( 'scan' === $section ) {
 			Settings::update(
@@ -129,83 +156,98 @@ final class Actions {
 				)
 			);
 		}
-		self::redirect( 'settings', 'saved' );
+		return self::outcome( 'settings', 'saved' );
 	}
 
 	/**
 	 * Ignores or restores a finding.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_finding_status() {
+	private static function finding_status() {
 		$id = self::posted_id();
 		self::guard( 'towerhound_finding_' . $id );
 		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
 		$row    = Findings::get( $id );
 		if ( ! $row || ! Findings::set_status( $id, $status ) ) {
-			self::redirect( 'findings', 'finding_missing', self::list_args() );
+			return self::outcome( 'findings', 'finding_missing', self::list_args() );
 		}
-		self::redirect( 'findings', 'ignored' === $status ? 'ignored' : 'restored', self::list_args( true ) );
+		return self::outcome( 'findings', 'ignored' === $status ? 'ignored' : 'restored', self::list_args( true ) );
 	}
 
 	/**
 	 * Checks the file of a finding again.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_recheck() {
+	private static function recheck() {
 		$id = self::posted_id();
 		self::guard( 'towerhound_finding_' . $id );
 		$row = Findings::get( $id );
 		if ( ! $row ) {
-			self::redirect( 'findings', 'finding_missing', self::list_args() );
+			return self::outcome( 'findings', 'finding_missing', self::list_args() );
 		}
 		$result = ScanRunner::recheck( $row );
 		$args   = 'resolved' === $result ? self::list_args( true ) : array( 'finding' => $id ) + self::list_args();
-		self::redirect( 'findings', 'recheck_' . $result, $args );
+		return self::outcome( 'findings', 'recheck_' . $result, $args );
 	}
 
 	/**
 	 * Starts a scan.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_scan_start() {
+	private static function scan_start() {
 		self::guard( 'towerhound_scan_start' );
 		ScanRunner::expire_stale();
 		$was_running = null !== Scans::running();
 		ScanRunner::start( 'manual' );
-		self::redirect( 'findings', $was_running ? 'scan_running' : '' );
+		// Without JavaScript the browser goes to the progress of the scan, which needs no further message.
+		return self::outcome( 'findings', $was_running ? 'scan_running' : ( wp_doing_ajax() ? 'scan_started' : '' ) );
 	}
 
 	/**
 	 * Stops the running scan.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_scan_cancel() {
+	private static function scan_cancel() {
 		self::guard( 'towerhound_scan_cancel' );
-		self::redirect( 'findings', ScanRunner::cancel() ? 'scan_cancel' : 'scan_over' );
+		return self::outcome( 'findings', ScanRunner::cancel() ? 'scan_cancel' : 'scan_over' );
 	}
 
 	/**
 	 * Adds the address of a blocked request to the allowlist.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_allow_ip() {
+	private static function allow_ip() {
 		$ip = isset( $_POST['ip'] ) && is_string( $_POST['ip'] ) ? sanitize_text_field( wp_unslash( $_POST['ip'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
 		self::guard( 'towerhound_allow_' . $ip );
-		self::redirect( 'firewall', Settings::allow_ip( $ip ) ? 'ip_allowed' : 'ip_failed' );
+		return self::outcome( 'firewall', Settings::allow_ip( $ip ) ? 'ip_allowed' : 'ip_failed' );
 	}
 
 	/**
 	 * Clears the firewall log.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_clear_log() {
+	private static function clear_log() {
 		self::guard( 'towerhound_clear_log' );
 		Log::clear();
-		self::redirect( 'firewall', 'log_cleared' );
+		return self::outcome( 'firewall', 'log_cleared' );
 	}
 
 	/**
 	 * Ends a lockout.
+	 *
+	 * @return array See outcome().
 	 */
-	public static function handle_unlock() {
+	private static function unlock() {
 		$id = self::posted_id();
 		self::guard( 'towerhound_unlock_' . $id );
 		LoginGuard::unlock( $id );
-		self::redirect( 'firewall', 'unlocked' );
+		return self::outcome( 'firewall', 'unlocked' );
 	}
 
 	/**
@@ -235,13 +277,23 @@ final class Actions {
 	}
 
 	/**
-	 * Checks capability and nonce of an admin-post action; stops the request otherwise.
+	 * Checks capability and nonce of an action that changes something; stops the request otherwise.
 	 *
 	 * @param string $action Nonce action.
 	 */
 	private static function guard( $action ) {
+		$denied = __( 'You do not have permission to do this.', 'towerhound' );
+		if ( wp_doing_ajax() ) {
+			if ( ! current_user_can( AdminPage::CAP ) ) {
+				wp_send_json_error( array( 'message' => $denied ), 403 );
+			}
+			if ( ! check_ajax_referer( $action, '_wpnonce', false ) ) {
+				wp_send_json_error( array( 'message' => __( 'This page has been open for too long, so nothing was changed. Reload the page and try again.', 'towerhound' ) ), 403 );
+			}
+			return;
+		}
 		if ( ! current_user_can( AdminPage::CAP ) ) {
-			wp_die( esc_html__( 'You do not have permission to do this.', 'towerhound' ), 403 );
+			wp_die( esc_html( $denied ), 403 );
 		}
 		check_admin_referer( $action );
 	}
@@ -254,6 +306,39 @@ final class Actions {
 		if ( ! current_user_can( AdminPage::CAP ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'towerhound' ) ), 403 );
 		}
+	}
+
+	/**
+	 * Result of an action.
+	 *
+	 * @param string $tab    Tab that shows the result.
+	 * @param string $notice Notice code, empty for none.
+	 * @param array  $args   Extra query args of the tab.
+	 * @return array {tab, notice code, query args}
+	 */
+	private static function outcome( $tab, $notice, array $args = array() ) {
+		return array( $tab, $notice, $args );
+	}
+
+	/**
+	 * Tells admin.js how the action went and ends the request.
+	 *
+	 * @param string $tab    Tab.
+	 * @param string $notice Notice code.
+	 * @param array  $args   Extra query args. Without any, the page stays at the address it has.
+	 */
+	private static function answer( $tab, $notice, array $args ) {
+		$messages            = self::messages();
+		list( $tone, $text ) = $messages[ $notice ];
+		if ( 'error' === $tone ) {
+			wp_send_json_error( array( 'message' => $text ) );
+		}
+		wp_send_json_success(
+			array(
+				'message' => $text,
+				'url'     => $args ? AdminPage::url( $tab, $args ) : '',
+			)
+		);
 	}
 
 	/**

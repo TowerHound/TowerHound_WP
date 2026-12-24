@@ -234,6 +234,12 @@ final class AdminPage {
 					'scanning'    => __( 'Scanning, %s%', 'towerhound' ),
 					'noAddress'   => __( 'not sent by your connection', 'towerhound' ),
 					'enter'       => __( 'Enter', 'towerhound' ),
+					'close'       => __( 'Close', 'towerhound' ),
+					'offline'     => __( 'Your site could not be reached. Check your connection and try again.', 'towerhound' ),
+					'loggedOut'   => __( 'WordPress did not accept this. You may be logged out. Reload the page and try again.', 'towerhound' ),
+					/* translators: %s: HTTP status code, e.g. 500. */
+					'failed'      => __( 'The server did not answer as expected (status %s), so this may not have been done. Reload the page to see the current state.', 'towerhound' ),
+					'outdated'    => __( 'This was done, but the page could not be updated. Reload it to see the current state.', 'towerhound' ),
 				),
 			)
 		);
@@ -285,6 +291,7 @@ final class AdminPage {
 		self::header( $tab, $running, $last );
 		// Notices of WordPress and other plugins are moved below this line instead of into the header.
 		echo '<hr class="wp-header-end">';
+		echo '<div class="th-live" role="status" data-th-live></div>'; // Results of actions, filled by admin.js.
 		echo '<div class="th-main" id="th-main">';
 		self::notice();
 		switch ( $tab ) {
@@ -400,7 +407,7 @@ final class AdminPage {
 			<p class="th-finder-foot"><?php esc_html_e( 'Press / on any TowerHound page to open this.', 'towerhound' ); ?></p>
 			<template id="th-finder-icons">
 				<?php
-				foreach ( array( 'gear', 'login', 'wall', 'file', 'high', 'medium', 'low', 'info' ) as $icon ) {
+				foreach ( array( 'gear', 'login', 'wall', 'file', 'high', 'medium', 'low', 'info', 'ok', 'close' ) as $icon ) {
 					Ui::icon( $icon, 20 );
 				}
 				?>
