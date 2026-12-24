@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T15:12:11+00:00\n"
+"POT-Creation-Date: 2026-12-24T15:25:42+00:00\n"
 "Project-Id-Version: TowerHound 0.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -412,7 +412,7 @@ msgid "Press / on any TowerHound page to open this."
 msgstr ""
 
 #: src/Admin/AdminPage.php:431
-#: src/Admin/Screens/FixPanel.php:64
+#: src/Admin/Screens/FixPanel.php:68
 #: src/Admin/Screens/QuarantineScreen.php:92
 msgid "Cancel"
 msgstr ""
@@ -2211,54 +2211,58 @@ msgstr ""
 msgid "What to do with the file"
 msgstr ""
 
-#. translators: %s: name and version of a plugin or theme, or of WordPress.
-#: src/Admin/Screens/FixPanel.php:50
-msgid "Replace with the original"
+#: src/Admin/Screens/FixPanel.php:51
+#, php-format
+msgid "Recommended. The file comes from the package of %s on WordPress.org. Changes that you or your developer made to this file are lost, but the current version is kept under Quarantine."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:50
+#: src/Admin/Screens/FixPanel.php:53
 #, php-format
 msgid "Recommended. The file of %s is downloaded from WordPress.org and compared with the official checksum. Changes that you or your developer made to this file are lost, but the current version is kept under Quarantine."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:51
-#: src/Admin/Screens/FixPanel.php:64
+#: src/Admin/Screens/FixPanel.php:54
+msgid "Replace with the original"
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:55
+#: src/Admin/Screens/FixPanel.php:68
 msgid "Move to quarantine"
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:51
+#: src/Admin/Screens/FixPanel.php:55
 msgid "The file is taken away without a replacement. This can turn off parts of the plugin, theme or WordPress it belongs to."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:57
+#: src/Admin/Screens/FixPanel.php:61
 msgid "WordPress.org could not be reached, so TowerHound does not know whether there is an original of this file. You can try again later or move the file to quarantine."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:58
+#: src/Admin/Screens/FixPanel.php:62
 msgid "TowerHound found no original of this file on WordPress.org. That is normal for paid and custom plugins and themes, and for files that someone added. Quarantine is the right choice if the file is malicious."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:60
+#: src/Admin/Screens/FixPanel.php:64
 msgid "In quarantine the file is stored in a form that cannot run. You can put it back at any time."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:62
+#: src/Admin/Screens/FixPanel.php:66
 msgid "TowerHound opens your site before and after the change. If it stops working, the file is put back by itself. This can take a minute."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:64
+#: src/Admin/Screens/FixPanel.php:68
 msgid "Fix file"
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:88
+#: src/Admin/Screens/FixPanel.php:92
 msgid "Careful: this is the functions.php of your active theme. It runs on every page, and it often holds changes made for your site. Without them, parts of your site can disappear even if it still opens. If only a few lines are bad, remove them over SFTP instead."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:92
+#: src/Admin/Screens/FixPanel.php:96
 msgid "Careful: this is the configuration of another WordPress copy, such as a staging site. That copy stops working without the file, and TowerHound only checks the main site."
 msgstr ""
 
-#: src/Admin/Screens/FixPanel.php:95
+#: src/Admin/Screens/FixPanel.php:99
 msgid "Careful: this file also holds the rules for your permalinks. After moving it, open Settings > Permalinks and save, so that WordPress writes them again."
 msgstr ""
 

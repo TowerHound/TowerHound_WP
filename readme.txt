@@ -116,7 +116,7 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 == Changelog ==
 
 = 0.6.0 =
-* New: **Fix this file** on a finding. Replaces a changed WordPress, plugin or theme file with the original from WordPress.org after comparing it with the official checksum, or moves the file to quarantine.
+* New: **Fix this file** on a finding. Replaces a changed WordPress, plugin or theme file with the original from WordPress.org, or moves the file to quarantine.
 * New: **Scan results > Quarantine** lists quarantined and replaced files and puts them back with the same content, permissions and modification time.
 * The site is checked before and after every change. If it stops working, the file is put back by itself.
 * File changes need the password of the administrator. Nothing is ever changed automatically.

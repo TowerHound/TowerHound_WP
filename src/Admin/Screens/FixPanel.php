@@ -46,8 +46,12 @@ final class FixPanel {
 		if ( is_array( $original ) ) {
 			$name = $original['slug'] . ' ' . $original['version'];
 			echo '<fieldset class="th-choices"><legend class="screen-reader-text">' . esc_html__( 'What to do with the file', 'towerhound' ) . '</legend>';
-			/* translators: %s: name and version of a plugin or theme, or of WordPress. */
-			self::choice( Repairs::REPLACE, __( 'Replace with the original', 'towerhound' ), sprintf( __( 'Recommended. The file of %s is downloaded from WordPress.org and compared with the official checksum. Changes that you or your developer made to this file are lost, but the current version is kept under Quarantine.', 'towerhound' ), $name ), true );
+			$text = 'theme' === $original['type']
+				/* translators: %s: name and version of a theme. */
+				? __( 'Recommended. The file comes from the package of %s on WordPress.org. Changes that you or your developer made to this file are lost, but the current version is kept under Quarantine.', 'towerhound' )
+				/* translators: %s: name and version of a plugin or of WordPress. */
+				: __( 'Recommended. The file of %s is downloaded from WordPress.org and compared with the official checksum. Changes that you or your developer made to this file are lost, but the current version is kept under Quarantine.', 'towerhound' );
+			self::choice( Repairs::REPLACE, __( 'Replace with the original', 'towerhound' ), sprintf( $text, $name ), true );
 			self::choice( Repairs::QUARANTINE, __( 'Move to quarantine', 'towerhound' ), __( 'The file is taken away without a replacement. This can turn off parts of the plugin, theme or WordPress it belongs to.', 'towerhound' ), false );
 			echo '</fieldset>';
 		} else {
