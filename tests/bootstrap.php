@@ -5,7 +5,11 @@
  * @package TowerHound
  */
 
-define( 'ABSPATH', sys_get_temp_dir() . '/' );
+// A directory of its own, because some tests change files below the WordPress root and delete them afterwards.
+define( 'ABSPATH', sys_get_temp_dir() . '/towerhound-tests/' );
+if ( ! is_dir( ABSPATH ) ) {
+	mkdir( ABSPATH );
+}
 require dirname( __DIR__ ) . '/src/autoload.php';
 
 // Texts are translated by WordPress at run time; the tests read the originals.

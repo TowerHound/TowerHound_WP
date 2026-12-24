@@ -1095,6 +1095,10 @@
 .towerhound-admin .th-table-blocks th:nth-child(2) { width: 22%; }
 .towerhound-admin .th-table-blocks th:nth-child(3) { width: 22%; }
 .towerhound-admin .th-table-blocks th:nth-child(4) { width: 16%; }
+.towerhound-admin .th-table-quarantine th:nth-child(1) { width: 48%; }
+.towerhound-admin .th-table-quarantine th:nth-child(2) { width: 22%; }
+.towerhound-admin .th-table-quarantine th:nth-child(3) { width: 16%; }
+.towerhound-admin .th-table-quarantine th:nth-child(4) { width: 14%; }
 
 .towerhound-admin .th-app [hidden],
 .towerhound-admin .th-narrow {
@@ -1558,6 +1562,42 @@
 
 .towerhound-admin .th-app .th-block-form .th-btn {
 	height: 38px;
+}
+
+.towerhound-admin .th-fix-form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.towerhound-admin .th-app .th-fix-form .th-field {
+	flex: none;
+	max-width: 420px;
+}
+
+.towerhound-admin .th-app .th-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.towerhound-admin .th-choice {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+
+.towerhound-admin .th-app .th-choice input {
+	flex: none;
+	margin: 3px 0 0;
+}
+
+.towerhound-admin .th-choice label {
+	font-weight: 600;
 }
 
 .towerhound-admin .th-recording {
@@ -2122,12 +2162,14 @@
 	}
 
 	.towerhound-admin .th-table-traffic td:nth-child(3),
-	.towerhound-admin .th-table-blocks td:nth-child(1) {
+	.towerhound-admin .th-table-blocks td:nth-child(1),
+	.towerhound-admin .th-table-quarantine td:nth-child(1) {
 		flex: 1 1 100%;
 	}
 
 	.towerhound-admin .th-table-traffic td:nth-child(5),
-	.towerhound-admin .th-table-blocks td:nth-child(4) {
+	.towerhound-admin .th-table-blocks td:nth-child(4),
+	.towerhound-admin .th-table-quarantine td:nth-child(4) {
 		margin-left: auto;
 	}
 

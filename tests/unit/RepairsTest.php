@@ -1,0 +1,467 @@
+<?php
+
+namespace TowerHound\Tests;
+
+use PHPUnit\Framework\TestCase;
+use TowerHound\Admin\Confirm;
+use TowerHound\Repair\Probe;
+use TowerHound\Repair\Repairs;
+use TowerHound\Repair\SafeFile;
+use TowerHound\Repair\Vault;
+use TowerHound\Scanner\Packages;
+
+/**
+ * Quarantine, replacement and restoring on real files. Runs in processes of its own, because it defines where the
+ * site is.
+ *
+ * @runTestsInSeparateProcesses
+ * @preserveGlobalState disabled
+ */
+final class RepairsTest extends TestCase {
+
+	const SHELL = 'wp-content/uploads/2026/shell.php';
+	const CODE  = "<?php /* sample */ echo 'bad'; \n\0\xff?>";
+
+	/** @var string */
+	private $site;
+
+	protected function setUp(): void {
+		require_once dirname( __DIR__ ) . '/repair-stubs.php';
+		$this->site = rtrim( ABSPATH, '/' );
+		$this->clean( $this->site );
+		$GLOBALS['th_options'] = array();
+		$GLOBALS['wpdb']       = new \TowerHound_Table_Database();
+		$GLOBALS['th_site']    = array(
+			'transients' => array(),
+			'downloads'  => array(),
+			'password'   => 'right',
+			'session'    => 'token-1',
+			'page'       => array( __CLASS__, 'healthy' ),
+		);
+		$this->put( self::SHELL, self::CODE );
+		chmod( ABSPATH . self::SHELL, 0640 );
+		touch( ABSPATH . self::SHELL, 1700000000 );
+	}
+
+	protected function tearDown(): void {
+		$_POST = array();
+		$this->clean( $this->site );
+		mkdir( $this->site );
+	}
+
+	public static function healthy( $page ) {
+		return array( 200, 'admin' === $page ? '<div id="th-main"></div></html>' : '</html>' );
+	}
+
+	/* ---- Quarantine and restore ---- */
+
+	public function test_quarantine_and_restore_give_back_the_same_file() {
+		$this->assertSame( 'file_quarantined', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assertFileDoesNotExist( ABSPATH . self::SHELL );
+		$this->assertSame( array( '.', '..' ), scandir( dirname( ABSPATH . self::SHELL ) ), 'no temporary files' );
+		$this->assertSame( '', $this->row()['aside'] );
+
+		$this->assertSame( 'file_restored', Repairs::restore( 1 ) );
+		clearstatcache();
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
+		$this->assertSame( 0640, fileperms( ABSPATH . self::SHELL ) & 07777 );
+		$this->assertSame( 1700000000, filemtime( ABSPATH . self::SHELL ) );
+		$this->assertSame( array(), $GLOBALS['wpdb']->rows );
+		$this->assertSame( array(), glob( Vault::dir() . '/*.quarantine' ) );
+	}
+
+	public function test_the_stored_copy_cannot_run() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$dir   = Vault::dir();
+		$files = array_values( array_diff( scandir( $dir ), array( '.', '..' ) ) );
+		$this->assertCount( 3, $files );
+		foreach ( $files as $file ) {
+			if ( ! in_array( $file, array( 'index.php', '.htaccess' ), true ) ) {
+				$this->assertMatchesRegularExpression( '/^[a-f0-9]{32}\.quarantine$/', $file );
+				$this->assertMatchesRegularExpression( '~^[A-Za-z0-9+/=]+$~D', file_get_contents( "$dir/$file" ) );
+				$this->assertSame( 0600, fileperms( "$dir/$file" ) & 07777 );
+			}
+		}
+		$this->assertMatchesRegularExpression( '~/uploads/towerhound/quarantine-[a-f0-9]{32}$~', $dir );
+		$this->assertStringContainsString( 'Require all denied', file_get_contents( "$dir/.htaccess" ) );
+		$this->assertFileExists( dirname( $dir ) . '/index.php' );
+	}
+
+	public function test_large_files_and_empty_files_survive() {
+		foreach ( array( '', random_bytes( Vault::CHUNK ), random_bytes( 2 * Vault::CHUNK + 1 ) ) as $i => $content ) {
+			$this->put( self::SHELL, $content );
+			$this->assertSame( 'file_quarantined', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+			$this->assertSame( 'file_restored', Repairs::restore( $i + 1 ) );
+			$this->assertTrue( file_get_contents( ABSPATH . self::SHELL ) === $content );
+		}
+	}
+
+	public function test_restore_never_overwrites_another_file() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$this->put( self::SHELL, 'newer' );
+		$this->assertSame( 'restore_conflict', Repairs::restore( 1 ) );
+		$this->assertSame( 'newer', file_get_contents( ABSPATH . self::SHELL ) );
+	}
+
+	public function test_a_damaged_copy_is_not_restored() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		file_put_contents( Vault::dir() . '/' . $this->row()['vault_file'], base64_encode( 'other' ) );
+		$this->assertSame( 'restore_damaged', Repairs::restore( 1 ) );
+		$this->assertSame( array( '.', '..' ), scandir( dirname( ABSPATH . self::SHELL ) ) );
+		$this->assertCount( 1, $GLOBALS['wpdb']->rows );
+	}
+
+	public function test_a_database_that_cannot_take_the_note_stops_everything() {
+		$GLOBALS['wpdb']->refuses = true;
+		$this->assertSame( 'vault_failed', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assert_untouched();
+	}
+
+	/* ---- The site has to go on working ---- */
+
+	public function broken_pages() {
+		return array(
+			'error page'        => array( 'home', array( 500, '</html>' ) ),
+			'cut off page'      => array( 'home', array( 200, '<html>' ) ),
+			'no answer'         => array( 'home', null ),
+			'admin sent away'   => array( 'admin', array( 302, '' ) ),
+			'admin is not ours' => array( 'admin', array( 200, '</html>' ) ),
+			'login is broken'   => array( 'login', array( 500, '' ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider broken_pages
+	 */
+	public function test_the_file_comes_back_when_the_site_breaks( $broken, $answer ) {
+		$inode                       = fileinode( ABSPATH . self::SHELL );
+		$GLOBALS['th_site']['page'] = function ( $page ) use ( $broken, $answer ) {
+			clearstatcache();
+			return $page === $broken && ! file_exists( ABSPATH . self::SHELL ) ? $answer : self::healthy( $page );
+		};
+		$this->assertSame( 'fix_undone', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assert_untouched();
+		$this->assertSame( $inode, fileinode( ABSPATH . self::SHELL ), 'the same file, not a copy' );
+	}
+
+	public function test_nothing_happens_when_the_site_cannot_be_checked() {
+		$GLOBALS['th_site']['page'] = function () {
+			return null;
+		};
+		$this->assertSame( 'fix_unchecked', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assert_untouched();
+	}
+
+	public function test_a_page_that_was_broken_before_does_not_stop_the_repair() {
+		$GLOBALS['th_site']['page'] = function ( $page ) {
+			return 'home' === $page ? array( 500, '' ) : self::healthy( $page );
+		};
+		$this->assertSame( 'file_quarantined', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+	}
+
+	public function test_restoring_works_without_the_check_and_is_undone_when_it_breaks_the_site() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$GLOBALS['th_site']['page'] = function ( $page ) {
+			clearstatcache();
+			return file_exists( ABSPATH . self::SHELL ) ? array( 500, '' ) : self::healthy( $page );
+		};
+		$this->assertSame( 'fix_undone', Repairs::restore( 1 ) );
+		$this->assertFileDoesNotExist( ABSPATH . self::SHELL );
+		$this->assertCount( 1, $GLOBALS['wpdb']->rows );
+
+		$GLOBALS['th_site']['page'] = function () {
+			return null;
+		};
+		$this->assertSame( 'restored_unchecked', Repairs::restore( 1 ) );
+		$this->assertFileExists( ABSPATH . self::SHELL );
+	}
+
+	public function test_only_the_login_of_the_user_goes_to_the_own_admin_page() {
+		$_COOKIE                    = array( 'wordpress_logged_in' => 'secret' );
+		$sent                       = array();
+		$GLOBALS['th_site']['page'] = function ( $page, $args ) use ( &$sent ) {
+			$sent[ $page ] = array( isset( $args['cookies'] ) ? $args['cookies'] : null, $args['redirection'] );
+			return self::healthy( $page );
+		};
+		Probe::run();
+		$_COOKIE = array();
+		$this->assertSame( array( array( 'wordpress_logged_in' => 'secret' ), 0 ), $sent['admin'] );
+		$this->assertNull( $sent['home'][0] );
+		$this->assertNull( $sent['login'][0] );
+	}
+
+	public function test_an_interrupted_change_is_taken_back_later() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$aside = SafeFile::beside( ABSPATH . self::SHELL );
+		file_put_contents( $aside, self::CODE );
+		$GLOBALS['wpdb']->rows[1]['aside'] = basename( $aside );
+		$this->assertSame( 'fix_busy', Repairs::restore( 1 ) );
+
+		Repairs::settle();
+		$this->assertFileExists( $aside, 'may still be running' );
+
+		$GLOBALS['wpdb']->rows[1]['created_at'] = (string) ( time() - Repairs::TIMEOUT - 1 );
+		Repairs::settle();
+		$this->assertFileDoesNotExist( $aside );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
+		$this->assertSame( array(), $GLOBALS['wpdb']->rows );
+	}
+
+	/* ---- Replacing ---- */
+
+	public function test_core_files_are_replaced_with_the_verified_original() {
+		$this->core( 'wp-includes/th-test.php', 'original' );
+		$this->put( 'wp-includes/th-test.php', self::CODE );
+		chmod( ABSPATH . 'wp-includes/th-test.php', 0604 );
+		$this->assertSame( 'file_replaced', $this->fix( 'wp-includes/th-test.php', Repairs::REPLACE ) );
+		clearstatcache();
+		$this->assertSame( 'original', file_get_contents( ABSPATH . 'wp-includes/th-test.php' ) );
+		$this->assertSame( 0604, fileperms( ABSPATH . 'wp-includes/th-test.php' ) & 07777 );
+
+		$this->assertSame( 'file_restored', Repairs::restore( 1 ) );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . 'wp-includes/th-test.php' ) );
+		$this->assertSame( array( '.', '..', 'th-test.php' ), scandir( ABSPATH . 'wp-includes' ) );
+	}
+
+	public function test_a_replaced_file_that_changed_since_is_not_overwritten() {
+		$this->core( 'wp-includes/th-test.php', 'original' );
+		$this->put( 'wp-includes/th-test.php', self::CODE );
+		$this->fix( 'wp-includes/th-test.php', Repairs::REPLACE );
+		$this->put( 'wp-includes/th-test.php', 'updated' );
+		$this->assertSame( 'restore_conflict', Repairs::restore( 1 ) );
+		$this->assertSame( 'updated', file_get_contents( ABSPATH . 'wp-includes/th-test.php' ) );
+	}
+
+	public function test_a_download_that_does_not_match_the_checksum_is_refused() {
+		$this->core( 'wp-includes/th-test.php', 'original' );
+		$GLOBALS['th_site']['downloads'] = array_fill_keys( array_keys( $GLOBALS['th_site']['downloads'] ), 'tampered' );
+		$this->put( 'wp-includes/th-test.php', self::CODE );
+		$this->assertSame( 'original_failed', $this->fix( 'wp-includes/th-test.php', Repairs::REPLACE ) );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . 'wp-includes/th-test.php' ) );
+		$this->assertSame( array( '.', '..', 'th-test.php' ), scandir( ABSPATH . 'wp-includes' ) );
+	}
+
+	public function test_files_without_an_original_are_not_replaced() {
+		$this->core( 'wp-includes/th-test.php', 'original' );
+		$this->put( 'wp-includes/added.php', self::CODE );
+		$this->put( 'wp-content/plugins/paid/paid.php', "<?php\n/*\nPlugin Name: Paid\nVersion: 1.0\n*/" );
+		$this->assertSame( 'original_none', $this->fix( 'wp-includes/added.php', Repairs::REPLACE ) );
+		$this->assertSame( 'original_none', $this->fix( 'wp-content/plugins/paid/paid.php', Repairs::REPLACE ) );
+		$this->assertSame( 'original_none', $this->fix( self::SHELL, Repairs::REPLACE ) );
+		$this->assert_untouched();
+	}
+
+	public function test_one_file_of_a_package_can_be_read() {
+		$file = $this->site . '/package.zip';
+		$zip  = new \ZipArchive();
+		$zip->open( $file, \ZipArchive::CREATE );
+		$zip->addFromString( 'tool/inc/a.php', 'original' );
+		$zip->close();
+		$this->assertSame( 'original', \TowerHound\Scanner\PackageChecksums::read_zip( $file, 'tool/inc/a.php', 100 ) );
+		$this->assertNull( \TowerHound\Scanner\PackageChecksums::read_zip( $file, 'tool/inc/a.php', 7 ) );
+		$this->assertNull( \TowerHound\Scanner\PackageChecksums::read_zip( $file, 'tool/b.php', 100 ) );
+	}
+
+	/* ---- Paths ---- */
+
+	public function escapes() {
+		return array(
+			array( '../etc/passwd' ),
+			array( 'wp-content/../../etc/passwd' ),
+			array( 'wp-content/uploads/../uploads/2026/shell.php' ),
+			array( '/wp-content/uploads/2026/shell.php' ),
+			array( './wp-content/uploads/2026/shell.php' ),
+			array( "wp-content/uploads/2026/shell.php\0.jpg" ),
+			array( '/etc/passwd' ),
+			array( '' ),
+			array( '..' ),
+			array( 'wp-content/uploads/2026' ),
+		);
+	}
+
+	/**
+	 * @dataProvider escapes
+	 */
+	public function test_paths_that_leave_the_site_are_refused( $path ) {
+		$this->assertSame( 'file_unsafe', $this->fix( $path, Repairs::QUARANTINE ) );
+		$this->assert_untouched();
+	}
+
+	public function test_a_note_with_a_bad_path_is_not_restored() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$GLOBALS['wpdb']->rows[1]['path'] = 'wp-content/../../th-escaped.php';
+		$this->assertSame( 'file_unsafe', Repairs::restore( 1 ) );
+		$this->assertFileDoesNotExist( dirname( ABSPATH ) . '/th-escaped.php' );
+	}
+
+	public function test_symbolic_links_are_refused() {
+		$this->put( 'outside/secret.php', self::CODE );
+		symlink( ABSPATH . self::SHELL, $this->site . '/wp-content/link.php' );
+		symlink( $this->site . '/outside', $this->site . '/wp-content/linked' );
+		$this->assertSame( 'file_link', $this->fix( 'wp-content/link.php', Repairs::QUARANTINE ) );
+		$this->assertSame( 'file_link', $this->fix( 'wp-content/linked/secret.php', Repairs::QUARANTINE ) );
+		$this->assertFileExists( $this->site . '/outside/secret.php' );
+		$this->assert_untouched();
+	}
+
+	public function test_restoring_does_not_follow_a_link_that_was_put_there_since() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$this->put( 'target.php', 'target' );
+		symlink( $this->site . '/target.php', ABSPATH . self::SHELL );
+		$this->assertSame( 'file_link', Repairs::restore( 1 ) );
+		unlink( ABSPATH . self::SHELL );
+		rmdir( dirname( ABSPATH . self::SHELL ) );
+		$this->assertSame( 'restore_no_dir', Repairs::restore( 1 ) );
+		mkdir( $this->site . '/elsewhere' );
+		symlink( $this->site . '/elsewhere', dirname( ABSPATH . self::SHELL ) );
+		$this->assertSame( 'file_link', Repairs::restore( 1 ) );
+		$this->assertSame( 'target', file_get_contents( $this->site . '/target.php' ) );
+		$this->assertSame( array( '.', '..' ), scandir( $this->site . '/elsewhere' ) );
+	}
+
+	public function test_missing_permissions_are_reported_and_nothing_changes() {
+		if ( 0 === posix_geteuid() ) {
+			$this->markTestSkipped( 'root may write everywhere' );
+		}
+		$dir = dirname( ABSPATH . self::SHELL );
+		chmod( $dir, 0555 );
+		$this->assertSame( 'file_readonly', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		chmod( $dir, 0755 );
+		chmod( ABSPATH . self::SHELL, 0000 );
+		$this->assertSame( 'file_unreadable', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		chmod( ABSPATH . self::SHELL, 0640 );
+		$this->assert_untouched();
+
+		// A file that is only write-protected itself can be moved. Malware likes to do that.
+		chmod( ABSPATH . self::SHELL, 0444 );
+		$this->assertSame( 'file_quarantined', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		Repairs::restore( 1 );
+		clearstatcache();
+		$this->assertSame( 0444, fileperms( ABSPATH . self::SHELL ) & 07777 );
+	}
+
+	public function test_an_uploads_folder_without_write_permission_stops_everything() {
+		if ( 0 === posix_geteuid() ) {
+			$this->markTestSkipped( 'root may write everywhere' );
+		}
+		chmod( $this->site . '/wp-content/uploads', 0555 );
+		$result = $this->fix( self::SHELL, Repairs::QUARANTINE );
+		chmod( $this->site . '/wp-content/uploads', 0755 );
+		$this->assertSame( 'vault_failed', $result );
+		$this->assert_untouched();
+	}
+
+	public function test_files_that_must_not_be_moved() {
+		$this->put( 'wp-content/plugins/towerhound/src/a.php', self::CODE );
+		$this->assertSame( 'file_own', $this->fix( 'wp-content/plugins/towerhound/src/a.php', Repairs::QUARANTINE ) );
+		$this->assertSame( 'file_config', $this->fix( 'wp-config.php', Repairs::QUARANTINE ) );
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$stored = substr( Vault::dir(), strlen( ABSPATH ) ) . '/' . $this->row()['vault_file'];
+		$this->assertSame( 'file_own', $this->fix( $stored, Repairs::QUARANTINE ) );
+	}
+
+	public function test_sites_that_forbid_file_changes_are_respected() {
+		define( 'DISALLOW_FILE_MODS', true );
+		$this->assertSame( 'file_mods', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assert_untouched();
+	}
+
+	/* ---- Password ---- */
+
+	public function test_the_password_is_asked_once_per_login() {
+		$this->assertSame( 'password_wrong', Confirm::check() );
+		$_POST['password'] = 'wrong';
+		$this->assertSame( 'password_wrong', Confirm::check() );
+		$_POST['password'] = 'right';
+		$this->assertSame( '', Confirm::check() );
+		$_POST = array();
+		$this->assertSame( '', Confirm::check(), 'remembered' );
+		$GLOBALS['th_site']['session'] = 'token-2';
+		$this->assertSame( 'password_wrong', Confirm::check(), 'another login' );
+		$_POST['password']             = 'right';
+		$GLOBALS['th_site']['session'] = '';
+		$this->assertSame( '', Confirm::check() );
+		$this->assertTrue( Confirm::is_needed(), 'nothing to remember it by' );
+	}
+
+	public function test_guessing_is_stopped() {
+		$_POST['password'] = 'wrong';
+		for ( $i = 0; $i < Confirm::MAX_TRIES; $i++ ) {
+			$this->assertSame( 'password_wrong', Confirm::check() );
+		}
+		$_POST['password'] = 'right';
+		$this->assertSame( 'password_wait', Confirm::check() );
+	}
+
+	public function test_passwords_with_quotes_are_accepted_in_both_forms_that_wordpress_stores() {
+		$_POST['password'] = 'it\\\'s';
+		foreach ( array( "it's", 'it\\\'s' ) as $stored ) {
+			$GLOBALS['th_site']['transients'] = array();
+			$GLOBALS['th_site']['password']   = $stored;
+			$this->assertSame( '', Confirm::check() );
+		}
+	}
+
+	public function test_uninstalling_deletes_the_vault() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$parent = dirname( Vault::dir() );
+		Vault::destroy();
+		$this->assertDirectoryDoesNotExist( $parent );
+		$this->assertSame( '', Vault::dir() );
+	}
+
+	/* ---- Helpers ---- */
+
+	private function fix( $path, $kind ) {
+		return Repairs::fix(
+			array(
+				'id'           => 5,
+				'path'         => $path,
+				'path_hash'    => md5( $path ),
+				'rule_id'      => 'test.signature',
+				'category'     => 'file',
+				'last_scan_id' => 1,
+			),
+			$kind,
+			1
+		);
+	}
+
+	private function row() {
+		return end( $GLOBALS['wpdb']->rows );
+	}
+
+	private function put( $path, $content ) {
+		$abs = ABSPATH . $path;
+		if ( ! is_dir( dirname( $abs ) ) ) {
+			mkdir( dirname( $abs ), 0755, true );
+		}
+		file_put_contents( $abs, $content );
+	}
+
+	private function core( $path, $content ) {
+		$GLOBALS['th_site']['transients'][ 'towerhound_core_sums_' . md5( '7.2|en_US' ) ] = array( $path => md5( $content ) );
+		$GLOBALS['th_site']['downloads'][ 'https://core.svn.wordpress.org/tags/7.2/' . $path ] = $content;
+	}
+
+	private function assert_untouched() {
+		clearstatcache();
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
+		$this->assertSame( 0640, fileperms( ABSPATH . self::SHELL ) & 07777 );
+		$this->assertSame( 1700000000, filemtime( ABSPATH . self::SHELL ) );
+		$this->assertSame( array( '.', '..', 'shell.php' ), scandir( dirname( ABSPATH . self::SHELL ) ) );
+		$this->assertSame( array(), $GLOBALS['wpdb']->rows );
+		$this->assertSame( array(), '' === Vault::dir() ? array() : glob( Vault::dir() . '/*.quarantine' ) );
+	}
+
+	private function clean( $dir ) {
+		if ( is_link( $dir ) || is_file( $dir ) ) {
+			unlink( $dir );
+		} elseif ( is_dir( $dir ) ) {
+			foreach ( array_diff( scandir( $dir ), array( '.', '..' ) ) as $name ) {
+				$this->clean( "$dir/$name" );
+			}
+			rmdir( $dir );
+		}
+	}
+}

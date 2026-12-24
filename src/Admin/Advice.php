@@ -39,7 +39,7 @@ final class Advice {
 	private static function steps_malware() {
 		return array(
 			__( 'Compare the file with a clean copy of the same plugin, theme or WordPress version. If it is not part of it, treat it as malicious.', 'towerhound' ),
-			__( 'Delete the file, or replace it with the clean copy, over SFTP or in your host’s file manager.', 'towerhound' ),
+			__( 'Choose “Fix this file” below. It replaces the file with the original from WordPress.org, or moves it to quarantine if there is none.', 'towerhound' ),
 			__( 'Change the passwords of all administrators and of the database, then run the scan again.', 'towerhound' ),
 		);
 	}
@@ -52,7 +52,7 @@ final class Advice {
 	private static function steps_code() {
 		return array(
 			__( 'Compare the file with a clean copy of the plugin or theme it belongs to. If both are the same, ignore this finding.', 'towerhound' ),
-			__( 'If they differ, or you don’t know the file, replace or delete it over SFTP or in your host’s file manager, then run the scan again.', 'towerhound' ),
+			__( 'If they differ, or you don’t know the file, choose “Fix this file” below.', 'towerhound' ),
 		);
 	}
 
@@ -92,14 +92,14 @@ final class Advice {
 				'why'   => __( 'The uploads folder should only hold media. A PHP file here can run code if someone opens its address in a browser.', 'towerhound' ),
 				'steps' => array(
 					__( 'If you know the file, or the plugin that created it, ignore this finding.', 'towerhound' ),
-					__( 'If you don’t, delete the file over SFTP or in your host’s file manager, then run the scan again.', 'towerhound' ),
+					__( 'If you don’t, move it to quarantine with “Fix this file” below.', 'towerhound' ),
 				),
 			),
 			'location.php_in_media'        => array(
 				'why'   => __( 'This file looks like media but contains PHP code. Attackers hide code in images so that another file can load and run it.', 'towerhound' ),
 				'steps' => array(
 					__( 'If you have the original image or document, upload it again and delete this copy.', 'towerhound' ),
-					__( 'If you don’t know the file, delete it over SFTP or in your host’s file manager.', 'towerhound' ),
+					__( 'If you don’t know the file, move it to quarantine with “Fix this file” below.', 'towerhound' ),
 					__( 'Look for other findings that load this file, then run the scan again.', 'towerhound' ),
 				),
 			),
@@ -132,7 +132,7 @@ final class Advice {
 				'why'   => __( 'This file is in a folder that belongs to WordPress, but it is not part of your WordPress version. Attackers like these folders because few people look there.', 'towerhound' ),
 				'steps' => array(
 					__( 'If it is left over from an old WordPress version or was put there by your host, ignore this finding.', 'towerhound' ),
-					__( 'If you don’t know it, delete the file over SFTP or in your host’s file manager, then run the scan again.', 'towerhound' ),
+					__( 'If you don’t know it, move it to quarantine with “Fix this file” below.', 'towerhound' ),
 				),
 			),
 			'core.unknown_root_php'        => array(
@@ -221,14 +221,14 @@ final class Advice {
 				'why'   => __( 'The code saves an uploaded file under the name the visitor chose. Without a check of the file type, someone can upload a PHP file and run it.', 'towerhound' ),
 				'steps' => array(
 					__( 'If the file belongs to a plugin or theme, update it and check the file again.', 'towerhound' ),
-					__( 'If you don’t know the file, delete it over SFTP or in your host’s file manager. Small upload scripts are often left behind by attackers.', 'towerhound' ),
+					__( 'If you don’t know the file, move it to quarantine with “Fix this file” below. Small upload scripts are often left behind by attackers.', 'towerhound' ),
 				),
 			),
 			'php.write_request'            => array(
 				'why'   => __( 'The code writes text from a web request into a file. An attacker can use it to put new code on your site.', 'towerhound' ),
 				'steps' => array(
 					__( 'If the file belongs to a plugin or theme, compare it with a clean copy. If both are the same, ignore this finding.', 'towerhound' ),
-					__( 'If you don’t know the file, delete it over SFTP or in your host’s file manager, then run the scan again.', 'towerhound' ),
+					__( 'If you don’t know the file, move it to quarantine with “Fix this file” below.', 'towerhound' ),
 				),
 			),
 

@@ -1,0 +1,127 @@
+<?php
+/**
+ * Originals of WordPress, plugin and theme files.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Repair;
+
+use TowerHound\Scanner\CoreChecksums;
+use TowerHound\Scanner\CoreIntegrity;
+use TowerHound\Scanner\FileTypes;
+use TowerHound\Scanner\PackageChecksums;
+use TowerHound\Scanner\Packages;
+use TowerHound\Support\Paths;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Finds the WordPress.org release that a file belongs to and downloads the original.
+ *
+ * The scanner decides what is original: CoreIntegrity for WordPress itself, Packages for plugins and themes. A
+ * download that does not pass the same check is never used.
+ */
+final class Originals {
+
+	/** WordPress.org has no original of this file. */
+	const NONE = 'none';
+
+	/** WordPress.org could not be asked, or the download failed. */
+	const FAILED = 'failed';
+
+	/** Single files of every WordPress release, the same ones as in the release packages. */
+	const CORE_ENDPOINT = 'https://core.svn.wordpress.org/tags/';
+
+	/**
+	 * Larger files are not replaced.
+	 */
+	const MAX_BYTES = 20971520;
+
+	/**
+	 * Finds the original of a file. Asks WordPress.org for the checksums unless they are cached.
+	 *
+	 * @param string $path Stored path.
+	 * @return array|string {type: core, plugin or theme, slug, version, inside: path inside the release, checks: checksums of
+	 *                      the release}, or NONE or FAILED.
+	 */
+	public static function find( $path ) {
+		$uploads = Paths::uploads_prefix();
+		if ( FileTypes::in_uploads( $path, $uploads ) ) {
+			return self::NONE;
+		}
+		if ( false === strpos( $path, '/' ) || preg_match( '~^wp-(?:admin|includes)/~', $path ) ) {
+			$sets = CoreChecksums::sets();
+			if ( empty( $sets ) ) {
+				return self::FAILED;
+			}
+			$integrity = new CoreIntegrity( $sets );
+			if ( ! $integrity->is_listed( $path ) ) {
+				return self::NONE;
+			}
+			return array(
+				'type'    => 'core',
+				'slug'    => 'WordPress',
+				'version' => get_bloginfo( 'version' ),
+				'inside'  => $path,
+				'checks'  => $integrity,
+			);
+		}
+
+		$result = self::NONE;
+		foreach ( Packages::containing( $path, Packages::site_roots(), $uploads ) as $dir => $type ) {
+			$slug   = basename( $dir );
+			$inside = substr( $path, strlen( $dir ) + 1 );
+			foreach ( Packages::versions( $type, Paths::abs( $dir ) ) as $version ) {
+				$checksums = PackageChecksums::cached( $type, $slug, $version );
+				if ( null === $checksums ) {
+					$checksums = PackageChecksums::fetch( $type, $slug, $version, 15 );
+				}
+				if ( is_array( $checksums ) ) {
+					if ( ! empty( $checksums[ $inside ] ) ) {
+						return array(
+							'type'    => $type,
+							'slug'    => $slug,
+							'version' => $version,
+							'inside'  => $inside,
+							'checks'  => $checksums,
+						);
+					}
+					break;
+				}
+				if ( PackageChecksums::FAILED === $checksums ) {
+					$result = self::FAILED;
+				}
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * Downloads an original.
+	 *
+	 * @param array $original See find().
+	 * @return string|null Content that is not checked yet, see is_original().
+	 */
+	public static function download( array $original ) {
+		if ( 'core' !== $original['type'] ) {
+			return PackageChecksums::original( $original['type'], $original['slug'], $original['version'], $original['inside'], self::MAX_BYTES );
+		}
+		$url      = self::CORE_ENDPOINT . rawurlencode( $original['version'] ) . '/' . implode( '/', array_map( 'rawurlencode', explode( '/', $original['inside'] ) ) );
+		$response = wp_remote_get( $url, array( 'limit_response_size' => self::MAX_BYTES ) + PackageChecksums::request_args( 30 ) );
+		return 200 === (int) wp_remote_retrieve_response_code( $response ) ? (string) wp_remote_retrieve_body( $response ) : null;
+	}
+
+	/**
+	 * Whether a file has the content of the original.
+	 *
+	 * @param array  $original See find().
+	 * @param string $abs      Absolute path.
+	 * @return bool
+	 */
+	public static function is_original( array $original, $abs ) {
+		return $original['checks'] instanceof CoreIntegrity
+			? CoreIntegrity::OK === $original['checks']->verify( $original['inside'], $abs )
+			: Packages::is_original( $original['checks'], $original['inside'], $abs );
+	}
+}

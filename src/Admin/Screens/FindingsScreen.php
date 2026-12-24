@@ -12,6 +12,7 @@ use TowerHound\Admin\Advice;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Labels;
 use TowerHound\Admin\Ui;
+use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Origin;
 use TowerHound\Scanner\Preview;
@@ -176,6 +177,8 @@ final class FindingsScreen {
 			);
 		}
 		echo '<a class="th-link" data-th-nav href="' . esc_url( $url ) . '">' . esc_html( $text ) . '</a>';
+		/* translators: %s: number of files. */
+		echo '<a class="th-link" data-th-nav href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'quarantine' ) ) ) . '">' . esc_html( sprintf( __( 'Quarantine (%s)', 'towerhound' ), Format::number( Repairs::count() ) ) ) . '</a>';
 		Ui::search(
 			'th-search',
 			__( 'Search findings', 'towerhound' ),
@@ -257,6 +260,23 @@ final class FindingsScreen {
 		Ui::icon( 'copy', 16 );
 		echo '<span>' . esc_html__( 'Copy', 'towerhound' ) . '</span><span class="screen-reader-text"> ' . esc_html__( 'the path', 'towerhound' ) . '</span></button></div></div>';
 
+		$fields = array_filter(
+			array(
+				'id'          => (int) $row['id'],
+				'next'        => $next,
+				'list_status' => $filter['status'],
+				'severity'    => $filter['severity'],
+				's'           => $filter['s'],
+				'show'        => isset( $filter['show'] ) ? $filter['show'] : '',
+			)
+		);
+		$here   = array_merge( $filter, array( 'finding' => $row['id'] ) );
+		if ( 'fix' === AdminPage::arg( 'do' ) && 'core.missing' !== $row['rule_id'] ) {
+			FixPanel::render( $row, $fields, AdminPage::url( 'findings', $here ) );
+			echo '</section>';
+			return;
+		}
+
 		echo '<div class="th-block"><h3 class="th-h4">' . esc_html__( 'Why it was flagged', 'towerhound' ) . '</h3><p>' . esc_html( $advice['why'] ) . '</p></div>';
 
 		if ( $origin ) {
@@ -280,20 +300,15 @@ final class FindingsScreen {
 			echo '<p class="th-muted">' . esc_html__( 'The file is not there any more. Check it again to close this finding.', 'towerhound' ) . '</p>';
 		}
 
-		$fields = array_filter(
-			array(
-				'id'          => (int) $row['id'],
-				'next'        => $next,
-				'list_status' => $filter['status'],
-				'severity'    => $filter['severity'],
-				's'           => $filter['s'],
-				'show'        => isset( $filter['show'] ) ? $filter['show'] : '',
-			)
-		);
-		$nonce  = 'towerhound_finding_' . $row['id'];
+		$nonce = 'towerhound_finding_' . $row['id'];
 		echo '<div class="th-actions">';
+		if ( $exists ) {
+			echo '<a class="th-btn th-btn-primary" data-th-nav="detail" href="' . esc_url( AdminPage::url( 'findings', $here + array( 'do' => 'fix' ) ) ) . '">';
+			Ui::icon( 'check', 16, '2' );
+			echo esc_html__( 'Fix this file', 'towerhound' ) . '</a>';
+		}
 		Ui::form( 'recheck', $nonce, $fields );
-		echo '<button type="submit" class="th-btn th-btn-primary">';
+		echo '<button type="submit" class="th-btn' . ( $exists ? '' : ' th-btn-primary' ) . '">';
 		Ui::icon( 'refresh', 16 );
 		echo esc_html__( 'Check file again', 'towerhound' ) . '</button></form>';
 		$ignored = 'ignored' === $row['status'];

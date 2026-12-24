@@ -23,6 +23,7 @@ if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_dat
 	return;
 }
 
+\TowerHound\Repair\Vault::destroy();
 \TowerHound\Support\Schema::drop();
 delete_option( 'towerhound_settings' );
 delete_option( 'towerhound_boot' );
