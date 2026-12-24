@@ -14,6 +14,7 @@ use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
@@ -97,6 +98,7 @@ final class Plugin {
 		LoginGuard::prune( $now - $log_days * DAY_IN_SECONDS );
 		Blocks::prune();
 		Traffic::prune();
+		Repairs::settle();
 		Scans::prune( $scan_keep );
 		Findings::prune_resolved( $scan_keep );
 

@@ -1,0 +1,129 @@
+<?php
+/**
+ * Checks whether the site still works.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Repair;
+
+use TowerHound\Admin\AdminPage;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Opens pages of the own site before and after a file is changed.
+ *
+ * The TowerHound page is opened with the login of the current user, because it is where a change can be taken back.
+ * WordPress does the same after an edit in its plugin and theme editor. These requests go to the own site only and
+ * do not follow redirects.
+ */
+final class Probe {
+
+	/** The page is broken or did not answer. */
+	const BROKEN = 0;
+
+	/** Something answered, but not with a complete page. */
+	const ANSWERS = 1;
+
+	/** The page is complete. */
+	const COMPLETE = 2;
+
+	/**
+	 * Opens the pages.
+	 *
+	 * @return int[]|null Page => state, or null when the TowerHound page does not open. Nothing can be said about the
+	 *                    site then.
+	 */
+	public static function run() {
+		$states = array();
+		foreach ( array( 'admin', 'home', 'login' ) as $page ) {
+			$states[ $page ] = self::open( $page );
+			if ( 'admin' === $page && self::COMPLETE !== $states[ $page ] ) {
+				return null;
+			}
+		}
+		return $states;
+	}
+
+	/**
+	 * Whether every page is at least as good as before. A page that fails gets a second chance, so that a hiccup of
+	 * the server does not count as damage.
+	 *
+	 * @param int[] $before See run().
+	 * @return bool
+	 */
+	public static function still_works( array $before ) {
+		foreach ( $before as $page => $state ) {
+			if ( self::open( $page ) >= $state ) {
+				continue;
+			}
+			sleep( 1 );
+			if ( self::open( $page ) < $state ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Opens one page.
+	 *
+	 * @param string $page admin, home or login.
+	 * @return int State.
+	 */
+	private static function open( $page ) {
+		$check = array( 'towerhound_check' => bin2hex( random_bytes( 8 ) ) ); // Not in any page cache.
+		$args  = array(
+			'timeout'     => 15,
+			'redirection' => 'admin' === $page ? 0 : 3,
+			'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter for requests to the own site.
+			'headers'     => array( 'Cache-Control' => 'no-cache' ),
+		);
+		if ( 'admin' === $page ) {
+			if ( PHP_SESSION_ACTIVE === session_status() ) {
+				session_write_close(); // The other request would wait for this one.
+			}
+			$url             = AdminPage::url( 'settings', $check );
+			$args['cookies'] = array_filter( wp_unslash( $_COOKIE ), array( __CLASS__, 'is_plain' ), ARRAY_FILTER_USE_BOTH );
+			// Sites behind a password of the web server.
+			if ( isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ) {
+				$args['headers']['Authorization'] = 'Basic ' . base64_encode( wp_unslash( $_SERVER['PHP_AUTH_USER'] ) . ':' . wp_unslash( $_SERVER['PHP_AUTH_PW'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sent back to the same site unchanged.
+			}
+		} else {
+			$url = add_query_arg( $check, 'home' === $page ? home_url( '/' ) : wp_login_url() );
+		}
+		$response = wp_remote_get( $url, $args );
+		return self::state( $page, (int) wp_remote_retrieve_response_code( $response ), (string) wp_remote_retrieve_body( $response ) );
+	}
+
+	/**
+	 * Whether a cookie can be sent. PHP decodes line breaks in cookies, which would start another header.
+	 *
+	 * @param mixed      $value Value.
+	 * @param int|string $name  Name.
+	 * @return bool
+	 */
+	private static function is_plain( $value, $name ) {
+		return is_string( $value ) && ! preg_match( '/[\x00-\x1F\x7F]/', $name . $value );
+	}
+
+	/**
+	 * Judges an answer. PHP can stop in the middle of a page and still report success, so the end of the page counts.
+	 *
+	 * @param string $page   Page.
+	 * @param int    $status HTTP status, 0 without an answer.
+	 * @param string $body   Body.
+	 * @return int State.
+	 */
+	public static function state( $page, $status, $body ) {
+		if ( $status < 100 || $status >= 500 ) {
+			return self::BROKEN;
+		}
+		$is_complete = 200 === $status && false !== stripos( $body, '</html>' );
+		if ( 'admin' === $page ) {
+			$is_complete = $is_complete && false !== strpos( $body, 'id="th-main"' );
+		}
+		return $is_complete ? self::COMPLETE : self::ANSWERS;
+	}
+}

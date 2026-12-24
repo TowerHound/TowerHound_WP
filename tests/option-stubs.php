@@ -23,6 +23,7 @@ class TowerHound_Counting_Database {
 	public $is_locked = false; // Whether options cannot be written.
 
 	public function prepare( $sql, ...$args ) {
+		$args = isset( $args[0] ) && is_array( $args[0] ) ? $args[0] : $args; // WordPress takes both.
 		return vsprintf( str_replace( '%s', "'%s'", $sql ), $args );
 	}
 	public function insert( $table, $row ) {

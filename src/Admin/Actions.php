@@ -11,6 +11,7 @@ use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
@@ -32,7 +33,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'clear_log', 'unlock' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'clear_log', 'unlock', 'fix_file', 'restore_file' );
 
 	/**
 	 * Registers the handlers.
@@ -80,6 +81,45 @@ final class Actions {
 			'block_full'       => array( 'error', sprintf( __( 'Not blocked: the list is full (%s). Remove blocks you no longer need, or block a range instead of single addresses.', 'towerhound' ), Blocks::MAX ) ),
 			'log_cleared'      => array( 'ok', __( 'Blocked requests deleted.', 'towerhound' ) ),
 			'unlocked'         => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
+		) + self::repair_messages();
+	}
+
+	/**
+	 * Messages about changed files.
+	 *
+	 * @return array[]
+	 */
+	private static function repair_messages() {
+		return array(
+			'file_quarantined'   => array( 'ok', __( 'File moved to quarantine. You can put it back under Quarantine.', 'towerhound' ) ),
+			'file_replaced'      => array( 'ok', __( 'File replaced with the original from WordPress.org. The earlier version is kept under Quarantine.', 'towerhound' ) ),
+			'file_restored'      => array( 'ok', __( 'File put back as it was.', 'towerhound' ) ),
+			'restored_unchecked' => array( 'ok', __( 'File put back as it was. TowerHound could not check whether your site still works, so open it now.', 'towerhound' ) ),
+			'fix_undone'         => array( 'error', __( 'Your site stopped working after this change, so TowerHound took it back at once. Everything is as it was before.', 'towerhound' ) ),
+			'undo_failed'        => array( 'error', __( 'Your site stopped working after this change, and the file could not be put back. Try to put it back under Quarantine, or upload a clean copy over SFTP.', 'towerhound' ) ),
+			'fix_unchecked'      => array( 'error', __( 'Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself.', 'towerhound' ) ),
+			'fix_busy'           => array( 'error', __( 'Nothing was changed, because TowerHound is still busy with another file change. Try again in a few minutes.', 'towerhound' ) ),
+			'fix_cached'         => array( 'error', __( 'Nothing was changed. This server keeps old versions of PHP files in memory (OPcache) and does not let TowerHound clear them, so the change would have no effect and could not be checked. Ask your host to allow opcache_invalidate() for your site.', 'towerhound' ) ),
+			'vault_failed'       => array( 'error', __( 'Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space.', 'towerhound' ) ),
+			'original_none'      => array( 'error', __( 'Nothing was changed. TowerHound found no original of this file on WordPress.org.', 'towerhound' ) ),
+			'original_failed'    => array( 'error', __( 'Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later.', 'towerhound' ) ),
+			'file_changed'       => array( 'error', __( 'Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again.', 'towerhound' ) ),
+			'file_mods'          => array( 'error', __( 'File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that.', 'towerhound' ) ),
+			'file_config'        => array( 'error', __( 'wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there.', 'towerhound' ) ),
+			'file_own'           => array( 'error', __( 'This file belongs to TowerHound itself. To repair it, delete the plugin and install it again.', 'towerhound' ) ),
+			'file_unsafe'        => array( 'error', __( 'TowerHound does not change this file, because its path does not lead to a regular file of your site.', 'towerhound' ) ),
+			'file_link'          => array( 'error', __( 'TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else.', 'towerhound' ) ),
+			'file_missing'       => array( 'error', __( 'The file is not there any more. Check it again to close this finding.', 'towerhound' ) ),
+			'file_unreadable'    => array( 'error', __( 'The web server is not allowed to read this file, so no copy of it can be saved.', 'towerhound' ) ),
+			'file_readonly'      => array( 'error', __( 'Nothing was changed, because the web server is not allowed to change files in this folder. Correct the permissions of the folder or ask your host.', 'towerhound' ) ),
+			'restore_missing'    => array( 'error', __( 'This file is no longer in quarantine.', 'towerhound' ) ),
+			'restore_no_dir'     => array( 'error', __( 'The folder of this file does not exist any more, so the file cannot be put back.', 'towerhound' ) ),
+			'restore_conflict'   => array( 'error', __( 'Nothing was changed. There is a different file in this place now, for example from an update, and it would be overwritten.', 'towerhound' ) ),
+			'restore_damaged'    => array( 'error', __( 'Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable.', 'towerhound' ) ),
+			'file_gone'          => array( 'error', __( 'This did not work, because something else deleted or changed the new file at once, for example a virus scanner of your host.', 'towerhound' ) ),
+			'password_wrong'     => array( 'error', __( 'Nothing was changed. The password is not correct.', 'towerhound' ) ),
+			'password_busy'      => array( 'error', __( 'Nothing was changed. Your password is being checked in another request. Try again.', 'towerhound' ) ),
+			'password_wait'      => array( 'error', __( 'Nothing was changed. There were too many wrong passwords. Try again in 15 minutes.', 'towerhound' ) ),
 		);
 	}
 
@@ -307,6 +347,53 @@ final class Actions {
 		self::guard( 'towerhound_unlock_' . $id );
 		LoginGuard::unlock( $id );
 		return self::outcome( 'firewall', 'unlocked' );
+	}
+
+	/**
+	 * Quarantines the file of a finding or replaces it with the original.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function fix_file() {
+		$id = self::posted_id();
+		self::guard( 'towerhound_fix_' . $id );
+		$row = Findings::get( $id );
+		if ( ! $row || 'resolved' === $row['status'] ) {
+			return self::outcome( 'findings', 'finding_missing', self::list_args() );
+		}
+		$code = Confirm::check();
+		if ( '' === $code ) {
+			$kind = isset( $_POST['kind'] ) && Repairs::REPLACE === $_POST['kind'] ? Repairs::REPLACE : Repairs::QUARANTINE; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+			$code = Repairs::fix( $id, $kind, get_current_user_id() );
+		}
+		if ( in_array( $code, array( 'file_quarantined', 'file_replaced', 'finding_missing' ), true ) ) {
+			return self::outcome( 'findings', $code, self::list_args( true ) );
+		}
+		$args = array(
+			'finding' => $id,
+			'do'      => 'fix',
+		);
+		return self::outcome( 'findings', $code, $args + self::list_args() );
+	}
+
+	/**
+	 * Puts a quarantined or replaced file back.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function restore_file() {
+		$id = self::posted_id();
+		self::guard( 'towerhound_restore_' . $id );
+		$code = Confirm::check();
+		if ( '' === $code ) {
+			$code = Repairs::restore( $id );
+		}
+		$is_done = in_array( $code, array( 'file_restored', 'restored_unchecked' ), true );
+		$args    = array(
+			'view' => 'quarantine',
+			'item' => $is_done ? '' : $id,
+		);
+		return self::outcome( 'findings', $code, $args );
 	}
 
 	/**

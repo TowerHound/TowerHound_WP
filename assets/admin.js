@@ -390,14 +390,15 @@
 	}
 
 	/**
-	 * Whether the settings must not be replaced: there are unsaved changes or the cursor is in a field.
+	 * Whether the content must not be replaced: there are unsaved changes, the cursor is in a field of the settings, or
+	 * a password is being asked for.
 	 *
 	 * @return {boolean}
 	 */
 	function isEditing() {
 		var form = settingsForm();
 		var active = document.activeElement;
-		return isDirty() || ( !! form && form.contains( active ) && active.matches( 'input, textarea, select' ) );
+		return isDirty() || !! find( '.th-fix-form' ) || ( !! form && form.contains( active ) && active.matches( 'input, textarea, select' ) );
 	}
 
 	function showDirty() {
@@ -527,7 +528,7 @@
 			}
 			showMessage( result.message, 'ok' );
 			// The next finding belongs to the list that the action was started from.
-			refresh( result.url && from === window.location.href ? result.url : window.location.href, form, null === sent ? isEditing : isDirty );
+			refresh( result.url && from === window.location.href ? result.url : window.location.href, form, null !== sent ? isDirty : form.classList.contains( 'th-fix-form' ) ? isDirty : isEditing );
 		}, function ( error ) {
 			release( button );
 			showProblem( form, error.message );

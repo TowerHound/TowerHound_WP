@@ -82,7 +82,7 @@ final class FileTypes {
 			return false;
 		}
 		$harmless = array( T_OPEN_TAG, T_CLOSE_TAG, T_COMMENT, T_DOC_COMMENT, T_WHITESPACE );
-		foreach ( token_get_all( $source ) as $token ) {
+		foreach ( @token_get_all( $source ) as $token ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- binary input produces warnings before PHP 8.
 			if ( ! is_array( $token ) ) {
 				return false;
 			}

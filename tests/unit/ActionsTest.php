@@ -43,6 +43,8 @@ final class ActionsTest extends TestCase {
 			'unblock_ip'     => array( 'unblock_ip', 'towerhound_unblock_192.0.2.7' ),
 			'clear_log'      => array( 'clear_log', 'towerhound_clear_log' ),
 			'unlock'         => array( 'unlock', 'towerhound_unlock_7' ),
+			'fix_file'       => array( 'fix_file', 'towerhound_fix_7' ),
+			'restore_file'   => array( 'restore_file', 'towerhound_restore_7' ),
 		);
 	}
 

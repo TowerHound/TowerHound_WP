@@ -19,6 +19,7 @@ final class PackageChecksums {
 
 	const PLUGIN_ENDPOINT = 'https://downloads.wordpress.org/plugin-checksums/';
 	const THEME_ENDPOINT  = 'https://downloads.wordpress.org/theme/';
+	const PLUGIN_PACKAGES = 'https://downloads.wordpress.org/plugin/';
 
 	/** The directory does not have this plugin, theme or version. */
 	const MISSING = 'missing';
@@ -154,13 +155,80 @@ final class PackageChecksums {
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			return self::MISSING;
 		}
+		return self::with_package(
+			Packages::THEME,
+			$slug,
+			$version,
+			$timeout,
+			function ( $file ) use ( $slug ) {
+				return self::hash_zip( $file, $slug );
+			}
+		);
+	}
+
+	/**
+	 * Downloads a release and returns one of its files. The caller has to compare it with the checksums.
+	 *
+	 * @param string $type    Packages::PLUGIN or Packages::THEME.
+	 * @param string $slug    Directory name.
+	 * @param string $version Version.
+	 * @param string $inside  Path inside the package.
+	 * @param int    $max     Largest file in bytes.
+	 * @return string|null Content.
+	 */
+	public static function original( $type, $slug, $version, $inside, $max ) {
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			return null;
+		}
+		$result = self::with_package(
+			$type,
+			$slug,
+			$version,
+			60,
+			function ( $file ) use ( $slug, $inside, $max ) {
+				return array( self::read_zip( $file, $slug . '/' . $inside, $max ) );
+			}
+		);
+		return is_array( $result ) ? $result[0] : null;
+	}
+
+	/**
+	 * Reads one file of a package.
+	 *
+	 * @param string $file Absolute path of the zip file.
+	 * @param string $name Name in the zip file.
+	 * @param int    $max  Largest file in bytes.
+	 * @return string|null
+	 */
+	public static function read_zip( $file, $name, $max ) {
+		$zip = new \ZipArchive();
+		if ( true !== $zip->open( $file ) ) {
+			return null;
+		}
+		$stat    = $zip->statName( $name );
+		$content = $stat && $stat['size'] <= $max ? $zip->getFromName( $name ) : false;
+		$zip->close();
+		return is_string( $content ) ? $content : null;
+	}
+
+	/**
+	 * Downloads a release to a temporary file and deletes it after use.
+	 *
+	 * @param string   $type    Packages::PLUGIN or Packages::THEME.
+	 * @param string   $slug    Directory name.
+	 * @param string   $version Version.
+	 * @param int      $timeout Seconds.
+	 * @param callable $read    Gets the path of the zip file.
+	 * @return mixed What $read returned, or MISSING or FAILED.
+	 */
+	private static function with_package( $type, $slug, $version, $timeout, $read ) {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		$file = wp_tempnam( 'towerhound' );
 		if ( ! $file ) {
 			return self::FAILED;
 		}
 		$response = wp_remote_get(
-			self::THEME_ENDPOINT . rawurlencode( $slug . '.' . $version ) . '.zip',
+			( Packages::THEME === $type ? self::THEME_ENDPOINT : self::PLUGIN_PACKAGES ) . rawurlencode( $slug . '.' . $version ) . '.zip',
 			array(
 				'stream'              => true,
 				'filename'            => $file,
@@ -168,7 +236,7 @@ final class PackageChecksums {
 			) + self::request_args( $timeout )
 		);
 		$problem  = self::problem( $response );
-		$result   = '' !== $problem ? $problem : self::hash_zip( $file, $slug );
+		$result   = '' !== $problem ? $problem : $read( $file );
 		wp_delete_file( $file );
 		return $result;
 	}

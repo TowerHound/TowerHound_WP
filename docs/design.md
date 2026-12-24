@@ -544,7 +544,8 @@ synthetic samples that match test-only signatures (EICAR-style). Real samples ne
 Quarantined files live under `uploads/`, which is web-accessible and may execute PHP on a badly configured server.
 Therefore a quarantined file is stored as base64 inside a `.quarantine` file (not valid PHP, no PHP extension) in a
 directory with a random name, an `index.php` and a deny-all `.htaccess`. The original path, hash, permissions and
-the finding ID are kept in the database for restore.
+the finding ID are kept in the database for restore. `README.md` ("How a file is changed") describes the implementation,
+including the check of the site and how a change is undone.
 
 ## 9. Decisions and remaining questions
 

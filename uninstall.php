@@ -19,15 +19,18 @@ wp_clear_scheduled_hook( 'towerhound_traffic_expire' );
 delete_option( 'towerhound_scan_lock' );
 delete_option( 'towerhound_live' );
 
+global $wpdb;
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'towerhound_lock_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
 if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {
 	return;
 }
 
+\TowerHound\Repair\Vault::destroy();
 \TowerHound\Support\Schema::drop();
 delete_option( 'towerhound_settings' );
 delete_option( 'towerhound_boot' );
 delete_option( 'towerhound_blocks' );
 
-global $wpdb;
 // Cached core checksums (transients named towerhound_core_sums_*).
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_towerhound_' ) . '%', $wpdb->esc_like( '_transient_timeout_towerhound_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,23 +24,25 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
+* **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
 * **Quick search.** Press `/` on any TowerHound page to find a file, a finding, an IP address or a setting.
 
-The plugin detects and reports; it never deletes or changes your files.
+TowerHound never changes your files on its own. It does so only when an administrator asks for it and confirms it with the password.
 
 = External services =
 
-TowerHound uses WordPress.org to find out whether files are original. It sends requests only during a scan and when you click **Check file again** on a finding:
+TowerHound uses WordPress.org to find out whether files are original. It sends requests only during a scan and when you click **Check file again** or **Fix this file** on a finding:
 
 * **WordPress checksums** from `https://api.wordpress.org/core/checksums/1.0/`. The request contains the WordPress version and the site locale.
 * **Plugin checksums** from `https://downloads.wordpress.org/plugin-checksums/`. The request contains the directory name and the version of one plugin.
 * **Original themes** from `https://downloads.wordpress.org/theme/`. The request contains the directory name and the version of one theme. The theme is downloaded to a temporary file, compared and deleted; it is never installed or run.
+* **The original of one file**, only when you choose to replace it: from `https://core.svn.wordpress.org/` for WordPress itself (the request contains the WordPress version and the path of the file), from `https://downloads.wordpress.org/plugin/` and `https://downloads.wordpress.org/theme/` for plugins and themes (directory name and version). The file is used only if it matches the official checksum.
 
 Plugins and themes are asked for one by one, and only when they have files that are new, changed or reported. This includes inactive ones, those in other copies of WordPress below your site, and paid or custom ones, because the plugin cannot know beforehand whether the directory has them. Plugins and themes whose header names another update source (`Update URI`) are left out. The requests do not contain the address of your site, file contents or personal data. As with every web request, WordPress.org sees the IP address of your server.
 
 WordPress.org is run by the WordPress project: [privacy policy](https://wordpress.org/about/privacy/).
 
-While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only.
+While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page.
 
 This version sends nothing to TowerHound. The firewall log and the live traffic stay in the database of your site. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
@@ -95,11 +97,33 @@ Always allowed addresses and logged-in administrators are let through even if th
 
 Cloudflare is detected automatically. For another proxy, select the matching header under **Firewall > Firewall settings**, otherwise all visitors appear with the proxy's address and a lockout would affect all of them. The page shows which address it finds for you.
 
+= What does "Fix this file" do? =
+
+If WordPress.org has the original of the file, TowerHound offers to replace the file with it. For other files, such as those of paid plugins and files that someone added, it offers quarantine.
+
+In both cases the current file is copied to a folder with a random name in your uploads directory, in a form that no web server can run. **Scan results > Quarantine** lists these files, and **Put back** restores content, permissions and modification time. Before a file is changed you have to enter your password; it counts for 15 minutes.
+
+TowerHound opens your site before and after the change. If a page that worked before does not work any more, the file is put back at once. If your site cannot open its own pages, or if the server keeps old versions of PHP files in memory and does not let TowerHound clear them, nothing is changed, because this check would not be possible. `wp-config.php` and the files of TowerHound itself are never moved, and nothing is changed on sites that set `DISALLOW_FILE_MODS`.
+
+= The server stopped in the middle of a change and my site is down. What now? =
+
+This is very unlikely. Connect over SFTP and open the folder of the file that you were changing. The earlier version is there under a name like `.towerhound-0123456789abcdef0123456789abcdef.tmp`. Rename it back to the name of the file. SFTP programs may hide names that start with a dot until you turn on "Show hidden files".
+
+= What happens to quarantined files when I delete the plugin? =
+
+They are deleted with it, unless **Keep data after uninstalling** is on under **Settings**. Put back what you still need first.
+
 = What happens to a finding that I ignore? =
 
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.6.0 =
+* New: **Fix this file** on a finding. Replaces a changed WordPress, plugin or theme file with the original from WordPress.org, or moves the file to quarantine.
+* New: **Scan results > Quarantine** lists quarantined and replaced files and puts them back with the same content, permissions and modification time.
+* The site is checked before and after every change. If it stops working, the file is put back by itself.
+* File changes need the password of the administrator. Nothing is ever changed automatically.
 
 = 0.5.0 =
 * New: block an IP address or a range for 1 hour, 24 hours, 7 days or permanently under **Firewall > Blocked addresses**, or with one click from the firewall log and the live traffic. Up to 1,000 blocks. Your own address, the address of the site and always allowed addresses cannot be blocked.

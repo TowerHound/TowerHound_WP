@@ -17,13 +17,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '3';
+	const VERSION        = '4';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
 	 * Short table names, without the WordPress prefix.
 	 */
-	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic' );
+	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic', 'quarantine' );
 
 	/**
 	 * Returns the full table name.
@@ -181,6 +181,24 @@ final class Schema {
   user_agent varchar(255) NOT NULL DEFAULT '',
   PRIMARY KEY  (id),
   KEY created_at (created_at)
+) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['quarantine']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  kind varchar(20) NOT NULL,
+  path text NOT NULL,
+  vault_file varchar(64) NOT NULL,
+  sha256 char(64) NOT NULL,
+  new_sha256 char(64) NOT NULL DEFAULT '',
+  size bigint(20) unsigned NOT NULL DEFAULT 0,
+  mode int(10) unsigned NOT NULL DEFAULT 0,
+  mtime bigint(20) unsigned NOT NULL DEFAULT 0,
+  rule_id varchar(64) NOT NULL DEFAULT '',
+  finding_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  created_at bigint(20) unsigned NOT NULL,
+  aside varchar(64) NOT NULL DEFAULT '',
+  PRIMARY KEY  (id)
 ) $charset;";
 
 		dbDelta( $sql );

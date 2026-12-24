@@ -305,7 +305,9 @@ final class AdminPage {
 		self::notice();
 		switch ( $tab ) {
 			case 'findings':
-				if ( $running && 'list' !== self::arg( 'view' ) ) {
+				if ( 'quarantine' === self::arg( 'view' ) ) {
+					Screens\QuarantineScreen::render();
+				} elseif ( $running && 'list' !== self::arg( 'view' ) ) {
 					Screens\ScanScreen::render( $running );
 				} else {
 					Screens\FindingsScreen::render( $running, $last );
