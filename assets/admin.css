@@ -742,6 +742,102 @@
 
 .towerhound-admin .th-flash-error .th-icon { color: var(--th-high); }
 
+/* Sticks below the admin bar and takes no space, so that a message moves nothing on the page. */
+.towerhound-admin .th-live {
+	position: sticky;
+	top: 44px;
+	z-index: 3;
+	height: 0;
+	padding: 0 28px;
+}
+
+.towerhound-admin .th-live .th-flash {
+	position: relative;
+	top: 12px;
+	width: fit-content;
+	max-width: 640px;
+	margin: 0 auto;
+	box-shadow: 0 8px 24px rgba(11, 18, 32, 0.16);
+}
+
+.towerhound-admin .th-app .th-flash-close {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--th-slate);
+	cursor: pointer;
+}
+
+.towerhound-admin .th-app .th-flash-close:hover {
+	background: rgba(11, 18, 32, 0.06);
+}
+
+.towerhound-admin .th-app .th-flash-close .th-icon {
+	color: inherit;
+}
+
+/* Says next to a button why its action failed. */
+.towerhound-admin .th-app .th-problem[role="alert"] {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	max-width: 64ch;
+	font-size: 14px;
+	line-height: 1.45;
+	text-align: left;
+	color: var(--th-high);
+}
+
+.towerhound-admin .th-problem span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.towerhound-admin .th-app form + .th-problem {
+	margin-top: 8px;
+}
+
+.towerhound-admin .th-list-foot .th-problem {
+	flex: 1 1 100%;
+	max-width: none;
+}
+
+.towerhound-admin .th-savebar .th-problem {
+	flex: 1 1 300px;
+	min-width: 0;
+}
+
+.towerhound-admin .th-app .is-busy {
+	position: relative;
+	color: transparent;
+	cursor: progress;
+}
+
+.towerhound-admin .th-app .is-busy .th-icon {
+	visibility: hidden;
+}
+
+.towerhound-admin .th-app .is-busy::after {
+	content: "";
+	position: absolute;
+	top: calc(50% - 7px);
+	left: calc(50% - 7px);
+	width: 14px;
+	height: 14px;
+	border: 2px solid rgba(11, 18, 32, 0.25);
+	border-top-color: var(--th-night);
+	border-radius: 50%;
+	animation: th-spin 1s linear infinite;
+}
+
 .towerhound-admin .th-empty {
 	display: flex;
 	flex-direction: column;
@@ -1604,6 +1700,7 @@
 	bottom: 0;
 	z-index: 2;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
 	gap: 16px;
@@ -1832,6 +1929,11 @@
 }
 
 @media (max-width: 782px) {
+	.towerhound-admin .th-live {
+		top: 58px;
+		padding: 0 16px;
+	}
+
 	.towerhound-admin .th-header {
 		padding: 14px 16px 0;
 	}
@@ -1936,6 +2038,11 @@
 }
 
 @media (max-width: 600px) {
+	/* The admin bar scrolls away on small screens. */
+	.towerhound-admin .th-live {
+		top: 12px;
+	}
+
 	.towerhound-admin .th-hero {
 		flex-direction: column;
 		align-items: flex-start;
@@ -1978,6 +2085,7 @@
 	}
 
 	.towerhound-admin .th-spinner,
+	.towerhound-admin .th-app .is-busy::after,
 	.towerhound-admin [data-state="current"] .th-step-dot {
 		animation-duration: 6s;
 	}
