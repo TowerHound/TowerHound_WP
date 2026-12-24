@@ -7,6 +7,8 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Connect\Connection;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -270,11 +272,15 @@ final class Ui {
 	}
 
 	/**
-	 * Prints the button that starts a scan.
+	 * Prints the button that starts a scan, or the way to a key when the site has none.
 	 *
 	 * @param string $text Text.
 	 */
 	public static function scan_button( $text ) {
+		if ( ! Connection::can_scan() ) {
+			echo '<a class="th-btn th-btn-primary" href="' . esc_url( AdminPage::url() ) . '">' . esc_html__( 'Connect this site to scan', 'towerhound' ) . '</a>';
+			return;
+		}
 		self::form( 'scan_start', 'towerhound_scan_start' );
 		echo '<button type="submit" class="th-btn th-btn-primary">' . esc_html( $text ) . '</button></form>';
 	}

@@ -13,6 +13,7 @@ use TowerHound\Admin\Format;
 use TowerHound\Admin\Labels;
 use TowerHound\Admin\Ui;
 use TowerHound\Admin\Verdict;
+use TowerHound\Connect\Connection;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Scanner\Findings;
@@ -36,13 +37,24 @@ final class DashboardScreen {
 		$counts = Findings::by_severity();
 		$latest = Scans::latest_finished();
 
+		ConnectScreen::elsewhere();
 		echo '<div class="th-grid"><div class="th-col-8">';
 		$high    = $counts['critical'] + $counts['high'];
 		$verdict = Verdict::decide( $high, array_sum( $counts ) - $high, null !== $last, $latest ? $latest['status'] : '', null !== $running );
-		self::hero( $verdict, $counts, $last, $latest, $running );
+		if ( Connection::can_scan() ) {
+			self::hero( $verdict, $counts, $last, $latest, $running );
+		} else {
+			ConnectScreen::card( $last );
+		}
 		echo '</div><div class="th-col-4">';
 		self::protection();
 		echo '</div></div>';
+		if ( ! Connection::can_scan() ) {
+			ConnectScreen::sent();
+			if ( ! $last ) {
+				return; // There are no numbers yet.
+			}
+		}
 
 		if ( $last && '' !== (string) $last['notes'] ) {
 			Ui::note( 'medium', $last['notes'] );
@@ -234,14 +246,17 @@ final class DashboardScreen {
 		$s     = Settings::all();
 		$next  = Format::next_scan();
 		$fw    = AdminPage::url( 'firewall', array( 'view' => 'settings' ) );
+		$scans = '' === $next
+			? ( Connection::can_scan() ? __( 'Scans run only when you start them', 'towerhound' ) : __( 'Starts once the site is connected', 'towerhound' ) )
+			/* translators: %s: day and time, e.g. "tomorrow, 2:43 pm". */
+			: sprintf( __( 'Next one %s', 'towerhound' ), $next );
 		$items = array(
 			array(
 				'clock',
 				__( 'Daily scan', 'towerhound' ),
-				/* translators: %s: day and time, e.g. "tomorrow, 2:43 pm". */
-				'' === $next ? __( 'Scans run only when you start them', 'towerhound' ) : sprintf( __( 'Next one %s', 'towerhound' ), $next ),
+				$scans,
 				'' !== $next,
-				AdminPage::url( 'settings' ),
+				Connection::can_scan() ? AdminPage::url( 'settings' ) : AdminPage::url() . '#th-connect',
 			),
 			array(
 				'wall',

@@ -7,6 +7,7 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Connect\Connection;
 use TowerHound\Plugin;
 use TowerHound\Support\Settings;
 
@@ -104,7 +105,7 @@ final class Format {
 	 * @return string Empty when no automatic scan is planned.
 	 */
 	public static function next_scan( $about = false ) {
-		$timestamp = 'daily' === Settings::get( 'scan_schedule' ) ? (int) wp_next_scheduled( Plugin::DAILY_HOOK ) : 0;
+		$timestamp = 'daily' === Settings::get( 'scan_schedule' ) && Connection::can_scan() ? (int) wp_next_scheduled( Plugin::DAILY_HOOK ) : 0;
 		if ( 0 === $timestamp ) {
 			return '';
 		}
