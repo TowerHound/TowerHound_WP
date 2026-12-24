@@ -55,9 +55,9 @@ final class FixPanel {
 			echo '<p>' . esc_html(
 				Originals::FAILED === $original
 					? __( 'WordPress.org could not be reached, so TowerHound does not know whether there is an original of this file. You can try again later or move the file to quarantine.', 'towerhound' )
-					: __( 'WordPress.org has no original of this file. That is normal for paid and custom plugins and themes, and for files that someone added. Quarantine is the right choice if the file is malicious.', 'towerhound' )
+					: __( 'TowerHound found no original of this file on WordPress.org. That is normal for paid and custom plugins and themes, and for files that someone added. Quarantine is the right choice if the file is malicious.', 'towerhound' )
 			) . '</p>';
-			echo '<p>' . esc_html__( 'In quarantine the file cannot run and cannot be opened from the web. You can put it back at any time.', 'towerhound' ) . '</p>';
+			echo '<p>' . esc_html__( 'In quarantine the file is stored in a form that cannot run. You can put it back at any time.', 'towerhound' ) . '</p>';
 		}
 		echo '<p class="th-muted">' . esc_html__( 'TowerHound opens your site before and after the change. If it stops working, the file is put back by itself. This can take a minute.', 'towerhound' ) . '</p>';
 		Confirm::field();

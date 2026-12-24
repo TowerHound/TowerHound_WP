@@ -28,7 +28,7 @@ final class QuarantineScreen {
 	 */
 	public static function render() {
 		Repairs::settle();
-		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . esc_html__( 'Quarantine', 'towerhound' ) . '</h1><p class="th-muted">' . esc_html__( 'Files you moved to quarantine, and earlier versions of files you replaced. They cannot run and cannot be opened from the web.', 'towerhound' ) . '</p></div><a class="th-link" data-th-nav href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'list' ) ) ) . '">' . esc_html__( 'Back to the findings', 'towerhound' ) . '</a></div>';
+		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . esc_html__( 'Quarantine', 'towerhound' ) . '</h1><p class="th-muted">' . esc_html__( 'Files you moved to quarantine, and earlier versions of files you replaced. They are stored in a form that cannot run.', 'towerhound' ) . '</p></div><a class="th-link" data-th-nav href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'list' ) ) ) . '">' . esc_html__( 'Back to the findings', 'towerhound' ) . '</a></div>';
 
 		$item = Repairs::get( AdminPage::int_arg( 'item' ) );
 		if ( $item ) {

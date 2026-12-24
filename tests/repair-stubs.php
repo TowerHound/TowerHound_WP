@@ -106,7 +106,13 @@ function wp_remote_get( $url, $args = array() ) {
 		$page = strpos( $url, 'wp-admin' ) ? 'admin' : ( strpos( $url, 'wp-login' ) ? 'login' : 'home' );
 		return call_user_func( $site['page'], $page, $args );
 	}
-	return isset( $site['downloads'][ $url ] ) ? array( 200, $site['downloads'][ $url ] ) : array( 404, '' );
+	if ( ! isset( $site['downloads'][ $url ] ) ) {
+		return array( 404, '' );
+	}
+	if ( ! empty( $args['stream'] ) ) {
+		file_put_contents( $args['filename'], $site['downloads'][ $url ] );
+	}
+	return array( 200, $site['downloads'][ $url ] );
 }
 function is_wp_error( $value ) {
 	return null === $value;
@@ -116,6 +122,12 @@ function wp_remote_retrieve_response_code( $response ) {
 }
 function wp_remote_retrieve_body( $response ) {
 	return $response ? $response[1] : '';
+}
+function wp_tempnam( $name ) {
+	return tempnam( sys_get_temp_dir(), $name );
+}
+function wp_delete_file( $file ) {
+	unlink( $file );
 }
 // Users.
 function wp_get_current_user() {

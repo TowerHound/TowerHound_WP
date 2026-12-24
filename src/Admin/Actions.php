@@ -100,7 +100,7 @@ final class Actions {
 			'fix_unchecked'      => array( 'error', __( 'Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself.', 'towerhound' ) ),
 			'fix_busy'           => array( 'error', __( 'This file is being changed right now. Try again in a few minutes.', 'towerhound' ) ),
 			'vault_failed'       => array( 'error', __( 'Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space.', 'towerhound' ) ),
-			'original_none'      => array( 'error', __( 'Nothing was changed. WordPress.org has no original of this file.', 'towerhound' ) ),
+			'original_none'      => array( 'error', __( 'Nothing was changed. TowerHound found no original of this file on WordPress.org.', 'towerhound' ) ),
 			'original_failed'    => array( 'error', __( 'Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later.', 'towerhound' ) ),
 			'file_changed'       => array( 'error', __( 'Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again.', 'towerhound' ) ),
 			'file_mods'          => array( 'error', __( 'File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that.', 'towerhound' ) ),

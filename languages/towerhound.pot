@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T12:42:51+00:00\n"
-"Project-Id-Version: TowerHound 0.5.0\n"
+"POT-Creation-Date: 2026-12-24T15:12:11+00:00\n"
+"Project-Id-Version: TowerHound 0.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -21,7 +21,7 @@ msgstr ""
 #: src/Admin/AdminPage.php:68
 #: src/Admin/AdminPage.php:80
 #: src/Admin/AdminPage.php:90
-#: src/Admin/AdminPage.php:372
+#: src/Admin/AdminPage.php:374
 msgid "TowerHound"
 msgstr ""
 
@@ -40,112 +40,217 @@ msgstr ""
 msgid "https://towerhound.com"
 msgstr ""
 
-#: src/Admin/Actions.php:57
+#: src/Admin/Actions.php:58
 msgid "Settings saved."
 msgstr ""
 
-#: src/Admin/Actions.php:58
+#: src/Admin/Actions.php:59
 msgid "Scan started."
 msgstr ""
 
-#: src/Admin/Actions.php:59
+#: src/Admin/Actions.php:60
 msgid "A scan is already running."
 msgstr ""
 
-#: src/Admin/Actions.php:60
+#: src/Admin/Actions.php:61
 msgid "Scan stopped. The results of earlier scans are unchanged."
 msgstr ""
 
-#: src/Admin/Actions.php:61
+#: src/Admin/Actions.php:62
 msgid "The scan had already ended."
 msgstr ""
 
-#: src/Admin/Actions.php:62
+#: src/Admin/Actions.php:63
 msgid "Finding ignored. It comes back if the file changes."
 msgstr ""
 
-#: src/Admin/Actions.php:63
+#: src/Admin/Actions.php:64
 msgid "Finding restored to the open list."
 msgstr ""
 
-#: src/Admin/Actions.php:64
+#: src/Admin/Actions.php:65
 msgid "This finding no longer exists."
 msgstr ""
 
-#: src/Admin/Actions.php:65
+#: src/Admin/Actions.php:66
 msgid "File checked again. The finding still applies."
 msgstr ""
 
-#: src/Admin/Actions.php:66
+#: src/Admin/Actions.php:67
 msgid "File checked again. The problem is gone, so the finding was closed."
 msgstr ""
 
-#: src/Admin/Actions.php:67
+#: src/Admin/Actions.php:68
 msgid "The file could not be checked. The web server cannot read it, or the WordPress.org checksums could not be loaded."
 msgstr ""
 
-#: src/Admin/Actions.php:68
+#: src/Admin/Actions.php:69
 msgid "Address added to the always allowed addresses."
 msgstr ""
 
-#: src/Admin/Actions.php:69
+#: src/Admin/Actions.php:70
 msgid "The address could not be added. The list may be full."
 msgstr ""
 
-#: src/Admin/Actions.php:70
+#: src/Admin/Actions.php:71
 msgid "Address blocked. You can remove the block under Blocked addresses."
 msgstr ""
 
-#: src/Admin/Actions.php:71
+#: src/Admin/Actions.php:72
 msgid "Block removed."
 msgstr ""
 
-#: src/Admin/Actions.php:72
+#: src/Admin/Actions.php:73
 msgid "Nothing was changed, because the database did not accept it. Try again."
 msgstr ""
 
-#: src/Admin/Actions.php:73
+#: src/Admin/Actions.php:74
 msgid "This block no longer exists."
 msgstr ""
 
 #. translators: 1: largest IPv4 range, 2: largest IPv6 range.
-#: src/Admin/Actions.php:75
+#: src/Admin/Actions.php:76
 #, php-format
 msgid "Enter an IP address such as 203.0.113.7 or a range such as 203.0.113.0/24. The largest ranges are %1$s for IPv4 and %2$s for IPv6."
 msgstr ""
 
-#: src/Admin/Actions.php:76
+#: src/Admin/Actions.php:77
 msgid "Not blocked: this is your own address, or your address is in this range."
 msgstr ""
 
-#: src/Admin/Actions.php:77
+#: src/Admin/Actions.php:78
 msgid "Not blocked: this is the address of your site itself, or it is in this range. WordPress and TowerHound send requests from it."
 msgstr ""
 
-#: src/Admin/Actions.php:78
+#: src/Admin/Actions.php:79
 msgid "Not blocked: this is on the list of always allowed addresses. Remove it under Firewall settings first."
 msgstr ""
 
 #. translators: %s: number of addresses.
-#: src/Admin/Actions.php:80
+#: src/Admin/Actions.php:81
 #, php-format
 msgid "Not blocked: the list is full (%s). Remove blocks you no longer need, or block a range instead of single addresses."
 msgstr ""
 
-#: src/Admin/Actions.php:81
+#: src/Admin/Actions.php:82
 msgid "Blocked requests deleted."
 msgstr ""
 
-#: src/Admin/Actions.php:82
+#: src/Admin/Actions.php:83
 msgid "Lockout removed."
 msgstr ""
 
-#: src/Admin/Actions.php:353
-#: src/Admin/Actions.php:377
+#: src/Admin/Actions.php:94
+msgid "File moved to quarantine. You can put it back under Quarantine."
+msgstr ""
+
+#: src/Admin/Actions.php:95
+msgid "File replaced with the original from WordPress.org. The earlier version is kept under Quarantine."
+msgstr ""
+
+#: src/Admin/Actions.php:96
+msgid "File put back as it was."
+msgstr ""
+
+#: src/Admin/Actions.php:97
+msgid "File put back as it was. TowerHound could not check whether your site still works, so open it now."
+msgstr ""
+
+#: src/Admin/Actions.php:98
+msgid "Your site stopped working after this change, so TowerHound took it back at once. Everything is as it was before."
+msgstr ""
+
+#: src/Admin/Actions.php:99
+msgid "Your site stopped working after this change, and the file could not be put back. Try to put it back under Quarantine, or upload a clean copy over SFTP."
+msgstr ""
+
+#: src/Admin/Actions.php:100
+msgid "Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself."
+msgstr ""
+
+#: src/Admin/Actions.php:101
+msgid "This file is being changed right now. Try again in a few minutes."
+msgstr ""
+
+#: src/Admin/Actions.php:102
+msgid "Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space."
+msgstr ""
+
+#: src/Admin/Actions.php:103
+msgid "Nothing was changed. TowerHound found no original of this file on WordPress.org."
+msgstr ""
+
+#: src/Admin/Actions.php:104
+msgid "Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later."
+msgstr ""
+
+#: src/Admin/Actions.php:105
+msgid "Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again."
+msgstr ""
+
+#: src/Admin/Actions.php:106
+msgid "File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that."
+msgstr ""
+
+#: src/Admin/Actions.php:107
+msgid "wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there."
+msgstr ""
+
+#: src/Admin/Actions.php:108
+msgid "This file belongs to TowerHound itself. To repair it, delete the plugin and install it again."
+msgstr ""
+
+#: src/Admin/Actions.php:109
+msgid "TowerHound does not change this file, because its path does not lead to a regular file of your site."
+msgstr ""
+
+#: src/Admin/Actions.php:110
+msgid "TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else."
+msgstr ""
+
+#: src/Admin/Actions.php:111
+#: src/Admin/Screens/FindingsScreen.php:300
+msgid "The file is not there any more. Check it again to close this finding."
+msgstr ""
+
+#: src/Admin/Actions.php:112
+msgid "The web server is not allowed to read this file, so no copy of it can be saved."
+msgstr ""
+
+#: src/Admin/Actions.php:113
+msgid "Nothing was changed, because the web server is not allowed to change files in this folder. Correct the permissions of the folder or ask your host."
+msgstr ""
+
+#: src/Admin/Actions.php:114
+msgid "This file is no longer in quarantine."
+msgstr ""
+
+#: src/Admin/Actions.php:115
+msgid "The folder of this file does not exist any more, so the file cannot be put back."
+msgstr ""
+
+#: src/Admin/Actions.php:116
+msgid "Nothing was changed. There is a different file in this place now, for example from an update, and it would be overwritten."
+msgstr ""
+
+#: src/Admin/Actions.php:117
+msgid "Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable."
+msgstr ""
+
+#: src/Admin/Actions.php:118
+msgid "Nothing was changed. The password is not correct."
+msgstr ""
+
+#: src/Admin/Actions.php:119
+msgid "Nothing was changed. There were too many wrong passwords. Try again in 15 minutes."
+msgstr ""
+
+#: src/Admin/Actions.php:437
+#: src/Admin/Actions.php:461
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:359
+#: src/Admin/Actions.php:443
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 
@@ -155,7 +260,7 @@ msgid "Dashboard"
 msgstr ""
 
 #: src/Admin/AdminPage.php:57
-#: src/Admin/Screens/FindingsScreen.php:53
+#: src/Admin/Screens/FindingsScreen.php:54
 msgid "Scan results"
 msgstr ""
 
@@ -241,7 +346,7 @@ msgid "Enter"
 msgstr ""
 
 #: src/Admin/AdminPage.php:245
-#: src/Admin/AdminPage.php:412
+#: src/Admin/AdminPage.php:414
 msgid "Close"
 msgstr ""
 
@@ -267,46 +372,48 @@ msgstr ""
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: src/Admin/AdminPage.php:346
+#: src/Admin/AdminPage.php:348
 msgid "TowerHound dashboard"
 msgstr ""
 
-#: src/Admin/AdminPage.php:352
-#: src/Admin/AdminPage.php:411
+#: src/Admin/AdminPage.php:354
+#: src/Admin/AdminPage.php:413
 msgid "Find a file, finding, IP or setting"
 msgstr ""
 
-#: src/Admin/AdminPage.php:356
+#: src/Admin/AdminPage.php:358
 msgid "Last scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:356
+#: src/Admin/AdminPage.php:358
 msgid "Never"
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:361
+#: src/Admin/AdminPage.php:363
 #, php-format
 msgid "Scanning, %s%%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:368
+#: src/Admin/AdminPage.php:370
 msgid "Run scan now"
 msgstr ""
 
-#: src/Admin/AdminPage.php:408
+#: src/Admin/AdminPage.php:410
 msgid "Find anything in TowerHound"
 msgstr ""
 
-#: src/Admin/AdminPage.php:414
+#: src/Admin/AdminPage.php:416
 msgid "Results"
 msgstr ""
 
-#: src/Admin/AdminPage.php:416
+#: src/Admin/AdminPage.php:418
 msgid "Press / on any TowerHound page to open this."
 msgstr ""
 
-#: src/Admin/AdminPage.php:429
+#: src/Admin/AdminPage.php:431
+#: src/Admin/Screens/FixPanel.php:64
+#: src/Admin/Screens/QuarantineScreen.php:92
 msgid "Cancel"
 msgstr ""
 
@@ -319,7 +426,7 @@ msgid "Compare the file with a clean copy of the same plugin, theme or WordPress
 msgstr ""
 
 #: src/Admin/Advice.php:42
-msgid "Delete the file, or replace it with the clean copy, over SFTP or in your host’s file manager."
+msgid "Choose “Fix this file” below. It replaces the file with the original from WordPress.org, or moves it to quarantine if there is none."
 msgstr ""
 
 #: src/Admin/Advice.php:43
@@ -331,7 +438,7 @@ msgid "Compare the file with a clean copy of the plugin or theme it belongs to. 
 msgstr ""
 
 #: src/Admin/Advice.php:55
-msgid "If they differ, or you don’t know the file, replace or delete it over SFTP or in your host’s file manager, then run the scan again."
+msgid "If they differ, or you don’t know the file, choose “Fix this file” below."
 msgstr ""
 
 #: src/Admin/Advice.php:66
@@ -360,7 +467,7 @@ msgid "If you know the file, or the plugin that created it, ignore this finding.
 msgstr ""
 
 #: src/Admin/Advice.php:95
-msgid "If you don’t, delete the file over SFTP or in your host’s file manager, then run the scan again."
+msgid "If you don’t, move it to quarantine with “Fix this file” below."
 msgstr ""
 
 #: src/Admin/Advice.php:99
@@ -372,7 +479,8 @@ msgid "If you have the original image or document, upload it again and delete th
 msgstr ""
 
 #: src/Admin/Advice.php:102
-msgid "If you don’t know the file, delete it over SFTP or in your host’s file manager."
+#: src/Admin/Advice.php:231
+msgid "If you don’t know the file, move it to quarantine with “Fix this file” below."
 msgstr ""
 
 #: src/Admin/Advice.php:103
@@ -424,7 +532,7 @@ msgid "If it is left over from an old WordPress version or was put there by your
 msgstr ""
 
 #: src/Admin/Advice.php:135
-msgid "If you don’t know it, delete the file over SFTP or in your host’s file manager, then run the scan again."
+msgid "If you don’t know it, move it to quarantine with “Fix this file” below."
 msgstr ""
 
 #: src/Admin/Advice.php:139
@@ -525,7 +633,7 @@ msgid "If the file belongs to a plugin or theme, update it and check the file ag
 msgstr ""
 
 #: src/Admin/Advice.php:224
-msgid "If you don’t know the file, delete it over SFTP or in your host’s file manager. Small upload scripts are often left behind by attackers."
+msgid "If you don’t know the file, move it to quarantine with “Fix this file” below. Small upload scripts are often left behind by attackers."
 msgstr ""
 
 #: src/Admin/Advice.php:228
@@ -534,10 +642,6 @@ msgstr ""
 
 #: src/Admin/Advice.php:230
 msgid "If the file belongs to a plugin or theme, compare it with a clean copy. If both are the same, ignore this finding."
-msgstr ""
-
-#: src/Admin/Advice.php:231
-msgid "If you don’t know the file, delete it over SFTP or in your host’s file manager, then run the scan again."
 msgstr ""
 
 #: src/Admin/Advice.php:237
@@ -558,6 +662,16 @@ msgstr ""
 
 #: src/Admin/Advice.php:255
 msgid "These rules make the server run images or text files as PHP, so a picture uploaded by an attacker can run code."
+msgstr ""
+
+#. translators: %s: number of minutes.
+#: src/Admin/Confirm.php:81
+#, php-format
+msgid "You are not asked again for the next %s minutes."
+msgstr ""
+
+#: src/Admin/Confirm.php:82
+msgid "Your WordPress password"
 msgstr ""
 
 #: src/Admin/Finder.php:42
@@ -938,7 +1052,7 @@ msgstr ""
 
 #: src/Admin/Labels.php:101
 #: src/Admin/Screens/ChangesScreen.php:198
-#: src/Admin/Screens/FindingsScreen.php:349
+#: src/Admin/Screens/FindingsScreen.php:364
 msgid "Modified"
 msgstr ""
 
@@ -1055,6 +1169,7 @@ msgstr ""
 #: src/Admin/Screens/BlocksScreen.php:100
 #: src/Admin/Screens/FirewallScreen.php:150
 #: src/Admin/Screens/FirewallScreen.php:237
+#: src/Admin/Screens/QuarantineScreen.php:47
 #: src/Admin/Screens/TrafficScreen.php:39
 msgid "Action"
 msgstr ""
@@ -1083,8 +1198,9 @@ msgid "Up to %s addresses and ranges can be blocked at the same time."
 msgstr ""
 
 #: src/Admin/Screens/BlocksScreen.php:133
-#: src/Admin/Screens/FindingsScreen.php:101
+#: src/Admin/Screens/FindingsScreen.php:102
 #: src/Admin/Screens/FirewallScreen.php:184
+#: src/Admin/Screens/QuarantineScreen.php:72
 msgid "Show more"
 msgstr ""
 
@@ -1137,7 +1253,7 @@ msgid "What was added, modified or deleted since the scan before. Code files com
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:50
-#: src/Admin/Screens/FindingsScreen.php:71
+#: src/Admin/Screens/FindingsScreen.php:72
 msgid "No scan has been completed yet"
 msgstr ""
 
@@ -1147,7 +1263,7 @@ msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:52
 #: src/Admin/Screens/DashboardScreen.php:112
-#: src/Admin/Screens/FindingsScreen.php:72
+#: src/Admin/Screens/FindingsScreen.php:73
 msgid "Run the first scan"
 msgstr ""
 
@@ -1183,7 +1299,7 @@ msgid "Filter by change"
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:112
-#: src/Admin/Screens/FindingsScreen.php:160
+#: src/Admin/Screens/FindingsScreen.php:161
 msgid "All"
 msgstr ""
 
@@ -1227,16 +1343,17 @@ msgid "Change"
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:198
+#: src/Admin/Screens/QuarantineScreen.php:47
 msgid "File"
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:198
-#: src/Admin/Screens/FindingsScreen.php:346
+#: src/Admin/Screens/FindingsScreen.php:361
 msgid "Size"
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:198
-#: src/Admin/Screens/FindingsScreen.php:352
+#: src/Admin/Screens/FindingsScreen.php:367
 msgid "SHA-256"
 msgstr ""
 
@@ -1319,7 +1436,7 @@ msgstr ""
 
 #: src/Admin/Screens/DashboardScreen.php:106
 #: src/Admin/Screens/DashboardScreen.php:110
-#: src/Admin/Screens/FindingsScreen.php:56
+#: src/Admin/Screens/FindingsScreen.php:57
 msgid "See the progress"
 msgstr ""
 
@@ -1444,7 +1561,7 @@ msgid "Your site has not been scanned yet"
 msgstr ""
 
 #: src/Admin/Screens/DashboardScreen.php:205
-#: src/Admin/Screens/FindingsScreen.php:71
+#: src/Admin/Screens/FindingsScreen.php:72
 msgid "The first scan lists all files, compares WordPress with the official release and looks for malicious code. It only reads files and changes nothing."
 msgstr ""
 
@@ -1587,214 +1704,222 @@ msgstr ""
 msgid "When you have time"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:53
+#: src/Admin/Screens/FindingsScreen.php:54
 msgid "Ignored findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:56
+#: src/Admin/Screens/FindingsScreen.php:57
 msgid "A scan is running. New findings are added to this list as they are found."
 msgstr ""
 
 #. translators: 1: day and time, 2: reason.
-#: src/Admin/Screens/FindingsScreen.php:59
+#: src/Admin/Screens/FindingsScreen.php:60
 #, php-format
 msgid "The scan on %1$s did not finish: %2$s The list below may be incomplete."
 msgstr ""
 
 #. translators: %s: day and time.
-#: src/Admin/Screens/FindingsScreen.php:62
+#: src/Admin/Screens/FindingsScreen.php:63
 #, php-format
 msgid "The scan on %s was stopped before it finished. The list below may be incomplete."
 msgstr ""
 
 #. translators: 1: number of rows shown, 2: number of all rows.
-#: src/Admin/Screens/FindingsScreen.php:99
+#: src/Admin/Screens/FindingsScreen.php:100
+#: src/Admin/Screens/QuarantineScreen.php:66
 #, php-format
 msgid "Showing %1$s of %2$s"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:121
+#: src/Admin/Screens/FindingsScreen.php:122
 msgid "Findings you decided to ignore. One comes back to the open list when its file changes."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:124
+#: src/Admin/Screens/FindingsScreen.php:125
 msgid "What TowerHound finds in your files is listed here."
 msgstr ""
 
 #. translators: 1: number of files, 2: duration, e.g. "1 minute".
-#: src/Admin/Screens/FindingsScreen.php:127
+#: src/Admin/Screens/FindingsScreen.php:128
 #, php-format
 msgid "%1$s file indexed in %2$s."
 msgid_plural "%1$s files indexed in %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/FindingsScreen.php:130
+#: src/Admin/Screens/FindingsScreen.php:131
 msgid "This was the first scan."
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/FindingsScreen.php:135
+#: src/Admin/Screens/FindingsScreen.php:136
 #, php-format
 msgid "No new findings since %s."
 msgstr ""
 
 #. translators: 1: number of findings, 2: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/FindingsScreen.php:138
+#: src/Admin/Screens/FindingsScreen.php:139
 #, php-format
 msgid "%1$s new finding since %2$s."
 msgid_plural "%1$s new findings since %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/FindingsScreen.php:158
+#: src/Admin/Screens/FindingsScreen.php:159
 msgid "Filter by severity"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/FindingsScreen.php:165
+#: src/Admin/Screens/FindingsScreen.php:166
 #, php-format
 msgid "Open findings (%s)"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/FindingsScreen.php:169
+#: src/Admin/Screens/FindingsScreen.php:170
 #, php-format
 msgid "Ignored (%s)"
 msgstr ""
 
+#. translators: %s: number of files.
 #: src/Admin/Screens/FindingsScreen.php:181
+#, php-format
+msgid "Quarantine (%s)"
+msgstr ""
+
+#: src/Admin/Screens/FindingsScreen.php:184
 msgid "Search findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:204
+#: src/Admin/Screens/FindingsScreen.php:207
 msgid "No findings match"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:204
+#: src/Admin/Screens/FindingsScreen.php:207
 msgid "Try another severity or a shorter search text."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:206
+#: src/Admin/Screens/FindingsScreen.php:209
 msgid "You have not ignored any findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:206
+#: src/Admin/Screens/FindingsScreen.php:209
 msgid "Ignore a finding when you know the file and trust it. It moves here and comes back if the file changes."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:208
+#: src/Admin/Screens/FindingsScreen.php:211
 msgid "No open findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:208
+#: src/Admin/Screens/FindingsScreen.php:211
 msgid "Core files, new files and changed files are checked by every scan."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:210
+#: src/Admin/Screens/FindingsScreen.php:213
 msgid "No findings so far"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:210
+#: src/Admin/Screens/FindingsScreen.php:213
 msgid "The first scan is still running."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:222
+#: src/Admin/Screens/FindingsScreen.php:225
 msgid "Severity"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:222
+#: src/Admin/Screens/FindingsScreen.php:225
 msgid "Finding"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:222
+#: src/Admin/Screens/FindingsScreen.php:225
 msgid "First seen"
 msgstr ""
 
 #. translators: 1: position in the list, 2: number of findings in the list.
-#: src/Admin/Screens/FindingsScreen.php:253
+#: src/Admin/Screens/FindingsScreen.php:256
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:258
+#: src/Admin/Screens/FindingsScreen.php:261
 msgid "Copy"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:258
+#: src/Admin/Screens/FindingsScreen.php:261
 msgid "the path"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:260
+#: src/Admin/Screens/FindingsScreen.php:280
 msgid "Why it was flagged"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:263
+#: src/Admin/Screens/FindingsScreen.php:283
 msgid "Where it may come from"
 msgstr ""
 
 #. translators: %s: plugin name.
-#: src/Admin/Screens/FindingsScreen.php:266
+#: src/Admin/Screens/FindingsScreen.php:286
 #, php-format
 msgid "If you use %s and the lines below look harmless, ignore this finding."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:270
+#: src/Admin/Screens/FindingsScreen.php:290
 msgid "What to do"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:280
-msgid "The file is not there any more. Check it again to close this finding."
+#: src/Admin/Screens/FindingsScreen.php:308
+#: src/Admin/Screens/FixPanel.php:32
+msgid "Fix this file"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:298
+#: src/Admin/Screens/FindingsScreen.php:313
 msgid "Check file again"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:303
+#: src/Admin/Screens/FindingsScreen.php:318
 msgid "Stop ignoring"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:303
+#: src/Admin/Screens/FindingsScreen.php:318
 msgid "Ignore"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:305
+#: src/Admin/Screens/FindingsScreen.php:320
 msgid "Next"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:305
+#: src/Admin/Screens/FindingsScreen.php:320
 msgid "finding"
 msgstr ""
 
 #. translators: %s: line number.
-#: src/Admin/Screens/FindingsScreen.php:320
+#: src/Admin/Screens/FindingsScreen.php:335
 msgid "First lines of the file"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:320
+#: src/Admin/Screens/FindingsScreen.php:335
 #, php-format
 msgid "Lines from line %s"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:323
+#: src/Admin/Screens/FindingsScreen.php:338
 msgid "Not shown, because this file may contain passwords or keys. Open it over SFTP to look at it."
 msgstr ""
 
 #. translators: %s: plugin name.
-#: src/Admin/Screens/FindingsScreen.php:366
+#: src/Admin/Screens/FindingsScreen.php:381
 #, php-format
 msgid "It is in the folder of the plugin %s. It may be part of the plugin or may have been added later, so compare it with a fresh copy of the plugin."
 msgstr ""
 
 #. translators: %s: theme name.
-#: src/Admin/Screens/FindingsScreen.php:370
+#: src/Admin/Screens/FindingsScreen.php:385
 #, php-format
 msgid "It is in the folder of the theme %s. It may be part of the theme or may have been added later, so compare it with a fresh copy of the theme."
 msgstr ""
 
 #. translators: %s: plugin name.
-#: src/Admin/Screens/FindingsScreen.php:373
+#: src/Admin/Screens/FindingsScreen.php:388
 #, php-format
 msgid "The folder name matches the plugin %s, which stores its own files there. Anyone can use that name, so check the content as well."
 msgstr ""
@@ -2078,6 +2203,124 @@ msgstr ""
 msgid "Your address right now:"
 msgstr ""
 
+#: src/Admin/Screens/FixPanel.php:36
+msgid "Back"
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:48
+msgid "What to do with the file"
+msgstr ""
+
+#. translators: %s: name and version of a plugin or theme, or of WordPress.
+#: src/Admin/Screens/FixPanel.php:50
+msgid "Replace with the original"
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:50
+#, php-format
+msgid "Recommended. The file of %s is downloaded from WordPress.org and compared with the official checksum. Changes that you or your developer made to this file are lost, but the current version is kept under Quarantine."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:51
+#: src/Admin/Screens/FixPanel.php:64
+msgid "Move to quarantine"
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:51
+msgid "The file is taken away without a replacement. This can turn off parts of the plugin, theme or WordPress it belongs to."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:57
+msgid "WordPress.org could not be reached, so TowerHound does not know whether there is an original of this file. You can try again later or move the file to quarantine."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:58
+msgid "TowerHound found no original of this file on WordPress.org. That is normal for paid and custom plugins and themes, and for files that someone added. Quarantine is the right choice if the file is malicious."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:60
+msgid "In quarantine the file is stored in a form that cannot run. You can put it back at any time."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:62
+msgid "TowerHound opens your site before and after the change. If it stops working, the file is put back by itself. This can take a minute."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:64
+msgid "Fix file"
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:88
+msgid "Careful: this is the functions.php of your active theme. It runs on every page, and it often holds changes made for your site. Without them, parts of your site can disappear even if it still opens. If only a few lines are bad, remove them over SFTP instead."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:92
+msgid "Careful: this is the configuration of another WordPress copy, such as a staging site. That copy stops working without the file, and TowerHound only checks the main site."
+msgstr ""
+
+#: src/Admin/Screens/FixPanel.php:95
+msgid "Careful: this file also holds the rules for your permalinks. After moving it, open Settings > Permalinks and save, so that WordPress writes them again."
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:31
+msgid "Quarantine"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:31
+msgid "Files you moved to quarantine, and earlier versions of files you replaced. They are stored in a form that cannot run."
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:31
+msgid "Back to the findings"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:42
+msgid "Quarantine is empty"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:42
+msgid "Open a finding and choose “Fix this file” to move its file here."
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:47
+msgid "What was done"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:47
+msgid "When"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:52
+msgid "Replaced with the original"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:52
+msgid "Moved to quarantine"
+msgstr ""
+
+#. translators: %s: name of a user.
+#: src/Admin/Screens/QuarantineScreen.php:55
+#, php-format
+msgid "by %s"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:62
+#: src/Admin/Screens/QuarantineScreen.php:92
+msgid "Put back"
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:84
+msgid "The earlier version takes the place of the original from WordPress.org. If it was malicious, it can run again."
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:85
+msgid "The file goes back to where it was, with the same content and permissions. If it is malicious, it can run again."
+msgstr ""
+
+#: src/Admin/Screens/QuarantineScreen.php:86
+msgid "Put this file back?"
+msgstr ""
+
 #: src/Admin/Screens/ScanScreen.php:40
 msgid "Scanning your site"
 msgstr ""
@@ -2295,7 +2538,7 @@ msgid "Your data"
 msgstr ""
 
 #: src/Admin/Screens/SettingsScreen.php:63
-msgid "Scan history, logs and settings stay in the database when the plugin is deleted."
+msgid "Scan history, logs, settings and quarantined files stay when the plugin is deleted. Otherwise quarantined files are deleted with it."
 msgstr ""
 
 #: src/Admin/Screens/SettingsScreen.php:70
@@ -2321,7 +2564,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/SettingsScreen.php:78
-msgid "This version works on its own and sends nothing to TowerHound. During a scan it downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org."
+msgid "This version works on its own and sends nothing to TowerHound. During a scan it downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org. It also downloads the original of a file that you choose to replace."
 msgstr ""
 
 #: src/Admin/Screens/TrafficScreen.php:35

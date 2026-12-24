@@ -2207,6 +2207,10 @@
 }
 
 @media (max-width: 600px) {
+	.towerhound-admin .th-toolbar-end {
+		flex-wrap: wrap;
+	}
+
 	/* The admin bar scrolls away on small screens. */
 	.towerhound-admin .th-live {
 		top: 12px;

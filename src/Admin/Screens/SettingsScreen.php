@@ -60,7 +60,7 @@ final class SettingsScreen {
 		echo '</section>';
 
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Your data', 'towerhound' ) . '</h2>';
-		Ui::row( 'keep_data_on_uninstall', __( 'Keep data after uninstalling', 'towerhound' ), __( 'Scan history, logs and settings stay in the database when the plugin is deleted.', 'towerhound' ), false );
+		Ui::row( 'keep_data_on_uninstall', __( 'Keep data after uninstalling', 'towerhound' ), __( 'Scan history, logs, settings and quarantined files stay when the plugin is deleted. Otherwise quarantined files are deleted with it.', 'towerhound' ), false );
 		Ui::toggle( 'keep_data_on_uninstall', $s['keep_data_on_uninstall'] );
 		Ui::row_end();
 		echo '</section>';
@@ -75,7 +75,7 @@ final class SettingsScreen {
 		echo '<div><h2 class="th-h3">' . esc_html( sprintf( __( 'TowerHound %s', 'towerhound' ), TOWERHOUND_VERSION ) ) . '</h2><p class="th-muted">';
 		/* translators: 1: version of the signature set, 2: number of signatures. */
 		echo esc_html( sprintf( _n( 'Signature set %1$s with %2$s signature.', 'Signature set %1$s with %2$s signatures.', $engine->count(), 'towerhound' ), $engine->version(), Format::number( $engine->count() ) ) );
-		echo ' ' . esc_html__( 'This version works on its own and sends nothing to TowerHound. During a scan it downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org.', 'towerhound' ) . '</p></div></section>';
+		echo ' ' . esc_html__( 'This version works on its own and sends nothing to TowerHound. During a scan it downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org. It also downloads the original of a file that you choose to replace.', 'towerhound' ) . '</p></div></section>';
 
 		Ui::save_bar();
 		echo '</form>';

@@ -29,6 +29,8 @@ final class RepairsTest extends TestCase {
 		require_once dirname( __DIR__ ) . '/repair-stubs.php';
 		$this->site = rtrim( ABSPATH, '/' );
 		$this->clean( $this->site );
+		mkdir( $this->site . '/wp-admin/includes', 0755, true );
+		touch( $this->site . '/wp-admin/includes/file.php' ); // Its functions are in the stubs.
 		$GLOBALS['th_options'] = array();
 		$GLOBALS['wpdb']       = new \TowerHound_Table_Database();
 		$GLOBALS['th_site']    = array(
@@ -46,7 +48,6 @@ final class RepairsTest extends TestCase {
 	protected function tearDown(): void {
 		$_POST = array();
 		$this->clean( $this->site );
-		mkdir( $this->site );
 	}
 
 	public static function healthy( $page ) {
@@ -207,6 +208,30 @@ final class RepairsTest extends TestCase {
 		$this->assertSame( array(), $GLOBALS['wpdb']->rows );
 	}
 
+	public function test_the_file_comes_back_when_php_stops_during_the_check() {
+		$script = $this->site . '/stop.php';
+		$setup  = '<?php require ' . var_export( dirname( __DIR__ ) . '/bootstrap.php', true ) . '; require ' . var_export( dirname( __DIR__ ) . '/repair-stubs.php', true ) . ';
+			$GLOBALS["th_options"] = array();
+			$GLOBALS["wpdb"]       = new TowerHound_Table_Database();
+			$GLOBALS["th_site"]    = array( "transients" => array(), "page" => function ( $page ) {
+				clearstatcache();
+				if ( ! file_exists( ABSPATH . "' . self::SHELL . '" ) ) {
+					echo "moved";
+					missing_function(); // Fatal error.
+				}
+				return array( 200, "<div id=\"th-main\"></html>" );
+			} );
+			TowerHound\Repair\Repairs::fix( array( "id" => 5, "path" => "' . self::SHELL . '", "rule_id" => "x" ), "quarantine", 1 );
+			echo "finished";';
+		file_put_contents( $script, $setup );
+		$output = (string) shell_exec( escapeshellarg( PHP_BINARY ) . ' -d display_errors=0 -d log_errors=0 -d sys_temp_dir=' . escapeshellarg( sys_get_temp_dir() ) . ' ' . escapeshellarg( $script ) );
+		$this->assertSame( 'moved', $output );
+		clearstatcache();
+		$this->assertSame( array( '.', '..', 'shell.php' ), scandir( dirname( ABSPATH . self::SHELL ) ) );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
+		$this->assertSame( 1700000000, filemtime( ABSPATH . self::SHELL ) );
+	}
+
 	/* ---- Replacing ---- */
 
 	public function test_core_files_are_replaced_with_the_verified_original() {
@@ -249,6 +274,34 @@ final class RepairsTest extends TestCase {
 		$this->assertSame( 'original_none', $this->fix( 'wp-content/plugins/paid/paid.php', Repairs::REPLACE ) );
 		$this->assertSame( 'original_none', $this->fix( self::SHELL, Repairs::REPLACE ) );
 		$this->assert_untouched();
+	}
+
+	public function test_plugin_files_are_replaced_only_when_it_is_really_that_plugin() {
+		$tool   = 'wp-content/plugins/tool/';
+		$header = "<?php\n/*\nPlugin Name: Tool\nVersion: 2.0\n*/\n" . str_repeat( '// code ', 40 );
+		$zip    = new \ZipArchive();
+		$zip->open( $this->site . '/tool.zip', \ZipArchive::CREATE );
+		$zip->addFromString( 'tool/tool.php', $header );
+		$zip->addFromString( 'tool/inc/a.php', 'original' );
+		$zip->close();
+		$GLOBALS['th_site']['downloads']['https://downloads.wordpress.org/plugin/tool.2.0.zip'] = file_get_contents( $this->site . '/tool.zip' );
+		$GLOBALS['th_site']['downloads']['https://downloads.wordpress.org/plugin-checksums/tool/2.0.json'] = json_encode(
+			array(
+				'files' => array(
+					'tool.php'  => array( 'sha256' => hash( 'sha256', $header ) ),
+					'inc/a.php' => array( 'sha256' => array( hash( 'sha256', 'older' ), hash( 'sha256', 'original' ) ) ),
+				),
+			)
+		);
+		$this->put( $tool . 'inc/a.php', self::CODE );
+
+		$this->put( $tool . 'tool.php', $header . '// made for this site' );
+		$this->assertSame( 'original_none', $this->fix( $tool . 'inc/a.php', Repairs::REPLACE ) );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . $tool . 'inc/a.php' ) );
+
+		$this->put( $tool . 'tool.php', $header );
+		$this->assertSame( 'file_replaced', $this->fix( $tool . 'inc/a.php', Repairs::REPLACE ) );
+		$this->assertSame( 'original', file_get_contents( ABSPATH . $tool . 'inc/a.php' ) );
 	}
 
 	public function test_one_file_of_a_package_can_be_read() {

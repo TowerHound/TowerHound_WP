@@ -39,6 +39,11 @@ final class Originals {
 	const MAX_BYTES = 20971520;
 
 	/**
+	 * Files that are compared to recognize an installed plugin or theme.
+	 */
+	const MAX_COMPARED = 200;
+
+	/**
 	 * Finds the original of a file. Asks WordPress.org for the checksums unless they are cached.
 	 *
 	 * @param string $path Stored path.
@@ -78,7 +83,7 @@ final class Originals {
 					$checksums = PackageChecksums::fetch( $type, $slug, $version, 15 );
 				}
 				if ( is_array( $checksums ) ) {
-					if ( ! empty( $checksums[ $inside ] ) ) {
+					if ( ! empty( $checksums[ $inside ] ) && self::is_installed( $checksums, $inside, Paths::abs( $dir ) ) ) {
 						return array(
 							'type'    => $type,
 							'slug'    => $slug,
@@ -95,6 +100,33 @@ final class Originals {
 			}
 		}
 		return $result;
+	}
+
+	/**
+	 * Whether a directory really holds this release. A plugin or theme that was made for the site can have the name and
+	 * version of a different one in the directory, whose files must not be put there. One more original file is proof
+	 * enough; very small files are not, because many packages contain the same ones.
+	 *
+	 * @param array[] $checksums Checksums of the release.
+	 * @param string  $inside    File that is to be replaced.
+	 * @param string  $dir       Absolute path of the directory.
+	 * @return bool
+	 */
+	private static function is_installed( array $checksums, $inside, $dir ) {
+		$compared = 0;
+		foreach ( array_keys( $checksums ) as $other ) {
+			$abs = $dir . '/' . $other;
+			if ( (string) $other === $inside || ! is_file( $abs ) || filesize( $abs ) < 200 ) {
+				continue;
+			}
+			if ( Packages::is_original( $checksums, $other, $abs ) ) {
+				return true;
+			}
+			if ( ++$compared >= self::MAX_COMPARED ) {
+				return false;
+			}
+		}
+		return 0 === $compared && 1 === count( $checksums );
 	}
 
 	/**
