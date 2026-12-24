@@ -789,6 +789,8 @@ final class RepairsTest extends TestCase {
 			'category'     => 'file',
 			'last_scan_id' => 1,
 			'status'       => 'open',
+			'sha256'       => '',
+			'original'     => 0,
 		);
 		$code                     = Repairs::fix( 5, $kind, 1 );
 		$this->assertSame( array(), $GLOBALS['wpdb']->locks, 'the lock is given back' );
