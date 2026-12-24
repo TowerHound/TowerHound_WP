@@ -85,7 +85,7 @@ final class Probe {
 				session_write_close(); // The other request would wait for this one.
 			}
 			$url             = AdminPage::url( 'settings', $check );
-			$args['cookies'] = array_filter( wp_unslash( $_COOKIE ), 'is_string' );
+			$args['cookies'] = array_filter( wp_unslash( $_COOKIE ), array( __CLASS__, 'is_plain' ), ARRAY_FILTER_USE_BOTH );
 			// Sites behind a password of the web server.
 			if ( isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ) {
 				$args['headers']['Authorization'] = 'Basic ' . base64_encode( wp_unslash( $_SERVER['PHP_AUTH_USER'] ) . ':' . wp_unslash( $_SERVER['PHP_AUTH_PW'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sent back to the same site unchanged.
@@ -95,6 +95,17 @@ final class Probe {
 		}
 		$response = wp_remote_get( $url, $args );
 		return self::state( $page, (int) wp_remote_retrieve_response_code( $response ), (string) wp_remote_retrieve_body( $response ) );
+	}
+
+	/**
+	 * Whether a cookie can be sent. PHP decodes line breaks in cookies, which would start another header.
+	 *
+	 * @param mixed      $value Value.
+	 * @param int|string $name  Name.
+	 * @return bool
+	 */
+	private static function is_plain( $value, $name ) {
+		return is_string( $value ) && ! preg_match( '/[\x00-\x1F\x7F]/', $name . $value );
 	}
 
 	/**

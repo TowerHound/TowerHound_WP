@@ -48,7 +48,7 @@ final class Originals {
 	 *
 	 * @param string $path Stored path.
 	 * @return array|string {type: core, plugin or theme, slug, version, inside: path inside the release, checks: checksums of
-	 *                      the release}, or NONE or FAILED.
+	 *                      the release, content: see download(), only when it was needed}, or NONE or FAILED.
 	 */
 	public static function find( $path ) {
 		$uploads = Paths::uploads_prefix();
@@ -83,14 +83,27 @@ final class Originals {
 					$checksums = PackageChecksums::fetch( $type, $slug, $version, 15 );
 				}
 				if ( is_array( $checksums ) ) {
-					if ( ! empty( $checksums[ $inside ] ) && self::is_installed( $checksums, $inside, Paths::abs( $dir ) ) ) {
-						return array(
-							'type'    => $type,
-							'slug'    => $slug,
-							'version' => $version,
-							'inside'  => $inside,
-							'checks'  => $checksums,
-						);
+					if ( empty( $checksums[ $inside ] ) ) {
+						break;
+					}
+					$original = array(
+						'type'    => $type,
+						'slug'    => $slug,
+						'version' => $version,
+						'inside'  => $inside,
+						'checks'  => $checksums,
+					);
+					if ( self::is_installed( $checksums, $inside, Paths::abs( $dir ) ) ) {
+						return $original;
+					}
+					if ( Packages::PLUGIN === $type && 1 === count( $checksums ) ) {
+						$original['content'] = self::download( $original );
+						if ( null === $original['content'] ) {
+							return self::FAILED;
+						}
+						if ( self::has_same_header( $original['content'], Paths::abs( $path ) ) ) {
+							return $original;
+						}
 					}
 					break;
 				}
@@ -126,7 +139,29 @@ final class Originals {
 				return false;
 			}
 		}
-		return 0 === $compared && 1 === count( $checksums );
+		return false;
+	}
+
+	/**
+	 * Whether a plugin that consists of one file is the same as the original. There is no other file to recognize it
+	 * by, so both have to name the same plugin and the same author.
+	 *
+	 * @param string $content Content of the original.
+	 * @param string $abs     Absolute path of the installed file.
+	 * @return bool
+	 */
+	private static function has_same_header( $content, $abs ) {
+		$names = array(
+			'name'   => 'Plugin Name',
+			'author' => 'Author',
+		);
+		$file  = wp_tempnam( 'towerhound' );
+		$saved = $file && strlen( $content ) === file_put_contents( $file, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- get_file_data() reads files only.
+		$there = $saved ? get_file_data( $file, $names ) : array();
+		if ( $file ) {
+			wp_delete_file( $file );
+		}
+		return $saved && '' !== $there['name'] && '' !== $there['author'] && get_file_data( $abs, $names ) === $there;
 	}
 
 	/**
@@ -136,6 +171,9 @@ final class Originals {
 	 * @return string|null Content that is not checked yet, see is_original().
 	 */
 	public static function download( array $original ) {
+		if ( isset( $original['content'] ) ) {
+			return $original['content'];
+		}
 		if ( 'core' !== $original['type'] ) {
 			return PackageChecksums::original( $original['type'], $original['slug'], $original['version'], $original['inside'], self::MAX_BYTES );
 		}

@@ -103,7 +103,11 @@ If WordPress.org has the original of the file, TowerHound offers to replace the 
 
 In both cases the current file is copied to a folder with a random name in your uploads directory, in a form that no web server can run. **Scan results > Quarantine** lists these files, and **Put back** restores content, permissions and modification time. Before a file is changed you have to enter your password; it counts for 15 minutes.
 
-TowerHound opens your site before and after the change. If a page that worked before does not work any more, the file is put back at once. If your site cannot open its own pages, nothing is changed, because this check would not be possible. `wp-config.php` and the files of TowerHound itself are never moved, and nothing is changed on sites that set `DISALLOW_FILE_MODS`.
+TowerHound opens your site before and after the change. If a page that worked before does not work any more, the file is put back at once. If your site cannot open its own pages, or if the server keeps old versions of PHP files in memory and does not let TowerHound clear them, nothing is changed, because this check would not be possible. `wp-config.php` and the files of TowerHound itself are never moved, and nothing is changed on sites that set `DISALLOW_FILE_MODS`.
+
+= The server stopped in the middle of a change and my site is down. What now? =
+
+This is very unlikely. Connect over SFTP and open the folder of the file that you were changing. The earlier version is there under a name like `.towerhound-0123456789abcdef0123456789abcdef.tmp`. Rename it back to the name of the file. SFTP programs may hide names that start with a dot until you turn on "Show hidden files".
 
 = What happens to quarantined files when I delete the plugin? =
 

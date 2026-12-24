@@ -9,6 +9,7 @@ use TowerHound\Repair\Repairs;
 use TowerHound\Repair\SafeFile;
 use TowerHound\Repair\Vault;
 use TowerHound\Scanner\Packages;
+use TowerHound\Support\Lock;
 
 /**
  * Quarantine, replacement and restoring on real files. Runs in processes of its own, because it defines where the
@@ -178,7 +179,12 @@ final class RepairsTest extends TestCase {
 	}
 
 	public function test_only_the_login_of_the_user_goes_to_the_own_admin_page() {
-		$_COOKIE                    = array( 'wordpress_logged_in' => 'secret' );
+		$_COOKIE                    = array(
+			'wordpress_logged_in' => 'secret',
+			'broken'              => "a\r\nX-Added: 1",
+			"bro\nken"            => 'a',
+			'list'                => array( 'a' ),
+		);
 		$sent                       = array();
 		$GLOBALS['th_site']['page'] = function ( $page, $args ) use ( &$sent ) {
 			$sent[ $page ] = array( isset( $args['cookies'] ) ? $args['cookies'] : null, $args['redirection'] );
@@ -208,6 +214,224 @@ final class RepairsTest extends TestCase {
 		$this->assertSame( array(), $GLOBALS['wpdb']->rows );
 	}
 
+	/* ---- Several requests, and things that change files in the middle ---- */
+
+	/**
+	 * Runs something once, at the first time the pages are opened after the file was changed.
+	 *
+	 * @param callable $is_changed Whether the file was changed.
+	 * @param callable $job        What to do.
+	 * @param callable $answer     Answers of the pages.
+	 */
+	private function during_the_check( $is_changed, $job, $answer ) {
+		$GLOBALS['th_site']['page'] = function ( $page ) use ( $is_changed, &$job, $answer ) {
+			clearstatcache();
+			if ( $job && $is_changed() ) {
+				$now = $job;
+				$job = null;
+				$now();
+				clearstatcache();
+			}
+			return $answer( $page );
+		};
+	}
+
+	public function test_a_second_restore_waits_for_the_check_of_the_first() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$exists = function () {
+			return file_exists( ABSPATH . self::SHELL );
+		};
+		$second = array();
+		$this->during_the_check(
+			$exists,
+			function () use ( &$second ) {
+				$second = array( Repairs::restore( 1 ), $this->row()['path'], count( $GLOBALS['wpdb']->locks ) );
+			},
+			function ( $page ) use ( $exists ) {
+				return 'home' === $page && $exists() ? array( 500, '' ) : self::healthy( $page );
+			}
+		);
+		$this->assertSame( 'fix_undone', Repairs::restore( 1 ) );
+		$this->assertSame( array( 'fix_busy', self::SHELL, 1 ), $second );
+		$this->assertFileDoesNotExist( ABSPATH . self::SHELL );
+		$this->assertFileExists( Vault::dir() . '/' . $this->row()['vault_file'] );
+
+		// The file is not lost: it can be put back when the site accepts it.
+		$GLOBALS['th_site']['page'] = array( __CLASS__, 'healthy' );
+		$this->assertSame( 'file_restored', Repairs::restore( 1 ) );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
+	}
+
+	public function test_two_changes_of_the_same_finding() {
+		$gone   = function () {
+			return ! file_exists( ABSPATH . self::SHELL );
+		};
+		$second = '';
+		$this->during_the_check(
+			$gone,
+			function () use ( &$second ) {
+				$second = Repairs::fix( 5, Repairs::QUARANTINE, 1 );
+				Repairs::settle();
+			},
+			array( __CLASS__, 'healthy' )
+		);
+		$this->assertSame( 'file_quarantined', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assertSame( 'fix_busy', $second );
+
+		$GLOBALS['wpdb']->finding['status'] = 'resolved';
+		$this->assertSame( 'finding_missing', Repairs::fix( 5, Repairs::QUARANTINE, 1 ) );
+	}
+
+	public function test_the_lock_expires_and_cannot_be_held_twice() {
+		$first  = new Lock( 'files', 60 );
+		$second = new Lock( 'files', 60 );
+		$this->assertTrue( $first->take() );
+		$this->assertFalse( $second->take() );
+		$this->assertFalse( $second->renew() );
+		$second->release();
+		$this->assertTrue( $first->renew(), 'only the owner can release it' );
+
+		$GLOBALS['wpdb']->locks['towerhound_lock_files'] = ( time() - 1 ) . substr( $GLOBALS['wpdb']->locks['towerhound_lock_files'], 10 );
+		$this->assertTrue( $second->take(), 'the owner was killed' );
+		$this->assertFalse( $first->renew() );
+		$first->release();
+		$this->assertCount( 1, $GLOBALS['wpdb']->locks );
+		$second->release();
+		$this->assertCount( 0, $GLOBALS['wpdb']->locks );
+	}
+
+	public function test_a_request_that_lost_the_lock_changes_nothing() {
+		$GLOBALS['th_site']['page'] = function ( $page ) {
+			$GLOBALS['wpdb']->locks['towerhound_lock_files'] = ( time() + 99 ) . '|other';
+			return self::healthy( $page );
+		};
+		$GLOBALS['wpdb']->finding   = array( 'id' => 5, 'path' => self::SHELL, 'rule_id' => 'x', 'status' => 'open' );
+		$this->assertSame( 'fix_busy', Repairs::fix( 5, Repairs::QUARANTINE, 1 ) );
+		$this->assertCount( 1, $GLOBALS['wpdb']->locks );
+		$this->assert_untouched();
+	}
+
+	public function test_the_copy_stays_when_the_renamed_file_disappears() {
+		$gone = function () {
+			return ! file_exists( ABSPATH . self::SHELL );
+		};
+		$this->during_the_check(
+			$gone,
+			function () {
+				array_map( 'unlink', glob( dirname( ABSPATH . self::SHELL ) . '/.towerhound-*' ) );
+			},
+			function ( $page ) use ( $gone ) {
+				return 'home' === $page && $gone() ? array( 500, '' ) : self::healthy( $page );
+			}
+		);
+		$this->assertSame( 'undo_failed', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assertSame( 'file_restored', Repairs::restore( 1 ) );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
+	}
+
+	public function test_taking_back_does_not_delete_a_file_of_someone_else() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$exists = function () {
+			return file_exists( ABSPATH . self::SHELL );
+		};
+		$this->during_the_check(
+			$exists,
+			function () {
+				$this->put( self::SHELL, 'deployed' );
+			},
+			function ( $page ) use ( $exists ) {
+				return 'home' === $page && $exists() ? array( 500, '' ) : self::healthy( $page );
+			}
+		);
+		$this->assertSame( 'fix_undone', Repairs::restore( 1 ) );
+		$this->assertSame( 'deployed', file_get_contents( ABSPATH . self::SHELL ) );
+		$this->assertFileExists( Vault::dir() . '/' . $this->row()['vault_file'] );
+	}
+
+	public function restored_file_changes() {
+		return array(
+			'deleted' => array( null ),
+			'changed' => array( 'deployed' ),
+		);
+	}
+
+	/**
+	 * @dataProvider restored_file_changes
+	 */
+	public function test_the_copy_stays_when_the_restored_file_is_not_there_in_the_end( $content ) {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$this->during_the_check(
+			function () {
+				return file_exists( ABSPATH . self::SHELL );
+			},
+			function () use ( $content ) {
+				unlink( ABSPATH . self::SHELL );
+				if ( null !== $content ) {
+					$this->put( self::SHELL, $content );
+				}
+			},
+			array( __CLASS__, 'healthy' )
+		);
+		$this->assertSame( 'file_gone', Repairs::restore( 1 ) );
+		$this->assertFileExists( Vault::dir() . '/' . $this->row()['vault_file'] );
+		$this->assertSame( null !== $content, file_exists( ABSPATH . self::SHELL ) );
+	}
+
+	public function test_a_file_that_appears_before_the_restore_is_not_overwritten() {
+		$this->fix( self::SHELL, Repairs::QUARANTINE );
+		$GLOBALS['th_site']['page'] = function ( $page ) {
+			$this->put( self::SHELL, 'deployed' );
+			return self::healthy( $page );
+		};
+		$this->assertSame( 'file_changed', Repairs::restore( 1 ) );
+		$this->assertSame( 'deployed', file_get_contents( ABSPATH . self::SHELL ) );
+		$this->assertSame( array( '.', '..', 'shell.php' ), scandir( dirname( ABSPATH . self::SHELL ) ) );
+		$this->assertCount( 1, $GLOBALS['wpdb']->rows );
+	}
+
+	/**
+	 * States that a killed request can leave behind when it replaces a file.
+	 *
+	 * @return array[] {content in the place of the file or null, whether the renamed file is there, content afterwards,
+	 *                 whether the copy is kept}
+	 */
+	public function interrupted_replacements() {
+		return array(
+			'before the first step' => array( self::CODE, false, self::CODE, false ),
+			'between the steps'     => array( null, true, self::CODE, false ),
+			'before the check'      => array( 'original', true, self::CODE, false ),
+			'at the very end'       => array( 'original', false, 'original', true ),
+			'and updated since'     => array( 'updated', true, 'updated', true ),
+		);
+	}
+
+	/**
+	 * @dataProvider interrupted_replacements
+	 */
+	public function test_an_interrupted_replacement_never_leaves_a_gap( $there, $has_aside, $after, $keeps_copy ) {
+		$path = 'wp-includes/th-test.php';
+		$this->core( $path, 'original' );
+		$this->put( $path, self::CODE );
+		$this->fix( $path, Repairs::REPLACE );
+		$aside = SafeFile::beside( ABSPATH . $path );
+		unlink( ABSPATH . $path );
+		if ( null !== $there ) {
+			$this->put( $path, $there );
+		}
+		if ( $has_aside ) {
+			file_put_contents( $aside, self::CODE );
+		}
+		$GLOBALS['wpdb']->rows[1]['aside']      = basename( $aside );
+		$GLOBALS['wpdb']->rows[1]['created_at'] = (string) ( time() - Repairs::TIMEOUT - 1 );
+		Repairs::settle();
+		clearstatcache();
+		$this->assertSame( $after, file_get_contents( ABSPATH . $path ) );
+		$this->assertSame( array( '.', '..', 'th-test.php' ), scandir( ABSPATH . 'wp-includes' ) );
+		$this->assertCount( $keeps_copy ? 1 : 0, $GLOBALS['wpdb']->rows );
+		$this->assertCount( $keeps_copy ? 1 : 0, glob( Vault::dir() . '/*.quarantine' ) );
+		$this->assertSame( array(), $GLOBALS['wpdb']->locks );
+	}
+
 	public function test_the_file_comes_back_when_php_stops_during_the_check() {
 		$script = $this->site . '/stop.php';
 		$setup  = '<?php require ' . var_export( dirname( __DIR__ ) . '/bootstrap.php', true ) . '; require ' . var_export( dirname( __DIR__ ) . '/repair-stubs.php', true ) . ';
@@ -221,15 +445,65 @@ final class RepairsTest extends TestCase {
 				}
 				return array( 200, "<div id=\"th-main\"></html>" );
 			} );
-			TowerHound\Repair\Repairs::fix( array( "id" => 5, "path" => "' . self::SHELL . '", "rule_id" => "x" ), "quarantine", 1 );
+			$GLOBALS["wpdb"]->finding = array( "id" => 5, "path" => "' . self::SHELL . '", "rule_id" => "x", "status" => "open" );
+			register_shutdown_function( function () {
+				register_shutdown_function( function () {
+					echo count( $GLOBALS["wpdb"]->locks );
+				} );
+			} );
+			TowerHound\Repair\Repairs::fix( 5, "quarantine", 1 );
 			echo "finished";';
 		file_put_contents( $script, $setup );
 		$output = (string) shell_exec( escapeshellarg( PHP_BINARY ) . ' -d display_errors=0 -d log_errors=0 -d sys_temp_dir=' . escapeshellarg( sys_get_temp_dir() ) . ' ' . escapeshellarg( $script ) );
-		$this->assertSame( 'moved', $output );
+		$this->assertSame( 'moved0', $output, 'the lock is given back, too' );
 		clearstatcache();
 		$this->assertSame( array( '.', '..', 'shell.php' ), scandir( dirname( ABSPATH . self::SHELL ) ) );
 		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
 		$this->assertSame( 1700000000, filemtime( ABSPATH . self::SHELL ) );
+	}
+
+	/* ---- OPcache ---- */
+
+	public function opcache_settings() {
+		return array(
+			'off'                => array( array( 'opcache.enable' => '0' ), false, 'file_quarantined', 0 ),
+			'can be cleared'     => array( array( 'opcache.validate_timestamps' => '0' ), true, 'file_quarantined', 0 ),
+			'restricted'         => array( array( 'opcache.revalidate_freq' => '2' ), false, 'file_quarantined', 3 ),
+			'function disabled'  => array( array( 'opcache.revalidate_freq' => '60' ), null, 'file_quarantined', 61 ),
+			'looks too seldom'   => array( array( 'opcache.revalidate_freq' => '61' ), false, 'fix_cached', 0 ),
+			'never looks'        => array( array( 'opcache.validate_timestamps' => '0' ), false, 'fix_cached', 0 ),
+			'never, no function' => array( array( 'opcache.validate_timestamps' => 'Off' ), null, 'fix_cached', 0 ),
+		);
+	}
+
+	/**
+	 * @dataProvider opcache_settings
+	 */
+	public function test_the_check_waits_until_opcache_has_seen_the_change( $settings, $clears, $code, $seconds ) {
+		require_once dirname( __DIR__ ) . '/opcache-stubs.php';
+		$GLOBALS['th_opcache'] = array(
+			'ini'    => $settings + array(
+				'opcache.enable'              => '1',
+				'opcache.enable_cli'          => '1',
+				'opcache.validate_timestamps' => '1',
+				'opcache.revalidate_freq'     => '2',
+			),
+			'clears' => $clears,
+			'slept'  => 0,
+		);
+		$slept_at_check             = 0;
+		$GLOBALS['th_site']['page'] = function ( $page ) use ( &$slept_at_check ) {
+			clearstatcache();
+			if ( ! file_exists( ABSPATH . self::SHELL ) ) {
+				$slept_at_check = $slept_at_check ? $slept_at_check : $GLOBALS['th_opcache']['slept'];
+			}
+			return self::healthy( $page );
+		};
+		$this->assertSame( $code, $this->fix( self::SHELL, Repairs::QUARANTINE ) );
+		$this->assertSame( $seconds, $slept_at_check );
+		if ( 'fix_cached' === $code ) {
+			$this->assert_untouched();
+		}
 	}
 
 	/* ---- Replacing ---- */
@@ -302,6 +576,37 @@ final class RepairsTest extends TestCase {
 		$this->put( $tool . 'tool.php', $header );
 		$this->assertSame( 'file_replaced', $this->fix( $tool . 'inc/a.php', Repairs::REPLACE ) );
 		$this->assertSame( 'original', file_get_contents( ABSPATH . $tool . 'inc/a.php' ) );
+	}
+
+	public function single_file_plugins() {
+		return array(
+			'same plugin'       => array( 'Name: Rules', 'Author: Someone', 'file_replaced' ),
+			'other author'      => array( 'Name: Rules', 'Author: Agency', 'original_none' ),
+			'other name'        => array( 'Name: Agency Rules', 'Author: Someone', 'original_none' ),
+			'no author'         => array( 'Name: Rules', '', 'original_none' ),
+			'download failed'   => array( 'Name: Rules', 'Author: Someone', 'original_failed' ),
+			'nobody has a name' => array( 'Name: Rules', '', 'original_none', '' ),
+		);
+	}
+
+	/**
+	 * @dataProvider single_file_plugins
+	 */
+	public function test_a_plugin_of_one_file_is_recognized_by_its_header( $name, $author, $code, $public_author = 'Author: Someone' ) {
+		$path   = 'wp-content/plugins/rules/rules.php';
+		$public = "<?php\n/*\nPlugin Name: Rules\nVersion: 1.0\n$public_author\n*/\n" . str_repeat( '// public ', 40 );
+		$mine   = "<?php\n/*\nPlugin $name\nVersion: 1.0\n$author\n*/\n" . self::CODE;
+		$zip    = new \ZipArchive();
+		$zip->open( $this->site . '/rules.zip', \ZipArchive::CREATE );
+		$zip->addFromString( 'rules/rules.php', $public );
+		$zip->close();
+		if ( 'original_failed' !== $code ) {
+			$GLOBALS['th_site']['downloads']['https://downloads.wordpress.org/plugin/rules.1.0.zip'] = file_get_contents( $this->site . '/rules.zip' );
+		}
+		$GLOBALS['th_site']['downloads']['https://downloads.wordpress.org/plugin-checksums/rules/1.0.json'] = json_encode( array( 'files' => array( 'rules.php' => array( 'sha256' => hash( 'sha256', $public ) ) ) ) );
+		$this->put( $path, $mine );
+		$this->assertSame( $code, $this->fix( $path, Repairs::REPLACE ) );
+		$this->assertSame( 'file_replaced' === $code ? $public : $mine, file_get_contents( ABSPATH . $path ) );
 	}
 
 	public function test_one_file_of_a_package_can_be_read() {
@@ -446,6 +751,16 @@ final class RepairsTest extends TestCase {
 		$this->assertSame( 'password_wait', Confirm::check() );
 	}
 
+	public function test_only_one_password_is_checked_at_a_time() {
+		$_POST['password'] = 'right';
+		$other             = new Lock( 'confirm_1', 60 );
+		$other->take();
+		$this->assertSame( 'password_busy', Confirm::check() );
+		$other->release();
+		$this->assertSame( '', Confirm::check() );
+		$this->assertSame( array(), $GLOBALS['wpdb']->locks );
+	}
+
 	public function test_passwords_with_quotes_are_accepted_in_both_forms_that_wordpress_stores() {
 		$_POST['password'] = 'it\\\'s';
 		foreach ( array( "it's", 'it\\\'s' ) as $stored ) {
@@ -466,18 +781,18 @@ final class RepairsTest extends TestCase {
 	/* ---- Helpers ---- */
 
 	private function fix( $path, $kind ) {
-		return Repairs::fix(
-			array(
-				'id'           => 5,
-				'path'         => $path,
-				'path_hash'    => md5( $path ),
-				'rule_id'      => 'test.signature',
-				'category'     => 'file',
-				'last_scan_id' => 1,
-			),
-			$kind,
-			1
+		$GLOBALS['wpdb']->finding = array(
+			'id'           => 5,
+			'path'         => $path,
+			'path_hash'    => md5( $path ),
+			'rule_id'      => 'test.signature',
+			'category'     => 'file',
+			'last_scan_id' => 1,
+			'status'       => 'open',
 		);
+		$code                     = Repairs::fix( 5, $kind, 1 );
+		$this->assertSame( array(), $GLOBALS['wpdb']->locks, 'the lock is given back' );
+		return $code;
 	}
 
 	private function row() {

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T15:25:42+00:00\n"
+"POT-Creation-Date: 2026-12-24T15:48:04+00:00\n"
 "Project-Id-Version: TowerHound 0.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -169,88 +169,100 @@ msgid "Nothing was changed. TowerHound opens your site after such a change to ma
 msgstr ""
 
 #: src/Admin/Actions.php:101
-msgid "This file is being changed right now. Try again in a few minutes."
+msgid "Nothing was changed, because TowerHound is still busy with another file change. Try again in a few minutes."
 msgstr ""
 
 #: src/Admin/Actions.php:102
-msgid "Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space."
+msgid "Nothing was changed. This server keeps old versions of PHP files in memory (OPcache) and does not let TowerHound clear them, so the change would have no effect and could not be checked. Ask your host to allow opcache_invalidate() for your site."
 msgstr ""
 
 #: src/Admin/Actions.php:103
-msgid "Nothing was changed. TowerHound found no original of this file on WordPress.org."
+msgid "Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space."
 msgstr ""
 
 #: src/Admin/Actions.php:104
-msgid "Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later."
+msgid "Nothing was changed. TowerHound found no original of this file on WordPress.org."
 msgstr ""
 
 #: src/Admin/Actions.php:105
-msgid "Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again."
+msgid "Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later."
 msgstr ""
 
 #: src/Admin/Actions.php:106
-msgid "File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that."
+msgid "Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again."
 msgstr ""
 
 #: src/Admin/Actions.php:107
-msgid "wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there."
+msgid "File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that."
 msgstr ""
 
 #: src/Admin/Actions.php:108
-msgid "This file belongs to TowerHound itself. To repair it, delete the plugin and install it again."
+msgid "wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there."
 msgstr ""
 
 #: src/Admin/Actions.php:109
-msgid "TowerHound does not change this file, because its path does not lead to a regular file of your site."
+msgid "This file belongs to TowerHound itself. To repair it, delete the plugin and install it again."
 msgstr ""
 
 #: src/Admin/Actions.php:110
-msgid "TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else."
+msgid "TowerHound does not change this file, because its path does not lead to a regular file of your site."
 msgstr ""
 
 #: src/Admin/Actions.php:111
+msgid "TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else."
+msgstr ""
+
+#: src/Admin/Actions.php:112
 #: src/Admin/Screens/FindingsScreen.php:300
 msgid "The file is not there any more. Check it again to close this finding."
 msgstr ""
 
-#: src/Admin/Actions.php:112
+#: src/Admin/Actions.php:113
 msgid "The web server is not allowed to read this file, so no copy of it can be saved."
 msgstr ""
 
-#: src/Admin/Actions.php:113
+#: src/Admin/Actions.php:114
 msgid "Nothing was changed, because the web server is not allowed to change files in this folder. Correct the permissions of the folder or ask your host."
 msgstr ""
 
-#: src/Admin/Actions.php:114
+#: src/Admin/Actions.php:115
 msgid "This file is no longer in quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:115
+#: src/Admin/Actions.php:116
 msgid "The folder of this file does not exist any more, so the file cannot be put back."
 msgstr ""
 
-#: src/Admin/Actions.php:116
+#: src/Admin/Actions.php:117
 msgid "Nothing was changed. There is a different file in this place now, for example from an update, and it would be overwritten."
 msgstr ""
 
-#: src/Admin/Actions.php:117
+#: src/Admin/Actions.php:118
 msgid "Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable."
 msgstr ""
 
-#: src/Admin/Actions.php:118
+#: src/Admin/Actions.php:119
+msgid "This did not work, because something else deleted or changed the new file at once, for example a virus scanner of your host."
+msgstr ""
+
+#: src/Admin/Actions.php:120
 msgid "Nothing was changed. The password is not correct."
 msgstr ""
 
-#: src/Admin/Actions.php:119
+#: src/Admin/Actions.php:121
+msgid "Nothing was changed. Your password is being checked in another request. Try again."
+msgstr ""
+
+#: src/Admin/Actions.php:122
 msgid "Nothing was changed. There were too many wrong passwords. Try again in 15 minutes."
 msgstr ""
 
-#: src/Admin/Actions.php:437
-#: src/Admin/Actions.php:461
+#: src/Admin/Actions.php:440
+#: src/Admin/Actions.php:464
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:443
+#: src/Admin/Actions.php:446
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 
@@ -665,12 +677,12 @@ msgid "These rules make the server run images or text files as PHP, so a picture
 msgstr ""
 
 #. translators: %s: number of minutes.
-#: src/Admin/Confirm.php:81
+#: src/Admin/Confirm.php:98
 #, php-format
 msgid "You are not asked again for the next %s minutes."
 msgstr ""
 
-#: src/Admin/Confirm.php:82
+#: src/Admin/Confirm.php:99
 msgid "Your WordPress password"
 msgstr ""
 

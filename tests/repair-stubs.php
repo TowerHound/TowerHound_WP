@@ -21,6 +21,9 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 	public $rows      = array();
 	public $insert_id = 0;
 	public $refuses   = false;
+	public $options   = 'wp_options';
+	public $locks     = array();
+	public $finding   = null;
 
 	public function insert( $table, $row ) {
 		if ( 'wp_th_quarantine' !== $table || $this->refuses ) {
@@ -37,7 +40,38 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 	public function delete( $table, $where ) {
 		unset( $this->rows[ $where['id'] ] );
 	}
-	public function get_row( $sql ) {
+	// The three statements of the Lock class.
+	public function query( $sql ) {
+		if ( preg_match( "/^INSERT IGNORE INTO wp_options .*VALUES \('([^']+)', '([^']+)'/", $sql, $m ) ) {
+			if ( isset( $this->locks[ $m[1] ] ) ) {
+				return 0;
+			}
+			$this->locks[ $m[1] ] = $m[2];
+			return 1;
+		}
+		if ( preg_match( "/^(?:UPDATE wp_options SET option_value = '([^']+)'|DELETE FROM wp_options) WHERE option_name = '([^']+)' AND option_value = '([^']+)'$/", $sql, $m ) ) {
+			if ( ! isset( $this->locks[ $m[2] ] ) || $this->locks[ $m[2] ] !== $m[3] ) {
+				return 0;
+			}
+			if ( '' === $m[1] ) {
+				unset( $this->locks[ $m[2] ] );
+			} else {
+				$this->locks[ $m[2] ] = $m[1];
+			}
+			return 1;
+		}
+		if ( strpos( $sql, 'wp_options' ) ) {
+			throw new Exception( $sql );
+		}
+		return 0;
+	}
+	public function get_var( $sql ) {
+		return preg_match( "/^SELECT option_value FROM wp_options WHERE option_name = '([^']+)'$/", $sql, $m ) && isset( $this->locks[ $m[1] ] ) ? $this->locks[ $m[1] ] : null;
+	}
+	public function get_row( $sql, $output = 'OBJECT' ) {
+		if ( strpos( $sql, 'th_findings' ) ) {
+			return ARRAY_A === $output || ! $this->finding ? $this->finding : (object) $this->finding;
+		}
 		$found = preg_match( "/th_quarantine WHERE id = (\d+)/", $sql, $m );
 		return $found && isset( $this->rows[ $m[1] ] ) ? $this->rows[ $m[1] ] : null;
 	}

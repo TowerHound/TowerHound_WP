@@ -7,6 +7,8 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Support\Lock;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -38,13 +40,28 @@ final class Confirm {
 		if ( ! self::is_needed() ) {
 			return '';
 		}
+		// One password at a time, so that requests at the same moment do not get more tries.
+		$lock = new Lock( 'confirm_' . get_current_user_id(), MINUTE_IN_SECONDS );
+		if ( ! $lock->take() ) {
+			return 'password_busy';
+		}
+		$code = self::check_password();
+		$lock->release();
+		return $code;
+	}
+
+	/**
+	 * Counts a try and checks the password that was sent.
+	 *
+	 * @return string Notice code, empty when it is correct.
+	 */
+	private static function check_password() {
 		$user  = wp_get_current_user();
 		$tries = 'towerhound_confirm_tries_' . (int) $user->ID;
 		$count = (int) get_transient( $tries );
 		if ( $count >= self::MAX_TRIES ) {
 			return 'password_wait';
 		}
-		// Counted before the check, so that requests at the same time do not get more tries.
 		set_transient( $tries, $count + 1, self::MINUTES * MINUTE_IN_SECONDS );
 
 		// WordPress stores the hash of the password as it arrives, with slashes. Tools such as WP-CLI store it without.

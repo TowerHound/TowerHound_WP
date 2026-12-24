@@ -24,6 +24,11 @@ defined( 'ABSPATH' ) || exit;
 final class SafeFile {
 
 	/**
+	 * Longest time in seconds that a change waits for OPcache.
+	 */
+	const MAX_DELAY = 61;
+
+	/**
 	 * Why the file of a stored path must not or cannot be changed.
 	 *
 	 * @param string $path       Stored path.
@@ -145,14 +150,44 @@ final class SafeFile {
 	}
 
 	/**
-	 * Makes PHP forget the old version of a file. Servers that never look at modification times would run it further.
+	 * Makes PHP forget the old version of a file that was changed.
 	 *
 	 * @param string $abs Absolute path.
+	 * @return int|null Seconds until the change has an effect in every process, see delay().
 	 */
 	public static function refresh( $abs ) {
 		clearstatcache();
-		if ( function_exists( 'opcache_invalidate' ) ) {
-			@opcache_invalidate( $abs, true );
+		return self::delay( $abs );
+	}
+
+	/**
+	 * How long OPcache may run the old version of a file after a change.
+	 *
+	 * Some hosts disable opcache_invalidate() or restrict it. OPcache then notices a change when it looks at the
+	 * modification time the next time, or never if that is turned off. Until then the site seems to work even if the
+	 * change broke it, and malware that was moved away goes on running.
+	 *
+	 * @param string $changed Absolute path of a file that was changed and has to be forgotten. Empty to only ask.
+	 * @return int|null Seconds, or null when it takes longer than MAX_DELAY.
+	 */
+	public static function delay( $changed = '' ) {
+		if ( ! self::is_on( 'opcache.enable' ) || ( 'cli' === PHP_SAPI && ! self::is_on( 'opcache.enable_cli' ) ) ) {
+			return 0;
 		}
+		if ( function_exists( 'opcache_invalidate' ) && ( '' === $changed ? @opcache_invalidate( __FILE__ ) : @opcache_invalidate( $changed, true ) ) ) {
+			return 0;
+		}
+		$seconds = 1 + (int) ini_get( 'opcache.revalidate_freq' );
+		return self::is_on( 'opcache.validate_timestamps' ) && $seconds <= self::MAX_DELAY ? $seconds : null;
+	}
+
+	/**
+	 * Whether a PHP setting is turned on.
+	 *
+	 * @param string $name Name.
+	 * @return bool
+	 */
+	private static function is_on( $name ) {
+		return filter_var( ini_get( $name ), FILTER_VALIDATE_BOOLEAN );
 	}
 }

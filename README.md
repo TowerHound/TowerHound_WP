@@ -84,21 +84,31 @@ slices from running at the same time. Slices are driven by, in this order:
 ### How a file is changed
 
 `Repairs` is only called by the actions `fix_file` and `restore_file`, after capability, nonce and password
-(`Admin\Confirm`, 15 minutes per login, 5 tries). There is no automatic and no WP-CLI way to it.
+(`Admin\Confirm`, 15 minutes per login, 5 tries). There is no automatic and no WP-CLI way to it. `Support\Lock` lets
+one request at a time change files, from the first look at the file to the last check of the site. Otherwise a second
+request would judge the site while the first one has broken it.
 
 1. `SafeFile::problem()` refuses paths that leave the site, symbolic links (the file or any directory below the root),
    and directories that are not writable. `wp-config.php` is refused, because without it WordPress offers its setup to
    every visitor; so are the files of the plugin and sites with `DISALLOW_FILE_MODS`.
 2. For a replacement, `Originals` finds the release with the classes of the scanner (`CoreIntegrity`, `Packages`,
    `PackageChecksums`), downloads the file and lets the same classes check it. WordPress.org has no checksum list for
-   themes; there the package itself is the reference, as in the scan.
+   themes; there the package itself is the reference, as in the scan. A custom plugin or theme can share its directory
+   name and version with a public one, so another original file has to be there. A plugin that consists of one file has
+   to have the same name and author in its header instead.
 3. `Probe` opens the TowerHound page (with the login of the user), the home page and the login page. If the TowerHound
    page does not open, nothing is changed. Pages that are broken already are not taken into account.
 4. `Vault` stores a copy as base64 under `uploads/towerhound/quarantine-<random>/` and reads it back.
 5. The current file is renamed within its directory, the new one takes its name, and OPcache forgets the old version.
+   Where `opcache_invalidate()` is disabled or restricted, the change waits until OPcache looks at the file again
+   (`opcache.revalidate_freq`). If that takes more than a minute or never happens, files are not changed at all.
 6. `Probe` opens the pages again. If one got worse, the renamed file gets its name back: it is the same file, so
    content, permissions, times and owner cannot differ. This also happens when PHP stops in between (shutdown function)
    and, if PHP was killed, with the daily maintenance (`Repairs::settle()`).
+7. The copy in the vault is deleted only if the file in its place has the same hash.
+
+If PHP is killed (`SIGKILL`, power loss) while the site is broken, WordPress does not start and `settle()` cannot run.
+The original is then next to its place as `.towerhound-<32 characters>.tmp` and has to be renamed over SFTP.
 
 Restoring works the same way in the other direction. It does not need step 3 to succeed, because it may be the way to
 repair a site. It never overwrites a file that changed since. The owner of a restored file is the user PHP runs as.

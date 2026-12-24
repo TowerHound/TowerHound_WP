@@ -98,7 +98,8 @@ final class Actions {
 			'fix_undone'         => array( 'error', __( 'Your site stopped working after this change, so TowerHound took it back at once. Everything is as it was before.', 'towerhound' ) ),
 			'undo_failed'        => array( 'error', __( 'Your site stopped working after this change, and the file could not be put back. Try to put it back under Quarantine, or upload a clean copy over SFTP.', 'towerhound' ) ),
 			'fix_unchecked'      => array( 'error', __( 'Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself.', 'towerhound' ) ),
-			'fix_busy'           => array( 'error', __( 'This file is being changed right now. Try again in a few minutes.', 'towerhound' ) ),
+			'fix_busy'           => array( 'error', __( 'Nothing was changed, because TowerHound is still busy with another file change. Try again in a few minutes.', 'towerhound' ) ),
+			'fix_cached'         => array( 'error', __( 'Nothing was changed. This server keeps old versions of PHP files in memory (OPcache) and does not let TowerHound clear them, so the change would have no effect and could not be checked. Ask your host to allow opcache_invalidate() for your site.', 'towerhound' ) ),
 			'vault_failed'       => array( 'error', __( 'Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space.', 'towerhound' ) ),
 			'original_none'      => array( 'error', __( 'Nothing was changed. TowerHound found no original of this file on WordPress.org.', 'towerhound' ) ),
 			'original_failed'    => array( 'error', __( 'Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later.', 'towerhound' ) ),
@@ -115,7 +116,9 @@ final class Actions {
 			'restore_no_dir'     => array( 'error', __( 'The folder of this file does not exist any more, so the file cannot be put back.', 'towerhound' ) ),
 			'restore_conflict'   => array( 'error', __( 'Nothing was changed. There is a different file in this place now, for example from an update, and it would be overwritten.', 'towerhound' ) ),
 			'restore_damaged'    => array( 'error', __( 'Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable.', 'towerhound' ) ),
+			'file_gone'          => array( 'error', __( 'This did not work, because something else deleted or changed the new file at once, for example a virus scanner of your host.', 'towerhound' ) ),
 			'password_wrong'     => array( 'error', __( 'Nothing was changed. The password is not correct.', 'towerhound' ) ),
+			'password_busy'      => array( 'error', __( 'Nothing was changed. Your password is being checked in another request. Try again.', 'towerhound' ) ),
 			'password_wait'      => array( 'error', __( 'Nothing was changed. There were too many wrong passwords. Try again in 15 minutes.', 'towerhound' ) ),
 		);
 	}
@@ -361,9 +364,9 @@ final class Actions {
 		$code = Confirm::check();
 		if ( '' === $code ) {
 			$kind = isset( $_POST['kind'] ) && Repairs::REPLACE === $_POST['kind'] ? Repairs::REPLACE : Repairs::QUARANTINE; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
-			$code = Repairs::fix( $row, $kind, get_current_user_id() );
+			$code = Repairs::fix( $id, $kind, get_current_user_id() );
 		}
-		if ( in_array( $code, array( 'file_quarantined', 'file_replaced' ), true ) ) {
+		if ( in_array( $code, array( 'file_quarantined', 'file_replaced', 'finding_missing' ), true ) ) {
 			return self::outcome( 'findings', $code, self::list_args( true ) );
 		}
 		$args = array(
