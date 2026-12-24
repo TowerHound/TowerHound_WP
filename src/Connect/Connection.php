@@ -124,6 +124,7 @@ final class Connection {
 	public static function is_home( $site_id ) {
 		$state = self::fresh();
 		wp_cache_delete( 'home', 'options' );
+		wp_cache_delete( 'alloptions', 'options' ); // WordPress reads the address with all autoloaded options at once.
 		return self::ACTIVE === $state['state'] && $state['site_id'] === $site_id && Address::same( Address::current(), $state['url'] );
 	}
 
