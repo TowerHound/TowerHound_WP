@@ -67,6 +67,8 @@ final class SettingsScreen {
 		Ui::row_end();
 		echo '</section>';
 
+		ConnectScreen::sent();
+
 		echo '<section class="th-card th-line">';
 		Ui::icon( 'wall', 22 );
 		echo '<p>' . esc_html__( 'Looking for login limits or allowed addresses? They are under Firewall.', 'towerhound' ) . '</p><a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) ) . '">' . esc_html__( 'Open firewall settings', 'towerhound' ) . '</a></section>';
@@ -81,6 +83,5 @@ final class SettingsScreen {
 
 		Ui::save_bar();
 		echo '</form>';
-		ConnectScreen::sent();
 	}
 }

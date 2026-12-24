@@ -186,10 +186,19 @@ final class Registration {
 			return 'connect_failed';
 		}
 		Sync::schedule( 30 );
-		if ( 'daily' === Settings::get( 'scan_schedule' ) || null === Scans::latest( 'completed' ) ) {
+		if ( self::starts_scan() ) {
 			ScanRunner::start( 'connected' );
 		}
 		return 'connected';
+	}
+
+	/**
+	 * Whether the site is scanned as soon as it is connected. Whoever turned the daily scan off starts scans on their own.
+	 *
+	 * @return bool
+	 */
+	public static function starts_scan() {
+		return 'daily' === Settings::get( 'scan_schedule' ) || null === Scans::latest( 'completed' );
 	}
 
 	/**

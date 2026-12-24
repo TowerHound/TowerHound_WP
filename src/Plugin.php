@@ -17,6 +17,7 @@ use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Repair\Probe;
 use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -57,6 +58,7 @@ final class Plugin {
 		// Sent by the site to itself without a login and authorized by a token, see ScanRunner::dispatch().
 		add_action( 'wp_ajax_' . ScanRunner::LOOPBACK, array( ScanRunner::class, 'loopback' ) );
 		add_action( 'wp_ajax_nopriv_' . ScanRunner::LOOPBACK, array( ScanRunner::class, 'loopback' ) );
+		add_action( 'wp_ajax_nopriv_' . Probe::ACTION, array( Probe::class, 'answer' ) );
 		add_action( Sync::HOOK, array( Sync::class, 'cron' ) );
 		Wake::register();
 

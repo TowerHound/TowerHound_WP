@@ -29,6 +29,18 @@ final class Probe {
 	/** The page is complete. */
 	const COMPLETE = 2;
 
+	/** Action of admin-ajax.php that shows that WordPress and all plugins were loaded, and its answer. */
+	const ACTION = 'towerhound_check';
+	const ANSWER = 'towerhound-complete';
+
+	/**
+	 * Answers the request to admin-ajax.php. WordPress itself would answer "0", which its HTTP functions take for an
+	 * empty answer.
+	 */
+	public static function answer() {
+		wp_die( esc_html( self::ANSWER ), '', array( 'response' => 200 ) );
+	}
+
 	/**
 	 * Opens the pages.
 	 *
@@ -93,7 +105,7 @@ final class Probe {
 				$args['headers']['Authorization'] = 'Basic ' . base64_encode( wp_unslash( $_SERVER['PHP_AUTH_USER'] ) . ':' . wp_unslash( $_SERVER['PHP_AUTH_PW'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sent back to the same site unchanged.
 			}
 		} elseif ( 'ajax' === $page ) {
-			$url = add_query_arg( array( 'action' => 'towerhound_check' ) + $check, admin_url( 'admin-ajax.php' ) );
+			$url = add_query_arg( array( 'action' => self::ACTION ) + $check, admin_url( 'admin-ajax.php' ) );
 		} else {
 			$url = add_query_arg( $check, 'home' === $page ? home_url( '/' ) : wp_login_url() );
 		}
@@ -125,7 +137,7 @@ final class Probe {
 			return self::BROKEN;
 		}
 		if ( 'ajax' === $page ) {
-			return '0' === trim( $body ) ? self::COMPLETE : self::ANSWERS; // How WordPress answers an action that nobody handles.
+			return 200 === $status && self::ANSWER === trim( $body ) ? self::COMPLETE : self::ANSWERS;
 		}
 		$is_complete = 200 === $status && false !== stripos( $body, '</html>' );
 		if ( 'admin' === $page ) {

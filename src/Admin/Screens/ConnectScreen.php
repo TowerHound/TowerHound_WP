@@ -15,6 +15,7 @@ use TowerHound\Connect\Address;
 use TowerHound\Connect\Commands;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\KeyPair;
+use TowerHound\Connect\Registration;
 use TowerHound\Connect\Trust;
 
 defined( 'ABSPATH' ) || exit;
@@ -81,7 +82,8 @@ final class ConnectScreen {
 	private static function pending( array $state ) {
 		echo '<div class="th-connect-head"><h1 class="th-h1">' . esc_html__( 'Check your inbox', 'towerhound' ) . '</h1><p>';
 		/* translators: %s: email address. */
-		echo esc_html( sprintf( __( 'An email is on its way to %s. Open the link in it and confirm that this site is yours. The first scan starts right after that.', 'towerhound' ), $state['email'] ) );
+		echo esc_html( sprintf( __( 'An email is on its way to %s. Open the link in it and confirm that this site is yours.', 'towerhound' ), $state['email'] ) . ' ' );
+		echo esc_html( Registration::starts_scan() ? __( 'The first scan starts right after that.', 'towerhound' ) : __( 'You can start scans right after that.', 'towerhound' ) );
 		echo '</p></div>';
 
 		echo '<div class="th-note" data-th-pending><span class="th-spinner th-spinner-dark" aria-hidden="true"></span><p>';
@@ -173,14 +175,14 @@ final class ConnectScreen {
 				array(
 					__( 'Address and versions, as above', 'towerhound' ),
 					__( 'Time, state and number of files of the last scan', 'towerhound' ),
-					__( 'Number of findings by severity', 'towerhound' ),
+					__( 'Number of findings by severity, of ignored ones and of quarantined files', 'towerhound' ),
 					__( 'Whether changes from the panel are allowed', 'towerhound' ),
 				),
 			),
 			array(
 				__( 'Only with a paid plan', 'towerhound' ),
 				array(
-					__( 'For each finding: path, rule, severity, line number, status, and when it was first and last seen', 'towerhound' ),
+					__( 'For each finding: path, rule, type, severity, line number, status, and when it was first and last seen', 'towerhound' ),
 					__( 'Size, time of change and checksum of the file, and whether an original exists', 'towerhound' ),
 					__( 'Results of what you start in the panel', 'towerhound' ),
 				),
