@@ -52,6 +52,9 @@ final class RepairsTest extends TestCase {
 	}
 
 	public static function healthy( $page ) {
+		if ( 'ajax' === $page ) {
+			return array( 200, Probe::ANSWER );
+		}
 		return array( 200, 'admin' === $page ? '<div id="th-main"></div></html>' : '</html>' );
 	}
 
@@ -152,6 +155,26 @@ final class RepairsTest extends TestCase {
 		};
 		$this->assertSame( 'fix_unchecked', $this->fix( self::SHELL, Repairs::QUARANTINE ) );
 		$this->assert_untouched();
+	}
+
+	public function test_a_change_from_the_panel_needs_no_login() {
+		$pages                      = array();
+		$GLOBALS['th_site']['page'] = function ( $page, $args ) use ( &$pages ) {
+			$pages[] = $page;
+			$this->assertArrayNotHasKey( 'cookies', $args );
+			return self::healthy( $page );
+		};
+		$this->assertSame( 'file_quarantined', $this->fix( self::SHELL, Repairs::QUARANTINE, 0 ) );
+		$this->assertSame( 'file_restored', Repairs::restore( 1, false ) );
+		$this->assertSame( array( 'ajax', 'home', 'login' ), array_values( array_unique( $pages ) ) );
+		$this->assertSame( self::CODE, file_get_contents( ABSPATH . self::SHELL ) );
+
+		foreach ( array( '0', '', 'Error' ) as $answer ) {
+			$GLOBALS['th_site']['page'] = function ( $page ) use ( $answer ) {
+				return 'ajax' === $page ? array( 200, $answer ) : self::healthy( $page );
+			};
+			$this->assertSame( 'fix_unchecked', $this->fix( self::SHELL, Repairs::QUARANTINE, 0 ) );
+		}
 	}
 
 	public function test_a_page_that_was_broken_before_does_not_stop_the_repair() {
@@ -780,7 +803,7 @@ final class RepairsTest extends TestCase {
 
 	/* ---- Helpers ---- */
 
-	private function fix( $path, $kind ) {
+	private function fix( $path, $kind, $user_id = 1 ) {
 		$GLOBALS['wpdb']->finding = array(
 			'id'           => 5,
 			'path'         => $path,
@@ -792,7 +815,7 @@ final class RepairsTest extends TestCase {
 			'sha256'       => '',
 			'original'     => 0,
 		);
-		$code                     = Repairs::fix( 5, $kind, 1 );
+		$code                     = Repairs::fix( 5, $kind, $user_id );
 		$this->assertSame( array(), $GLOBALS['wpdb']->locks, 'the lock is given back' );
 		return $code;
 	}
