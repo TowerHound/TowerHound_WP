@@ -115,7 +115,7 @@ final class ConnectScreen {
 	private static function email_form( $email, $button, $primary ) {
 		Ui::form( 'connect_email', 'towerhound_connect', array(), 'th-connect-form' );
 		echo '<div class="th-field"><label for="th-connect-email">' . esc_html__( 'Email address', 'towerhound' ) . '</label>';
-		echo '<input type="email" class="th-input th-input-text th-input-plain" id="th-connect-email" name="email" value="' . esc_attr( $email ) . '" maxlength="255" required autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="th-connect-email-help"></div>';
+		echo '<input type="email" class="th-input th-input-text th-input-plain" id="th-connect-email" name="email" value="' . esc_attr( $email ) . '" maxlength="255" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="th-connect-email-help"></div>';
 		echo '<p class="th-muted" id="th-connect-email-help">' . esc_html__( 'We send the key and a link to confirm to this address. It becomes the login of your free TowerHound account.', 'towerhound' ) . '</p>';
 		echo '<div class="th-choice"><input type="checkbox" id="th-connect-terms" name="terms" value="1" required><label for="th-connect-terms">';
 		printf(
@@ -139,7 +139,7 @@ final class ConnectScreen {
 		self::details( 'th-have-key', $title );
 		Ui::form( $action, 'towerhound_connect', array(), 'th-connect-form' );
 		echo '<div class="th-field"><label for="th-connect-key">' . esc_html__( 'TowerHound key', 'towerhound' ) . '</label>';
-		echo '<input type="text" class="th-input th-input-text" id="th-connect-key" name="key" maxlength="64" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="th-connect-key-help"></div>';
+		echo '<input type="text" class="th-input th-input-text" id="th-connect-key" name="key" maxlength="64" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="th-connect-key-help"></div>';
 		echo '<p class="th-muted" id="th-connect-key-help">' . esc_html__( 'It starts with th_lic_ and is in the email that came with it. One key works for all your sites. This site does not store it.', 'towerhound' ) . '</p>';
 		echo '<div class="th-actions"><button type="submit" class="th-btn">' . esc_html( $button ) . '</button></div></form></details>';
 	}
