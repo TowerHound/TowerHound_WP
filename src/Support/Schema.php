@@ -7,6 +7,9 @@
 
 namespace TowerHound\Support;
 
+use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\Traffic;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -14,13 +17,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '2';
+	const VERSION        = '3';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
 	 * Short table names, without the WordPress prefix.
 	 */
-	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts' );
+	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic' );
 
 	/**
 	 * Returns the full table name.
@@ -167,7 +170,24 @@ final class Schema {
   KEY ip_until (ip,locked_until)
 ) $charset;";
 
+		$sql[] = "CREATE TABLE {$t['traffic']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  created_at bigint(20) unsigned NOT NULL,
+  ip varchar(45) NOT NULL DEFAULT '',
+  method varchar(10) NOT NULL DEFAULT '',
+  path varchar(255) NOT NULL DEFAULT '',
+  status smallint(5) unsigned NOT NULL DEFAULT 0,
+  blocked tinyint(1) NOT NULL DEFAULT 0,
+  user_agent varchar(255) NOT NULL DEFAULT '',
+  PRIMARY KEY  (id),
+  KEY created_at (created_at)
+) $charset;";
+
 		dbDelta( $sql );
+		// Options that are read on every request. They must exist before the version is stored, see Blocks.
+		Blocks::install();
+		Traffic::install();
+		Settings::sync_boot();
 		update_option( self::VERSION_OPTION, self::VERSION, true );
 	}
 

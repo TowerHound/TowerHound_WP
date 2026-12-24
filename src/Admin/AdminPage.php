@@ -7,6 +7,7 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Firewall\Traffic;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Progress;
 use TowerHound\Scanner\ScanRunner;
@@ -233,6 +234,13 @@ final class AdminPage {
 					/* translators: %s: percentage. */
 					'scanning'    => __( 'Scanning, %s%', 'towerhound' ),
 					'noAddress'   => __( 'not sent by your connection', 'towerhound' ),
+					'recording'   => __( 'Recording', 'towerhound' ),
+					'paused'      => __( 'Paused, nothing is recorded', 'towerhound' ),
+					'interrupted' => __( 'Interrupted. Trying again.', 'towerhound' ),
+					'pause'       => __( 'Pause', 'towerhound' ),
+					'resume'      => __( 'Resume', 'towerhound' ),
+					/* translators: %s: number of requests. */
+					'showNew'     => __( 'Show new requests (%s)', 'towerhound' ),
 					'enter'       => __( 'Enter', 'towerhound' ),
 					'close'       => __( 'Close', 'towerhound' ),
 					'offline'     => __( 'Your site could not be reached. Check your connection and try again.', 'towerhound' ),
@@ -281,6 +289,7 @@ final class AdminPage {
 		if ( ! current_user_can( self::CAP ) ) {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'towerhound' ), 403 );
 		}
+		Traffic::skip();
 		ScanRunner::expire_stale();
 
 		$tab     = self::current_tab();

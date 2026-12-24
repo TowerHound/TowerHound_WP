@@ -118,6 +118,7 @@ final class Labels {
 			'rce'     => __( 'Code injection', 'towerhound' ),
 			'scanner' => __( 'Attack tool', 'towerhound' ),
 			'probe'   => __( 'Sensitive file probe', 'towerhound' ),
+			'address' => __( 'Blocked address', 'towerhound' ),
 			'login'   => __( 'Login lockout', 'towerhound' ),
 		);
 		return isset( $labels[ $category ] ) ? $labels[ $category ] : $category;

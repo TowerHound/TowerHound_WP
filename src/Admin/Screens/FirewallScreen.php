@@ -11,6 +11,7 @@ use TowerHound\Admin\AdminPage;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Labels;
 use TowerHound\Admin\Ui;
+use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Support\Ip;
@@ -30,33 +31,67 @@ final class FirewallScreen {
 	 * Prints the tab.
 	 */
 	public static function render() {
-		$is_settings = 'settings' === AdminPage::arg( 'view' );
-		$views       = array(
-			array( __( 'Activity', 'towerhound' ), array(), ! $is_settings ),
-			array( __( 'Firewall settings', 'towerhound' ), array( 'view' => 'settings' ), $is_settings ),
+		$views   = array(
+			''         => __( 'Activity', 'towerhound' ),
+			'live'     => __( 'Live traffic', 'towerhound' ),
+			'blocked'  => __( 'Blocked addresses', 'towerhound' ),
+			'settings' => __( 'Firewall settings', 'towerhound' ),
 		);
+		$current = AdminPage::arg( 'view' );
+		$current = isset( $views[ $current ] ) ? $current : '';
 
 		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . esc_html__( 'Firewall', 'towerhound' ) . '</h1><p class="th-muted">' . esc_html__( 'Requests and logins TowerHound stopped before they reached WordPress.', 'towerhound' ) . '</p></div></div>';
 		echo '<nav class="th-subnav" aria-label="' . esc_attr__( 'Firewall', 'towerhound' ) . '">';
-		foreach ( $views as $view ) {
-			echo '<a href="' . esc_url( AdminPage::url( 'firewall', $view[1] ) ) . '"' . ( $view[2] ? ' aria-current="page"' : '' ) . '>' . esc_html( $view[0] ) . '</a>';
+		foreach ( $views as $view => $label ) {
+			echo '<a href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => $view ) ) ) . '"' . ( $view === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		}
 		echo '</nav>';
 
 		if ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL ) {
-			Ui::note( 'medium', __( 'The firewall is disabled by the TOWERHOUND_DISABLE_FIREWALL constant in wp-config.php.', 'towerhound' ) );
+			Ui::note( 'medium', __( 'The firewall is disabled by the TOWERHOUND_DISABLE_FIREWALL constant in wp-config.php. Blocked addresses are not refused either.', 'towerhound' ) );
 		}
 		if ( defined( 'TOWERHOUND_DISABLE_LOGIN_GUARD' ) && TOWERHOUND_DISABLE_LOGIN_GUARD ) {
 			Ui::note( 'medium', __( 'Login protection is disabled by the TOWERHOUND_DISABLE_LOGIN_GUARD constant in wp-config.php.', 'towerhound' ) );
 		}
 
-		if ( $is_settings ) {
-			self::settings();
-		} else {
-			self::numbers();
-			self::requests();
-			self::lockouts();
+		self::source_problem( 'settings' === $current );
+
+		switch ( $current ) {
+			case 'live':
+				TrafficScreen::render();
+				break;
+			case 'blocked':
+				BlocksScreen::render();
+				break;
+			case 'settings':
+				self::settings();
+				break;
+			default:
+				self::numbers();
+				self::requests();
+				self::lockouts();
 		}
+	}
+
+	/**
+	 * Warns when the addresses of visitors are probably not right. Blocking would then hit the wrong people.
+	 *
+	 * @param bool $is_settings Whether the setting is on the current view.
+	 */
+	private static function source_problem( $is_settings ) {
+		$problem = BlocksScreen::source_problem();
+		if ( '' === $problem ) {
+			return;
+		}
+		echo '<div class="th-note" id="th-source-problem">';
+		Ui::icon( 'medium', 20 );
+		echo '<p>' . esc_html( $problem ) . ' ';
+		if ( $is_settings ) {
+			echo esc_html__( 'Check “Where to read the visitor’s IP” below.', 'towerhound' );
+		} else {
+			echo '<a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-ip_source' ) . '">' . esc_html__( 'Change where the address is read', 'towerhound' ) . '</a>';
+		}
+		echo '</p></div>';
 	}
 
 	/**
@@ -118,15 +153,14 @@ final class FirewallScreen {
 			echo '<tr><td class="th-date"><time title="' . esc_attr( Format::full( $time ) ) . '">' . esc_html( 0 === Format::day_offset( $time ) ? Format::time( $time ) : Format::when( $time ) ) . '</time></td>';
 			echo '<td><span class="th-mono">' . esc_html( $row['ip'] ) . '</span></td><td>';
 			self::reason( $row );
-			echo '</td><td><span class="th-mono th-mono-muted">' . esc_html( trim( $row['method'] . ' ' . $row['uri'] ) ) . '</span></td><td class="th-end">';
-			if ( Ip::in_ranges( $row['ip'], $allowed ) ) {
-				echo '<span class="th-muted">' . esc_html__( 'Allowed', 'towerhound' ) . '</span>';
-			} else {
+			echo '</td><td><span class="th-mono th-mono-muted">' . esc_html( trim( $row['method'] . ' ' . $row['uri'] ) ) . '</span></td><td class="th-end"><div class="th-row-actions">';
+			BlocksScreen::button( $row['ip'], '' );
+			if ( ! Ip::in_ranges( $row['ip'], $allowed ) && '' === Blocks::find( $row['ip'] ) ) {
 				Ui::form( 'allow_ip', 'towerhound_allow_' . $row['ip'], array( 'ip' => $row['ip'] ) );
 				/* translators: %s: IP address. */
 				echo '<button type="submit" class="th-btn th-btn-small" data-th-confirm="' . esc_attr( sprintf( __( 'Allow %s?', 'towerhound' ), $row['ip'] ) ) . '" data-th-confirm-text="' . esc_attr__( 'TowerHound will never block or lock out this address again, whatever it sends. Only allow addresses you know. You can remove it under Firewall settings.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Allow this IP', 'towerhound' ) . '">' . esc_html__( 'Allow this IP', 'towerhound' ) . '</button></form>';
 			}
-			echo '</td></tr>';
+			echo '</div></td></tr>';
 		}
 		echo '</tbody></table>';
 
@@ -135,6 +169,7 @@ final class FirewallScreen {
 		$text = sprintf( __( 'Showing %1$s of %2$s.', 'towerhound' ), Format::number( count( $rows ) ), Format::number( $total ) );
 		/* translators: %s: number of days. */
 		$text .= ' ' . sprintf( _n( 'Entries are kept for %s day.', 'Entries are kept for %s days.', $days, 'towerhound' ), Format::number( $days ) );
+		$text .= ' ' . __( 'A blocked address gets at most one entry per minute.', 'towerhound' );
 		echo '<div class="th-list-foot"><p>' . esc_html( $text ) . '</p><div class="th-actions">';
 		Ui::form( 'clear_log', 'towerhound_clear_log' );
 		echo '<button type="submit" class="th-btn th-btn-small th-btn-plain" data-th-confirm="' . esc_attr__( 'Delete all blocked requests?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'This empties the log and the chart. It cannot be undone.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Clear log', 'towerhound' ) . '">' . esc_html__( 'Clear log', 'towerhound' ) . '</button></form>';

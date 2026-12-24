@@ -9,8 +9,10 @@ namespace TowerHound;
 
 use TowerHound\Admin\AdminPage;
 use TowerHound\Cli\Command;
+use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -40,9 +42,8 @@ final class Plugin {
 		Schema::maybe_upgrade();
 
 		$boot = Settings::boot();
-		if ( $boot['firewall'] ) {
-			Firewall::register();
-		}
+		Traffic::register();
+		Firewall::register( $boot['firewall'] );
 		if ( $boot['login'] ) {
 			LoginGuard::register();
 		}
@@ -75,12 +76,13 @@ final class Plugin {
 	}
 
 	/**
-	 * Deactivation: schedules and locks are removed, data stays.
+	 * Deactivation: schedules, locks and recorded traffic are removed, other data stays.
 	 */
 	public static function deactivate() {
 		wp_clear_scheduled_hook( self::DAILY_HOOK );
 		wp_clear_scheduled_hook( ScanRunner::CRON_HOOK );
 		delete_option( ScanRunner::LOCK_OPTION );
+		Traffic::clear();
 	}
 
 	/**
@@ -93,6 +95,8 @@ final class Plugin {
 
 		Log::prune( $now - $log_days * DAY_IN_SECONDS );
 		LoginGuard::prune( $now - $log_days * DAY_IN_SECONDS );
+		Blocks::prune();
+		Traffic::prune();
 		Scans::prune( $scan_keep );
 		Findings::prune_resolved( $scan_keep );
 

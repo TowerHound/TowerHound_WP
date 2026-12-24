@@ -139,14 +139,15 @@ final class Settings {
 	/**
 	 * Flags read on every request (autoloaded).
 	 *
-	 * @return array
+	 * @return array {firewall, login, ip_source}
 	 */
 	public static function boot() {
 		$boot = get_option( self::BOOT_OPTION, array() );
 		return array_merge(
 			array(
-				'firewall' => true,
-				'login'    => true,
+				'firewall'  => true,
+				'login'     => true,
+				'ip_source' => 'remote_addr',
 			),
 			is_array( $boot ) ? $boot : array()
 		);
@@ -158,8 +159,9 @@ final class Settings {
 	public static function sync_boot() {
 		$all  = self::all();
 		$boot = array(
-			'firewall' => (bool) $all['firewall_enabled'],
-			'login'    => (bool) $all['login_guard_enabled'],
+			'firewall'  => (bool) $all['firewall_enabled'],
+			'login'     => (bool) $all['login_guard_enabled'],
+			'ip_source' => (string) $all['ip_source'],
 		);
 		if ( get_option( self::BOOT_OPTION, null ) !== $boot ) {
 			update_option( self::BOOT_OPTION, $boot, true );

@@ -13,11 +13,11 @@ use TowerHound\Support\Settings;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Inspects incoming requests and blocks the ones that carry known attack patterns.
+ * Refuses blocked addresses, inspects the other requests and blocks the ones that carry known attack patterns.
  *
  * Runs at the very start of "plugins_loaded", before other plugins act on the request. Nothing is read from the
- * database for a clean request: settings, the allowlist and the current user are only looked up after a rule
- * matched. Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because
+ * database for a clean request: the blocked addresses and the source of the visitor's address are autoloaded options,
+ * and settings, the allowlist and the current user are only looked up after a block or a rule matched. Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because
  * their normal work (custom HTML, code snippets) looks like the payloads these rules detect.
  *
  * The rules have to see the request as it was sent: sanitizing removes the very payloads they look for. Raw values are
@@ -38,16 +38,37 @@ final class Firewall {
 	private static $inspected = 0;
 
 	/**
-	 * Registers the request hook.
+	 * Registers the request hooks. Blocked addresses are refused even when the inspection is switched off.
+	 *
+	 * @param bool $inspect Whether to inspect requests for attack patterns.
 	 */
-	public static function register() {
+	public static function register( $inspect ) {
 		if ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL ) {
 			return;
 		}
 		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || 'cli' === PHP_SAPI ) {
 			return;
 		}
-		add_action( 'plugins_loaded', array( __CLASS__, 'inspect' ), -99999 );
+		add_action( 'plugins_loaded', array( __CLASS__, 'check_address' ), -100000 );
+		if ( $inspect ) {
+			add_action( 'plugins_loaded', array( __CLASS__, 'inspect' ), -99999 );
+		}
+	}
+
+	/**
+	 * Ends the request if its address is blocked. Always allowed addresses and logged-in administrators get through, so
+	 * that nobody can lock themselves out of the screen that removes the block.
+	 */
+	public static function check_address() {
+		$boot  = Settings::boot();
+		$ip    = Ip::client( $boot['ip_source'] );
+		$range = Blocks::find( $ip );
+		if ( '' === $range || self::is_exempt( $ip, 'manage_options' ) ) {
+			return;
+		}
+		// One entry per minute shows that the address is still trying. A flood must not push everything else out.
+		Log::add_once( self::entry( $ip, 'ip.blocked', 'address', '', $range ), MINUTE_IN_SECONDS );
+		self::block( false );
 	}
 
 	/**
@@ -60,23 +81,35 @@ final class Firewall {
 		}
 
 		$ip = Ip::client( (string) Settings::get( 'ip_source' ) );
-		if ( self::is_exempt( $ip ) ) {
+		if ( self::is_exempt( $ip, 'unfiltered_html' ) ) {
 			return;
 		}
 
-		Log::add(
-			array(
-				'ip'         => $ip,
-				'rule_id'    => $hit['id'],
-				'category'   => $hit['category'],
-				'method'     => self::raw_server( 'REQUEST_METHOD' ),
-				'uri'        => self::raw_server( 'REQUEST_URI' ),
-				'location'   => $hit['location'],
-				'excerpt'    => $hit['excerpt'],
-				'user_agent' => self::raw_server( 'HTTP_USER_AGENT' ),
-			)
+		Log::add( self::entry( $ip, $hit['id'], $hit['category'], $hit['location'], $hit['excerpt'] ) );
+		self::block( true );
+	}
+
+	/**
+	 * Log entry for the current request.
+	 *
+	 * @param string $ip       Client IP.
+	 * @param string $rule     Rule ID.
+	 * @param string $category Category.
+	 * @param string $location Part of the request that matched.
+	 * @param string $excerpt  Text that matched.
+	 * @return array See Log::add().
+	 */
+	private static function entry( $ip, $rule, $category, $location, $excerpt ) {
+		return array(
+			'ip'         => $ip,
+			'rule_id'    => $rule,
+			'category'   => $category,
+			'method'     => self::raw_server( 'REQUEST_METHOD' ),
+			'uri'        => self::raw_server( 'REQUEST_URI' ),
+			'location'   => $location,
+			'excerpt'    => $excerpt,
+			'user_agent' => self::raw_server( 'HTTP_USER_AGENT' ),
 		);
-		self::block();
 	}
 
 	/**
@@ -193,32 +226,45 @@ final class Firewall {
 	}
 
 	/**
-	 * Whether the request must not be blocked: allowlisted IP or a user who may post unfiltered HTML.
+	 * Whether the request must not be blocked: allowlisted IP or a user with the given capability.
 	 *
-	 * @param string $ip Client IP.
+	 * @param string $ip         Client IP.
+	 * @param string $capability Capability.
 	 * @return bool
 	 */
-	private static function is_exempt( $ip ) {
+	private static function is_exempt( $ip, $capability ) {
 		if ( '' !== $ip && Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) ) ) {
 			return true;
 		}
-		return function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' );
+		return function_exists( 'current_user_can' ) && current_user_can( $capability );
 	}
 
 	/**
 	 * Sends the block response and ends the request.
+	 *
+	 * @param bool $is_attack Whether the request looked like an attack; otherwise its address is blocked.
 	 */
-	private static function block() {
+	private static function block( $is_attack ) {
+		Traffic::mark_blocked();
+		// A page cache must not keep this answer and show it to everyone else.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the name that cache plugins look for.
+		}
 		if ( ! headers_sent() ) {
 			nocache_headers();
+			status_header( 403 ); // wp_die() leaves the status alone for XML-RPC requests.
 		}
 		// The firewall runs before "init". Translating here would load the text domain too early (WordPress 6.7+
 		// reports that as a notice), so the response uses the translation only once WordPress allows it.
 		$title   = 'Request blocked';
-		$message = 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.';
+		$message = $is_attack
+			? 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.'
+			: 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.';
 		if ( did_action( 'after_setup_theme' ) ) {
 			$title   = __( 'Request blocked', 'towerhound' );
-			$message = __( 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.', 'towerhound' );
+			$message = $is_attack
+				? __( 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.', 'towerhound' )
+				: __( 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.', 'towerhound' );
 		}
 		wp_die( esc_html( $message ), esc_html( $title ), array( 'response' => 403 ) );
 	}

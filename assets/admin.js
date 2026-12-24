@@ -472,6 +472,8 @@
 		towerhound_scan_start: '.th-scanning',
 		towerhound_scan_cancel: '.th-run',
 		towerhound_allow_ip: '#th-requests',
+		towerhound_block_ip: '#th-requests, #th-traffic, #th-blocks',
+		towerhound_unblock_ip: '#th-requests, #th-traffic, #th-blocks',
 		towerhound_clear_log: '#th-requests',
 		towerhound_unlock: '#th-lockouts'
 	};
@@ -646,6 +648,129 @@
 			place.parentNode.insertBefore( problem, place.nextSibling );
 		}
 	}
+
+	/* ---- Live traffic ---- */
+
+	var TRAFFIC_ROWS = 100; // Rows that stay on the page.
+	var traffic = null; // The list on the page: {box, news, last, timer, isAsking, isInterrupted}. A new one is made when the content is replaced.
+	var isPaused = false;
+
+	/**
+	 * Starts asking for new requests when the live traffic is on the page. The site records requests only for as long
+	 * as this goes on.
+	 */
+	function followTraffic() {
+		var box = find( '[data-th-traffic]' );
+		if ( traffic ) {
+			window.clearTimeout( traffic.timer );
+			traffic = null;
+		}
+		if ( ! box ) {
+			isPaused = false;
+			return;
+		}
+		traffic = { box: box, news: [], last: box.getAttribute( 'data-th-traffic' ), timer: 0 };
+		find( '[data-th-traffic-pause]', box ).hidden = false;
+		showTraffic();
+		askTraffic( 3000 );
+	}
+
+	/**
+	 * Asks for new requests after a while, unless the list is paused or nobody can see it.
+	 *
+	 * @param {number} delay Milliseconds.
+	 */
+	function askTraffic( delay ) {
+		var current = traffic;
+		window.clearTimeout( current.timer );
+		current.timer = window.setTimeout( function () {
+			if ( isPaused || document.hidden || current.isAsking ) {
+				return;
+			}
+			current.isAsking = true;
+			post( 'towerhound_traffic', { after: current.last } ).then( function ( data ) {
+				current.isAsking = false;
+				if ( current !== traffic ) {
+					return;
+				}
+				var table = new window.DOMParser().parseFromString( '<table><tbody>' + data.rows + '</tbody></table>', 'text/html' );
+				current.last = data.last;
+				current.news = findAll( 'tr', table ).concat( current.news ).slice( 0, TRAFFIC_ROWS );
+				current.isInterrupted = false;
+				showTraffic();
+				askTraffic( 3000 );
+			} ).catch( function () {
+				current.isAsking = false;
+				if ( current === traffic ) {
+					current.isInterrupted = true;
+					showTraffic();
+					askTraffic( 15000 );
+				}
+			} );
+		}, delay );
+	}
+
+	/**
+	 * Whether the rows must not move because someone is about to use one of them.
+	 *
+	 * @return {boolean}
+	 */
+	function isUsingTraffic() {
+		var rows = find( 'tbody', traffic.box );
+		return rows.matches( ':hover' ) || rows.contains( document.activeElement ) || !! find( 'dialog[open]' );
+	}
+
+	/**
+	 * Shows the state of the recording and puts new rows on top of the list.
+	 *
+	 * @param {boolean} now Whether to add the rows even if the list is in use.
+	 */
+	function showTraffic( now ) {
+		var box = traffic.box;
+		var status = find( '[data-th-traffic-status]', box );
+		var button = find( '[data-th-traffic-show]', box );
+		var text = isPaused ? i18n.paused : ( traffic.isInterrupted ? i18n.interrupted : i18n.recording );
+		if ( status.textContent !== text ) {
+			status.textContent = text;
+		}
+		status.classList.toggle( 'is-off', isPaused || !! traffic.isInterrupted );
+		find( '[data-th-traffic-pause]', box ).textContent = isPaused ? i18n.resume : i18n.pause;
+
+		if ( traffic.news.length && ( now || ! isUsingTraffic() ) ) {
+			var rows = find( 'tbody', box );
+			traffic.news.reverse().forEach( function ( row ) {
+				rows.insertBefore( document.importNode( row, true ), rows.firstChild );
+			} );
+			traffic.news = [];
+			while ( rows.rows.length > TRAFFIC_ROWS ) {
+				rows.lastElementChild.remove();
+			}
+			find( 'table', box ).hidden = false;
+			find( '[data-th-traffic-empty]', box ).hidden = true;
+		}
+		button.hidden = ! traffic.news.length;
+		button.textContent = i18n.showNew.replace( '%s', traffic.news.length );
+	}
+
+	app.addEventListener( 'click', function ( event ) {
+		if ( ! traffic ) {
+			return;
+		}
+		if ( event.target.closest( '[data-th-traffic-pause]' ) ) {
+			isPaused = ! isPaused;
+			showTraffic();
+			askTraffic( 0 );
+		} else if ( event.target.closest( '[data-th-traffic-show]' ) ) {
+			find( '[data-th-traffic-pause]', traffic.box ).focus(); // The button that was used disappears.
+			showTraffic( true );
+		}
+	} );
+
+	document.addEventListener( 'visibilitychange', function () {
+		if ( traffic && ! document.hidden ) {
+			askTraffic( 0 );
+		}
+	} );
 
 	/* ---- Running scan ---- */
 
@@ -985,6 +1110,7 @@
 			saved = values( settingsForm() );
 			showDirty();
 		}
+		followTraffic();
 	}
 
 	showTab();
