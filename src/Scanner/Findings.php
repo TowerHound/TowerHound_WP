@@ -26,6 +26,13 @@ final class Findings {
 	const CATEGORY_FILE      = 'file';
 
 	/**
+	 * Whether WordPress.org has the original of the file, as far as it is known for its current content.
+	 */
+	const ORIGINAL_UNKNOWN = 0;
+	const ORIGINAL_NONE    = 1;
+	const ORIGINAL_EXISTS  = 2;
+
+	/**
 	 * Inserts or refreshes a finding. Returns true when the finding is new or re-opened.
 	 *
 	 * An ignored finding stays ignored while the file content (SHA-256) is unchanged.
@@ -46,7 +53,7 @@ final class Findings {
 		$hash  = md5( $path );
 		$now   = time();
 
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, status, sha256 FROM {$table} WHERE path_hash = %s AND rule_id = %s", $hash, $rule_id ) );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, status, sha256, original FROM {$table} WHERE path_hash = %s AND rule_id = %s", $hash, $rule_id ) );
 
 		if ( ! $row ) {
 			$wpdb->insert(
@@ -88,9 +95,10 @@ final class Findings {
 				'status'       => $status,
 				'last_seen'    => $now,
 				'last_scan_id' => $scan_id,
+				'original'     => $row->sha256 === $sha256 ? (int) $row->original : self::ORIGINAL_UNKNOWN,
 			),
 			array( 'id' => (int) $row->id ),
-			array( '%s', '%d', '%s', '%s', '%s', '%d', '%d' ),
+			array( '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d' ),
 			array( '%d' )
 		);
 		return $is_new;
@@ -210,6 +218,91 @@ final class Findings {
 		$table = esc_sql( Schema::table( 'findings' ) );
 		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
 		return $row ? $row : null;
+	}
+
+	/**
+	 * Returns the finding of a rule in a file, or null.
+	 *
+	 * @param string $path    Stored path.
+	 * @param string $rule_id Rule ID.
+	 * @return array|null
+	 */
+	public static function find( $path, $rule_id ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE path_hash = %s AND rule_id = %s", md5( $path ), $rule_id ), ARRAY_A );
+		return $row && $row['path'] === $path && $row['rule_id'] === $rule_id ? $row : null;
+	}
+
+	/**
+	 * Findings of any status in the order of their IDs, with size and modification time of the file.
+	 *
+	 * @param int $id    Only findings after this one.
+	 * @param int $limit Number of rows.
+	 * @return array[]
+	 */
+	public static function after( $id, $limit ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		$files = esc_sql( Schema::table( 'files' ) );
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT f.id, f.path_hash, f.path, f.category, f.rule_id, f.severity, f.line, f.sha256, f.status, f.first_seen, f.last_seen, f.sent, f.original, t.size, t.mtime
+				FROM {$table} f LEFT JOIN {$files} t ON t.path_hash = f.path_hash WHERE f.id > %d ORDER BY f.id LIMIT %d",
+				$id,
+				$limit
+			),
+			ARRAY_A
+		);
+	}
+
+	/**
+	 * Findings of any status in the given files.
+	 *
+	 * @param string[] $paths Stored paths.
+	 * @return array[]
+	 */
+	public static function of_paths( array $paths ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		$rows  = array();
+		foreach ( array_chunk( array_map( 'md5', array_map( 'strval', $paths ) ), 200 ) as $chunk ) {
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%s' ) );
+			$rows         = array_merge( $rows, (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE path_hash IN ({$placeholders})", $chunk ), ARRAY_A ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+		}
+		return $rows;
+	}
+
+	/**
+	 * Notes in which form findings were reported to TowerHound.
+	 *
+	 * @param string[] $prints Finding ID => fingerprint.
+	 */
+	public static function set_sent( array $prints ) {
+		global $wpdb;
+		foreach ( $prints as $id => $print ) {
+			$wpdb->update( Schema::table( 'findings' ), array( 'sent' => $print ), array( 'id' => (int) $id ), array( '%s' ), array( '%d' ) );
+		}
+	}
+
+	/**
+	 * Forgets what was reported to TowerHound.
+	 */
+	public static function forget_sent() {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		$wpdb->query( "UPDATE {$table} SET sent = '' WHERE sent <> ''" );
+	}
+
+	/**
+	 * Notes whether there is an original of a file.
+	 *
+	 * @param string $path_hash Path hash.
+	 * @param int    $original  ORIGINAL_NONE or ORIGINAL_EXISTS.
+	 */
+	public static function set_original( $path_hash, $original ) {
+		global $wpdb;
+		$wpdb->update( Schema::table( 'findings' ), array( 'original' => $original ), array( 'path_hash' => $path_hash ), array( '%d' ), array( '%s' ) );
 	}
 
 	/**
@@ -342,13 +435,15 @@ final class Findings {
 	}
 
 	/**
-	 * Deletes resolved findings that were last seen before the given time.
+	 * Deletes resolved findings that were last seen before the given time, except for those of a quarantined file, which
+	 * is still there and can be put back.
 	 *
 	 * @param int $before Unix time.
 	 */
 	public static function prune_resolved( $before ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'findings' ) );
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE status = 'resolved' AND last_seen < %d", $before ) );
+		$files = esc_sql( Schema::table( 'quarantine' ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE status = 'resolved' AND last_seen < %d AND id NOT IN (SELECT finding_id FROM {$files})", $before ) );
 	}
 }

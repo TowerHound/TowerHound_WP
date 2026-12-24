@@ -9,6 +9,9 @@ namespace TowerHound;
 
 use TowerHound\Admin\AdminPage;
 use TowerHound\Cli\Command;
+use TowerHound\Connect\Commands;
+use TowerHound\Connect\Sync;
+use TowerHound\Connect\Wake;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
@@ -54,6 +57,8 @@ final class Plugin {
 		// Sent by the site to itself without a login and authorized by a token, see ScanRunner::dispatch().
 		add_action( 'wp_ajax_' . ScanRunner::LOOPBACK, array( ScanRunner::class, 'loopback' ) );
 		add_action( 'wp_ajax_nopriv_' . ScanRunner::LOOPBACK, array( ScanRunner::class, 'loopback' ) );
+		add_action( Sync::HOOK, array( Sync::class, 'cron' ) );
+		Wake::register();
 
 		if ( is_admin() ) {
 			AdminPage::register();
@@ -74,20 +79,22 @@ final class Plugin {
 		if ( ! wp_next_scheduled( self::DAILY_HOOK ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY_HOOK );
 		}
+		Sync::maintain();
 	}
 
 	/**
-	 * Deactivation: schedules, locks and recorded traffic are removed, other data stays.
+	 * Deactivation: schedules, locks and recorded traffic are removed, other data and the connection stay.
 	 */
 	public static function deactivate() {
 		wp_clear_scheduled_hook( self::DAILY_HOOK );
 		wp_clear_scheduled_hook( ScanRunner::CRON_HOOK );
+		wp_clear_scheduled_hook( Sync::HOOK );
 		delete_option( ScanRunner::LOCK_OPTION );
 		Traffic::clear();
 	}
 
 	/**
-	 * Daily maintenance: retention, then the scheduled scan.
+	 * Daily maintenance: retention, then the scheduled scan. The scan only starts on a connected site.
 	 */
 	public static function daily() {
 		$now       = time();
@@ -101,6 +108,8 @@ final class Plugin {
 		Repairs::settle();
 		Scans::prune( $scan_keep );
 		Findings::prune_resolved( $scan_keep );
+		Commands::prune();
+		Sync::maintain();
 
 		if ( 'daily' === Settings::get( 'scan_schedule' ) ) {
 			ScanRunner::start( 'scheduled' );

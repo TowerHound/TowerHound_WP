@@ -22,7 +22,7 @@ final class Scans {
 	/**
 	 * Creates a scan row and returns it.
 	 *
-	 * @param string $trigger     manual, scheduled or cli.
+	 * @param string $trigger     See ScanRunner::start().
 	 * @param bool   $is_baseline Whether this is the first scan (no change report).
 	 * @return array
 	 */

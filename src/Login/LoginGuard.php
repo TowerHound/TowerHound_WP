@@ -170,6 +170,19 @@ final class LoginGuard {
 	}
 
 	/**
+	 * Ends all lockouts of an address early.
+	 *
+	 * @param string $ip IP address in its shortest form.
+	 */
+	public static function unlock_ip( $ip ) {
+		foreach ( self::active_lockouts() as $row ) {
+			if ( Ip::normalize_range( $row['ip'] ) === $ip ) {
+				self::unlock( (int) $row['id'] );
+			}
+		}
+	}
+
+	/**
 	 * Deletes expired data.
 	 *
 	 * @param int $before Unix time.

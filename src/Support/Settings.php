@@ -4,8 +4,8 @@
  *
  * All local settings live in one option (`towerhound_settings`, not autoloaded). A tiny autoloaded option
  * (`towerhound_boot`) mirrors the flags that are needed on every request, so visitor requests never load the
- * full settings. Connection data for a future TowerHound account link (license key, site key) is intentionally
- * kept out of this class and will get its own option, so that local settings and remote identity never mix.
+ * full settings. The connection to TowerHound has its own option (`Connect\Connection`), so that local settings and
+ * the identity of the site never mix.
  *
  * @package TowerHound
  */

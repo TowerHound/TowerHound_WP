@@ -15,8 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * Opens pages of the own site before and after a file is changed.
  *
  * The TowerHound page is opened with the login of the current user, because it is where a change can be taken back.
- * WordPress does the same after an edit in its plugin and theme editor. These requests go to the own site only and
- * do not follow redirects.
+ * WordPress does the same after an edit in its plugin and theme editor. A command from the panel has no user; then
+ * admin-ajax.php is opened without a login instead, which loads the plugins for the admin pages as well.
  */
 final class Probe {
 
@@ -32,14 +32,16 @@ final class Probe {
 	/**
 	 * Opens the pages.
 	 *
-	 * @return int[]|null Page => state, or null when the TowerHound page does not open. Nothing can be said about the
-	 *                    site then.
+	 * @param bool $has_user Whether a user is logged in who can open the TowerHound page.
+	 * @return int[]|null Page => state, or null when the first page does not open. Nothing can be said about the site
+	 *                    then.
 	 */
-	public static function run() {
+	public static function run( $has_user = true ) {
 		$states = array();
-		foreach ( array( 'admin', 'home', 'login' ) as $page ) {
+		$first  = $has_user ? 'admin' : 'ajax';
+		foreach ( array( $first, 'home', 'login' ) as $page ) {
 			$states[ $page ] = self::open( $page );
-			if ( 'admin' === $page && self::COMPLETE !== $states[ $page ] ) {
+			if ( $first === $page && self::COMPLETE !== $states[ $page ] ) {
 				return null;
 			}
 		}
@@ -69,14 +71,14 @@ final class Probe {
 	/**
 	 * Opens one page.
 	 *
-	 * @param string $page admin, home or login.
+	 * @param string $page admin, ajax, home or login.
 	 * @return int State.
 	 */
 	private static function open( $page ) {
 		$check = array( 'towerhound_check' => bin2hex( random_bytes( 8 ) ) ); // Not in any page cache.
 		$args  = array(
 			'timeout'     => 15,
-			'redirection' => 'admin' === $page ? 0 : 3,
+			'redirection' => in_array( $page, array( 'admin', 'ajax' ), true ) ? 0 : 3,
 			'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter for requests to the own site.
 			'headers'     => array( 'Cache-Control' => 'no-cache' ),
 		);
@@ -90,6 +92,8 @@ final class Probe {
 			if ( isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ) {
 				$args['headers']['Authorization'] = 'Basic ' . base64_encode( wp_unslash( $_SERVER['PHP_AUTH_USER'] ) . ':' . wp_unslash( $_SERVER['PHP_AUTH_PW'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sent back to the same site unchanged.
 			}
+		} elseif ( 'ajax' === $page ) {
+			$url = add_query_arg( array( 'action' => 'towerhound_check' ) + $check, admin_url( 'admin-ajax.php' ) );
 		} else {
 			$url = add_query_arg( $check, 'home' === $page ? home_url( '/' ) : wp_login_url() );
 		}
@@ -119,6 +123,9 @@ final class Probe {
 	public static function state( $page, $status, $body ) {
 		if ( $status < 100 || $status >= 500 ) {
 			return self::BROKEN;
+		}
+		if ( 'ajax' === $page ) {
+			return '0' === trim( $body ) ? self::COMPLETE : self::ANSWERS; // How WordPress answers an action that nobody handles.
 		}
 		$is_complete = 200 === $status && false !== stripos( $body, '</html>' );
 		if ( 'admin' === $page ) {
