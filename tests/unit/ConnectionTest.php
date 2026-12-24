@@ -65,7 +65,7 @@ final class ConnectionTest extends TestCase {
 		Connection::save( $changes + array( 'state' => Connection::ACTIVE, 'site_id' => self::ID, 'seed' => self::SEED, 'url' => 'https://shop.example' ) );
 	}
 
-	private static function sent( $path = '' ) {
+	private static function sent( $path = '/' ) {
 		return array_values(
 			array_filter(
 				$GLOBALS['th_site']['sent'],
