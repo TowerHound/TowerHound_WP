@@ -166,7 +166,7 @@ final class FirewallScreen {
 			),
 			'strlen'
 		);
-		echo '<details class="th-reason"><summary>' . esc_html( Labels::firewall_category( $row['category'] ) );
+		echo '<details class="th-reason" id="' . esc_attr( 'th-request-' . $row['id'] ) . '"><summary>' . esc_html( Labels::firewall_category( $row['category'] ) );
 		Ui::icon( 'down', 14 );
 		echo '</summary><dl>';
 		foreach ( $details as $name => $value ) {
@@ -214,6 +214,8 @@ final class FirewallScreen {
 	private static function settings() {
 		$s = Settings::all();
 		Ui::form( 'save_settings', 'towerhound_settings', array( 'section' => 'firewall' ), 'th-form' );
+		// The Enter key uses the first button of a form. Without this one it would be "Add my address".
+		echo '<button type="submit" hidden></button>';
 
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Requests', 'towerhound' ) . '</h2>';
 		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ), false );
