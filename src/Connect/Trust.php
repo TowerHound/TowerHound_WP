@@ -39,6 +39,7 @@ final class Trust {
 	 */
 	const RULE_KEYS = array(
 		'rules-2026-a' => 'IyqZy0JCowQcr/6WMdt4BxfTrFH1qfHrN134wV3gg74=',
+		'rules-2026-b' => 'wwtOQs+JSrNZxBo0bBcAiPUzcDWwyh8RMzdF7L7uUKU=',
 	);
 
 	/** Newest signature package when this version of the plugin was released. The plugin accepts none that is older. */
