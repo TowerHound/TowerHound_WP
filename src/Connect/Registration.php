@@ -379,6 +379,7 @@ final class Registration {
 			'license_other_organization' => 'connect_key_other',
 			'address_not_registered'     => 'connect_key_address',
 			'organization_suspended'     => 'connect_key_closed',
+			'site_limit_reached'         => 'connect_key_full',
 		);
 		if ( 'validation_failed' === $answer['code'] && isset( $answer['data']['error']['fields'] ) && is_array( $answer['data']['error']['fields'] ) ) {
 			$fields = $answer['data']['error']['fields'];

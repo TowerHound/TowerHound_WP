@@ -153,6 +153,7 @@ final class Actions {
 			'connect_key_invalid'     => array( 'error', __( 'TowerHound does not know this key. It may have been replaced by a new one. You find your keys in the TowerHound panel.', 'towerhound' ) ),
 			'connect_key_unconfirmed' => array( 'error', __( 'This key does not work yet. Open the link in the email that it came with first.', 'towerhound' ) ),
 			'connect_key_closed'      => array( 'error', __( 'The TowerHound account of this key is closed or cannot be changed at the moment.', 'towerhound' ) ),
+			'connect_key_full'        => array( 'error', __( 'The plan of this key already covers as many sites as it can. Remove a site from it or choose a larger plan in the TowerHound panel.', 'towerhound' ) ),
 			'connect_key_other'       => array( 'error', __( 'The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key.', 'towerhound' ) ),
 			'connect_key_address'     => array( 'error', __( 'The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own.', 'towerhound' ) ),
 			'connect_address'         => array( 'error', __( 'TowerHound cannot use the address of this site. Check the site address under Settings, General.', 'towerhound' ) ),
