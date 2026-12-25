@@ -11,6 +11,10 @@ require_once __DIR__ . '/connect-stubs.php';
 class TowerHound_Scan_Database extends TowerHound_Command_Database {
 	const TABLES = '/\bwp_th_(?:files|scans|changes|findings)\b/';
 
+	/** The server ends the request at this statement: nothing is written after it, until the next request starts. */
+	public $dies_at = '';
+	public $is_dead = false;
+
 	private $pdo;
 
 	public function __construct() {
@@ -39,6 +43,10 @@ class TowerHound_Scan_Database extends TowerHound_Command_Database {
 		);
 	}
 	private function run( $sql, array $values ) {
+		if ( $this->is_dead || $sql === $this->dies_at ) {
+			$this->is_dead = true;
+			throw new Exception( 'Maximum execution time exceeded' );
+		}
 		$statement = $this->pdo->prepare( $sql );
 		$statement->execute( array_values( $values ) );
 		return $statement->rowCount();
@@ -87,6 +95,7 @@ class TowerHound_Scan_Database extends TowerHound_Command_Database {
 	}
 }
 
+function wp_remote_post( $url, $args ) {}
 function wp_generate_password( $length, $special = true ) {
 	return str_repeat( 'a', $length );
 }

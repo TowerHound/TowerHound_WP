@@ -205,6 +205,128 @@ final class ScanRulesTest extends TestCase {
 		$this->assertSame( array(), self::scan() );
 	}
 
+	public function test_an_older_form_of_a_pattern_closes_nothing() {
+		$rule = function ( $pattern ) {
+			return array( 'patterns' => array( array( 'id' => 'php.new', 'severity' => 'critical', 'targets' => array( 'php' ), 'anchors' => array( base64_encode( 'evil_' ) ), 'pattern' => base64_encode( $pattern ) ) ) );
+		};
+		self::put( 'wp-content/x.php', '<?php evil_b();' );
+		self::install( $rule( '/evil_[ab]/' ) );
+		$found = array( 'x.php' => array( 'php.new' => 'critical' ) );
+		$this->assertSame( $found, self::scan() );
+		self::install( $rule( '/evil_a/' ), self::VERSION, 'delayed' );
+		$this->assertSame( $found, self::scan() );
+		$this->assertSame( 'unknown', self::recheck( 'php.new' ) );
+		// The free sites get the new form as well, and then it is taken back.
+		self::install( $rule( '/evil_[ab]/' ), self::VERSION + 1, 'delayed' );
+		$this->assertSame( $found, self::scan() );
+		self::install( $rule( '/evil_a/' ), self::VERSION + 2, 'delayed' );
+		$this->assertSame( array(), self::scan() );
+	}
+
+	public function test_a_file_that_grows_keeps_its_findings() {
+		$hash = '<?php 1;';
+		self::install( array( 'hashes' => array( 'php.a' => self::hash_rule( $hash ) ), 'patterns' => json_decode( file_get_contents( TOWERHOUND_DIR . 'data/signatures.json' ), true )['patterns'] ) );
+		$files = array(
+			'wp-content/x.php'          => array( self::SHELL, 'php.eval_request', 'critical' ),
+			'wp-content/hash.php'       => array( $hash, self::id( 'php.a', $hash ), 'critical' ),
+			'wp-content/uploads/a.jpg'  => array( self::SHELL, 'location.php_in_media', 'high' ),
+			'wp-content/uploads/b.jpeg' => array( self::SHELL, 'location.php_in_media', 'high' ),
+			'wp-content/uploads/c.php'  => array( '<?php 2;', 'location.php_in_uploads', 'high' ),
+		);
+		foreach ( $files as $path => $file ) {
+			self::put( $path, $file[0] );
+		}
+		self::put( 'wp-content/clean.php', '<?php 3;' );
+		$before = self::scan();
+		$this->assertCount( 5, $before );
+		$space = str_repeat( ' ', 1100000 );
+		foreach ( $files as $path => $file ) {
+			// The second picture stays below the limit, but its code is neither at the start nor at the end.
+			self::put( $path, 'wp-content/uploads/b.jpeg' === $path ? substr( $space, 0, 20000 ) . $file[0] . substr( $space, 0, 20000 ) : $space . $file[0] . $space );
+		}
+		self::put( 'wp-content/clean.php', "<?php 3; $space$space" );
+		foreach ( array( self::scan(), self::scan() ) as $open ) {
+			foreach ( $files as $path => $file ) {
+				$this->assertSame( $file[2], $open[ basename( $path ) ][ $file[1] ], $path );
+			}
+			$this->assertSame( 'critical', $open['a.jpg']['php.eval_request'] );
+			$this->assertSame( 'medium', $open['x.php']['scan.too_large'] );
+			$this->assertSame( 'medium', $open['hash.php']['scan.too_large'] );
+			$this->assertSame( array( 'scan.too_large' => 'info' ), $open['clean.php'] );
+		}
+		$this->assertSame( 'unknown', self::recheck( 'php.eval_request' ) );
+		$this->assertSame( 'open', self::recheck( 'scan.too_large' ) );
+
+		// Replaced by files without code, whatever their size.
+		self::put( 'wp-content/uploads/a.jpg', $space . $space );
+		foreach ( array( 'x.php', 'hash.php', 'clean.php', 'uploads/b.jpeg' ) as $name ) {
+			self::put( 'wp-content/' . $name, '<?php 4;' );
+		}
+		unlink( ABSPATH . 'wp-content/uploads/c.php' );
+		$open = self::scan();
+		$this->assertSame( array( 'b.jpeg' ), array_keys( $open ) );
+		$this->assertSame( array( 'location.php_in_media' ), array_keys( $open['b.jpeg'] ) );
+	}
+
+	public function test_a_large_php_file_in_the_uploads_is_reported_by_its_place() {
+		self::put( 'wp-content/uploads/big.php', '<?php //' . str_repeat( ' ', 2200000 ) );
+		$this->assertSame( 'high', self::scan()['big.php']['location.php_in_uploads'] );
+	}
+
+	public function test_a_file_that_cannot_be_read_keeps_its_findings() {
+		if ( 0 === posix_geteuid() ) {
+			$this->markTestSkipped( 'Root can read everything.' );
+		}
+		self::put( self::DIR . 'x.php', self::SHELL );
+		self::put( 'wp-content/new.php', self::SHELL );
+		chmod( ABSPATH . 'wp-content/new.php', 0 );
+		$open = self::scan();
+		$this->assertSame( array( 'php.eval_request' => 'critical' ), $open['x.php'] );
+		$this->assertSame( array( 'scan.unreadable' => 'low' ), $open['new.php'] );
+
+		chmod( ABSPATH . self::DIR . 'x.php', 0 );
+		foreach ( array( self::scan(), self::scan() ) as $open ) {
+			$this->assertSame( array( 'php.eval_request' => 'critical', 'scan.unreadable' => 'medium' ), $open['x.php'] );
+		}
+		$this->assertSame( 'unknown', self::recheck( 'php.eval_request' ) );
+
+		// Neither the size nor the time of the files changes.
+		chmod( ABSPATH . self::DIR . 'x.php', 0644 );
+		chmod( ABSPATH . 'wp-content/new.php', 0644 );
+		$open = self::scan();
+		$this->assertSame( array( 'php.eval_request' => 'critical' ), $open['x.php'] );
+		$this->assertSame( array( 'php.eval_request' => 'critical' ), $open['new.php'] );
+		$this->assertSame( hash( 'sha256', self::SHELL ), $GLOBALS['wpdb']->get_var( "SELECT sha256 FROM wp_th_files WHERE path = 'wp-content/new.php'" ) );
+	}
+
+	public function test_a_file_that_ends_the_slice_does_not_stop_the_scan() {
+		foreach ( array( 'a', 'b', 'c' ) as $name ) {
+			self::put( "wp-content/$name.php", self::SHELL );
+		}
+		self::scan();
+		foreach ( array( 'a', 'b', 'c' ) as $name ) {
+			self::put( "wp-content/$name.php", "<?php // $name" );
+		}
+		ScanRunner::start( 'cli' );
+		// The server ends the request whenever the second file has been checked.
+		$id    = $GLOBALS['wpdb']->get_var( "SELECT id FROM wp_th_findings WHERE path = 'wp-content/b.php'" );
+		$ticks = 0;
+
+		$GLOBALS['wpdb']->dies_at = "UPDATE wp_th_findings SET status = 'resolved' WHERE id IN ($id)";
+		do {
+			try {
+				ScanRunner::tick( 60 );
+			} catch ( \Exception $e ) {
+				$GLOBALS['wpdb']->is_dead = false;
+				delete_option( ScanRunner::LOCK_OPTION );
+			}
+			$scan = $GLOBALS['wpdb']->get_row( 'SELECT status FROM wp_th_scans ORDER BY id DESC', ARRAY_A );
+		} while ( 'running' === $scan['status'] && ++$ticks < 9 );
+		$this->assertSame( 'completed', $scan['status'] );
+		$this->assertSame( 2, $ticks );
+		$this->assertEquals( array( 'b.php' => array( 'php.eval_request' => 'critical', SignatureEngine::INCOMPLETE => 'medium' ) ), self::open() );
+	}
+
 	public function test_a_lost_package_closes_nothing() {
 		$rule = array( 'hashes' => array( 'php.a' => self::hash_rule( '<?php 1;' ) ) );
 		self::put( self::DIR . 'a.php', '<?php 1;' );

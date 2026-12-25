@@ -175,7 +175,9 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * New: connected sites download new signatures from TowerHound once a day. Each set is signed; a damaged, unsigned or older one is refused and the site goes on with the one it has.
 * New: files are compared with a list of known malicious files. This also happens when a new list arrives, without reading the files again.
 * Files that are identical to the original from WordPress.org are left out of both checks.
-* A file that could not be checked completely is reported as such, and earlier findings about it stay open.
+* A file that could not be checked completely is reported as such, and earlier findings about it stay open. This also applies to files that became too large or cannot be read any more.
+* A file on which the check does not come to an end no longer stops the scan.
+* PHP files in the uploads directory are reported even if they are larger than the limit.
 * The signatures that come with the plugin are stored in a form that the malware scanner of a hosting company does not mistake for malware.
 
 = 0.7.0 =

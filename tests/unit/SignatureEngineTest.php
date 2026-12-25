@@ -162,20 +162,115 @@ final class SignatureEngineTest extends TestCase {
 		$this->assertNotContains( SignatureEngine::INCOMPLETE, array_column( $engine->scan( $code, 'php' ), 'id' ) );
 	}
 
-	public function test_which_rules_a_set_has() {
-		$engine = new SignatureEngine(
-			array(
-				'signatures' => array( array( 'id' => 'php.x', 'targets' => array( 'any' ), 'anchors' => array( 'x' ), 'pattern' => '/x/' ) ),
-				'bytes'      => array( 'a.0011223344556677' => 'SAMPLE-BYTES' ),
-				'hashes'     => array( 'b' => '12345678' ),
-			)
-		);
+	public function test_what_a_rule_of_a_set_finds() {
+		$rule = array( 'id' => 'php.x', 'targets' => array( 'any' ), 'anchors' => array( 'x' ), 'pattern' => '/x/' );
+		$make = function ( array $changes ) use ( $rule ) {
+			return new SignatureEngine( array( 'signatures' => array( $changes + $rule ), 'bytes' => array( 'a.0011223344556677' => 'SAMPLE-BYTES' ), 'hashes' => array( 'b' => '12345678' ) ) );
+		};
+		$engine = $make( array() );
 		foreach ( array( 'php.x', 'a.0011223344556677', 'b.3132333435363738' ) as $id ) {
-			$this->assertTrue( $engine->has( $id ), $id );
+			$this->assertSame( 32, strlen( $engine->fingerprint( $id ) ), $id );
 		}
 		foreach ( array( '', 'php.y', 'b.0011223344556677', 'a.3132333435363738', 'scan.incomplete' ) as $id ) {
-			$this->assertFalse( $engine->has( $id ), $id );
+			$this->assertSame( '', $engine->fingerprint( $id ), $id );
 		}
+		$this->assertSame( $engine->fingerprint( 'php.x' ), $make( array( 'title' => 'New', 'severity' => 'high' ) )->fingerprint( 'php.x' ) );
+		$this->assertNotSame( $engine->fingerprint( 'php.x' ), $make( array( 'pattern' => '/xy?/' ) )->fingerprint( 'php.x' ) );
+		$this->assertNotSame( $engine->fingerprint( 'php.x' ), $make( array( 'targets' => array( 'js' ) ) )->fingerprint( 'php.x' ) );
+	}
+
+	/**
+	 * Files that made a signature go over the rest of the file again and again. The time grew with the square of the size.
+	 *
+	 * @return array
+	 */
+	public function slow_files() {
+		$size  = 1900000;
+		$cond  = 'RewriteCond %{HTTP_REFERER} google';
+		$cases = array(
+			'conditions'          => array( 'server.search_redirect', "$cond\n", "\nRewriteRul ^ https://" ),
+			'conditions in a row' => array( 'server.search_redirect', "$cond ", "\nRewriteRul ^ https://" ),
+			'names'               => array( 'server.search_redirect', 'google', "\nRewriteRul ^ https://", 'RewriteCond %{HTTP_REFERER} ' ),
+			'spaces in php.ini'   => array( 'server.prepend_from_uploads', ' ', '! /tmp/', 'auto_prepend_file' ),
+			'values'              => array( 'server.prepend_from_uploads', "auto_prepend_file=\r", ' /tmp/' ),
+			'one long value'      => array( 'server.prepend_from_uploads', 'auto_prepend_file=/', ' /tmp/' ),
+			'comments'            => array( 'server.prepend_from_uploads', "# auto_prepend_file=/tmp/a\n", 'auto_prepend_file=' ),
+			'comments with tabs'  => array( 'server.prepend_from_uploads', "#\tauto_prepend_file=/\n", ' /tmp/' ),
+			'many directives'     => array( 'server.prepend_from_uploads', "auto_prepend_file=\\\n", "x\n /tmp/" ),
+			'quotes'              => array( 'server.prepend_from_uploads', '"', ' /tmp', 'auto_prepend_file=' ),
+			'one long comment'    => array( 'server.prepend_from_uploads', '#', "\t/tmp/", 'auto_prepend_file=' ),
+			'continued lines'     => array( 'server.prepend_from_uploads', "\\\n#", ' /tmp/', 'auto_prepend_file' ),
+			'types'               => array( 'server.php_handler_for_media', 'AddType application/x-httpd-php ', '.png2 ' ),
+			'spaces in a request' => array( 'php.include_request', ' ', '; $_GET', '<?php include' ),
+			'spaces in a path'    => array( 'php.include_image', ' ', "; 'a.png2'", '<?php include' ),
+			'uploads'             => array( 'php.upload_by_name', 'move_uploaded_file($_FILES[', "] ['tmp_name'], ['name'] )", '<?php ' ),
+			'spaces in uploads'   => array( 'php.upload_by_name', ' ', '; [', '<?php move_uploaded_file($_FILES[' ),
+		);
+		foreach ( $cases as $name => $case ) {
+			$cases[ $name ] = array( $case[0], ( isset( $case[3] ) ? $case[3] : '' ) . str_repeat( $case[1], (int) ( $size / strlen( $case[1] ) ) ) . $case[2] );
+		}
+		return $cases;
+	}
+
+	/**
+	 * @dataProvider slow_files
+	 *
+	 * @param string $id      Signature.
+	 * @param string $content File content.
+	 */
+	public function test_no_file_keeps_a_signature_busy( $id, $content ) {
+		$start = microtime( true );
+		$this->assertSame( 0, preg_match( $this->engine()->get( $id )['pattern'], $content ), preg_last_error() );
+		$this->assertLessThan( 3, microtime( true ) - $start );
+	}
+
+	public function test_server_files_that_look_different() {
+		$cond = "RewriteCond %{HTTP_REFERER} (google|bing) [NC,OR]\n";
+		$rule = "RewriteRule ^(.*)$ https://spam.example/ [R,L]\n";
+		$bom  = "\xEF\xBB\xBF";
+		foreach ( array(
+			array( 'server.search_redirect', true, "RewriteEngine On\r\n  rewritecond\t%{HTTP_REFERER} .yandex. [NC]\r\n\r\n  $rule" ),
+			array( 'server.search_redirect', true, "RewriteRule ^a$ /b\n" . str_repeat( "RewriteCond %{REQUEST_URI} !^/x\n", 200 ) . $cond . str_repeat( "RewriteCond %{REQUEST_URI} !^/x\n", 200 ) . $rule ),
+			array( 'server.search_redirect', false, $cond . "RewriteRule ^a$ /b [L]\n$rule" ),
+			array( 'server.search_redirect', false, "# $cond$rule" ),
+			array( 'server.prepend_from_uploads', true, 'auto_prepend_file=/home/x/a.png' ),
+			array( 'server.prepend_from_uploads', true, "; x\rauto_append_file = \"/tmp/a\"" ),
+			array( 'server.prepend_from_uploads', true, "Options -Indexes\n\tphp_admin_value\tauto_prepend_file\t'/x/uploads/a.php'" ),
+			array( 'server.prepend_from_uploads', false, "; auto_prepend_file = /tmp/a\nauto_prepend_file =\n" ),
+			array( 'server.prepend_from_uploads', true, 'SetEnv PHP_VALUE "auto_prepend_file=/tmp/a.php"' ),
+			array( 'server.prepend_from_uploads', true, "# x\n  SetEnv PHP_VALUE \"display_errors=0 \\\n auto_prepend_file = \\\"/tmp/a.php\\\"\"" ),
+			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\" PHP_ADMIN_VALUE=auto_append_file=/x/uploads/a.php\n" ),
+			// The server joins these lines, so the second one is no comment.
+			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\\\n#|.*\" PHP_VALUE=auto_prepend_file=/tmp/a.php\n" ),
+			// PHP runs these lines of an ini file, although they look like comments.
+			array( 'server.prepend_from_uploads', true, "#\tauto_prepend_file=/tmp/a.php" ),
+			array( 'server.prepend_from_uploads', true, "x=1\r\n # not\tauto_prepend_file=/tmp/a.php\r\n" ),
+			array( 'server.prepend_from_uploads', true, "x='\n; not '''\tauto_prepend_file=/tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', true, "[Wordfence \$\n# END Wordfence WAF ]auto_prepend_file=/tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', true, "['a\n; Wordfence WAF ']auto_prepend_file=/tmp/a.php\n" ),
+			// Another directive before the real one must not hide it.
+			array( 'server.prepend_from_uploads', true, "auto_prepend_file=\\\nauto_prepend_file = /tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', true, "auto_append_file\tauto_prepend_file = /tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', true, 'auto_prepend_file="" \'\'/tmp/a.php' ),
+			array( 'server.prepend_from_uploads', true, "auto_prepend_file=(\t/tmp/a.php)" ),
+			array( 'server.prepend_from_uploads', false, "#php_value auto_prepend_file '/tmp/a.php'\r\n;; Off, 100%: auto_append_file = \"/x/uploads/a-b_c.php\"\r\n" ),
+			array( 'server.prepend_from_uploads', true, 'php_value auto_prepend_file ' . str_repeat( '/.', 5000 ) . '/tmp/a.php' ),
+			array( 'server.prepend_from_uploads', false, "  # SetEnv PHP_VALUE \"auto_prepend_file=/tmp/a.php\"\n\t; auto_prepend_file=/tmp/a\n" ),
+			array( 'server.prepend_from_uploads', false, "php_value auto_prepend_file /home/x/wordfence-waf.php\n# /tmp/\n" ),
+			array( 'server.prepend_from_uploads', true, $bom . 'auto_prepend_file=/tmp/a.php' ),
+			array( 'server.search_redirect', true, $bom . $cond . $rule ),
+			array( 'server.php_handler_for_media', true, $bom . 'AddType application/x-httpd-php .jpg' ),
+			array( 'server.php_handler_for_media', true, "<IfModule x>\n  AddHandler application/x-httpd-php .php .png\n" ),
+			array( 'server.php_handler_for_media', false, "AddType application/x-httpd-php .php\nAddType image/png .png\n" ),
+		) as $case ) {
+			$this->assertSame( $case[1], in_array( $case[0], array_column( $this->engine()->scan( $case[2], FileTypes::SERVER ), 'id' ), true ), $case[2] );
+		}
+	}
+
+	public function test_an_upload_with_a_long_index() {
+		$index = str_repeat( ' ', 300 ) . "'f'" . str_repeat( ' ', 300 );
+		$code  = "<?php move_uploaded_file(\$_FILES[$index]['tmp_name'], \$_FILES[$index]['name']);";
+		$this->assertContains( 'php.upload_by_name', array_column( $this->engine()->scan( $code, FileTypes::PHP ), 'id' ) );
 	}
 
 	/**
