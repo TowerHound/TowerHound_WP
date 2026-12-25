@@ -260,6 +260,51 @@ final class ConnectionTest extends TestCase {
 		}
 	}
 
+	public function test_cancelling_just_before_the_registration_is_stored() {
+		foreach ( array( 'with_email' => 'me@shop.example', 'with_key' => self::KEY ) as $way => $value ) {
+			self::between(
+				function ( $times ) {
+					if ( 1 === $times ) { // The first change stores the key pair, the second one the answer.
+						Registration::disconnect();
+					}
+				},
+				2
+			);
+			$GLOBALS['wpdb']->store     = array();
+			$GLOBALS['th_site']['sent'] = array();
+			$this->assertSame( 'connect_cancelled', Registration::$way( $value ) );
+			$this->assertArrayNotHasKey( Connection::NAME, $GLOBALS['wpdb']->store );
+			$this->assertCount( 2, self::sent() );
+			$this->assertStringEndsWith( '/deregister', self::sent()[1]['url'] );
+			$this->assertSame( self::ID, self::sent()[1]['headers']['X-TH-Site'] );
+			$this->assertArrayNotHasKey( Sync::HOOK, $GLOBALS['th_events'] );
+		}
+	}
+
+	public function test_the_key_pair_is_not_logged_when_the_database_fails() {
+		$GLOBALS['wpdb'] = new class() extends \TowerHound_Command_Database {
+			public $fails = false;
+			public $log   = array();
+			public function query( $sql ) {
+				if ( ! $this->fails || ! strpos( $sql, 'th_store' ) ) {
+					return parent::query( $sql );
+				}
+				if ( ! $this->is_quiet ) {
+					$this->log[] = $sql; // Like WordPress: with everything in it.
+				}
+				return false;
+			}
+		};
+		self::connect();
+		$GLOBALS['wpdb']->fails = true;
+		$this->assertFalse( Connection::save( array( 'plan' => 'paid' ), self::ID ) );
+		$GLOBALS['wpdb']->store = array();
+		$this->assertSame( 'connect_failed', Registration::with_key( self::KEY ) );
+		$this->assertSame( array(), self::sent(), 'nothing is registered with a key pair that is not stored' );
+		$this->assertStringNotContainsString( 'seed', implode( $GLOBALS['wpdb']->log ) );
+		$this->assertFalse( $GLOBALS['wpdb']->is_quiet, 'other errors are logged as before' );
+	}
+
 	/* ---- While connected ---- */
 
 	public function test_a_pause_that_towerhound_asks_for_is_kept() {

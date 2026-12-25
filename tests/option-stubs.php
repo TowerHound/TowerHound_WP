@@ -21,6 +21,13 @@ class TowerHound_Counting_Database {
 	public $queries   = array();
 	public $var       = null;
 	public $is_locked = false; // Whether options cannot be written.
+	public $is_quiet  = false; // Whether errors are kept out of the log.
+
+	public function suppress_errors( $suppress = true ) {
+		$before         = $this->is_quiet;
+		$this->is_quiet = $suppress;
+		return $before;
+	}
 
 	public function prepare( $sql, ...$args ) {
 		$args = isset( $args[0] ) && is_array( $args[0] ) ? $args[0] : $args; // WordPress takes both.
