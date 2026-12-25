@@ -388,7 +388,7 @@ final class ConnectionTest extends TestCase {
 		};
 		$this->assertTrue( Sync::run() );
 		$this->assertCount( 1, self::sent() );
-		$this->assertSame( array( 'v', 'site', 'remote_actions', 'counts' ), array_keys( json_decode( self::sent()[0]['body'], true ) ) );
+		$this->assertSame( array( 'v', 'site', 'remote_actions', 'live_traffic', 'counts' ), array_keys( json_decode( self::sent()[0]['body'], true ) ) );
 	}
 
 	public function test_a_request_that_took_long_does_not_bring_back_an_ended_connection() {

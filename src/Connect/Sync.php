@@ -16,8 +16,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Reports the state of the site and carries out the commands that come back.
  *
- * The answer is not signed. Therefore nothing in it can change the protection of the site: the plan only decides what is
- * sent, and everything that changes something is a signed command, see Commands.
+ * The answer is not signed. Therefore nothing in it can change the protection of the site: the plan and the live traffic
+ * only decide what is sent, and everything that changes something is a signed command, see Commands.
  */
 final class Sync {
 
@@ -120,6 +120,7 @@ final class Sync {
 		} finally {
 			$lock->release();
 		}
+		PanelTraffic::send( false );
 		return $is_reached;
 	}
 
@@ -179,6 +180,7 @@ final class Sync {
 			$changes = Registration::plan( $data );
 			if ( ! isset( $data['address']['state'] ) || 'confirmed' !== $data['address']['state'] ) {
 				Connection::reached( $state['site_id'], $changes );
+				PanelTraffic::watch( 0 );
 				return null; // The question whether the site moved is still open.
 			}
 			$known = isset( $data['address']['registered_url'] ) && is_string( $data['address']['registered_url'] ) ? Address::clean( $data['address']['registered_url'] ) : '';
@@ -186,6 +188,7 @@ final class Sync {
 				$changes['url'] = $known;
 			}
 			Connection::reached( $state['site_id'], $changes );
+			PanelTraffic::watch( isset( $data['settings']['live_traffic'] ) ? $data['settings']['live_traffic'] : 0 );
 			if ( $page && isset( $data['findings'] ) ) {
 				Findings::set_sent( $page['sent'] );
 			}

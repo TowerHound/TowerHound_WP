@@ -195,11 +195,17 @@ final class ConnectScreen {
 				),
 			),
 			array(
+				__( 'Only with a paid plan, while someone has the live traffic of the site open in the panel', 'towerhound' ),
+				array(
+					__( 'For each request: IP address of the visitor, time, method, path without query string, status, and whether TowerHound blocked it. Deleted within 48 hours', 'towerhound' ),
+				),
+			),
+			array(
 				__( 'Never', 'towerhound' ),
 				array(
 					__( 'Content of your files, or the code that was found', 'towerhound' ),
 					__( 'Anything from your database or wp-config.php', 'towerhound' ),
-					__( 'Users of your site, addresses of visitors, passwords', 'towerhound' ),
+					__( 'Users of your site, passwords, cookies, what visitors enter in forms', 'towerhound' ),
 				),
 			),
 		);

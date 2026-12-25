@@ -44,12 +44,13 @@ Nothing is sent before you send the form with your email address or your key. Th
 * **While the site is connected,** about every 15 minutes, after a scan and after changes you make in the plugin: the address and versions as above; the time, state and number of files of the last scan; the number of findings by severity, ignored findings and quarantined files; whether changes from the panel are allowed. The answer contains the plan and, with a paid plan, what you started in the panel.
 * **Once a day while the site is connected,** and when the answer to a report names a newer one: which signature set the site has. The answer contains the new set. It is a list of checksums, text samples and search patterns, never code that runs, and it is used only if it carries a valid signature of TowerHound.
 * **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
+* **Only with a paid plan, and only while someone in your account has the live traffic of this site open in the panel:** for each request that reaches WordPress the IP address of the visitor, the time, the method, the path, the status and whether TowerHound blocked it. Parts of a path that look like an ID, a token or an e-mail address are replaced before it is sent. Query strings, form fields, cookies, referrers and the browser are not sent. The sending stops at most 2 minutes after the screen is closed, and TowerHound deletes the requests within 48 hours. `define( 'TOWERHOUND_NO_PANEL_TRAFFIC', true );` in `wp-config.php` turns this off. If you use it, mention it in the privacy policy of your site.
 * **When you change the key:** the new key and the address of the site.
 * **When you disconnect the site or delete the plugin:** the address of the site, that it is to be removed, and which of the two it was.
 
-The contents of your files, the code that was found, data from your database or `wp-config.php`, the users of your site, the addresses of visitors and passwords are never sent. As with every web request, TowerHound sees the IP address of your server.
+The contents of your files, the code that was found, data from your database or `wp-config.php`, the users of your site, passwords and what visitors enter in forms are never sent, and the addresses of visitors only as described above. As with every web request, TowerHound sees the IP address of your server.
 
-When something is started in the panel, TowerHound calls your site (`/?towerhound-wake=1`) so that it asks for it right away. This call contains no data and no command.
+When something is started in the panel, or the live traffic is opened there, TowerHound calls your site (`/?towerhound-wake=1`) so that it asks for it right away. This call contains no data and no command.
 
 TowerHound is run by the makers of this plugin: [terms of service](https://towerhound.com/terms), [privacy policy](https://towerhound.com/privacy).
 
@@ -68,7 +69,7 @@ WordPress.org is run by the WordPress project: [privacy policy](https://wordpres
 
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page. For a change from the panel there is no login; `wp-admin/admin-ajax.php` is opened instead.
 
-The firewall log and the live traffic stay in the database of your site. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
+The firewall log stays in the database of your site, and so does the live traffic you watch in WordPress. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
 == Installation ==
 
@@ -136,7 +137,7 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 
 = What does the live traffic record? =
 
-The time, IP address, method, path, status and browser of each request that reaches WordPress. Query strings, form fields, cookies and referrers are never recorded, and parts of a path that look like an ID, a token or an e-mail address are replaced. Nothing is recorded unless an administrator has the **Live traffic** screen open: the recording stops at most 2 minutes after the screen is closed or hidden, and the requests are deleted within 48 hours. The deletion relies on WP-Cron, which runs when your site gets visits.
+The time, IP address, method, path, status and browser of each request that reaches WordPress. Query strings, form fields, cookies and referrers are never recorded, and parts of a path that look like an ID, a token or an e-mail address are replaced. Nothing is recorded unless an administrator has the **Live traffic** screen open, or someone in your account has it open in the panel (paid plan): the recording stops at most 2 minutes after the screen is closed or hidden, and the requests are deleted within 48 hours. The deletion relies on WP-Cron, which runs when your site gets visits. Requests recorded for the panel are also sent to TowerHound, see "External services".
 
 = Why can a blocked address still open some pages? =
 
@@ -182,6 +183,7 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * The firewall and login protection work without a key. Settings, earlier results and quarantined files stay after the update.
 * New: connected sites report to the panel. With a paid plan the panel shows the findings and can start scans, quarantine, restore or replace files, and block or allow addresses.
 * New: `TOWERHOUND_MONITOR_ONLY` in `wp-config.php` turns off changes from the panel.
+* New: with a paid plan the panel shows the live traffic of the site and can block an address. Requests are sent only while the screen in the panel is open, without query strings, form fields and cookies. `TOWERHOUND_NO_PANEL_TRAFFIC` in `wp-config.php` turns it off.
 * New: **Settings > Connection to TowerHound** shows the plan and the last contact, changes the key and disconnects the site.
 * A copy of the site at another address is recognized. It takes no commands until you say what it is.
 * Connecting and disconnecting the site needs the password of the administrator, like changes of files.

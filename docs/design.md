@@ -219,7 +219,7 @@ docs/                     this document, later site-protocol.md
 | Scans, findings | tables `wp_th_scans`, `wp_th_findings` | queryable history, statuses |
 | Login attempts, lockouts | table `wp_th_login_events` | fast counters; pruned after 30 days |
 | Audit log (who ignored, quarantined, restored, registered, key changed) | table `wp_th_audit` | accountability; never deleted by the plugin except on uninstall |
-| Blocked addresses (max. 1,000) and the end of the live traffic recording | options `towerhound_blocks`, `towerhound_live`, autoloaded | needed on every request without an additional query |
+| Blocked addresses (max. 1,000) and the end of the live traffic recording | options `towerhound_blocks`, `towerhound_live`, autoloaded | needed on every request without an additional query; `towerhound_live_panel` is the same for the panel |
 | Live traffic (path without query string, no body, no cookies) | table `wp_th_traffic` | recorded only while the screen is open; deleted within 48 hours |
 | Verified rule bundle | `wp-content/uploads/towerhound/signatures-<random>/` (highest version in `wp_th_store`) | the plugin directory is replaced on every update, so data cannot live there |
 | Quarantined files | `wp-content/uploads/towerhound/quarantine-<random>/` | see §8.4 for how they are made non-executable |
@@ -451,7 +451,7 @@ besides the e-mail verification link.
 | Site URL, WordPress/PHP versions, plugin version, multisite flag | Findings: path relative to `ABSPATH`, finding type, signature ID, SHA-256, size, mtime, severity, status | The matched code excerpt (it can contain credentials); only line number and signature ID |
 | Last scan time and finding counts by severity (no paths) | Hardening check results | Database contents, posts, options, `wp-config.php` |
 | | Login protection counters (failed attempts, lockouts per day) | WordPress user names, e-mail addresses of site users, the user list |
-| | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exception: opt-in "share attack data" for the v2 IP reputation feature) |
+| | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; opt-in "share attack data" for the v2 IP reputation feature) |
 | | | Passwords, salts, API keys, cookies, the full license key after registration |
 
 Free sites match vulnerabilities locally against the downloaded rule bundle, so their plugin inventory stays on the
