@@ -174,6 +174,7 @@ final class PackagesTest extends TestCase {
 			),
 			PackageChecksums::parse( $json )
 		);
+		$this->assertSame( array( 'sample.php', 'src/two.php', 'logo.png' ), array_keys( PackageChecksums::parse( $json, true ) ) );
 		$this->assertSame( PackageChecksums::FAILED, PackageChecksums::parse( '<html>' ) );
 		$this->assertSame( PackageChecksums::FAILED, PackageChecksums::parse( '{"files":[]}' ) );
 	}
@@ -191,6 +192,7 @@ final class PackagesTest extends TestCase {
 		$zip->close();
 
 		$this->assertSame( array( 'functions.php' => array( hash( 'sha256', '<?php' ) ) ), PackageChecksums::hash_zip( $file, 'sample' ) );
+		$this->assertSame( array( 'functions.php', 'screenshot.png' ), array_keys( PackageChecksums::hash_zip( $file, 'sample', true ) ) );
 
 		$this->put( 'theme.zip', substr( file_get_contents( $file ), 0, 60 ) );
 		$this->assertSame( PackageChecksums::FAILED, PackageChecksums::hash_zip( $file, 'sample' ) );

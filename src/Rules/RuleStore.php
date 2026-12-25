@@ -9,6 +9,7 @@ namespace TowerHound\Rules;
 
 use TowerHound\Connect\Trust;
 use TowerHound\Repair\SafeFile;
+use TowerHound\Support\Paths;
 use TowerHound\Support\PrivateDir;
 use TowerHound\Support\Store;
 
@@ -87,6 +88,17 @@ final class RuleStore {
 			self::$current = $package ? $package : null;
 		}
 		return self::$current;
+	}
+
+	/**
+	 * Stored paths of the files. They change with every package, so the scanner does not report that. Neither of them can be
+	 * run, and the package proves its content itself.
+	 *
+	 * @return string[]
+	 */
+	public static function paths() {
+		$dir = self::place()->path();
+		return '' === $dir ? array() : array( Paths::rel( $dir . '/' . self::FILE ), Paths::rel( $dir . '/' . self::LICENSE ) );
 	}
 
 	/**

@@ -95,7 +95,7 @@ final class ScanRunner {
 
 	/**
 	 * Takes a new signature package into use: compares the files that are known from the last scan with it. No file is read
-	 * for that, except to confirm a hit. Patterns are for the next scan, and so is what does not fit into the time.
+	 * for that, except to make sure about a hit. Patterns are for the next scan, and so is what does not fit into the time.
 	 *
 	 * @param float $seconds Seconds this may take.
 	 */
@@ -115,7 +115,13 @@ final class ScanRunner {
 			foreach ( $rows as $row ) {
 				$cursor = (int) $row['id'];
 				$rule   = self::engine()->known_file( $row['sha256'] );
-				if ( '' !== $rule && self::sha256( Paths::abs( $row['path'] ), (int) $row['size'] ) === $row['sha256'] && ! self::is_official_core_file( $row['path'], $uploads ) ) {
+				if ( '' === $rule ) {
+					continue;
+				}
+				if ( microtime( true ) >= $deadline ) {
+					break 2;
+				}
+				if ( self::sha256( Paths::abs( $row['path'] ), (int) $row['size'] ) === $row['sha256'] && ! self::is_official_core_file( $row['path'], $uploads ) && ! self::set_original( $row, $uploads, 5 ) ) {
 					$is_new = Findings::record( $last['id'], $row['path'], Findings::CATEGORY_FILE, $rule, 'critical', 0, '', $row['sha256'] ) || $is_new;
 				}
 			}
@@ -469,6 +475,7 @@ final class ScanRunner {
 
 		$entries  = array_values( array_diff( $entries, array( '.', '..' ) ) );
 		$excluded = (array) Settings::get( 'scan_exclude' );
+		$own      = RuleStore::paths();
 		$files    = array();
 
 		// When a directory is resumed, subdirectories before "queued_upto" are already in the queue.
@@ -480,7 +487,7 @@ final class ScanRunner {
 			$abs  = $dir_abs . '/' . $name;
 
 			// Symlinks are not followed: they can point outside the WordPress tree or create loops.
-			if ( is_link( $abs ) || self::is_excluded( $rel, $excluded ) ) {
+			if ( is_link( $abs ) || in_array( $rel, $own, true ) || self::is_excluded( $rel, $excluded ) ) {
 				continue;
 			}
 			if ( is_dir( $abs ) ) {
@@ -1083,44 +1090,82 @@ final class ScanRunner {
 	 *
 	 * @param string $path    Stored path.
 	 * @param string $uploads Uploads prefix.
-	 * @return bool
+	 * @param int    $timeout Seconds to wait for WordPress.org.
+	 * @return string Tag of the release, see Packages::tag(). Empty when the file is not identical or nothing is known.
 	 */
-	private static function is_original_package_file( $path, $uploads ) {
+	private static function original_package_file( $path, $uploads, $timeout = 10 ) {
+		$is_all = null === FileTypes::classify( $path, $uploads );
 		foreach ( Packages::containing( $path, Packages::site_roots(), $uploads ) as $dir => $type ) {
 			foreach ( Packages::versions( $type, Paths::abs( $dir ) ) as $version ) {
-				$checksums = PackageChecksums::cached( $type, basename( $dir ), $version );
+				$checksums = PackageChecksums::cached( $type, basename( $dir ), $version, $is_all );
 				if ( null === $checksums ) {
-					$checksums = PackageChecksums::fetch( $type, basename( $dir ), $version, 10 );
+					$checksums = PackageChecksums::fetch( $type, basename( $dir ), $version, $timeout, $is_all );
 				}
 				if ( is_array( $checksums ) ) {
 					if ( Packages::is_original( $checksums, substr( $path, strlen( $dir ) + 1 ), Paths::abs( $path ) ) ) {
-						return true;
+						return Packages::tag( $type, $dir, $version );
 					}
 					break;
 				}
 			}
 		}
-		return false;
+		return '';
+	}
+
+	/**
+	 * Marks a file that cannot hold code as original if it is. The packages stage leaves these files out, because nothing
+	 * looks into them; only the list of known malicious files makes it matter where they come from.
+	 *
+	 * @param array  $row     Index row.
+	 * @param string $uploads Uploads prefix.
+	 * @param int    $timeout Seconds to wait for WordPress.org.
+	 * @return bool
+	 */
+	private static function set_original( array $row, $uploads, $timeout ) {
+		global $wpdb;
+		$tag = null === FileTypes::classify( $row['path'], $uploads ) ? self::original_package_file( $row['path'], $uploads, $timeout ) : '';
+		if ( '' === $tag ) {
+			return false;
+		}
+		$wpdb->update(
+			Schema::table( 'files' ),
+			array(
+				'needs_scan'    => 0,
+				'scanned_rules' => $tag,
+			),
+			array( 'id' => (int) $row['id'] )
+		);
+		return true;
 	}
 
 	/**
 	 * Known stage: looks up the checksums from the file index in the list of known malicious files. It covers all files,
-	 * not only the changed ones, because the list may be new; nothing is read from the disk.
+	 * not only the changed ones, because the list may be new. Nothing is read from the disk, except to make sure about a
+	 * hit.
 	 *
 	 * @param array $scan     Scan row.
 	 * @param float $deadline Deadline.
 	 * @return array
 	 */
 	private static function stage_known( array $scan, $deadline ) {
-		$engine = self::engine();
+		$engine  = self::engine();
+		$uploads = Paths::uploads_prefix();
 		do {
 			$rows = $engine->count_files() ? self::unverified( $scan['state']['known_cursor'], $scan['id'] ) : array();
 			foreach ( $rows as $row ) {
+				$scan['state']['known_cursor'] = (int) $row['id'];
+
 				$rule = $engine->known_file( $row['sha256'] );
-				if ( '' !== $rule ) {
+				if ( '' === $rule ) {
+					continue;
+				}
+				// budget() leaves 10 seconds below max_execution_time.
+				if ( ! self::set_original( $row, $uploads, 8 ) ) {
 					self::record( $scan, $row['path'], Findings::CATEGORY_FILE, $rule, 'critical', $row['sha256'] );
 				}
-				$scan['state']['known_cursor'] = (int) $row['id'];
+				if ( self::out_of_time( $scan, $deadline, $row['path'] ) ) {
+					return $scan;
+				}
 			}
 			if ( count( $rows ) < self::KNOWN_BATCH ) {
 				if ( ! RuleStore::is_lost() ) {
@@ -1338,7 +1383,7 @@ final class ScanRunner {
 		}
 
 		$confirmed = array();
-		if ( ! $official && ! self::is_original_package_file( $path, $uploads ) ) {
+		if ( ! $official && '' === self::original_package_file( $path, $uploads ) ) {
 			foreach ( self::match_file( $path, $size, self::engine(), $uploads, (int) Settings::get( 'scan_max_file_mb' ) * 1048576 ) as $m ) {
 				Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $m['id'], $m['severity'], $m['line'], $m['excerpt'], $sha );
 				$confirmed[] = $m['id'];

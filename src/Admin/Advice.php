@@ -27,7 +27,7 @@ final class Advice {
 		}
 		if ( Labels::is_known_malware( $rule_id ) ) {
 			return array(
-				'why'   => __( 'This file is a known malicious file or contains code from one. Files like this are not part of WordPress, plugins or themes.', 'towerhound' ),
+				'why'   => __( 'This file matches a sample of known malware. It is the same file, or it contains the same piece of code.', 'towerhound' ),
 				'steps' => self::steps_malware(),
 			);
 		}
