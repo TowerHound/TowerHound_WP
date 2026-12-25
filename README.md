@@ -152,7 +152,8 @@ with another server, change the constants in `src/Connect/Trust.php`; there is n
 
 Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
 `towerhound_boot` (switches and the source of the visitor's address), `towerhound_blocks` (at most 1,000 blocked
-addresses and ranges) and `towerhound_live` (the time until which requests are recorded). They always exist, because
+addresses and ranges), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
+screen in WordPress and for the one in the panel). They always exist, because
 WordPress asks the database for options it does not know. A clean request therefore causes no additional query;
 `tests/unit/BlocksTest.php` checks this, also with a full list. Settings, the allowlist and the current user are looked
 up only after a block or a rule matched.
@@ -163,6 +164,14 @@ The open screen asks for new rows every 3 seconds. That request also moves `towe
 when the screen is closed, hidden or paused nobody moves it any more and the recording ends. Requests are stored on
 `shutdown`, when the status is known. `towerhound_traffic_expire` (WP-Cron) deletes requests before they are 48 hours
 old and is scheduled only while there are any.
+
+**In the panel** (`Connect\PanelTraffic`, paid plan). Every answer to a report and to a delivery says for how many seconds
+somebody still watches, 0 for nobody; the site never takes more than 120. That end is an option of its own, and only
+requests recorded while it runs are sent. A request sends on `shutdown`, after it hung up on the visitor
+(`fastcgi_finish_request()` or the one of LiteSpeed); it waits until 5 seconds have passed since the last delivery and
+takes the requests of the others along, so while somebody watches a busy site one PHP process is mostly occupied with it.
+Without these functions WP-Cron sends, which is slower. After any error it stops, and the next report starts it again.
+`define( 'TOWERHOUND_NO_PANEL_TRAFFIC', true );` in `wp-config.php` turns it off; the panel cannot change that.
 
 ### Admin actions
 

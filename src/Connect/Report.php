@@ -15,9 +15,10 @@ use TowerHound\Scanner\Scans;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Puts together the parts of a sync request. Everything that leaves the site is in this class.
+ * Puts together the parts of a sync request. Everything that leaves the site is in this class, except the requests that
+ * PanelTraffic sends while somebody watches them in the panel.
  *
- * Never sent: the content of files, the code that matched, anything from the database or wp-config.php, users of the
+ * Never in a report: the content of files, the code that matched, anything from the database or wp-config.php, users of the
  * site and addresses of visitors.
  */
 final class Report {
@@ -76,6 +77,7 @@ final class Report {
 			'v'              => 1,
 			'site'           => array( 'url' => $url ) + self::versions(),
 			'remote_actions' => Commands::is_monitor_only() ? 'monitor_only' : 'allowed',
+			'live_traffic'   => PanelTraffic::is_off() ? 'off' : 'available',
 			'counts'         => Findings::by_severity() + array(
 				'ignored'     => Findings::count( 'ignored' ),
 				'quarantined' => self::count_quarantined(),
