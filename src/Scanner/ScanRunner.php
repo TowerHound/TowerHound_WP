@@ -50,6 +50,8 @@ final class ScanRunner {
 	const STALE_AFTER    = 1800;     // A running scan without progress for 30 minutes is marked failed.
 	const PACKAGE_BATCH  = 2000;     // Files of one plugin or theme read from the index at once.
 	const KNOWN_BATCH    = 2000;     // Checksums read from the index at once.
+	const UNREADABLE     = 'scan.unreadable';
+	const TOO_LARGE      = 'scan.too_large';
 	const MAX_FAILURES   = 2;        // After this many failed downloads in a row the scan stops asking WordPress.org.
 
 	/**
@@ -172,6 +174,7 @@ final class ScanRunner {
 		// original are looked after by the integrity and packages stages. The built-in signatures are no replacement for a
 		// package that got lost: files that were matched with it stay as they are until it is back.
 		$is_lost = RuleStore::is_lost();
+		self::retry_unreadable();
 		if ( ! $is_lost ) {
 			$rules = self::engine()->code_version();
 			$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE scanned_rules <> '' AND scanned_rules <> %s AND scanned_rules NOT LIKE %s", $rules, Packages::TAG_PREFIX . '%' ) );
@@ -200,6 +203,16 @@ final class ScanRunner {
 			self::dispatch( $scan );
 		}
 		return $scan;
+	}
+
+	/**
+	 * Has the files that could not be read checked again: neither their size nor their time tells that this changed.
+	 */
+	private static function retry_unreadable() {
+		global $wpdb;
+		$files    = esc_sql( Schema::table( 'files' ) );
+		$findings = esc_sql( Schema::table( 'findings' ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE path_hash IN ( SELECT path_hash FROM {$findings} WHERE rule_id = %s AND status <> 'resolved' )", self::UNREADABLE ) );
 	}
 
 	/**
@@ -567,6 +580,17 @@ final class ScanRunner {
 			$row = $known[ $hash ];
 			if ( (int) $row['size'] === $size && (int) $row['mtime'] === $mtime ) {
 				$seen[] = (int) $row['id'];
+				$sha    = '' === $row['sha256'] ? self::sha256( $abs, $size ) : '';
+				if ( '' !== $sha ) { // It could not be read before.
+					$wpdb->update(
+						$table,
+						array(
+							'sha256'     => $sha,
+							'needs_scan' => null === $type ? 0 : 1,
+						),
+						array( 'id' => (int) $row['id'] )
+					);
+				}
 				continue;
 			}
 
@@ -1185,7 +1209,14 @@ final class ScanRunner {
 				}
 			}
 			if ( count( $rows ) < self::KNOWN_BATCH ) {
-				self::close_unconfirmed( Findings::unconfirmed_known( $scan['id'] ) );
+				$findings = array();
+				foreach ( Findings::unconfirmed_known( $scan['id'] ) as $finding ) {
+					// When the content of a file changed that can hold code, check_content() decides.
+					if ( null === $finding['file_sha256'] || $finding['file_sha256'] === $finding['sha256'] || null === FileTypes::classify( $finding['path'], $uploads ) ) {
+						$findings[] = $finding;
+					}
+				}
+				self::close_unconfirmed( $findings );
 				$scan['stage'] = 'signatures';
 				$scan['state'] = self::signature_state( $scan['state'], $scan['id'] );
 				break;
@@ -1235,6 +1266,11 @@ final class ScanRunner {
 	/**
 	 * Signatures stage: matches new or changed files.
 	 *
+	 * A file on which a signature takes longer than the server allows ends the slice without a trace. So each slice notes that
+	 * it has started, and the next one sees that it did not come back. The first file that is still waiting is the one that
+	 * was being checked, because each file is ticked off when it is done. It gets a second chance with a full slice of its
+	 * own; after that it is reported as not checked, and the scan goes on.
+	 *
 	 * @param array $scan     Scan row.
 	 * @param float $deadline Deadline.
 	 * @return array
@@ -1248,6 +1284,7 @@ final class ScanRunner {
 		$rules   = $engine->code_version();
 		$uploads = Paths::uploads_prefix();
 		$max     = (int) Settings::get( 'scan_max_file_mb' ) * 1048576;
+		$skip    = null;
 
 		while ( ! self::out_of_time( $scan, $deadline ) ) {
 			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, path, size, sha256 FROM {$table} WHERE needs_scan = 1 AND seen_scan = %d AND id > %d ORDER BY id LIMIT 100", $scan['id'], $cursor ), ARRAY_A );
@@ -1255,12 +1292,23 @@ final class ScanRunner {
 				$scan['stage'] = 'compare';
 				break;
 			}
+			if ( null === $skip ) {
+				$first = (int) $rows[0]['id'];
+				$skip  = 0;
+				if ( ! empty( $state['sig_started'] ) ) {
+					$skip               = isset( $state['sig_stuck'] ) && $state['sig_stuck'] === $first ? $first : 0;
+					$state['sig_stuck'] = $first;
+				}
+				$state['sig_started'] = true;
+				Scans::save_running( $scan['id'], array( 'state' => $state ) );
+			}
 			foreach ( $rows as $row ) {
 				if ( self::out_of_time( $scan, $deadline, $row['path'] ) ) {
 					break 2;
 				}
 				$cursor = (int) $row['id'];
-				self::scan_file( $scan, $row, $engine, $uploads, $max );
+
+				$scan['findings_new'] += self::check_content( $scan['id'], $row['path'], (int) $row['size'], $row['sha256'], $uploads, $max, $skip === $cursor )[1];
 				$wpdb->update(
 					$table,
 					array(
@@ -1274,59 +1322,95 @@ final class ScanRunner {
 			$state['sig_cursor'] = $cursor;
 		}
 
+		unset( $state['sig_started'] );
 		$state['sig_cursor'] = $cursor;
 		$scan['state']       = $state;
 		return $scan;
 	}
 
 	/**
-	 * Scans one file and records its findings.
+	 * Checks the content of one file, records what is found and closes what is not there any more.
 	 *
-	 * @param array           $scan    Scan row (counters are updated).
-	 * @param array           $row     Index row.
-	 * @param SignatureEngine $engine  Engine.
-	 * @param string          $uploads Uploads prefix.
-	 * @param int             $max     Maximum bytes to read for pattern matching.
+	 * @param int    $scan_id    Scan ID.
+	 * @param string $path       Stored path.
+	 * @param int    $size       File size.
+	 * @param string $sha        File hash.
+	 * @param string $uploads    Uploads prefix.
+	 * @param int    $max        Maximum bytes to read for pattern matching.
+	 * @param bool   $is_skipped Whether to pass over the content, because checking it does not come to an end.
+	 * @return array {IDs of the rules that apply, number of new findings}
 	 */
-	private static function scan_file( array &$scan, array $row, SignatureEngine $engine, $uploads, $max ) {
-		$matches = self::match_file( $row['path'], (int) $row['size'], $engine, $uploads, $max );
+	private static function check_content( $scan_id, $path, $size, $sha, $uploads, $max, $is_skipped = false ) {
+		$earlier = Findings::unresolved( $path );
+		$matches = self::match_file( $path, $size, $uploads, $is_skipped ? -1 : $max, (bool) array_filter( $earlier, array( __CLASS__, 'is_about_content' ) ) );
+		if ( $is_skipped ) {
+			$matches   = array_filter(
+				$matches,
+				function ( $m ) {
+					return self::TOO_LARGE !== $m['id'];
+				}
+			);
+			$matches[] = self::unread_match( SignatureEngine::INCOMPLETE, 'medium' );
+		}
+		$known = self::engine()->known_file( $sha );
+		if ( '' !== $known && ! in_array( $known, array_column( $matches, 'id' ), true ) ) {
+			$matches[] = self::known_match( $known );
+		}
+
+		$new = 0;
 		foreach ( $matches as $m ) {
-			if ( self::record_match( $scan['id'], $row['path'], $m, $row['sha256'] ) ) {
-				++$scan['findings_new'];
-			}
+			$new += self::record_match( $scan_id, $path, $m, $sha ) ? 1 : 0;
 		}
 		$confirmed = array_column( $matches, 'id' );
 		$others    = array();
-		foreach ( Findings::unresolved( $row['path'] ) as $finding ) {
-			// The known stage of this scan has confirmed the others.
-			if ( (int) $finding['last_scan_id'] !== (int) $scan['id'] && ! in_array( $finding['rule_id'], $confirmed, true ) ) {
-				$others[] = array( 'file_sha256' => $row['sha256'] ) + $finding;
+		foreach ( $earlier as $finding ) {
+			if ( ! in_array( $finding['rule_id'], $confirmed, true ) ) {
+				$others[] = array( 'file_sha256' => $sha ) + $finding;
 			}
 		}
 		self::close_unconfirmed( $others, self::gave_up( $matches ) );
+		return array( $confirmed, $new );
+	}
+
+	/**
+	 * Whether a finding says something about the content of a file, and not that it was not checked.
+	 *
+	 * @param array $finding Finding.
+	 * @return bool
+	 */
+	private static function is_about_content( array $finding ) {
+		return 0 !== strpos( $finding['rule_id'], 'scan.' );
 	}
 
 	/**
 	 * Rules that could not tell whether they match a file.
 	 *
 	 * @param array[] $matches Result of match_file().
-	 * @return string[]
+	 * @return string[]|true True for all of them: the file was not read, or not all of it.
 	 */
 	private static function gave_up( array $matches ) {
-		$lists = array_column( $matches, 'rules' );
-		return $lists ? $lists[0] : array();
+		$rules = array();
+		foreach ( array_column( $matches, 'rules' ) as $list ) {
+			if ( true === $list ) {
+				return true;
+			}
+			$rules = array_merge( $rules, $list );
+		}
+		return $rules;
 	}
 
 	/**
 	 * Closes findings that were not confirmed, except those of which the check says nothing.
 	 *
-	 * @param array[]  $findings {id, rule_id, sha256, channel, file_sha256}: the last one is the hash of the file now.
-	 * @param string[] $gave_up  Rules that gave up on the file.
+	 * @param array[]       $findings {id, rule_id, sha256, channel, signature, file_sha256}: the last one is the hash of the
+	 *                                file now.
+	 * @param string[]|true $gave_up  See gave_up().
 	 */
-	private static function close_unconfirmed( array $findings, array $gave_up = array() ) {
+	private static function close_unconfirmed( array $findings, $gave_up = array() ) {
 		$ids = array();
 		foreach ( $findings as $finding ) {
-			if ( ! in_array( $finding['rule_id'], $gave_up, true ) && ! self::is_out_of_reach( $finding ) ) {
+			$is_open = true === $gave_up ? self::is_about_content( $finding ) : in_array( $finding['rule_id'], $gave_up, true );
+			if ( ! $is_open && ! self::is_out_of_reach( $finding ) ) {
 				$ids[] = (int) $finding['id'];
 			}
 		}
@@ -1336,8 +1420,8 @@ final class ScanRunner {
 	/**
 	 * Whether the signatures in use know too little to close a finding about a file that has not changed. That is the case
 	 * when the package got lost, and when the site got a new signature first (channel "live") and now waits for it like the
-	 * sites without a paid plan (channel "delayed"). A signature that was withdrawn is missing in its own channel, so what it
-	 * found is closed.
+	 * sites without a paid plan (channel "delayed"), or for the new form of a pattern. A signature that was withdrawn is missing
+	 * in its own channel, so what it found is closed.
 	 *
 	 * @param array $finding See close_unconfirmed().
 	 * @return bool
@@ -1348,48 +1432,85 @@ final class ScanRunner {
 		}
 		$package = RuleStore::current();
 		return $package
-			? 'delayed' === $package['channel'] && 'live' === $finding['channel'] && ! self::engine()->has( $finding['rule_id'] )
+			? 'delayed' === $package['channel'] && 'live' === $finding['channel'] && self::engine()->fingerprint( $finding['rule_id'] ) !== $finding['signature']
 			: RuleStore::is_lost();
 	}
 
 	/**
 	 * Location and signature matches of one file.
 	 *
-	 * @param string          $path    Stored path.
-	 * @param int             $size    File size.
-	 * @param SignatureEngine $engine  Engine.
-	 * @param string          $uploads Uploads prefix.
-	 * @param int             $max     Maximum bytes to read for pattern matching.
-	 * @return array[] List of {id, severity, line, excerpt}, see SignatureEngine::scan().
+	 * @param string $path          Stored path.
+	 * @param int    $size          File size.
+	 * @param string $uploads       Uploads prefix.
+	 * @param int    $max           Maximum bytes to read for pattern matching.
+	 * @param bool   $is_suspicious Whether something was found in the file before. Whoever can change the file could make it
+	 *                              grow or lock it to get rid of that, so "not checked" weighs more then.
+	 * @return array[] List of {id, severity, line, excerpt}, see SignatureEngine::scan(). "rules" is true when the rules that
+	 *                 are not on the list were not asked.
 	 */
-	private static function match_file( $path, $size, SignatureEngine $engine, $uploads, $max ) {
-		$abs     = Paths::abs( $path );
-		$type    = FileTypes::classify( $path, $uploads );
-		$matches = array();
-		if ( null === $type || ! is_readable( $abs ) ) {
-			return $matches;
+	private static function match_file( $path, $size, $uploads, $max, $is_suspicious ) {
+		$abs  = Paths::abs( $path );
+		$type = FileTypes::classify( $path, $uploads );
+		if ( null === $type ) {
+			return array();
+		}
+		$unread = array( self::unread_match( self::UNREADABLE, $is_suspicious ? 'medium' : 'low' ) );
+		if ( ! is_readable( $abs ) ) {
+			return $unread;
 		}
 
 		if ( FileTypes::UPLOADED === $type ) {
 			$content = self::peek( $abs, $size );
-			if ( false === stripos( $content, '<?php' ) ) {
-				return $matches;
+			$has_php = false !== stripos( $content, '<?php' );
+			if ( ! $has_php && $is_suspicious && $size > 2 * self::MEDIA_PEEK ) {
+				if ( $size > self::HASH_MAX_BYTES ) {
+					return array( self::unread_match( self::TOO_LARGE, 'medium' ) );
+				}
+				$has_php = self::contains_php( $abs );
 			}
-			$matches[] = self::location_match( 'location.php_in_media', 'high' );
-			if ( $size <= $max ) {
-				$content = (string) file_get_contents( $abs ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+			if ( ! $has_php ) {
+				return array();
 			}
-			return array_merge( $matches, $engine->scan( $content, FileTypes::UPLOADED ) );
+			$location = self::location_match( 'location.php_in_media', 'high' );
+			if ( $size > $max ) {
+				$location['rules'] = true;
+			} else {
+				$content = @file_get_contents( $abs ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file, checked below.
+			}
+			return false === $content ? $unread : array_merge( array( $location ), self::engine()->scan( $content, FileTypes::UPLOADED ) );
 		}
 
-		if ( $size > $max ) {
-			return array( self::location_match( 'scan.too_large', 'info' ) );
-		}
-		$content = (string) file_get_contents( $abs ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
-		if ( FileTypes::PHP === $type && FileTypes::in_uploads( $path, $uploads ) && ! FileTypes::is_empty_php( $content ) ) {
+		$matches = array();
+		if ( FileTypes::PHP === $type && FileTypes::in_uploads( $path, $uploads ) && ! FileTypes::is_empty_php( (string) @file_get_contents( $abs, false, null, 0, FileTypes::EMPTY_MAX_BYTES + 1 ) ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file, checked below.
 			$matches[] = self::location_match( 'location.php_in_uploads', 'high' );
 		}
-		return array_merge( $matches, $engine->scan( $content, $type ) );
+		if ( $size > $max ) {
+			$matches[] = self::unread_match( self::TOO_LARGE, $is_suspicious ? 'medium' : 'info' );
+			return $matches;
+		}
+		$content = @file_get_contents( $abs ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file, checked below.
+		return false === $content ? $unread : array_merge( $matches, self::engine()->scan( $content, $type ) );
+	}
+
+	/**
+	 * Looks for PHP code in all of a file, piece by piece.
+	 *
+	 * @param string $abs Absolute path.
+	 * @return bool
+	 */
+	private static function contains_php( $abs ) {
+		$file  = @fopen( $abs, 'rb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- local file, WP_Filesystem cannot read a part.
+		$rest  = '';
+		$found = false;
+		while ( $file && ! $found && ! feof( $file ) ) {
+			$rest .= fread( $file, 1048576 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- see above.
+			$found = false !== stripos( $rest, '<?php' );
+			$rest  = (string) substr( $rest, -4 ); // The tag may continue in the next piece.
+		}
+		if ( $file ) {
+			fclose( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- see above.
+		}
+		return $found;
 	}
 
 	/**
@@ -1406,6 +1527,17 @@ final class ScanRunner {
 			'line'     => 0,
 			'excerpt'  => '',
 		);
+	}
+
+	/**
+	 * Match of a file that was not checked. What was found in it before stays open.
+	 *
+	 * @param string $rule_id  Rule ID.
+	 * @param string $severity Severity.
+	 * @return array
+	 */
+	private static function unread_match( $rule_id, $severity ) {
+		return array( 'rules' => true ) + self::location_match( $rule_id, $severity );
 	}
 
 	/**
@@ -1429,8 +1561,9 @@ final class ScanRunner {
 	 */
 	private static function record_match( $scan_id, $path, array $m, $sha ) {
 		$package = RuleStore::current();
-		$channel = $package && self::engine()->has( $m['id'] ) ? $package['channel'] : '';
-		return Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $m['id'], $m['severity'], $m['line'], $m['excerpt'], $sha, isset( $m['known'] ), $channel );
+		$print   = $package ? self::engine()->fingerprint( $m['id'] ) : '';
+		$channel = '' === $print ? '' : $package['channel'];
+		return Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $m['id'], $m['severity'], $m['line'], $m['excerpt'], $sha, isset( $m['known'] ), $channel, $print );
 	}
 
 	/**
@@ -1483,23 +1616,7 @@ final class ScanRunner {
 		if ( $official || '' !== self::original_package_file( $path, $uploads ) ) {
 			Findings::resolve_paths( array( $finding['path_hash'] ), Findings::CATEGORY_FILE );
 		} else {
-			$matches = self::match_file( $path, $size, self::engine(), $uploads, (int) Settings::get( 'scan_max_file_mb' ) * 1048576 );
-			$gave_up = self::gave_up( $matches );
-			$known   = self::engine()->known_file( $sha );
-			if ( '' !== $known && ! in_array( $known, array_column( $matches, 'id' ), true ) ) {
-				$matches[] = self::known_match( $known );
-			}
-			foreach ( $matches as $m ) {
-				self::record_match( $scan_id, $path, $m, $sha );
-			}
-			$confirmed = array_merge( $confirmed, array_column( $matches, 'id' ) );
-			$others    = array();
-			foreach ( Findings::unresolved( $path ) as $other ) {
-				if ( ! in_array( $other['rule_id'], $confirmed, true ) ) {
-					$others[] = array( 'file_sha256' => $sha ) + $other;
-				}
-			}
-			self::close_unconfirmed( $others, $gave_up );
+			$confirmed = array_merge( $confirmed, self::check_content( $scan_id, $path, $size, $sha, $uploads, (int) Settings::get( 'scan_max_file_mb' ) * 1048576 )[0] );
 		}
 
 		$fresh = Findings::get( (int) $finding['id'] );

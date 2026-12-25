@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T12:29:51+00:00\n"
+"POT-Creation-Date: 2026-12-25T13:01:27+00:00\n"
 "Project-Id-Version: TowerHound 0.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -553,7 +553,7 @@ msgid "Change the passwords of all administrators and of the database, then run 
 msgstr ""
 
 #: src/Admin/Advice.php:60
-#: src/Admin/Advice.php:122
+#: src/Admin/Advice.php:129
 msgid "Compare the file with a clean copy of the plugin or theme it belongs to. If both are the same, ignore this finding."
 msgstr ""
 
@@ -574,7 +574,8 @@ msgid "Open Dashboard > Updates and choose the option to re-install your WordPre
 msgstr ""
 
 #: src/Admin/Advice.php:85
-#: src/Admin/Advice.php:141
+#: src/Admin/Advice.php:123
+#: src/Admin/Advice.php:148
 msgid "Come back here and check the file again."
 msgstr ""
 
@@ -599,8 +600,8 @@ msgid "If you have the original image or document, upload it again and delete th
 msgstr ""
 
 #: src/Admin/Advice.php:108
-#: src/Admin/Advice.php:123
-#: src/Admin/Advice.php:244
+#: src/Admin/Advice.php:130
+#: src/Admin/Advice.php:251
 msgid "If you don’t know the file, move it to quarantine with “Fix this file” below."
 msgstr ""
 
@@ -609,7 +610,7 @@ msgid "Look for other findings that load this file, then run the scan again."
 msgstr ""
 
 #: src/Admin/Advice.php:113
-msgid "The file is bigger than the limit you set, so its content was not checked. This does not mean that something is wrong with it."
+msgid "The file is bigger than the limit you set, so its content was not checked. This does not mean that something is wrong with it. If there are other findings about the file, take it seriously: code can be hidden from scanners by making a file larger, so they stay open."
 msgstr ""
 
 #: src/Admin/Advice.php:115
@@ -621,171 +622,176 @@ msgid "If you know the file, ignore this finding."
 msgstr ""
 
 #: src/Admin/Advice.php:120
-msgid "Part of the check gave up because the file is too complex for the limits of this server. The other checks ran as usual, and earlier findings about this file stay open. Large scripts can cause this, but so can code that was written to get past scanners."
+msgid "The web server is not allowed to read this file, so its content was not checked. Earlier findings about it stay open."
 msgstr ""
 
-#: src/Admin/Advice.php:127
-msgid "This file is part of WordPress, but its content differs from the official release. Core files should never be edited, so a change often means that someone added code."
-msgstr ""
-
-#: src/Admin/Advice.php:131
-msgid "This file is part of your WordPress version but is not on the server. It may have been deleted by hand, by a cleanup tool or by an update that did not finish."
-msgstr ""
-
-#: src/Admin/Advice.php:133
-msgid "If you removed it on purpose, for example readme.html, ignore this finding."
-msgstr ""
-
-#: src/Admin/Advice.php:134
-msgid "If you didn’t, open Dashboard > Updates and choose the option to re-install your WordPress version."
-msgstr ""
-
-#: src/Admin/Advice.php:138
-msgid "The web server is not allowed to read this WordPress file, so it could not be compared with the official release."
-msgstr ""
-
-#: src/Admin/Advice.php:140
+#: src/Admin/Advice.php:122
+#: src/Admin/Advice.php:147
 msgid "Set the file permissions to 644, or ask your host to do it."
 msgstr ""
 
+#: src/Admin/Advice.php:127
+msgid "Part of the check gave up because the file is too complex for the limits of this server. The other checks ran as usual, and earlier findings about this file stay open. Large scripts can cause this, but so can code that was written to get past scanners."
+msgstr ""
+
+#: src/Admin/Advice.php:134
+msgid "This file is part of WordPress, but its content differs from the official release. Core files should never be edited, so a change often means that someone added code."
+msgstr ""
+
+#: src/Admin/Advice.php:138
+msgid "This file is part of your WordPress version but is not on the server. It may have been deleted by hand, by a cleanup tool or by an update that did not finish."
+msgstr ""
+
+#: src/Admin/Advice.php:140
+msgid "If you removed it on purpose, for example readme.html, ignore this finding."
+msgstr ""
+
+#: src/Admin/Advice.php:141
+msgid "If you didn’t, open Dashboard > Updates and choose the option to re-install your WordPress version."
+msgstr ""
+
 #: src/Admin/Advice.php:145
-msgid "This file is in a folder that belongs to WordPress, but it is not part of your WordPress version. Attackers like these folders because few people look there."
-msgstr ""
-
-#: src/Admin/Advice.php:147
-msgid "If it is left over from an old WordPress version or was put there by your host, ignore this finding."
-msgstr ""
-
-#: src/Admin/Advice.php:148
-msgid "If you don’t know it, move it to quarantine with “Fix this file” below."
+msgid "The web server is not allowed to read this WordPress file, so it could not be compared with the official release."
 msgstr ""
 
 #: src/Admin/Advice.php:152
-msgid "This PHP file is next to wp-config.php but is not part of WordPress. Anyone who knows its address can run it."
+msgid "This file is in a folder that belongs to WordPress, but it is not part of your WordPress version. Attackers like these folders because few people look there."
 msgstr ""
 
 #: src/Admin/Advice.php:154
-msgid "If you or your host put it there and still need it, ignore this finding."
+msgid "If it is left over from an old WordPress version or was put there by your host, ignore this finding."
 msgstr ""
 
 #: src/Admin/Advice.php:155
-msgid "Delete old test files and backup copies. A copy of wp-config.php can expose your database password."
+msgid "If you don’t know it, move it to quarantine with “Fix this file” below."
+msgstr ""
+
+#: src/Admin/Advice.php:159
+msgid "This PHP file is next to wp-config.php but is not part of WordPress. Anyone who knows its address can run it."
 msgstr ""
 
 #: src/Admin/Advice.php:161
-msgid "This is the harmless TowerHound test file. The finding shows that the scanner works."
+msgid "If you or your host put it there and still need it, ignore this finding."
 msgstr ""
 
 #: src/Admin/Advice.php:162
-#: src/Admin/Advice.php:166
+msgid "Delete old test files and backup copies. A copy of wp-config.php can expose your database password."
+msgstr ""
+
+#: src/Admin/Advice.php:168
+msgid "This is the harmless TowerHound test file. The finding shows that the scanner works."
+msgstr ""
+
+#: src/Admin/Advice.php:169
+#: src/Admin/Advice.php:173
 msgid "Delete the test file when you are done."
 msgstr ""
 
-#: src/Admin/Advice.php:165
+#: src/Admin/Advice.php:172
 msgid "This file contains the EICAR test text. It is harmless and exists only to test security tools."
 msgstr ""
 
-#: src/Admin/Advice.php:171
+#: src/Admin/Advice.php:178
 msgid "The code takes text from a web request and runs it as PHP. Whoever sends the request controls the site. This is how most backdoors work."
 msgstr ""
 
-#: src/Admin/Advice.php:175
+#: src/Admin/Advice.php:182
 msgid "The code takes text from a web request and runs it as a command on the server. Normal plugins have no reason to do this."
 msgstr ""
 
-#: src/Admin/Advice.php:179
+#: src/Admin/Advice.php:186
 msgid "The code puts text from a web request between backticks, which runs it as a command on the server."
 msgstr ""
 
-#: src/Admin/Advice.php:183
+#: src/Admin/Advice.php:190
 msgid "The code loads whatever file a web request names. An attacker can use it to run a file they uploaded or to read private files."
 msgstr ""
 
-#: src/Admin/Advice.php:187
+#: src/Admin/Advice.php:194
 msgid "The code calls a function whose name comes from a web request, so the visitor decides what runs."
 msgstr ""
 
-#: src/Admin/Advice.php:191
+#: src/Admin/Advice.php:198
 msgid "The code builds a new PHP function out of text from a web request, so the visitor decides what runs."
 msgstr ""
 
-#: src/Admin/Advice.php:197
+#: src/Admin/Advice.php:204
 msgid "The code uses an old option of regular expressions that runs the result as PHP. PHP 7 removed it. Very old plugins still contain it, and so do backdoors."
 msgstr ""
 
-#: src/Admin/Advice.php:201
+#: src/Admin/Advice.php:208
 msgid "The code unpacks hidden text and runs it as PHP. Malware does this to stay unreadable. A few commercial plugins do it to protect their license check."
 msgstr ""
 
-#: src/Admin/Advice.php:205
+#: src/Admin/Advice.php:212
 msgid "The code loads an image, icon or text file as if it were PHP. Attackers keep their code in such files because nobody expects it there."
 msgstr ""
 
-#: src/Admin/Advice.php:207
+#: src/Admin/Advice.php:214
 msgid "Look at the file named in the marked line. If it contains PHP code, delete both files."
 msgstr ""
 
-#: src/Admin/Advice.php:208
+#: src/Admin/Advice.php:215
 msgid "If this file belongs to a plugin or theme, replace it with a clean copy, then run the scan again."
 msgstr ""
 
-#: src/Admin/Advice.php:212
+#: src/Admin/Advice.php:219
 msgid "The file contains the name of a known web shell, a tool that gives attackers a file manager and command line on your server."
 msgstr ""
 
-#: src/Admin/Advice.php:216
+#: src/Admin/Advice.php:223
 msgid "The code decodes a very long block of unreadable text. It can be harmless data such as an image or font, or hidden code."
 msgstr ""
 
-#: src/Admin/Advice.php:220
+#: src/Admin/Advice.php:227
 msgid "The code puts words together from single letters stored in a global variable. People don’t write code like this. Tools that hide code do."
 msgstr ""
 
-#: src/Admin/Advice.php:224
+#: src/Admin/Advice.php:231
 msgid "The code spells out text one character code at a time. Malware hides function names this way. Libraries for character sets and encodings do it for good reasons."
 msgstr ""
 
-#: src/Admin/Advice.php:228
+#: src/Admin/Advice.php:235
 msgid "The file contains a long text written as hexadecimal codes. This can hide code, but it is also common in libraries that handle binary data."
 msgstr ""
 
-#: src/Admin/Advice.php:234
+#: src/Admin/Advice.php:241
 msgid "The code saves an uploaded file under the name the visitor chose. Without a check of the file type, someone can upload a PHP file and run it."
 msgstr ""
 
-#: src/Admin/Advice.php:236
+#: src/Admin/Advice.php:243
 msgid "If the file belongs to a plugin or theme, update it and check the file again."
 msgstr ""
 
-#: src/Admin/Advice.php:237
+#: src/Admin/Advice.php:244
 msgid "If you don’t know the file, move it to quarantine with “Fix this file” below. Small upload scripts are often left behind by attackers."
 msgstr ""
 
-#: src/Admin/Advice.php:241
+#: src/Admin/Advice.php:248
 msgid "The code writes text from a web request into a file. An attacker can use it to put new code on your site."
 msgstr ""
 
-#: src/Admin/Advice.php:243
+#: src/Admin/Advice.php:250
 msgid "If the file belongs to a plugin or theme, compare it with a clean copy. If both are the same, ignore this finding."
 msgstr ""
 
-#: src/Admin/Advice.php:250
+#: src/Admin/Advice.php:257
 msgid "The script spells out a long text one character code at a time. Injected scripts do this to hide the address they send visitors to."
 msgstr ""
 
-#: src/Admin/Advice.php:254
+#: src/Admin/Advice.php:261
 msgid "The script decodes hidden text and writes it into the page. This is a common way to load ads, redirects or card skimmers for your visitors."
 msgstr ""
 
-#: src/Admin/Advice.php:260
+#: src/Admin/Advice.php:267
 msgid "This setting makes the server run a file before or after every PHP page. The file is in a place where code should not be, such as uploads or a temporary folder."
 msgstr ""
 
-#: src/Admin/Advice.php:264
+#: src/Admin/Advice.php:271
 msgid "These rules send visitors who come from a search engine to another site. You would not notice it when you open the site directly."
 msgstr ""
 
-#: src/Admin/Advice.php:268
+#: src/Admin/Advice.php:275
 msgid "These rules make the server run images or text files as PHP, so a picture uploaded by an attacker can run code."
 msgstr ""
 
@@ -1178,52 +1184,56 @@ msgid "File is larger than the scan limit and was not checked"
 msgstr ""
 
 #: src/Admin/Labels.php:100
+msgid "File could not be read, so it was not checked"
+msgstr ""
+
+#: src/Admin/Labels.php:101
 msgid "File could not be checked completely"
 msgstr ""
 
-#: src/Admin/Labels.php:112
+#: src/Admin/Labels.php:113
 msgid "Added"
 msgstr ""
 
-#: src/Admin/Labels.php:113
+#: src/Admin/Labels.php:114
 #: src/Admin/Screens/ChangesScreen.php:198
 #: src/Admin/Screens/FindingsScreen.php:364
 msgid "Modified"
 msgstr ""
 
-#: src/Admin/Labels.php:114
+#: src/Admin/Labels.php:115
 msgid "Deleted"
 msgstr ""
 
-#: src/Admin/Labels.php:127
+#: src/Admin/Labels.php:128
 msgid "SQL injection"
 msgstr ""
 
-#: src/Admin/Labels.php:128
+#: src/Admin/Labels.php:129
 msgid "Cross-site scripting"
 msgstr ""
 
-#: src/Admin/Labels.php:129
+#: src/Admin/Labels.php:130
 msgid "Path traversal"
 msgstr ""
 
-#: src/Admin/Labels.php:130
+#: src/Admin/Labels.php:131
 msgid "Code injection"
 msgstr ""
 
-#: src/Admin/Labels.php:131
+#: src/Admin/Labels.php:132
 msgid "Attack tool"
 msgstr ""
 
-#: src/Admin/Labels.php:132
+#: src/Admin/Labels.php:133
 msgid "Sensitive file probe"
 msgstr ""
 
-#: src/Admin/Labels.php:133
+#: src/Admin/Labels.php:134
 msgid "Blocked address"
 msgstr ""
 
-#: src/Admin/Labels.php:134
+#: src/Admin/Labels.php:135
 msgid "Login lockout"
 msgstr ""
 
@@ -3176,31 +3186,31 @@ msgstr ""
 msgid "%d failed logins"
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:185
+#: src/Scanner/ScanRunner.php:188
 msgid "The signatures downloaded from TowerHound are missing or damaged, so this scan used the ones that come with the plugin. TowerHound downloads them again."
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:216
+#: src/Scanner/ScanRunner.php:229
 msgid "The scan stopped making progress and was abandoned."
 msgstr ""
 
 #. translators: %s: error message.
-#: src/Scanner/ScanRunner.php:332
+#: src/Scanner/ScanRunner.php:345
 #, php-format
 msgid "Scan failed: %s"
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:675
+#: src/Scanner/ScanRunner.php:699
 msgid "Core file integrity was not checked: WordPress.org checksums for this version could not be loaded."
 msgstr ""
 
 #. translators: 1: number of modified core PHP files, 2: number of core PHP files checked.
-#: src/Scanner/ScanRunner.php:838
+#: src/Scanner/ScanRunner.php:862
 #, php-format
 msgid "%1$d of %2$d WordPress core PHP files differ from the official checksums. Changes this widespread come from malware that rewrites every PHP file, or from a tool that rewrote the files (deployment, backup restore, encoding conversion). Compare one of the files with the copy in the official WordPress package before ignoring these findings."
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:886
+#: src/Scanner/ScanRunner.php:910
 msgid "Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files."
 msgstr ""
 

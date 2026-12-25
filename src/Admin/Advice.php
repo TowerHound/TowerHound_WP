@@ -110,10 +110,17 @@ final class Advice {
 				),
 			),
 			'scan.too_large'               => array(
-				'why'   => __( 'The file is bigger than the limit you set, so its content was not checked. This does not mean that something is wrong with it.', 'towerhound' ),
+				'why'   => __( 'The file is bigger than the limit you set, so its content was not checked. This does not mean that something is wrong with it. If there are other findings about the file, take it seriously: code can be hidden from scanners by making a file larger, so they stay open.', 'towerhound' ),
 				'steps' => array(
 					__( 'To check it, raise “Largest file to check” under Settings and check the file again.', 'towerhound' ),
 					__( 'If you know the file, ignore this finding.', 'towerhound' ),
+				),
+			),
+			'scan.unreadable'              => array(
+				'why'   => __( 'The web server is not allowed to read this file, so its content was not checked. Earlier findings about it stay open.', 'towerhound' ),
+				'steps' => array(
+					__( 'Set the file permissions to 644, or ask your host to do it.', 'towerhound' ),
+					__( 'Come back here and check the file again.', 'towerhound' ),
 				),
 			),
 			'scan.incomplete'              => array(

@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '7';
+	const VERSION        = '8';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
@@ -134,6 +134,7 @@ final class Schema {
   original tinyint(1) NOT NULL DEFAULT 0,
   known tinyint(1) NOT NULL DEFAULT 0,
   channel varchar(10) NOT NULL DEFAULT '',
+  signature char(32) NOT NULL DEFAULT '',
   PRIMARY KEY  (id),
   KEY path_rule (path_hash,rule_id),
   KEY status (status)
