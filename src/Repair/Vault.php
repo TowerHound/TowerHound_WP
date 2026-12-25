@@ -7,6 +7,8 @@
 
 namespace TowerHound\Repair;
 
+use TowerHound\Support\PrivateDir;
+
 defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.WP.AlternativeFunctions -- streams keep the memory use low for large files; WP_Filesystem has none.
@@ -37,32 +39,16 @@ final class Vault {
 	 * @return string Empty when there is none.
 	 */
 	public static function dir( $create = false ) {
-		$name = (string) get_option( self::OPTION, '' );
-		if ( ! preg_match( '/^quarantine-[a-f0-9]{32}$/D', $name ) ) {
-			if ( ! $create ) {
-				return '';
-			}
-			$name = 'quarantine-' . bin2hex( random_bytes( 16 ) );
-			update_option( self::OPTION, $name, false );
-		}
-		$uploads = wp_upload_dir( null, false );
-		$parent  = untrailingslashit( wp_normalize_path( $uploads['basedir'] ) ) . '/towerhound';
-		$dir     = $parent . '/' . $name;
-		if ( $create && ! is_link( $parent ) && ! is_link( $dir ) && wp_mkdir_p( $dir ) ) {
-			@chmod( $dir, 0700 );
-			$index = "<?php\n// Silence is golden.\n";
-			$deny  = "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tOrder deny,allow\n\tDeny from all\n</IfModule>\n";
-			foreach ( array(
-				$parent . '/index.php' => $index,
-				$dir . '/index.php'    => $index,
-				$dir . '/.htaccess'    => $deny,
-			) as $file => $content ) {
-				if ( ! file_exists( $file ) && ! is_link( $file ) ) {
-					@file_put_contents( $file, $content );
-				}
-			}
-		}
-		return is_dir( $dir ) && ! is_link( $parent ) && ! is_link( $dir ) ? $dir : '';
+		return self::place()->path( $create );
+	}
+
+	/**
+	 * The directory.
+	 *
+	 * @return PrivateDir
+	 */
+	private static function place() {
+		return new PrivateDir( self::OPTION, 'quarantine' );
 	}
 
 	/**
@@ -184,18 +170,6 @@ final class Vault {
 	 * Deletes the directory with everything that TowerHound put there (uninstall only).
 	 */
 	public static function destroy() {
-		$dir = self::dir();
-		if ( '' !== $dir ) {
-			foreach ( (array) @scandir( $dir ) as $name ) {
-				if ( preg_match( '/^(?:[a-f0-9]{32}\.quarantine|index\.php|\.htaccess)$/D', (string) $name ) ) {
-					@unlink( $dir . '/' . $name );
-				}
-			}
-			if ( @rmdir( $dir ) ) {
-				@unlink( dirname( $dir ) . '/index.php' );
-				@rmdir( dirname( $dir ) );
-			}
-		}
-		delete_option( self::OPTION );
+		self::place()->destroy( '[a-f0-9]{32}\.quarantine' );
 	}
 }
