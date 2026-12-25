@@ -1,5 +1,5 @@
 {
- "version": "2026.12.19.2",
+ "version": "2026.12.25.1",
  "signatures": [
   {
    "id": "test.signature",
@@ -84,7 +84,7 @@
     "include",
     "require"
    ],
-   "pattern": "/\\b(?:include|require)(?:_once)?\\s*\\(?\\s*(?:@\\s*)?\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "pattern": "/\\b(?:include|require)(?:_once)?\\s*+\\(?+\\s*+(?:@\\s*+)?\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
    "scope": "code"
   },
   {
@@ -155,7 +155,7 @@
     "include",
     "require"
    ],
-   "pattern": "/\\b(?:include|require)(?:_once)?\\s*\\(?\\s*['\\\"][^'\\\"\\n]{1,250}\\.(?:ico|png|gif|jpe?g|bmp|txt)['\\\"]/i"
+   "pattern": "/\\b(?:include|require)(?:_once)?\\s*+\\(?+\\s*+['\\\"][^'\\\"\\n]{1,250}\\.(?:ico|png|gif|jpe?g|bmp|txt)['\\\"]/i"
   },
   {
    "id": "php.webshell_marker",
@@ -189,7 +189,7 @@
    "anchors": [
     "move_uploaded_file"
    ],
-   "pattern": "/\\bmove_uploaded_file\\s*\\(\\s*\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]tmp_name['\\\"]\\s*\\]\\s*,\\s*(?:[^;]{0,80}\\.\\s*)?\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]name['\\\"]\\s*\\]\\s*\\)/i",
+   "pattern": "/\\bmove_uploaded_file\\s*\\(\\s*\\$_FILES\\s*\\[[^\\]]{1,200}+\\]\\s*\\[\\s*['\\\"]tmp_name['\\\"]\\s*\\]\\s*,\\s*(?:[^;]{0,80}\\.\\s*)?\\$_FILES\\s*\\[[^\\]]{1,200}+\\]\\s*\\[\\s*['\\\"]name['\\\"]\\s*\\]\\s*\\)/i",
    "scope": "code"
   },
   {
@@ -301,7 +301,7 @@
     "auto_prepend_file",
     "auto_append_file"
    ],
-   "pattern": "/\\bauto_(?:prepend|append)_file\\s*[= ]\\s*['\\\"]?[^\\s'\\\"]*(?:\\/tmp\\/|\\/uploads\\/|\\/dev\\/shm\\/|\\.(?:jpe?g|png|gif|ico|txt|log)\\b)/i"
+   "pattern": "/(?<![^\\r\\n])[^\\S\\r\\n]*+(?:php_(?:admin_)?value[^\\S\\r\\n]++)?+auto_(?:prepend|append)_file(?:[^\\S\\r\\n]*+=[^\\S\\r\\n]*+|[^\\S\\r\\n]++)['\\\"]?+[^\\s'\\\"]*(?:\\/tmp\\/|\\/uploads\\/|\\/dev\\/shm\\/|\\.(?:jpe?g|png|gif|ico|txt|log)\\b)/i"
   },
   {
    "id": "server.search_redirect",
@@ -313,7 +313,7 @@
    "anchors": [
     "HTTP_REFERER"
    ],
-   "pattern": "/RewriteCond\\s+%\\{HTTP_REFERER\\}[^\\n]*(?:google|bing|yahoo|yandex|baidu)[^\\n]*\\n(?:\\s*RewriteCond[^\\n]*\\n)*\\s*RewriteRule\\s+\\S+\\s+https?:\\/\\//i"
+   "pattern": "/^[^\\S\\n]*+RewriteCond[^\\S\\n]++%\\{HTTP_REFERER\\}(?=[^\\n]*(?:google|bing|yahoo|yandex|baidu))[^\\n]*+\\n(?:\\s*+RewriteCond[^\\n]*+\\n)*+(*SKIP)\\s*+RewriteRule\\s++\\S++\\s++https?:\\/\\//im"
   },
   {
    "id": "server.php_handler_for_media",
@@ -327,7 +327,7 @@
     "AddHandler",
     "SetHandler"
    ],
-   "pattern": "/\\b(?:AddType|AddHandler)\\s+application\\/x-httpd-php[^\\n]*\\.(?:jpe?g|png|gif|ico|txt)\\b/i"
+   "pattern": "/^[^\\S\\n]*+(?:AddType|AddHandler)[^\\S\\n]++application\\/x-httpd-php[^\\n]*\\.(?:jpe?g|png|gif|ico|txt)\\b/im"
   }
  ]
 }

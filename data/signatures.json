@@ -1,5 +1,5 @@
 {
-    "version": "2026.12.19.2",
+    "version": "2026.12.25.1",
     "patterns": [
         {
             "id": "test.signature",
@@ -84,7 +84,7 @@
                 "aW5jbHVkZQ==",
                 "cmVxdWlyZQ=="
             ],
-            "pattern": "L1xiKD86aW5jbHVkZXxyZXF1aXJlKSg/Ol9vbmNlKT9ccypcKD9ccyooPzpAXHMqKT9cJF8oPzpHRVR8UE9TVHxSRVFVRVNUfENPT0tJRXxTRVJWRVJccypcW1xzKlsnXCJdSFRUUF8pL2k=",
+            "pattern": "L1xiKD86aW5jbHVkZXxyZXF1aXJlKSg/Ol9vbmNlKT9ccyorXCg/K1xzKisoPzpAXHMqKyk/XCRfKD86R0VUfFBPU1R8UkVRVUVTVHxDT09LSUV8U0VSVkVSXHMqXFtccypbJ1wiXUhUVFBfKS9p",
             "scope": "code"
         },
         {
@@ -155,7 +155,7 @@
                 "aW5jbHVkZQ==",
                 "cmVxdWlyZQ=="
             ],
-            "pattern": "L1xiKD86aW5jbHVkZXxyZXF1aXJlKSg/Ol9vbmNlKT9ccypcKD9ccypbJ1wiXVteJ1wiXG5dezEsMjUwfVwuKD86aWNvfHBuZ3xnaWZ8anBlP2d8Ym1wfHR4dClbJ1wiXS9p"
+            "pattern": "L1xiKD86aW5jbHVkZXxyZXF1aXJlKSg/Ol9vbmNlKT9ccyorXCg/K1xzKitbJ1wiXVteJ1wiXG5dezEsMjUwfVwuKD86aWNvfHBuZ3xnaWZ8anBlP2d8Ym1wfHR4dClbJ1wiXS9p"
         },
         {
             "id": "php.webshell_marker",
@@ -189,7 +189,7 @@
             "anchors": [
                 "bW92ZV91cGxvYWRlZF9maWxl"
             ],
-            "pattern": "L1xibW92ZV91cGxvYWRlZF9maWxlXHMqXChccypcJF9GSUxFU1xzKlxbW15cXV0rXF1ccypcW1xzKlsnXCJddG1wX25hbWVbJ1wiXVxzKlxdXHMqLFxzKig/OlteO117MCw4MH1cLlxzKik/XCRfRklMRVNccypcW1teXF1dK1xdXHMqXFtccypbJ1wiXW5hbWVbJ1wiXVxzKlxdXHMqXCkvaQ==",
+            "pattern": "L1xibW92ZV91cGxvYWRlZF9maWxlXHMqXChccypcJF9GSUxFU1xzKlxbW15cXV17MSwyMDB9K1xdXHMqXFtccypbJ1wiXXRtcF9uYW1lWydcIl1ccypcXVxzKixccyooPzpbXjtdezAsODB9XC5ccyopP1wkX0ZJTEVTXHMqXFtbXlxdXXsxLDIwMH0rXF1ccypcW1xzKlsnXCJdbmFtZVsnXCJdXHMqXF1ccypcKS9p",
             "scope": "code"
         },
         {
@@ -301,7 +301,7 @@
                 "YXV0b19wcmVwZW5kX2ZpbGU=",
                 "YXV0b19hcHBlbmRfZmlsZQ=="
             ],
-            "pattern": "L1xiYXV0b18oPzpwcmVwZW5kfGFwcGVuZClfZmlsZVxzKls9IF1ccypbJ1wiXT9bXlxzJ1wiXSooPzpcL3RtcFwvfFwvdXBsb2Fkc1wvfFwvZGV2XC9zaG1cL3xcLig/OmpwZT9nfHBuZ3xnaWZ8aWNvfHR4dHxsb2cpXGIpL2k="
+            "pattern": "Lyg/PCFbXlxyXG5dKVteXFNcclxuXSorKD86cGhwXyg/OmFkbWluXyk/dmFsdWVbXlxTXHJcbl0rKyk/K2F1dG9fKD86cHJlcGVuZHxhcHBlbmQpX2ZpbGUoPzpbXlxTXHJcbl0qKz1bXlxTXHJcbl0qK3xbXlxTXHJcbl0rKylbJ1wiXT8rW15ccydcIl0qKD86XC90bXBcL3xcL3VwbG9hZHNcL3xcL2Rldlwvc2htXC98XC4oPzpqcGU/Z3xwbmd8Z2lmfGljb3x0eHR8bG9nKVxiKS9p"
         },
         {
             "id": "server.search_redirect",
@@ -313,7 +313,7 @@
             "anchors": [
                 "SFRUUF9SRUZFUkVS"
             ],
-            "pattern": "L1Jld3JpdGVDb25kXHMrJVx7SFRUUF9SRUZFUkVSXH1bXlxuXSooPzpnb29nbGV8YmluZ3x5YWhvb3x5YW5kZXh8YmFpZHUpW15cbl0qXG4oPzpccypSZXdyaXRlQ29uZFteXG5dKlxuKSpccypSZXdyaXRlUnVsZVxzK1xTK1xzK2h0dHBzPzpcL1wvL2k="
+            "pattern": "L15bXlxTXG5dKitSZXdyaXRlQ29uZFteXFNcbl0rKyVce0hUVFBfUkVGRVJFUlx9KD89W15cbl0qKD86Z29vZ2xlfGJpbmd8eWFob298eWFuZGV4fGJhaWR1KSlbXlxuXSorXG4oPzpccyorUmV3cml0ZUNvbmRbXlxuXSorXG4pKisoKlNLSVApXHMqK1Jld3JpdGVSdWxlXHMrK1xTKytccysraHR0cHM/OlwvXC8vaW0="
         },
         {
             "id": "server.php_handler_for_media",
@@ -327,7 +327,7 @@
                 "QWRkSGFuZGxlcg==",
                 "U2V0SGFuZGxlcg=="
             ],
-            "pattern": "L1xiKD86QWRkVHlwZXxBZGRIYW5kbGVyKVxzK2FwcGxpY2F0aW9uXC94LWh0dHBkLXBocFteXG5dKlwuKD86anBlP2d8cG5nfGdpZnxpY298dHh0KVxiL2k="
+            "pattern": "L15bXlxTXG5dKisoPzpBZGRUeXBlfEFkZEhhbmRsZXIpW15cU1xuXSsrYXBwbGljYXRpb25cL3gtaHR0cGQtcGhwW15cbl0qXC4oPzpqcGU/Z3xwbmd8Z2lmfGljb3x0eHQpXGIvaW0="
         }
     ]
 }

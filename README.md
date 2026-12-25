@@ -88,7 +88,9 @@ slices from running at the same time. Slices are driven by, in this order:
 - **Signatures** reads queued files (up to the configured size) and runs the signature set: cheap literal anchors
   first, the regular expression only when an anchor is present. When the stack of a compiled expression is full, it runs
   again without compiling. One that gives up even so (backtrack limit) is reported as `scan.incomplete`, and what it
-  found in the file before stays open. PHP files in uploads and PHP code hidden in
+  found in the file before stays open. The same goes for a file that was not read at all, because it is larger than the
+  limit (`scan.too_large`) or not readable (`scan.unreadable`); both weigh more when there are earlier findings about it.
+  A file on which the server ends the request twice is passed over as `scan.incomplete`, so it cannot stop the scan. PHP files in uploads and PHP code hidden in
   uploaded media are reported by location.
 - **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
 
@@ -109,7 +111,8 @@ a signature can also be withdrawn.
 - If the file is gone or damaged, the bundled set takes over until the package is downloaded again. Findings are not
   closed in the meantime only because the bundled set does not know them.
 - `th_findings` stores what found a file (`known`: its checksum) and the `channel` of the package. When a site changes
-  from `live` to `delayed`, a finding whose signature is not in the new package stays open while the file is the same. A
+  from `live` to `delayed`, a finding whose signature is not in the new package, or only in another form (`signature`),
+  stays open while the file is the same. A
   signature that is missing in its own channel was withdrawn, and what it found is closed.
 - When a package arrives, `ScanRunner::use_new_rules()` compares its checksums with `th_files` for at most 5 seconds. Files
   are read only to confirm a hit. The next scan reads files again only if patterns or byte strings changed, not for new

@@ -230,14 +230,20 @@ final class SignatureEngine {
 	}
 
 	/**
-	 * Whether the set has a rule, wherever its ID comes from: a pattern, a byte string or the checksum of a file.
+	 * Tells what a rule finds, wherever its ID comes from: a pattern, a byte string or the checksum of a file. A pattern can
+	 * change and keep its ID.
 	 *
 	 * @param string $id Rule ID.
-	 * @return bool
+	 * @return string 32 characters, empty when the set does not have the rule.
 	 */
-	public function has( $id ) {
-		return isset( $this->bytes[ $id ] ) || null !== $this->get( $id )
+	public function fingerprint( $id ) {
+		$sig = $this->get( $id );
+		if ( $sig ) {
+			return md5( serialize( array( $sig['targets'], $sig['anchors'], $sig['pattern'], $sig['scope'] ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- never read back.
+		}
+		$is_known = isset( $this->bytes[ $id ] )
 			|| ( preg_match( '/\.[0-9a-f]{16}$/D', $id ) && $this->known_file( str_pad( substr( $id, -16 ), 64, '0' ) ) === $id );
+		return $is_known ? md5( $id ) : '';
 	}
 
 	/**

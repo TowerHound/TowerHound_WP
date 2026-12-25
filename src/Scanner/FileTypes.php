@@ -20,6 +20,9 @@ final class FileTypes {
 	const SERVER   = 'server';
 	const UPLOADED = 'uploaded';
 
+	/** A larger file is never taken for an empty one. */
+	const EMPTY_MAX_BYTES = 4096;
+
 	/**
 	 * Extensions that PHP may execute, depending on server configuration.
 	 */
@@ -78,7 +81,7 @@ final class FileTypes {
 	 * @return bool
 	 */
 	public static function is_empty_php( $source ) {
-		if ( strlen( $source ) > 4096 || ! function_exists( 'token_get_all' ) ) {
+		if ( strlen( $source ) > self::EMPTY_MAX_BYTES || ! function_exists( 'token_get_all' ) ) {
 			return false;
 		}
 		$harmless = array( T_OPEN_TAG, T_CLOSE_TAG, T_COMMENT, T_DOC_COMMENT, T_WHITESPACE );

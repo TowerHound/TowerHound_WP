@@ -97,6 +97,7 @@ final class Labels {
 			'location.php_in_uploads' => __( 'PHP file in the uploads directory', 'towerhound' ),
 			'location.php_in_media'   => __( 'PHP code hidden in an uploaded file', 'towerhound' ),
 			'scan.too_large'          => __( 'File is larger than the scan limit and was not checked', 'towerhound' ),
+			'scan.unreadable'         => __( 'File could not be read, so it was not checked', 'towerhound' ),
 			'scan.incomplete'         => __( 'File could not be checked completely', 'towerhound' ),
 		);
 	}
