@@ -24,7 +24,7 @@ final class Trust {
 	const PRIVACY = 'https://towerhound.com/privacy';
 
 	/** Date of the terms that the registration screen links to. Sent with a registration by email. */
-	const TERMS_VERSION = '2026-12-22';
+	const TERMS_VERSION = '2026-12-25';
 
 	/**
 	 * Ed25519 public keys that sign commands: key ID => base64.
