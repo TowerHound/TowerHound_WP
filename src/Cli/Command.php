@@ -7,6 +7,7 @@
 
 namespace TowerHound\Cli;
 
+use TowerHound\Connect\Connection;
 use TowerHound\Firewall\Log;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -31,6 +32,9 @@ final class Command {
 	 */
 	public function scan( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WP-CLI signature.
 		$scan = ScanRunner::start( 'cli' );
+		if ( ! $scan ) {
+			\WP_CLI::error( 'Scans need a free TowerHound key. Open TowerHound in the WordPress admin to connect this site.' );
+		}
 		\WP_CLI::log( sprintf( 'Scan #%d started.', $scan['id'] ) );
 		while ( $scan && 'running' === $scan['status'] ) {
 			$scan = ScanRunner::tick( 30 );
@@ -69,6 +73,12 @@ final class Command {
 	 * @param array $assoc_args Named arguments.
 	 */
 	public function status( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WP-CLI signature.
+		$states = array(
+			Connection::NONE    => 'not connected, scans do not start',
+			Connection::PENDING => 'waiting for the confirmation by email',
+			Connection::ACTIVE  => 'connected',
+		);
+		\WP_CLI::log( sprintf( 'Connection: %s.', $states[ Connection::get()['state'] ] ) );
 		$last = Scans::latest();
 		if ( $last ) {
 			\WP_CLI::log( sprintf( 'Last scan: #%d %s, started %s UTC.', $last['id'], $last['status'], gmdate( 'Y-m-d H:i:s', $last['started_at'] ) ) );

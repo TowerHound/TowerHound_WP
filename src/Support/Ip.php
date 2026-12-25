@@ -44,6 +44,39 @@ final class Ip {
 	);
 
 	/**
+	 * Addresses that do not belong to a single place on the internet: private networks, the own machine, documentation,
+	 * multicast and translation. Behind a proxy they stand for every visitor.
+	 */
+	const NOT_PUBLIC = array(
+		'0.0.0.0/8',
+		'10.0.0.0/8',
+		'100.64.0.0/10',
+		'127.0.0.0/8',
+		'169.254.0.0/16',
+		'172.16.0.0/12',
+		'192.0.0.0/24',
+		'192.0.2.0/24',
+		'192.88.99.0/24',
+		'192.168.0.0/16',
+		'198.18.0.0/15',
+		'198.51.100.0/24',
+		'203.0.113.0/24',
+		'224.0.0.0/4',
+		'240.0.0.0/4',
+		'2001::/23',
+		'2001:db8::/32',
+		'2002::/16',
+		'3fff::/20',
+	);
+
+	/** The only IPv6 addresses in public use. */
+	const PUBLIC_IPV6 = '2000::/3';
+
+	/** Option with the latest addresses of the server, not autoloaded, and how many it holds. */
+	const OWN_OPTION = 'towerhound_server';
+	const OWN_MAX    = 4;
+
+	/**
 	 * Returns the client IP from the configured source.
 	 *
 	 * REMOTE_ADDR is the default. A proxy header is used only when the admin selected it, because a header that
@@ -200,6 +233,79 @@ final class Ip {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether an address or range has addresses in common with one of the given ranges.
+	 *
+	 * @param string   $range  IP or CIDR.
+	 * @param string[] $ranges IPs or CIDR ranges.
+	 * @return bool
+	 */
+	public static function overlaps( $range, array $ranges ) {
+		$parts = explode( '/', $range, 2 );
+		if ( self::in_ranges( $parts[0], $ranges ) ) {
+			return true;
+		}
+		foreach ( $ranges as $other ) {
+			$other_parts = explode( '/', $other, 2 );
+			if ( self::in_ranges( $other_parts[0], array( $range ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether an address is one that a visitor from the internet can have.
+	 *
+	 * @param string $ip IP address.
+	 * @return bool
+	 */
+	public static function is_public( $ip ) {
+		return false !== filter_var( $ip, FILTER_VALIDATE_IP ) && ! self::in_ranges( $ip, self::NOT_PUBLIC )
+			&& ( false === strpos( $ip, ':' ) || self::in_ranges( $ip, array( self::PUBLIC_IPV6 ) ) );
+	}
+
+	/**
+	 * Addresses of the site itself, which sends requests to itself for cron and scans.
+	 *
+	 * @return string[]
+	 */
+	public static function own() {
+		return array_merge( array( '127.0.0.1', '::1', self::server() ), self::remembered() );
+	}
+
+	/**
+	 * Notes the address of the server. PHP does not know it when it runs from the command line, as cron often does. A
+	 * server can have several, for example one for IPv4 and one for IPv6.
+	 */
+	public static function remember_own() {
+		$ip    = self::server();
+		$known = self::remembered();
+		if ( '' !== $ip && ! in_array( $ip, $known, true ) ) {
+			array_unshift( $known, $ip );
+			update_option( self::OWN_OPTION, array_slice( $known, 0, self::OWN_MAX ), false );
+		}
+	}
+
+	/**
+	 * Addresses noted by remember_own().
+	 *
+	 * @return string[]
+	 */
+	private static function remembered() {
+		return array_values( array_filter( (array) get_option( self::OWN_OPTION, array() ), 'is_string' ) );
+	}
+
+	/**
+	 * Address of the server that this request came to.
+	 *
+	 * @return string Empty when it is not known.
+	 */
+	private static function server() {
+		$ip = isset( $_SERVER['SERVER_ADDR'] ) && is_string( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '';
+		return false === filter_var( $ip, FILTER_VALIDATE_IP ) ? '' : $ip;
 	}
 
 	/**

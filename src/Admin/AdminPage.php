@@ -7,6 +7,8 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Connect\Connection;
+use TowerHound\Connect\Sync;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Progress;
@@ -43,6 +45,7 @@ final class AdminPage {
 		add_filter( 'removable_query_args', array( __CLASS__, 'removable_args' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( TOWERHOUND_FILE ), array( __CLASS__, 'action_links' ) );
+		add_action( 'admin_notices', array( Screens\ConnectScreen::class, 'notice' ) );
 		Actions::register();
 	}
 
@@ -247,6 +250,7 @@ final class AdminPage {
 					'loggedOut'   => __( 'WordPress did not accept this. You may be logged out. Reload the page and try again.', 'towerhound' ),
 					/* translators: %s: HTTP status code, e.g. 500. */
 					'failed'      => __( 'The server did not answer as expected (status %s), so this may not have been done. Reload the page to see the current state.', 'towerhound' ),
+					'connected'   => __( 'This site is connected. Scans can run now.', 'towerhound' ),
 					'outdated'    => __( 'This was done, but the page could not be updated. Reload it to see the current state.', 'towerhound' ),
 				),
 			)
@@ -291,6 +295,7 @@ final class AdminPage {
 		}
 		Traffic::skip();
 		ScanRunner::expire_stale();
+		Sync::maintain();
 
 		$tab     = self::current_tab();
 		$running = Scans::running();
@@ -303,6 +308,9 @@ final class AdminPage {
 		echo '<div class="th-live" role="status" data-th-live></div>'; // Results of actions, filled by admin.js.
 		echo '<div class="th-main" id="th-main">';
 		self::notice();
+		if ( 'findings' === $tab || 'changes' === $tab ) {
+			Screens\ConnectScreen::paused( $last );
+		}
 		switch ( $tab ) {
 			case 'findings':
 				if ( 'quarantine' === self::arg( 'view' ) ) {
@@ -363,6 +371,8 @@ final class AdminPage {
 						echo esc_html( sprintf( __( 'Scanning, %s%%', 'towerhound' ), Progress::percent( $running ) ) );
 						?>
 						</span></a>
+					<?php elseif ( ! Connection::can_scan() ) : ?>
+						<a class="th-run" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Connect this site', 'towerhound' ); ?></a>
 						<?php
 					else :
 						Ui::form( 'scan_start', 'towerhound_scan_start' );

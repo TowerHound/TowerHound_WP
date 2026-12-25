@@ -1625,6 +1625,124 @@
 	padding: 12px 16px 0;
 }
 
+/* ---- Connection ---- */
+
+.towerhound-admin .th-connect {
+	padding: 28px;
+}
+
+.towerhound-admin .th-connect-head {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.towerhound-admin .th-app .th-connect-head p {
+	max-width: 62ch;
+	font-size: 16px;
+	overflow-wrap: anywhere;
+}
+
+.towerhound-admin .th-connect-form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.towerhound-admin .th-app .th-connect-form .th-field {
+	flex: none;
+	max-width: 460px;
+}
+
+.towerhound-admin .th-app .th-connect-form .th-input-text {
+	height: 44px;
+	font-size: 16px;
+}
+
+.towerhound-admin .th-app .th-input-plain {
+	font-family: var(--th-body);
+}
+
+.towerhound-admin .th-connect-form .th-muted {
+	max-width: 62ch;
+}
+
+.towerhound-admin .th-connect-form .th-choice label {
+	max-width: 62ch;
+	font-weight: 400;
+	line-height: 1.5;
+}
+
+.towerhound-admin .th-app .th-inline-link {
+	font-weight: 600;
+	color: var(--th-signal-text);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.towerhound-admin .th-more summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 0;
+	border-radius: 4px;
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+
+.towerhound-admin .th-more summary::-webkit-details-marker {
+	display: none;
+}
+
+.towerhound-admin .th-more summary .th-icon {
+	color: var(--th-slate);
+}
+
+.towerhound-admin .th-more[open] summary .th-icon {
+	transform: rotate(90deg);
+}
+
+.towerhound-admin .th-more[open] .th-connect-form {
+	margin-top: 12px;
+}
+
+.towerhound-admin .th-app .th-options {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-width: 80ch;
+	line-height: 1.55;
+}
+
+.towerhound-admin .th-sent {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+	gap: 20px 28px;
+}
+
+.towerhound-admin .th-app .th-sent ul {
+	margin-top: 8px;
+}
+
+.towerhound-admin .th-app .th-sent li {
+	position: relative;
+	padding: 3px 0 3px 16px;
+	line-height: 1.5;
+	color: var(--th-slate);
+}
+
+.towerhound-admin .th-sent li::before {
+	content: "";
+	position: absolute;
+	top: 11px;
+	left: 2px;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--th-control);
+}
+
 /* ---- Settings ---- */
 
 .towerhound-admin .th-form {
@@ -2183,8 +2301,13 @@
 		margin-bottom: 0;
 	}
 
-	.towerhound-admin .th-field:first-of-type {
+	.towerhound-admin .th-field:first-of-type,
+	.towerhound-admin .th-app .th-connect-form .th-field {
 		max-width: none;
+	}
+
+	.towerhound-admin .th-connect {
+		padding: 20px;
 	}
 
 	.towerhound-admin .th-narrow {

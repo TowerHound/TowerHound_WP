@@ -1,0 +1,74 @@
+{
+ "note": "Signature vectors of the TowerHound site protocol. Test keys only.",
+ "seed_hex": "58fcd6049873c71640eb7cd00b44e3565fcae4877f81c5c1f3fb0861f7237f0b",
+ "public_key": "Uil6xQlDgzXoEkC1bl9lFLaXhewsrKvxaf9/tHKKPj4=",
+ "requests": [
+  {
+   "name": "register",
+   "method": "POST",
+   "target": "/site/v1/register",
+   "site_id": "",
+   "timestamp": "1798099200",
+   "nonce": "9f86d081884c7d659a2feaa0c55ad015",
+   "body": "{\"v\":1,\"public_key\":\"Uil6xQlDgzXoEkC1bl9lFLaXhewsrKvxaf9/tHKKPj4=\",\"email\":\"admin@shop.example\",\"terms\":{\"accepted\":true,\"version\":\"2026-12-19\"},\"locale\":\"en_US\",\"site\":{\"kind\":\"wordpress\",\"url\":\"https://shop.example\",\"platform_version\":\"7.2\",\"php_version\":\"8.4.1\",\"plugin_version\":\"0.4.0\"}}",
+   "canonical": "TH-SITE-REQ-V1\nPOST\n/site/v1/register\n\n1798099200\n9f86d081884c7d659a2feaa0c55ad015\n402bbfa4f6840811ade4414cfd964664e5d47ed37c9a7a71fae819e3c07bfe20",
+   "signature": "4borcmJmDuJgXwkaDoGi2G1kYiVAEyXLg5B7FzwWpvEP9EVSp7VFIVoijgagr7huo0VOpbOei/VlJaZKIV6YDQ=="
+  },
+  {
+   "name": "status",
+   "method": "GET",
+   "target": "/site/v1/status",
+   "site_id": "01KD7Q3T5V7X9Z1B3D5F7H9K2M",
+   "timestamp": "1798099200",
+   "nonce": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+   "body": "",
+   "canonical": "TH-SITE-REQ-V1\nGET\n/site/v1/status\n01KD7Q3T5V7X9Z1B3D5F7H9K2M\n1798099200\n0f1e2d3c4b5a69788796a5b4c3d2e1f0\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "signature": "0BEm7qJIFiKFe6xJEOZfD6DoMQUXhOmi5QiU9XKOolYX31vXVl3R2hbtFeQQsUBnkQJCgZQusUQr6Z69OG0sBg=="
+  },
+  {
+   "name": "deregister",
+   "method": "POST",
+   "target": "/site/v1/deregister",
+   "site_id": "01KD7Q3T5V7X9Z1B3D5F7H9K2M",
+   "timestamp": "1798099200",
+   "nonce": "00112233445566778899aabbccddeeff",
+   "body": "{\"v\":1,\"reason\":\"uninstall\",\"site\":{\"url\":\"https://shop.example\"}}",
+   "canonical": "TH-SITE-REQ-V1\nPOST\n/site/v1/deregister\n01KD7Q3T5V7X9Z1B3D5F7H9K2M\n1798099200\n00112233445566778899aabbccddeeff\n9caba784798f50f9cf91fd25743249219f3c8848c734e76803de7c2f55071e06",
+   "signature": "X1XiXiiUcfYBupA8X1lMbKDZIkVGqTDbMenFtvXJ4pngE8EDTY36h0hRwkwPqsSdnUaZmaq6S4XiOEAwQsC+CA=="
+  },
+  {
+   "name": "sync",
+   "method": "POST",
+   "target": "/site/v1/sync",
+   "site_id": "01KD7Q3T5V7X9Z1B3D5F7H9K2M",
+   "timestamp": "1798099200",
+   "nonce": "5f4e3d2c1b0a99887766554433221100",
+   "body": "{\"v\":1,\"site\":{\"url\":\"https://shop.example\",\"platform_version\":\"7.2\",\"php_version\":\"8.4.1\",\"plugin_version\":\"0.6.0\"},\"remote_actions\":\"allowed\",\"scan\":{\"status\":\"completed\",\"started_at\":1798098000,\"finished_at\":1798098090,\"files_scanned\":5120},\"counts\":{\"critical\":1},\"findings\":{\"items\":[{\"path\":\"wp-content/uploads/x.php\",\"rule_id\":\"php.eval-base64\",\"category\":\"file\",\"severity\":\"critical\",\"line\":3,\"sha256\":\"50d858e0985ecc7f60418aaf0cc5ab587f42c2570a884095a9e8ccacd0f6545c\",\"size\":812,\"modified_at\":1798000000,\"replaceable\":false,\"status\":\"open\",\"first_seen\":1798098050,\"last_seen\":1798098050}]}}",
+   "canonical": "TH-SITE-REQ-V1\nPOST\n/site/v1/sync\n01KD7Q3T5V7X9Z1B3D5F7H9K2M\n1798099200\n5f4e3d2c1b0a99887766554433221100\nffc71e6f596f6490f41a9057fc41a60b4348013d432c6aafbcaefcf5f8f86b9c",
+   "signature": "HEC+1Gy2MDb0MkNsK8sCZHwMSa2E0osAlJKxKh49jQixL4wYWsT8dXRJhemY3cQSdQnLmevCNZWHzfJO00wVAQ=="
+  },
+  {
+   "name": "command-result",
+   "method": "POST",
+   "target": "/site/v1/commands/01KD7R5W7Y9A1C3E5G7J9M1P3R/result",
+   "site_id": "01KD7Q3T5V7X9Z1B3D5F7H9K2M",
+   "timestamp": "1798099200",
+   "nonce": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+   "body": "{\"v\":1,\"status\":\"succeeded\",\"result\":{\"finding\":{\"status\":\"quarantined\"}}}",
+   "canonical": "TH-SITE-REQ-V1\nPOST\n/site/v1/commands/01KD7R5W7Y9A1C3E5G7J9M1P3R/result\n01KD7Q3T5V7X9Z1B3D5F7H9K2M\n1798099200\na1b2c3d4e5f60718293a4b5c6d7e8f90\n56073a770ae59d337a9cd4a159029a1669d8dc4e95b43af0aa6cdc2d5b3cd11f",
+   "signature": "hwqS+JryQo5jNAF6EbJPGuMOuV5mJS8wtwHB0bOuv65RWqechiXBAFShGzBbm3cWelz3ugXUFLTzvb0hbJHsAg=="
+  }
+ ],
+ "command": {
+  "seed_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+  "public_key": "Kay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+  "signature_prefix": "towerhound-site-command-v1\n",
+  "payload_json": "{\"v\":1,\"id\":\"01KD7R5W7Y9A1C3E5G7J9M1P3R\",\"site_id\":\"01KD7Q3T5V7X9Z1B3D5F7H9K2M\",\"action\":\"finding.quarantine\",\"args\":{\"finding_id\":\"01KD7R4V6X8Z0B2D4F6H8K0N2Q\",\"path\":\"wp-content/uploads/x.php\",\"rule_id\":\"php.eval-base64\",\"sha256\":\"50d858e0985ecc7f60418aaf0cc5ab587f42c2570a884095a9e8ccacd0f6545c\"},\"issued_at\":1798099200,\"expires_at\":1798120800,\"requested_by\":{\"id\":\"42\",\"name\":\"Jane Doe\"}}",
+  "envelope": {
+   "id": "01KD7R5W7Y9A1C3E5G7J9M1P3R",
+   "key_id": "cmd-test-1",
+   "payload": "eyJ2IjoxLCJpZCI6IjAxS0Q3UjVXN1k5QTFDM0U1RzdKOU0xUDNSIiwic2l0ZV9pZCI6IjAxS0Q3UTNUNVY3WDlaMUIzRDVGN0g5SzJNIiwiYWN0aW9uIjoiZmluZGluZy5xdWFyYW50aW5lIiwiYXJncyI6eyJmaW5kaW5nX2lkIjoiMDFLRDdSNFY2WDhaMEIyRDRGNkg4SzBOMlEiLCJwYXRoIjoid3AtY29udGVudC91cGxvYWRzL3gucGhwIiwicnVsZV9pZCI6InBocC5ldmFsLWJhc2U2NCIsInNoYTI1NiI6IjUwZDg1OGUwOTg1ZWNjN2Y2MDQxOGFhZjBjYzVhYjU4N2Y0MmMyNTcwYTg4NDA5NWE5ZThjY2FjZDBmNjU0NWMifSwiaXNzdWVkX2F0IjoxNzk4MDk5MjAwLCJleHBpcmVzX2F0IjoxNzk4MTIwODAwLCJyZXF1ZXN0ZWRfYnkiOnsiaWQiOiI0MiIsIm5hbWUiOiJKYW5lIERvZSJ9fQ==",
+   "sig": "24G3Y+mgfwPqYqNtyBaxFNj/vU6Ko14KkI+pAgBZPWrFv2U8Gw5pZbXk3qmHRGzfRX991kQcHRUxEV8o06QnBg=="
+  }
+ }
+}

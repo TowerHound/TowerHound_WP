@@ -1,6 +1,7 @@
 <?php
 /**
- * Uninstall: removes tables, options and scheduled events unless the admin chose to keep the data.
+ * Uninstall: ends the connection, then removes tables, options and scheduled events unless the admin chose to keep the
+ * data. The key pair of the site is never kept.
  *
  * @package TowerHound
  */
@@ -11,6 +12,9 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 require_once __DIR__ . '/src/autoload.php';
 
+// The site tells TowerHound that it is gone. When it cannot be reached, the plugin is deleted all the same.
+\TowerHound\Connect\Registration::disconnect( 'uninstall', 5 );
+
 $towerhound_settings = get_option( 'towerhound_settings', array() );
 
 wp_clear_scheduled_hook( 'towerhound_daily' );
@@ -18,6 +22,7 @@ wp_clear_scheduled_hook( 'towerhound_scan_tick' );
 wp_clear_scheduled_hook( 'towerhound_traffic_expire' );
 delete_option( 'towerhound_scan_lock' );
 delete_option( 'towerhound_live' );
+delete_option( 'towerhound_server' );
 
 global $wpdb;
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'towerhound_lock_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

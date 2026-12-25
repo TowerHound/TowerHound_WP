@@ -17,13 +17,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '4';
+	const VERSION        = '5';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
 	 * Short table names, without the WordPress prefix.
 	 */
-	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic', 'quarantine' );
+	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic', 'quarantine', 'commands' );
 
 	/**
 	 * Returns the full table name.
@@ -130,6 +130,8 @@ final class Schema {
   last_seen bigint(20) unsigned NOT NULL DEFAULT 0,
   first_scan_id bigint(20) unsigned NOT NULL DEFAULT 0,
   last_scan_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  sent char(32) NOT NULL DEFAULT '',
+  original tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY path_rule (path_hash,rule_id),
   KEY status (status)
@@ -198,6 +200,15 @@ final class Schema {
   user_id bigint(20) unsigned NOT NULL DEFAULT 0,
   created_at bigint(20) unsigned NOT NULL,
   aside varchar(64) NOT NULL DEFAULT '',
+  PRIMARY KEY  (id)
+) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['commands']} (
+  id char(26) NOT NULL,
+  created_at bigint(20) unsigned NOT NULL,
+  expires_at bigint(20) unsigned NOT NULL,
+  result text NOT NULL,
+  sent tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY  (id)
 ) $charset;";
 

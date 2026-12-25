@@ -21,7 +21,8 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.PHP.NoSilencedErrors -- every result is checked.
 
 /**
- * Changes files of the site. Only ever called for an action of a user who confirmed it with the password.
+ * Changes files of the site. Only ever called for an action of a user who confirmed it with the password, or for a
+ * signed command from the panel, see Connect\Commands.
  *
  * Every change works the same way: a copy goes to the vault and is checked, the current file is renamed, the new one
  * takes its place, and the site is opened. If a page that worked before does not work any more, the renamed file gets
@@ -121,14 +122,15 @@ final class Repairs {
 	 *
 	 * @param int    $finding_id ID of the finding.
 	 * @param string $kind       QUARANTINE or REPLACE.
-	 * @param int    $user_id    User who asked for it.
+	 * @param int    $user_id    User who asked for it, 0 for a command from the panel.
+	 * @param string $expected   SHA-256 that the file must have, empty for any.
 	 * @return string Notice code.
 	 */
-	public static function fix( $finding_id, $kind, $user_id ) {
+	public static function fix( $finding_id, $kind, $user_id, $expected = '' ) {
 		return self::alone(
-			function () use ( $finding_id, $kind, $user_id ) {
+			function () use ( $finding_id, $kind, $user_id, $expected ) {
 				$finding = Findings::get( $finding_id ); // Another request may have solved it in the meantime.
-				return $finding && 'resolved' !== $finding['status'] ? self::fix_now( $finding, $kind, $user_id ) : 'finding_missing';
+				return $finding && 'resolved' !== $finding['status'] ? self::fix_now( $finding, $kind, $user_id, $expected ) : 'finding_missing';
 			}
 		);
 	}
@@ -136,12 +138,13 @@ final class Repairs {
 	/**
 	 * See fix().
 	 *
-	 * @param array  $finding Finding.
-	 * @param string $kind    QUARANTINE or REPLACE.
-	 * @param int    $user_id User who asked for it.
+	 * @param array  $finding  Finding.
+	 * @param string $kind     QUARANTINE or REPLACE.
+	 * @param int    $user_id  User who asked for it.
+	 * @param string $expected See fix().
 	 * @return string Notice code.
 	 */
-	private static function fix_now( array $finding, $kind, $user_id ) {
+	private static function fix_now( array $finding, $kind, $user_id, $expected ) {
 		$path = $finding['path'];
 		$code = self::refusal( $path );
 		if ( '' !== $code ) {
@@ -159,7 +162,7 @@ final class Repairs {
 				return 'original_failed';
 			}
 		}
-		$before = Probe::run();
+		$before = Probe::run( $user_id > 0 );
 		if ( null === $before ) {
 			return 'fix_unchecked';
 		}
@@ -170,6 +173,11 @@ final class Repairs {
 		$copy  = Vault::store( $abs );
 		if ( ! $copy ) {
 			return 'vault_failed';
+		}
+		// The download and the check of the site take a while. change() moves the file only if it is the one in the vault.
+		if ( '' !== $expected && ! hash_equals( $expected, $copy['sha256'] ) ) {
+			Vault::delete( $copy['vault_file'] );
+			return 'file_changed';
 		}
 		if ( $original ) {
 			$new  = SafeFile::beside( $abs );
@@ -205,13 +213,14 @@ final class Repairs {
 	 *
 	 * This also works when the site cannot be checked, because it may be the way to repair it.
 	 *
-	 * @param int $id Row ID.
+	 * @param int  $id       Row ID.
+	 * @param bool $has_user Whether a user is logged in, see Probe::run().
 	 * @return string Notice code.
 	 */
-	public static function restore( $id ) {
+	public static function restore( $id, $has_user = true ) {
 		return self::alone(
-			function () use ( $id ) {
-				return self::restore_now( $id );
+			function () use ( $id, $has_user ) {
+				return self::restore_now( $id, $has_user );
 			}
 		);
 	}
@@ -219,10 +228,11 @@ final class Repairs {
 	/**
 	 * See restore().
 	 *
-	 * @param int $id Row ID.
+	 * @param int  $id       Row ID.
+	 * @param bool $has_user See restore().
 	 * @return string Notice code.
 	 */
-	private static function restore_now( $id ) {
+	private static function restore_now( $id, $has_user ) {
 		$row = self::get( $id );
 		if ( ! $row ) {
 			return 'restore_missing';
@@ -248,7 +258,7 @@ final class Repairs {
 			return 'file_readonly';
 		}
 
-		$before = Probe::run();
+		$before = Probe::run( $has_user );
 		$aside  = SafeFile::beside( $abs );
 		$code   = self::change( $abs, $aside, $new, $current, $before );
 		if ( '' !== $code ) {
@@ -422,6 +432,31 @@ final class Repairs {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'quarantine' ) );
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+	}
+
+	/**
+	 * Files that were moved to quarantine, the oldest first.
+	 *
+	 * @return array[]
+	 */
+	public static function quarantined() {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'quarantine' ) );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, path, sha256, size, mtime, finding_id FROM {$table} WHERE kind = %s AND aside = '' ORDER BY id", self::QUARANTINE ), ARRAY_A );
+	}
+
+	/**
+	 * The file of a path that was moved to quarantine last, or null.
+	 *
+	 * @param string $path Stored path.
+	 * @return array|null See quarantined().
+	 */
+	public static function latest_of( $path ) {
+		$latest = null;
+		foreach ( self::quarantined() as $row ) {
+			$latest = $row['path'] === $path ? $row : $latest;
+		}
+		return $latest;
 	}
 
 	/**

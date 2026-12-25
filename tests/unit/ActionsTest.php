@@ -45,6 +45,11 @@ final class ActionsTest extends TestCase {
 			'unlock'         => array( 'unlock', 'towerhound_unlock_7' ),
 			'fix_file'       => array( 'fix_file', 'towerhound_fix_7' ),
 			'restore_file'   => array( 'restore_file', 'towerhound_restore_7' ),
+			'connect_email'  => array( 'connect_email', 'towerhound_connect' ),
+			'connect_key'    => array( 'connect_key', 'towerhound_connect' ),
+			'connect_check'  => array( 'connect_check', 'towerhound_connect' ),
+			'change_key'     => array( 'change_key', 'towerhound_connect' ),
+			'disconnect'     => array( 'disconnect', 'towerhound_connect' ),
 		);
 	}
 

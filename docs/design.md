@@ -352,6 +352,11 @@ expires falls back to the free channel at the next update, it does not lose alre
 
 ## 6. Registration and connection to TowerHound
 
+> Built in 0.7.0. This section is the plan from before; where it differs, the
+> [README](../README.md#connection-to-towerhound) describes what the plugin does. The main differences: one `sync`
+> request replaces `report` and `commands/next`, the terms are accepted with the form, more actions exist in the panel
+> (ignore, replace, addresses, lockouts), `TOWERHOUND_SITE_KEY` and signature downloads are not part of 0.7.0.
+
 ### 6.1 Principles
 
 - **Every site is registered with a key** (decision Q9). Login protection works before registration, because it

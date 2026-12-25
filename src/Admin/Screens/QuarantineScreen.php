@@ -53,6 +53,8 @@ final class QuarantineScreen {
 			if ( $user ) {
 				/* translators: %s: name of a user. */
 				echo '<br><span class="th-muted">' . esc_html( sprintf( __( 'by %s', 'towerhound' ), $user->display_name ) ) . '</span>';
+			} elseif ( 0 === (int) $row['user_id'] ) {
+				echo '<br><span class="th-muted">' . esc_html__( 'from the TowerHound panel', 'towerhound' ) . '</span>';
 			}
 			$args = array(
 				'view' => 'quarantine',

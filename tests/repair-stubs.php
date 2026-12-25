@@ -137,7 +137,7 @@ function get_locale() {
 function wp_remote_get( $url, $args = array() ) {
 	$site = $GLOBALS['th_site'];
 	if ( 0 === strpos( $url, 'http://site.test/' ) ) {
-		$page = strpos( $url, 'wp-admin' ) ? 'admin' : ( strpos( $url, 'wp-login' ) ? 'login' : 'home' );
+		$page = strpos( $url, 'admin-ajax' ) ? 'ajax' : ( strpos( $url, 'wp-admin' ) ? 'admin' : ( strpos( $url, 'wp-login' ) ? 'login' : 'home' ) );
 		return call_user_func( $site['page'], $page, $args );
 	}
 	if ( ! isset( $site['downloads'][ $url ] ) ) {
@@ -155,7 +155,7 @@ function wp_remote_retrieve_response_code( $response ) {
 	return $response ? $response[0] : '';
 }
 function wp_remote_retrieve_body( $response ) {
-	return $response ? $response[1] : '';
+	return $response && ! empty( $response[1] ) ? $response[1] : ''; // Like WordPress: "0" is empty.
 }
 function wp_tempnam( $name ) {
 	return tempnam( sys_get_temp_dir(), $name );

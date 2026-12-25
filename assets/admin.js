@@ -390,15 +390,15 @@
 	}
 
 	/**
-	 * Whether the content must not be replaced: there are unsaved changes, the cursor is in a field of the settings, or
-	 * a password is being asked for.
+	 * Whether the content must not be replaced: there are unsaved changes, the cursor is in a field of the settings or of
+	 * the connection, or a password is being asked for.
 	 *
 	 * @return {boolean}
 	 */
 	function isEditing() {
 		var form = settingsForm();
 		var active = document.activeElement;
-		return isDirty() || !! find( '.th-fix-form' ) || ( !! form && form.contains( active ) && active.matches( 'input, textarea, select' ) );
+		return isDirty() || !! find( '.th-fix-form' ) || ( active.matches( 'input, textarea, select' ) && ( ( !! form && form.contains( active ) ) || !! active.closest( '.th-connect-form' ) ) );
 	}
 
 	function showDirty() {
@@ -476,7 +476,8 @@
 		towerhound_block_ip: '#th-requests, #th-traffic, #th-blocks',
 		towerhound_unblock_ip: '#th-requests, #th-traffic, #th-blocks',
 		towerhound_clear_log: '#th-requests',
-		towerhound_unlock: '#th-lockouts'
+		towerhound_unlock: '#th-lockouts',
+		towerhound_change_key: '#th-have-key summary'
 	};
 
 	/**
@@ -771,6 +772,49 @@
 	document.addEventListener( 'visibilitychange', function () {
 		if ( traffic && ! document.hidden ) {
 			askTraffic( 0 );
+		}
+	} );
+
+	/* ---- Registration that waits for the email to be confirmed ---- */
+
+	var CONNECTION_EVERY = 30000;
+	var connectionTimer = 0;
+	var connectionAsked = 0; // Time of the last question.
+
+	/**
+	 * Asks whether the registration was confirmed, and shows what comes next.
+	 */
+	function askConnection() {
+		connectionAsked = Date.now();
+		post( 'towerhound_connection', {} ).then( function ( data ) {
+			if ( 'pending' === data.state || ! find( '[data-th-pending]' ) ) {
+				return false;
+			}
+			return load( window.location.href ).then( function ( done ) {
+				if ( done && 'active' === data.state ) {
+					showMessage( i18n.connected, 'ok' );
+				}
+			} );
+		} ).catch( function () {} ).then( followConnection );
+	}
+
+	/**
+	 * Asks again after a while, as long as the registration is on the page and somebody can see it.
+	 */
+	function followConnection() {
+		window.clearTimeout( connectionTimer );
+		if ( find( '[data-th-pending]' ) && ! document.hidden ) {
+			connectionTimer = window.setTimeout( askConnection, CONNECTION_EVERY );
+		}
+	}
+
+	// The link in the email opens in another tab. Whoever comes back from there should not have to wait.
+	document.addEventListener( 'visibilitychange', function () {
+		if ( ! document.hidden && find( '[data-th-pending]' ) ) {
+			window.clearTimeout( connectionTimer );
+			connectionTimer = window.setTimeout( askConnection, Math.max( 0, 7000 - ( Date.now() - connectionAsked ) ) );
+		} else {
+			window.clearTimeout( connectionTimer );
 		}
 	} );
 
@@ -1116,6 +1160,7 @@
 		}
 		showTab();
 		followTraffic();
+		followConnection();
 	}
 
 	showTab();

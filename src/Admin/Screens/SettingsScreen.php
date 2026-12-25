@@ -31,6 +31,8 @@ final class SettingsScreen {
 		$engine  = ScanRunner::engine();
 
 		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . esc_html__( 'Settings', 'towerhound' ) . '</h1><p class="th-muted">' . esc_html__( 'How TowerHound scans your site and what it keeps.', 'towerhound' ) . '</p></div></div>';
+		ConnectScreen::elsewhere();
+		ConnectScreen::settings();
 		Ui::form( 'save_settings', 'towerhound_settings', array( 'section' => 'scan' ), 'th-form' );
 
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Scanning', 'towerhound' ) . '</h2>';
@@ -65,6 +67,8 @@ final class SettingsScreen {
 		Ui::row_end();
 		echo '</section>';
 
+		ConnectScreen::sent();
+
 		echo '<section class="th-card th-line">';
 		Ui::icon( 'wall', 22 );
 		echo '<p>' . esc_html__( 'Looking for login limits or allowed addresses? They are under Firewall.', 'towerhound' ) . '</p><a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) ) . '">' . esc_html__( 'Open firewall settings', 'towerhound' ) . '</a></section>';
@@ -75,7 +79,7 @@ final class SettingsScreen {
 		echo '<div><h2 class="th-h3">' . esc_html( sprintf( __( 'TowerHound %s', 'towerhound' ), TOWERHOUND_VERSION ) ) . '</h2><p class="th-muted">';
 		/* translators: 1: version of the signature set, 2: number of signatures. */
 		echo esc_html( sprintf( _n( 'Signature set %1$s with %2$s signature.', 'Signature set %1$s with %2$s signatures.', $engine->count(), 'towerhound' ), $engine->version(), Format::number( $engine->count() ) ) );
-		echo ' ' . esc_html__( 'This version works on its own and sends nothing to TowerHound. During a scan it downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org. It also downloads the original of a file that you choose to replace.', 'towerhound' ) . '</p></div></section>';
+		echo ' ' . esc_html__( 'During a scan TowerHound downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org. It also downloads the original of a file that you choose to replace.', 'towerhound' ) . '</p></div></section>';
 
 		Ui::save_bar();
 		echo '</form>';

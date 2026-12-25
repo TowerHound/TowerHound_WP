@@ -7,6 +7,8 @@
 
 namespace TowerHound\Scanner;
 
+use TowerHound\Connect\Connection;
+use TowerHound\Connect\Sync;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Support\Paths;
 use TowerHound\Support\Schema;
@@ -87,8 +89,8 @@ final class ScanRunner {
 	/**
 	 * Starts a scan unless one is already running. Returns the running scan.
 	 *
-	 * @param string $trigger manual, scheduled or cli.
-	 * @return array
+	 * @param string $trigger manual, scheduled, cli, connected or panel.
+	 * @return array|null Null when the site is not connected, see Connection::can_scan().
 	 */
 	public static function start( $trigger ) {
 		global $wpdb;
@@ -97,6 +99,9 @@ final class ScanRunner {
 		$running = Scans::running();
 		if ( $running ) {
 			return $running;
+		}
+		if ( ! Connection::can_scan() ) {
+			return null;
 		}
 
 		$files = esc_sql( Schema::table( 'files' ) );
@@ -1244,6 +1249,7 @@ final class ScanRunner {
 			$scan[ 'files_' . $type ] = $count;
 		}
 		wp_clear_scheduled_hook( self::CRON_HOOK );
+		Sync::soon();
 		return $scan;
 	}
 

@@ -7,6 +7,9 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Connect\Connection;
+use TowerHound\Connect\Registration;
+use TowerHound\Connect\Sync;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
@@ -33,7 +36,12 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'clear_log', 'unlock', 'fix_file', 'restore_file' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'clear_log', 'unlock', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect' );
+
+	/**
+	 * Actions after which the panel shows something different.
+	 */
+	const REPORTED = array( 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'fix_file', 'restore_file' );
 
 	/**
 	 * Registers the handlers.
@@ -46,6 +54,7 @@ final class Actions {
 		add_action( 'wp_ajax_towerhound_scan', array( __CLASS__, 'ajax_scan' ) );
 		add_action( 'wp_ajax_towerhound_find', array( __CLASS__, 'ajax_find' ) );
 		add_action( 'wp_ajax_towerhound_traffic', array( __CLASS__, 'ajax_traffic' ) );
+		add_action( 'wp_ajax_towerhound_connection', array( __CLASS__, 'ajax_connection' ) );
 	}
 
 	/**
@@ -59,6 +68,7 @@ final class Actions {
 			'scan_started'     => array( 'ok', __( 'Scan started.', 'towerhound' ) ),
 			'scan_running'     => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
 			'scan_cancel'      => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
+			'scan_no_key'      => array( 'error', __( 'Scans need a free TowerHound key. Connect the site on the dashboard first.', 'towerhound' ) ),
 			'scan_over'        => array( 'ok', __( 'The scan had already ended.', 'towerhound' ) ),
 			'ignored'          => array( 'ok', __( 'Finding ignored. It comes back if the file changes.', 'towerhound' ) ),
 			'restored'         => array( 'ok', __( 'Finding restored to the open list.', 'towerhound' ) ),
@@ -81,7 +91,7 @@ final class Actions {
 			'block_full'       => array( 'error', sprintf( __( 'Not blocked: the list is full (%s). Remove blocks you no longer need, or block a range instead of single addresses.', 'towerhound' ), Blocks::MAX ) ),
 			'log_cleared'      => array( 'ok', __( 'Blocked requests deleted.', 'towerhound' ) ),
 			'unlocked'         => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
-		) + self::repair_messages();
+		) + self::repair_messages() + self::connect_messages();
 	}
 
 	/**
@@ -124,6 +134,39 @@ final class Actions {
 	}
 
 	/**
+	 * Messages about the connection to TowerHound.
+	 *
+	 * @return array[]
+	 */
+	private static function connect_messages() {
+		return array(
+			'connect_sent'            => array( 'ok', __( 'The email is on its way. Open the link in it to confirm.', 'towerhound' ) ),
+			'connected'               => array( 'ok', __( 'This site is connected. Scans can run now.', 'towerhound' ) ),
+			'key_changed'             => array( 'ok', __( 'This site uses the other key now.', 'towerhound' ) ),
+			'disconnected'            => array( 'ok', __( 'This site is no longer connected. The firewall and login protection go on.', 'towerhound' ) ),
+			'disconnected_here'       => array( 'ok', __( 'This site is no longer connected, but TowerHound could not be reached. If it still shows up in your panel, remove it there.', 'towerhound' ) ),
+			'connect_cancelled'       => array( 'ok', __( 'Registration cancelled. The link in the email no longer works.', 'towerhound' ) ),
+			'connect_waiting'         => array( 'error', __( 'Not confirmed yet. Open the link in the email and press the button on the page that opens. If there is no email, look in the spam folder or send it again.', 'towerhound' ) ),
+			'connect_ended'           => array( 'error', __( 'This site is not connected any more. Reload the page to connect it again.', 'towerhound' ) ),
+			'connect_terms'           => array( 'error', __( 'Nothing was sent. Please accept the terms of service first.', 'towerhound' ) ),
+			'connect_email_invalid'   => array( 'error', __( 'Enter an email address such as name@example.com.', 'towerhound' ) ),
+			'connect_key_format'      => array( 'error', __( 'This is not a TowerHound key. It starts with th_lic_ and has 32 letters and digits after that.', 'towerhound' ) ),
+			'connect_key_invalid'     => array( 'error', __( 'TowerHound does not know this key. It may have been replaced by a new one. You find your keys in the TowerHound panel.', 'towerhound' ) ),
+			'connect_key_unconfirmed' => array( 'error', __( 'This key does not work yet. Open the link in the email that it came with first.', 'towerhound' ) ),
+			'connect_key_closed'      => array( 'error', __( 'The TowerHound account of this key is closed or cannot be changed at the moment.', 'towerhound' ) ),
+			'connect_key_other'       => array( 'error', __( 'The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key.', 'towerhound' ) ),
+			'connect_key_address'     => array( 'error', __( 'The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own.', 'towerhound' ) ),
+			'connect_address'         => array( 'error', __( 'TowerHound cannot use the address of this site. Check the site address under Settings, General.', 'towerhound' ) ),
+			'connect_limit'           => array( 'error', __( 'There were too many attempts. Try again in an hour.', 'towerhound' ) ),
+			'connect_busy'            => array( 'error', __( 'The site is already being connected. Wait a moment and reload the page.', 'towerhound' ) ),
+			'connect_clock'           => array( 'error', __( 'TowerHound did not accept the request because the clock of your server is wrong. Ask your host to correct it.', 'towerhound' ) ),
+			'connect_unreachable'     => array( 'error', __( 'TowerHound could not be reached. Try again in a few minutes. If this goes on, ask your host whether the server may send requests to api.towerhound.com.', 'towerhound' ) ),
+			'connect_failed'          => array( 'error', __( 'The site could not be connected. Try again later.', 'towerhound' ) ),
+			'connect_no_crypto'       => array( 'error', __( 'This site cannot be connected, because its server cannot sign requests. Update WordPress to 5.2 or newer, or ask your host to turn on the sodium extension of PHP.', 'towerhound' ) ),
+		);
+	}
+
+	/**
 	 * Runs the action that the current hook stands for and answers the request.
 	 */
 	public static function handle() {
@@ -132,6 +175,9 @@ final class Actions {
 			return;
 		}
 		list( $tab, $notice, $args ) = call_user_func( array( __CLASS__, $action ) );
+		if ( in_array( $action, self::REPORTED, true ) ) {
+			Sync::soon();
+		}
 		if ( wp_doing_ajax() ) {
 			self::answer( $tab, $notice, $args );
 		}
@@ -169,6 +215,14 @@ final class Actions {
 	public static function ajax_traffic() {
 		self::ajax_guard();
 		wp_send_json_success( Screens\TrafficScreen::news( isset( $_POST['after'] ) ? absint( $_POST['after'] ) : 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in ajax_guard().
+	}
+
+	/**
+	 * AJAX: whether the registration by email was confirmed. The page asks while the registration is on the screen.
+	 */
+	public static function ajax_connection() {
+		self::ajax_guard();
+		wp_send_json_success( array( 'state' => Registration::check() ) );
 	}
 
 	/**
@@ -263,7 +317,9 @@ final class Actions {
 		self::guard( 'towerhound_scan_start' );
 		ScanRunner::expire_stale();
 		$was_running = null !== Scans::running();
-		ScanRunner::start( 'manual' );
+		if ( ! ScanRunner::start( 'manual' ) ) {
+			return self::outcome( 'dashboard', 'scan_no_key' );
+		}
 		// Without JavaScript the browser goes to the progress of the scan, which needs no further message.
 		return self::outcome( 'findings', $was_running ? 'scan_running' : ( wp_doing_ajax() ? 'scan_started' : '' ) );
 	}
@@ -296,9 +352,8 @@ final class Actions {
 	 */
 	private static function block_ip() {
 		self::guard( 'towerhound_block_ip' );
-		$range  = Ip::normalize_range( self::posted_ip() );
-		$server = array( '127.0.0.1', '::1', isset( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '' );
-		$code   = Blocks::refusal( $range, Ip::client( (string) Settings::get( 'ip_source' ) ), $server, (array) Settings::get( 'allowlist_ips' ) );
+		$range = Ip::normalize_range( self::posted_ip() );
+		$code  = Blocks::refusal( $range, Ip::client( (string) Settings::get( 'ip_source' ) ), Ip::own(), (array) Settings::get( 'allowlist_ips' ) );
 		if ( '' === $code ) {
 			$code = Blocks::add( $range, isset( $_POST['duration'] ) ? sanitize_key( wp_unslash( $_POST['duration'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
 		}
@@ -394,6 +449,88 @@ final class Actions {
 			'item' => $is_done ? '' : $id,
 		);
 		return self::outcome( 'findings', $code, $args );
+	}
+
+	/**
+	 * Registers the site by email.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function connect_email() {
+		self::guard( 'towerhound_connect' );
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified in guard().
+		if ( empty( $_POST['terms'] ) ) {
+			return self::outcome( 'dashboard', 'connect_terms' );
+		}
+		$email = isset( $_POST['email'] ) && is_string( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$state = Connection::get();
+		// Sending the same email again changes nothing about who owns the site.
+		$is_repeated = Connection::PENDING === $state['state'] && '' !== $email && $state['email'] === $email;
+		$code        = $is_repeated ? '' : Confirm::check();
+		return self::outcome( 'dashboard', '' === $code ? Registration::with_email( $email ) : $code );
+	}
+
+	/**
+	 * Registers the site with a key.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function connect_key() {
+		self::guard( 'towerhound_connect' );
+		$code = Confirm::check();
+		return self::outcome( 'dashboard', '' === $code ? Registration::with_key( self::posted_key() ) : $code );
+	}
+
+	/**
+	 * Asks whether the registration was confirmed.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function connect_check() {
+		self::guard( 'towerhound_connect' );
+		$codes = array(
+			Connection::ACTIVE  => 'connected',
+			Connection::PENDING => 'connect_waiting',
+			Connection::NONE    => 'connect_ended',
+		);
+		return self::outcome( 'dashboard', $codes[ Registration::check() ] );
+	}
+
+	/**
+	 * Moves the site to another key. This needs no password: TowerHound accepts only keys of the same account.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function change_key() {
+		self::guard( 'towerhound_connect' );
+		return self::outcome( 'settings', Registration::change_key( self::posted_key() ) );
+	}
+
+	/**
+	 * Ends the connection, or cancels a registration that waits for the email to be confirmed.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function disconnect() {
+		self::guard( 'towerhound_connect' );
+		$was_pending = Connection::PENDING === Connection::get()['state'];
+		$code        = $was_pending ? '' : Confirm::check();
+		if ( '' !== $code ) {
+			return self::outcome( Connection::is_elsewhere() ? 'dashboard' : 'settings', $code );
+		}
+		ScanRunner::cancel();
+		$code = Registration::disconnect();
+		return self::outcome( 'dashboard', $was_pending ? 'connect_cancelled' : $code );
+	}
+
+	/**
+	 * License key sent with an action.
+	 *
+	 * @return string
+	 */
+	private static function posted_key() {
+		return isset( $_POST['key'] ) && is_string( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- called after guard().
 	}
 
 	/**

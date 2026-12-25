@@ -155,6 +155,9 @@ final class Originals {
 			'name'   => 'Plugin Name',
 			'author' => 'Author',
 		);
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php'; // Not loaded outside of the admin pages.
+		}
 		$file  = wp_tempnam( 'towerhound' );
 		$saved = $file && strlen( $content ) === file_put_contents( $file, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- get_file_data() reads files only.
 		$there = $saved ? get_file_data( $file, $names ) : array();
