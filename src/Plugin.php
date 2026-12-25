@@ -11,6 +11,7 @@ use TowerHound\Admin\AdminPage;
 use TowerHound\Cli\Command;
 use TowerHound\Connect\Commands;
 use TowerHound\Connect\PanelTraffic;
+use TowerHound\Connect\RuleUpdates;
 use TowerHound\Connect\Sync;
 use TowerHound\Connect\Wake;
 use TowerHound\Firewall\Blocks;
@@ -116,6 +117,7 @@ final class Plugin {
 		Commands::prune();
 		Sync::maintain();
 
+		RuleUpdates::run();
 		if ( 'daily' === Settings::get( 'scan_schedule' ) ) {
 			ScanRunner::start( 'scheduled' );
 		}

@@ -21,7 +21,8 @@ final class Progress {
 		'inventory'  => array( 0, 40 ),
 		'integrity'  => array( 40, 45 ),
 		'packages'   => array( 45, 60 ),
-		'signatures' => array( 60, 95 ),
+		'known'      => array( 60, 62 ),
+		'signatures' => array( 62, 95 ),
 		'compare'    => array( 95, 99 ),
 		'done'       => array( 99, 100 ),
 	);

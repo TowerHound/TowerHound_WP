@@ -7,6 +7,7 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 
 defined( 'ABSPATH' ) || exit;
@@ -47,8 +48,22 @@ final class Labels {
 		if ( isset( $labels[ $rule_id ] ) ) {
 			return $labels[ $rule_id ];
 		}
+		if ( self::is_known_malware( $rule_id ) ) {
+			/* translators: %s: name of a malware family. */
+			return sprintf( __( 'Known malware (%s)', 'towerhound' ), substr( $rule_id, 0, -17 ) );
+		}
 		$sig = ScanRunner::engine()->get( $rule_id );
 		return $sig ? $sig['title'] : $rule_id;
+	}
+
+	/**
+	 * Whether a rule stands for a known malicious file or a piece of one. Such IDs are a name, a dot and 16 digits.
+	 *
+	 * @param string $rule_id Rule ID.
+	 * @return bool
+	 */
+	public static function is_known_malware( $rule_id ) {
+		return 1 === preg_match( '/.\.[0-9a-f]{16}$/D', $rule_id );
 	}
 
 	/**
@@ -58,13 +73,9 @@ final class Labels {
 	 * @return string[] Rule IDs.
 	 */
 	public static function findings_like( $search ) {
-		$titles = self::built_in_findings();
-		foreach ( ScanRunner::engine()->titles() as $id => $title ) {
-			$titles[ $id ] = $title;
-		}
 		$ids = array();
-		foreach ( $titles as $id => $title ) {
-			if ( '' !== $search && false !== stripos( $title, $search ) ) {
+		foreach ( '' === $search ? array() : Findings::rule_ids() as $id ) {
+			if ( false !== stripos( self::finding( $id ), $search ) ) {
 				$ids[] = $id;
 			}
 		}
@@ -86,6 +97,7 @@ final class Labels {
 			'location.php_in_uploads' => __( 'PHP file in the uploads directory', 'towerhound' ),
 			'location.php_in_media'   => __( 'PHP code hidden in an uploaded file', 'towerhound' ),
 			'scan.too_large'          => __( 'File is larger than the scan limit and was not checked', 'towerhound' ),
+			'scan.incomplete'         => __( 'File could not be checked completely', 'towerhound' ),
 		);
 	}
 

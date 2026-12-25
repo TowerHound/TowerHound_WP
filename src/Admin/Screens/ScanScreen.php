@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ScanScreen {
 
-	const STAGES = array( 'inventory', 'integrity', 'packages', 'signatures', 'compare' );
+	const STAGES = array( 'inventory', 'integrity', 'packages', 'known', 'signatures', 'compare' );
 
 	/**
 	 * Seconds without progress after which the page stops promising that the scan goes on by itself.
@@ -121,12 +121,15 @@ final class ScanScreen {
 	 * @return array[] {title, state: done|current|waiting, text, mono}
 	 */
 	private static function steps( array $scan ) {
-		$signatures = ScanRunner::engine()->count();
+		$signatures = ScanRunner::engine()->count_code();
+		$known      = ScanRunner::engine()->count_files();
 		$previous   = Scans::latest( 'completed' );
 		$titles     = array(
 			'inventory'  => __( 'Index files', 'towerhound' ),
 			'integrity'  => __( 'Compare core files with WordPress.org', 'towerhound' ),
 			'packages'   => __( 'Compare plugins and themes with WordPress.org', 'towerhound' ),
+			/* translators: %s: number of files. */
+			'known'      => sprintf( _n( 'Look for %s known malicious file', 'Look for %s known malicious files', $known, 'towerhound' ), Format::number( $known ) ),
 			/* translators: %s: number of signatures. */
 			'signatures' => sprintf( _n( 'Check code against %s signature', 'Check code against %s signatures', $signatures, 'towerhound' ), Format::number( $signatures ) ),
 			'compare'    => $scan['is_baseline'] || ! $previous
@@ -138,6 +141,9 @@ final class ScanScreen {
 		$now   = 'done' === $scan['stage'] ? count( self::STAGES ) : (int) array_search( $scan['stage'], self::STAGES, true );
 		$steps = array();
 		foreach ( self::STAGES as $i => $stage ) {
+			if ( 'known' === $stage && 0 === $known ) {
+				continue;
+			}
 			$state   = $i < $now ? 'done' : ( $i === $now ? 'current' : 'waiting' );
 			$text    = 'waiting' === $state ? __( 'Waiting', 'towerhound' ) : self::step_text( $scan, $stage, 'done' === $state );
 			$path    = 'current' === $state && in_array( $stage, array( 'packages', 'signatures' ), true ) && ! empty( $scan['progress']['current'] ) ? (string) $scan['progress']['current'] : '';

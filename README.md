@@ -3,7 +3,8 @@
 WordPress security plugin by [TowerHound](https://towerhound.com). Firewall and login protection work from activation.
 Scans need a free key, which connects the site to TowerHound. The plugin contains:
 
-- **Malware scan** of core, plugins, themes and uploads with a bundled signature set.
+- **Malware scan** of core, plugins, themes and uploads with signed signature packages from TowerHound, or the bundled
+  set until the first one arrives.
 - **Changed file detection**: added, modified and deleted files since the previous scan (size, mtime, SHA-256).
 - **Core file integrity** against the official WordPress.org checksums.
 - **Comparison with the originals**: plugin and theme files identical to their WordPress.org release are not reported.
@@ -30,6 +31,7 @@ WordPress 4.7+, PHP 7.3+, single site (multisite is refused on activation).
 composer install          # development tools only; the plugin has no runtime dependencies
 vendor/bin/phpcs          # WordPress coding standard + PHP 7.3 compatibility
 vendor/bin/phpunit        # unit tests (rules, signature engine, helpers)
+php bin/pack-signatures.php  # after a change of resources/signatures.json: writes data/signatures.json
 ./bin/build-zip.sh        # dist/towerhound-<version>.zip, files listed in .distignore are left out
 ```
 
@@ -41,9 +43,11 @@ Each file is named after the signature it must trigger.
 ```
 towerhound.php        plugin header, requirement checks, bootstrap
 uninstall.php         drops tables and options (unless "keep data" is set)
-data/signatures.json  signature set (data only: anchors + regular expressions, never code)
+data/signatures.json  bundled signature set (data only: anchors + regular expressions, never code), base64
+resources/            the same set in readable form, not part of the zip
 src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
+src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
 src/Firewall/         request rules, request inspection, blocked addresses, log, live traffic
 src/Login/            failed login counter and lockouts
@@ -57,8 +61,8 @@ languages/            translation template (text domain "towerhound")
 
 ### How a scan runs
 
-A scan is a job with stages `inventory → integrity → packages → signatures → compare`. Each request processes files until a
-time budget (8 s from the admin screen, 20 s in the background, kept below `max_execution_time`) and stores its
+A scan is a job with stages `inventory → integrity → packages → known → signatures → compare`. Each request processes files
+until a time budget (8 s from the admin screen, 20 s in the background, kept below `max_execution_time`) and stores its
 cursor in the `th_scans` row, so scans fit shared hosting limits and survive interruptions. A lock option prevents two
 slices from running at the same time. Slices are driven by, in this order:
 
@@ -71,16 +75,47 @@ slices from running at the same time. Slices are driven by, in this order:
   changed files (size/mtime changed, then SHA-256 compared) are recorded in `th_changes` and queued for the
   signature stage. The first completed scan is the baseline.
 - **Integrity** downloads the checksums of the installed WordPress version once per day and compares core files.
-  Verified core files are never pattern-scanned.
+  Verified core files are marked in `th_files` and left out of the next stages.
 - **Packages** compares the queued files of every plugin and theme directory, also in other WordPress copies below the
   site, with the release of the installed version: checksum lists for plugins, the theme package itself for themes
-  (WordPress.org has no checksums for them). Files with identical content (SHA-256) are marked in `th_files` and not
-  pattern-scanned; their earlier findings are closed. Everything else goes on to the signature stage. A plugin or theme
-  without queued files causes no request, and after two failed downloads in a row the scan stops asking.
+  (WordPress.org has no checksums for them). Files with identical content (SHA-256) are marked in `th_files` and
+  left out of the next stages; their earlier findings are closed. Everything else goes on. A plugin or theme
+  without queued files causes no request, and after two failed downloads in a row the scan stops asking. A release that
+  WordPress.org did not deliver is asked for once per scan.
+- **Known** looks up the SHA-256 values in `th_files` of all files that are not verified in the list of known malicious
+  files. It reads nothing from the disk, except to make sure about a hit: style sheets, images and other files that cannot
+  hold code are compared with their original only then.
 - **Signatures** reads queued files (up to the configured size) and runs the signature set: cheap literal anchors
-  first, the regular expression only when an anchor is present. PHP files in uploads and PHP code hidden in
+  first, the regular expression only when an anchor is present. When the stack of a compiled expression is full, it runs
+  again without compiling. One that gives up even so (backtrack limit) is reported as `scan.incomplete`, and what it
+  found in the file before stays open. PHP files in uploads and PHP code hidden in
   uploaded media are reported by location.
 - **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
+
+### Where signatures come from
+
+`Connect\RuleUpdates` asks `GET /rules` once a day, and earlier when the answer to a report names a newer package. It runs
+after a report, before the scheduled scan and before the first scan. A package replaces the bundled set completely, so
+a signature can also be withdrawn.
+
+- `Rules\Package` checks, in this order: size, key ID (`Trust::RULE_KEYS`), Ed25519 signature over the compressed bytes,
+  size of the JSON, format, version. The version must not be lower than any that was installed before or than
+  `Trust::RULES_LOWEST`. Nothing is unpacked before the signature is right.
+- `Rules\RuleStore` replaces the file under `uploads/towerhound/signatures-<random>/` in one step. It keeps the package as
+  it came, in base64 and compressed: key ID, signature and package on one line each, so nothing is parsed before the
+  signature was checked, which happens whenever it is loaded. The scan leaves out this file and the license text next to
+  it only while they hold what was signed. The highest version is stored
+  apart from it in `th_store`, so deleting the file does not make way for an older package.
+- If the file is gone or damaged, the bundled set takes over until the package is downloaded again. Findings are not
+  closed in the meantime only because the bundled set does not know them.
+- `th_findings` stores what found a file (`known`: its checksum) and the `channel` of the package. When a site changes
+  from `live` to `delayed`, a finding whose signature is not in the new package stays open while the file is the same. A
+  signature that is missing in its own channel was withdrawn, and what it found is closed.
+- When a package arrives, `ScanRunner::use_new_rules()` compares its checksums with `th_files` for at most 5 seconds. Files
+  are read only to confirm a hit. The next scan reads files again only if patterns or byte strings changed, not for new
+  checksums (`SignatureEngine::code_version()`).
+
+Without a key in `Trust::RULE_KEYS` the plugin asks for nothing and uses the bundled set.
 
 ### How a file is changed
 

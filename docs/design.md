@@ -221,7 +221,7 @@ docs/                     this document, later site-protocol.md
 | Audit log (who ignored, quarantined, restored, registered, key changed) | table `wp_th_audit` | accountability; never deleted by the plugin except on uninstall |
 | Blocked addresses (max. 1,000) and the end of the live traffic recording | options `towerhound_blocks`, `towerhound_live`, autoloaded | needed on every request without an additional query; `towerhound_live_panel` is the same for the panel |
 | Live traffic (path without query string, no body, no cookies) | table `wp_th_traffic` | recorded only while the screen is open; deleted within 48 hours |
-| Verified rule bundle | `wp-content/uploads/towerhound/rules/` (+ hash in an option) | the plugin directory is replaced on every update, so data cannot live there |
+| Verified rule bundle | `wp-content/uploads/towerhound/signatures-<random>/` (highest version in `wp_th_store`) | the plugin directory is replaced on every update, so data cannot live there |
 | Quarantined files | `wp-content/uploads/towerhound/quarantine-<random>/` | see §8.4 for how they are made non-executable |
 | Site key pair, `site_id`, license state (key prefix only) | table `wp_th_store` | not an option, because an administrator can write every option without a password; see §6.2 |
 
@@ -252,12 +252,13 @@ Tables are created with `dbDelta`, versioned with a schema version option, and d
    every WordPress copy below it. This comparison is exact, without the line ending tolerance. A file that cannot be
    confirmed (no such release, not part of it, different, download failed) is pattern-scanned; "could not be
    verified" never counts as clean. A match is stored with the file as a tag of type, directory, version and
-   signature set, so an update or a new signature set makes the scanner compare again. Directories in uploads are
+   TowerHound version, so an update of either makes the scanner compare again. Directories in uploads are
    not compared, because PHP there is reported for its location.
 4. **Pattern matching with prefilters.** Each signature carries one or more literal "anchors". The engine runs
    `strpos`/`stripos` for the anchors first and runs the PCRE pattern only when an anchor is present. Hash signatures
    (whole-file SHA-256 of known malware) are a set lookup. `pcre.backtrack_limit` is capped per match and a regex
-   error marks the signature as faulty instead of stopping the scan. Signatures that describe a function call
+   error is reported for the file ("could not be checked completely") instead of stopping the scan; it never closes
+   an earlier finding. Signatures that describe a function call
    (`"scope": "code"`) run against a tokenized view of the PHP file in which comments, docblocks and the text of
    string literals are blanked out; array keys and strings passed to code-running constructs stay visible. This
    keeps documentation and the rule files of other security plugins from being reported as live code. Payload
@@ -324,6 +325,11 @@ key already exists and the feed has broad WordPress coverage.
 - Depending on a competitor's feed is a business risk; the normalized schema keeps the exit open.
 
 ### 5.2 Rule bundle format and distribution
+
+> Built in 0.8.0. This section is the plan from before; where it differs, the
+> [README](../README.md#where-signatures-come-from) describes what the plugin does. The main differences: the package
+> itself is signed instead of a manifest, it comes with the answer instead of from a CDN, both channels are asked daily
+> and the hint about a new package is in the answer to `sync`.
 
 - One JSON bundle per channel (`free`, `realtime`), gzip-compressed, stored as static files on
   `rules.towerhound.com` (CDN). Bundles are not publicly listed: the plugin calls

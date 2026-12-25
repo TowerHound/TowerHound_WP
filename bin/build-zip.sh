@@ -19,3 +19,6 @@ else
   php -r '$z = new ZipArchive(); $z->open($argv[2], ZipArchive::CREATE); $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($argv[1], FilesystemIterator::SKIP_DOTS)); foreach ($it as $f) { $z->addFile($f->getPathname(), substr($f->getPathname(), strlen($argv[1]) + 1)); } $z->close();' "$stage" "$PWD/$out"
 fi
 echo "$out"
+if grep -q 'const RULE_KEYS = array();' src/Connect/Trust.php; then
+  echo "Warning: Trust::RULE_KEYS is empty. This build never downloads signatures; do not release it." >&2
+fi

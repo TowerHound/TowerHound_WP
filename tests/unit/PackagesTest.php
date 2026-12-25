@@ -143,12 +143,14 @@ final class PackagesTest extends TestCase {
 	}
 
 	public function test_tag_names_what_was_compared() {
-		$tag = Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.0', 'r1' );
+		defined( 'TOWERHOUND_VERSION' ) || define( 'TOWERHOUND_VERSION', 'test' );
+		$tag = Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.0' );
 		$this->assertSame( 32, strlen( $tag ) );
 		$this->assertSame( 0, strpos( $tag, Packages::TAG_PREFIX ) );
-		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.1', 'r1' ) );
-		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'staging_u/wp-content/plugins/sample', '1.0', 'r1' ) );
-		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.0', 'r2' ) );
+		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.1' ) );
+		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'staging_u/wp-content/plugins/sample', '1.0' ) );
+		$this->assertNotSame( $tag, Packages::CORE_TAG );
+		$this->assertSame( 0, strpos( Packages::CORE_TAG, Packages::TAG_PREFIX ) );
 	}
 
 	public function test_checksum_list() {
@@ -172,6 +174,7 @@ final class PackagesTest extends TestCase {
 			),
 			PackageChecksums::parse( $json )
 		);
+		$this->assertSame( array( 'sample.php', 'src/two.php', 'logo.png' ), array_keys( PackageChecksums::parse( $json, true ) ) );
 		$this->assertSame( PackageChecksums::FAILED, PackageChecksums::parse( '<html>' ) );
 		$this->assertSame( PackageChecksums::FAILED, PackageChecksums::parse( '{"files":[]}' ) );
 	}
@@ -189,6 +192,7 @@ final class PackagesTest extends TestCase {
 		$zip->close();
 
 		$this->assertSame( array( 'functions.php' => array( hash( 'sha256', '<?php' ) ) ), PackageChecksums::hash_zip( $file, 'sample' ) );
+		$this->assertSame( array( 'functions.php', 'screenshot.png' ), array_keys( PackageChecksums::hash_zip( $file, 'sample', true ) ) );
 
 		$this->put( 'theme.zip', substr( file_get_contents( $file ), 0, 60 ) );
 		$this->assertSame( PackageChecksums::FAILED, PackageChecksums::hash_zip( $file, 'sample' ) );

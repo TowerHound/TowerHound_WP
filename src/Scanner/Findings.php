@@ -45,15 +45,17 @@ final class Findings {
 	 * @param int    $line     Line number, 0 when not applicable.
 	 * @param string $excerpt  Matched text.
 	 * @param string $sha256   File hash.
+	 * @param bool   $is_known Whether the checksum of the file is known, not something in it.
+	 * @param string $channel  Channel of the signature package that the rule comes from, empty for any other rule.
 	 * @return bool
 	 */
-	public static function record( $scan_id, $path, $category, $rule_id, $severity, $line = 0, $excerpt = '', $sha256 = '' ) {
+	public static function record( $scan_id, $path, $category, $rule_id, $severity, $line = 0, $excerpt = '', $sha256 = '', $is_known = false, $channel = '' ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'findings' ) );
 		$hash  = md5( $path );
 		$now   = time();
 
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, status, sha256, original FROM {$table} WHERE path_hash = %s AND rule_id = %s", $hash, $rule_id ) );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, status, sha256, original, known FROM {$table} WHERE path_hash = %s AND rule_id = %s", $hash, $rule_id ) );
 
 		if ( ! $row ) {
 			$wpdb->insert(
@@ -72,8 +74,10 @@ final class Findings {
 					'last_seen'     => $now,
 					'first_scan_id' => $scan_id,
 					'last_scan_id'  => $scan_id,
+					'known'         => $is_known ? 1 : 0,
+					'channel'       => $channel,
 				),
-				array( '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%d' )
+				array( '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s' )
 			);
 			return true;
 		}
@@ -96,31 +100,56 @@ final class Findings {
 				'last_seen'    => $now,
 				'last_scan_id' => $scan_id,
 				'original'     => $row->sha256 === $sha256 ? (int) $row->original : self::ORIGINAL_UNKNOWN,
+				// What was found in the same content counts for more: the list of files says nothing about it.
+				'known'        => $is_known && ( (int) $row->known || 'resolved' === $row->status || $row->sha256 !== $sha256 ) ? 1 : 0,
+				'channel'      => $channel,
 			),
 			array( 'id' => (int) $row->id ),
-			array( '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d' ),
+			array( '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s' ),
 			array( '%d' )
 		);
 		return $is_new;
 	}
 
 	/**
-	 * Resolves file findings of a path that were not confirmed by the given scan.
+	 * Open and ignored file findings of a path.
 	 *
-	 * @param string $path    Stored path.
-	 * @param int    $scan_id Scan that just re-scanned the file.
+	 * @param string $path Stored path.
+	 * @return array[] List of {id, rule_id, sha256, channel, last_scan_id}.
 	 */
-	public static function resolve_stale_for_path( $path, $scan_id ) {
+	public static function unresolved( $path ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'findings' ) );
-		$wpdb->query(
-			$wpdb->prepare(
-				"UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND category = %s AND status <> 'resolved' AND last_scan_id <> %d",
-				md5( $path ),
-				self::CATEGORY_FILE,
-				$scan_id
-			)
-		);
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, rule_id, sha256, channel, last_scan_id FROM {$table} WHERE path_hash = %s AND category = %s AND status <> 'resolved'", md5( $path ), self::CATEGORY_FILE ), ARRAY_A );
+	}
+
+	/**
+	 * Open and ignored findings about known malicious files that the given scan did not confirm. A byte string can have the
+	 * same rule ID as the checksum of a file, so what found it is stored with the finding.
+	 *
+	 * @param int $scan_id Scan ID.
+	 * @return array[] List of {id, rule_id, sha256, channel, file_sha256}. The last one is null when the file is not in the
+	 *                 index.
+	 */
+	public static function unconfirmed_known( $scan_id ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		$files = esc_sql( Schema::table( 'files' ) );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT f.id, f.rule_id, f.sha256, f.channel, i.sha256 AS file_sha256 FROM {$table} f LEFT JOIN {$files} i ON i.path_hash = f.path_hash WHERE f.known = 1 AND f.status <> 'resolved' AND f.last_scan_id < %d", $scan_id ), ARRAY_A );
+	}
+
+	/**
+	 * Resolves findings.
+	 *
+	 * @param int[] $ids Finding IDs.
+	 */
+	public static function resolve( array $ids ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		foreach ( array_chunk( array_map( 'intval', $ids ), 200 ) as $chunk ) {
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE id IN ({$placeholders})", $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built above.
+		}
 	}
 
 	/**
@@ -190,6 +219,17 @@ final class Findings {
 				$scan_id
 			)
 		);
+	}
+
+	/**
+	 * Rules that have findings.
+	 *
+	 * @return string[]
+	 */
+	public static function rule_ids() {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		return (array) $wpdb->get_col( "SELECT DISTINCT rule_id FROM {$table}" );
 	}
 
 	/**

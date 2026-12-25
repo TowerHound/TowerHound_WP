@@ -32,4 +32,13 @@ final class Trust {
 	const COMMAND_KEYS = array(
 		'cmd-2026-a' => 'gQg+Z2MPsHRkLTItjbwy8H9hdi94PSmdRbkyssutY1w=',
 	);
+
+	/**
+	 * Ed25519 public keys that sign signature packages: key ID => base64. The current key and the next one, with IDs that
+	 * start with "rules-". Without a key the site does not ask for packages and uses the built-in signatures.
+	 */
+	const RULE_KEYS = array();
+
+	/** Newest signature package when this version of the plugin was released. The plugin accepts none that is older. */
+	const RULES_LOWEST = 2026122501;
 }

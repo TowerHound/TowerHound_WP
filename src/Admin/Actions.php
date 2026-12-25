@@ -75,7 +75,7 @@ final class Actions {
 			'finding_missing'  => array( 'error', __( 'This finding no longer exists.', 'towerhound' ) ),
 			'recheck_open'     => array( 'ok', __( 'File checked again. The finding still applies.', 'towerhound' ) ),
 			'recheck_resolved' => array( 'ok', __( 'File checked again. The problem is gone, so the finding was closed.', 'towerhound' ) ),
-			'recheck_unknown'  => array( 'error', __( 'The file could not be checked. The web server cannot read it, or the WordPress.org checksums could not be loaded.', 'towerhound' ) ),
+			'recheck_unknown'  => array( 'error', __( 'The file could not be checked completely, so the finding stays as it is. The web server cannot read the file, the WordPress.org checksums could not be loaded, or the signature that found it gave up or is not part of your current set.', 'towerhound' ) ),
 			'ip_allowed'       => array( 'ok', __( 'Address added to the always allowed addresses.', 'towerhound' ) ),
 			'ip_failed'        => array( 'error', __( 'The address could not be added. The list may be full.', 'towerhound' ) ),
 			'ip_blocked'       => array( 'ok', __( 'Address blocked. You can remove the block under Blocked addresses.', 'towerhound' ) ),

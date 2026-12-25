@@ -8,6 +8,7 @@
 namespace TowerHound\Cli;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Connect\RuleUpdates;
 use TowerHound\Firewall\Log;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -79,6 +80,9 @@ final class Command {
 			Connection::ACTIVE  => 'connected',
 		);
 		\WP_CLI::log( sprintf( 'Connection: %s.', $states[ Connection::get()['state'] ] ) );
+		$engine  = ScanRunner::engine();
+		$problem = RuleUpdates::state()['problem'];
+		\WP_CLI::log( sprintf( 'Signatures: set %s with %d signatures%s.', $engine->version(), $engine->count(), '' === $problem ? '' : ', last update failed (' . $problem . ')' ) );
 		$last = Scans::latest();
 		if ( $last ) {
 			\WP_CLI::log( sprintf( 'Last scan: #%d %s, started %s UTC.', $last['id'], $last['status'], gmdate( 'Y-m-d H:i:s', $last['started_at'] ) ) );

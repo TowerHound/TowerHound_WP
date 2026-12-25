@@ -70,5 +70,35 @@
    "payload": "eyJ2IjoxLCJpZCI6IjAxS0Q3UjVXN1k5QTFDM0U1RzdKOU0xUDNSIiwic2l0ZV9pZCI6IjAxS0Q3UTNUNVY3WDlaMUIzRDVGN0g5SzJNIiwiYWN0aW9uIjoiZmluZGluZy5xdWFyYW50aW5lIiwiYXJncyI6eyJmaW5kaW5nX2lkIjoiMDFLRDdSNFY2WDhaMEIyRDRGNkg4SzBOMlEiLCJwYXRoIjoid3AtY29udGVudC91cGxvYWRzL3gucGhwIiwicnVsZV9pZCI6InBocC5ldmFsLWJhc2U2NCIsInNoYTI1NiI6IjUwZDg1OGUwOTg1ZWNjN2Y2MDQxOGFhZjBjYzVhYjU4N2Y0MmMyNTcwYTg4NDA5NWE5ZThjY2FjZDBmNjU0NWMifSwiaXNzdWVkX2F0IjoxNzk4MDk5MjAwLCJleHBpcmVzX2F0IjoxNzk4MTIwODAwLCJyZXF1ZXN0ZWRfYnkiOnsiaWQiOiI0MiIsIm5hbWUiOiJKYW5lIERvZSJ9fQ==",
    "sig": "24G3Y+mgfwPqYqNtyBaxFNj/vU6Ko14KkI+pAgBZPWrFv2U8Gw5pZbXk3qmHRGzfRX991kQcHRUxEV8o06QnBg=="
   }
+ },
+ "rules": {
+  "note": "Rules key for tests only. Signed text: signature_prefix followed by the bytes of the package (after base64, before gzip). files: what the package finds, by rule id.",
+  "seed_hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+  "public_key": "JUO5L/EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0=",
+  "signature_prefix": "towerhound-site-rules-v1\n",
+  "package_json": "{\"v\":1,\"version\":2026122401,\"channel\":\"live\",\"issued_at\":1798099200,\"patterns\":[{\"id\":\"php.eval_request\",\"title\":\"Executes code taken from a request\",\"severity\":\"critical\",\"targets\":[\"php\",\"uploaded\"],\"scope\":\"code\",\"anchors\":[\"ZXZhbA==\",\"YXNzZXJ0\"],\"pattern\":\"L1xiKD86ZXZhbHxhc3NlcnQpXHMqXChccypcJF8oPzpHRVR8UE9TVCkvaQ==\"}],\"bytes\":{\"php.inject\":[\"VE9XRVJIT1VORC1URVNULUJZVEVT\"]},\"hashes\":{\"php.webshell\":\"CUhxCEUScgQnL3jugbPpcQ==\"}}",
+  "answer": {
+   "state": "update",
+   "version": 2026122401,
+   "channel": "live",
+   "key_id": "rules-test-1",
+   "package": "H4sIAAAAAAACA0WQYW+CMBCG/wrpZ7MALg5I/LAwFsecUyaEuRhTys1WWalQGGr87zvMEj81vXuf9727M2mJZw1IC1UtSkk827RHlm3fm1hknEoJBfFIIVogAyLquoF8QzUyD65juq5tmgOiqNZQyZp4X2cictQrru6gpcWmgkMDtUZWC10AtoIOWKOhNliZg6HpHqTxXZU/BjVu4hpwIKGPqGf4CkaL3oJWW9B9TB+AhUYVJc0hJ2tEWKl6/94WW1QyXlZX7Spd8exxPMbqZzo7rdLQ7IH/qRGZWp14fXJGV+Gk42w4K5hcqHTydkh9zthRsfDZKecnNYmSyIkDd5n4+5Yu0PSCVtkRFyLe+bq3kDtgug9OAjeNkvBlaSXvkW/FUTKLp3G4SoJkSdaXAeG05jfwFzL8Fv29/Zh3fhB/sO1CToe7ZpvNFbumXf4AFRnXgLIBAAA=",
+   "sig": "LvbT1w7TJdoV6T6GeczbUn8BiynrwlrfpwhiSuiYW/gQ7027iXovHEJQUjasoKqPHDFKFNm6YjM+UKljdhpPDg==",
+   "server_time": 1798099200
+  },
+  "files": [
+   {
+    "content": "<?php eval($_POST[\"x\"]);",
+    "rule_id": "php.eval_request"
+   },
+   {
+    "content": "xx TOWERHOUND-TEST-BYTES xx",
+    "rule_id": "php.inject.305fc1f4af1cd8b8"
+   },
+   {
+    "content": "TOWERHOUND-TEST-FILE-1",
+    "rule_id": "php.webshell.272f78ee81b3e971"
+   }
+  ]
  }
 }

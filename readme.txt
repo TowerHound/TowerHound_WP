@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.7.0
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,7 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 The firewall and login protection work as soon as you activate the plugin. Scans need a TowerHound key. It is free: enter your email address in the plugin, confirm the email, and the first scan starts.
 
 * **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
+* **Up-to-date signatures.** Connected sites get new signatures from TowerHound every day, without an update of the plugin. Files are also compared with a list of known malicious files.
 * **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
 * **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported. This also covers other copies of WordPress below your site, such as a staging copy.
@@ -41,6 +42,7 @@ Nothing is sent before you send the form with your email address or your key. Th
 
 * **When you connect the site:** your email address and the version of the terms you accepted, or your key; the address and language of the site; the versions of WordPress, PHP and TowerHound; a public key that the site makes for itself. The email address is used to send you the key and the link to confirm, and it becomes the login of your TowerHound account. While the site waits for the confirmation, it asks about once an hour whether you have confirmed, and every few seconds while the page is open.
 * **While the site is connected,** about every 15 minutes, after a scan and after changes you make in the plugin: the address and versions as above; the time, state and number of files of the last scan; the number of findings by severity, ignored findings and quarantined files; whether changes from the panel are allowed. The answer contains the plan and, with a paid plan, what you started in the panel.
+* **Once a day while the site is connected,** and when the answer to a report names a newer one: which signature set the site has. The answer contains the new set. It is a list of checksums, text samples and search patterns, never code that runs, and it is used only if it carries a valid signature of TowerHound.
 * **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
 * **Only with a paid plan, and only while someone in your account has the live traffic of this site open in the panel:** for each request that reaches WordPress the IP address of the visitor, the time, the method, the path, the status and whether TowerHound blocked it. Parts of a path that look like an ID, a token or an e-mail address are replaced before it is sent. Query strings, form fields, cookies, referrers and the browser are not sent. The sending stops at most 2 minutes after the screen is closed, and TowerHound deletes the requests within 48 hours. `define( 'TOWERHOUND_NO_PANEL_TRAFFIC', true );` in `wp-config.php` turns this off. If you use it, mention it in the privacy policy of your site.
 * **When you change the key:** the new key and the address of the site.
@@ -115,6 +117,12 @@ The copy keeps scanning, but does nothing that is started in the panel and repor
 
 The panel can only ask for a fixed list of actions: start or stop a scan, check, ignore, quarantine, restore or replace the file of a finding, block, unblock or allow an address, and remove a lockout. It cannot run code, send files or change other settings. Every command is signed, is meant for one site, expires after a few hours at most and works once. A file is only touched if it still has the content you saw. Add `define( 'TOWERHOUND_MONITOR_ONLY', true );` to `wp-config.php` to allow only scans and checks.
 
+= How are new signatures installed? =
+
+A connected site downloads them once a day, or earlier when there is a new set, and keeps them in a folder with a random name in your uploads directory. A set is used only if it is signed by TowerHound and not older than the one before. Otherwise the site goes on with the signatures it has. The plugin also comes with a small set of its own, so scans work before the first download. **Settings** shows which set is in use.
+
+When a new set arrives, files that are known from the last scan are compared with it at once. New search patterns are applied with the next scan.
+
 = Why is a file of a plugin or theme still reported? =
 
 Files that are identical to the release in the WordPress.org directory are not reported. A file is still checked like any other file when it differs from the original by a single byte, when it is not part of the release, when the directory does not have the plugin, theme or version (paid and custom ones, for example), or when WordPress.org could not be reached. A finding closes by itself with the next scan that can confirm the file.
@@ -162,6 +170,13 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.8.0 =
+* New: connected sites download new signatures from TowerHound once a day. Each set is signed; a damaged, unsigned or older one is refused and the site goes on with the one it has.
+* New: files are compared with a list of known malicious files. This also happens when a new list arrives, without reading the files again.
+* Files that are identical to the original from WordPress.org are left out of both checks.
+* A file that could not be checked completely is reported as such, and earlier findings about it stay open.
+* The signatures that come with the plugin are stored in a form that the malware scanner of a hosting company does not mistake for malware.
 
 = 0.7.0 =
 * New: scans need a free TowerHound key. Enter your email address on the dashboard and confirm the email, or paste a key you have. The page notices the confirmation by itself.

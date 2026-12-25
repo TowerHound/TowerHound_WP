@@ -43,10 +43,11 @@ final class PackageChecksums {
 	 * @param string $type    Packages::PLUGIN or Packages::THEME.
 	 * @param string $slug    Directory name.
 	 * @param string $version Version.
+	 * @param bool   $is_all  See fetch().
 	 * @return array[]|null Path inside the package => SHA-256 values.
 	 */
-	public static function cached( $type, $slug, $version ) {
-		$key = self::key( $type, $slug, $version );
+	public static function cached( $type, $slug, $version, $is_all = false ) {
+		$key = self::key( $type, $slug, $version ) . ( $is_all ? '_all' : '' );
 		if ( self::$last[0] === $key ) {
 			return self::$last[1];
 		}
@@ -66,16 +67,20 @@ final class PackageChecksums {
 	 * @param string $slug    Directory name.
 	 * @param string $version Version.
 	 * @param int    $timeout Seconds.
+	 * @param bool   $is_all  Whether to include files that cannot hold code, such as images and style sheets. This list can
+	 *                        be long, so it is kept for this request only.
 	 * @return array[]|string Path inside the package => SHA-256 values, or MISSING or FAILED.
 	 */
-	public static function fetch( $type, $slug, $version, $timeout ) {
+	public static function fetch( $type, $slug, $version, $timeout, $is_all = false ) {
 		$checksums = Packages::THEME === $type
-			? self::fetch_theme( $slug, $version, $timeout )
-			: self::fetch_plugin( $slug, $version, $timeout );
+			? self::fetch_theme( $slug, $version, $timeout, $is_all )
+			: self::fetch_plugin( $slug, $version, $timeout, $is_all );
 		if ( is_array( $checksums ) ) {
 			$key        = self::key( $type, $slug, $version );
-			self::$last = array( $key, $checksums );
-			set_transient( $key, $checksums, HOUR_IN_SECONDS );
+			self::$last = array( $key . ( $is_all ? '_all' : '' ), $checksums );
+			if ( ! $is_all ) {
+				set_transient( $key, $checksums, HOUR_IN_SECONDS );
+			}
 		}
 		return $checksums;
 	}
@@ -109,22 +114,24 @@ final class PackageChecksums {
 	 * @param string $slug    Directory name.
 	 * @param string $version Version.
 	 * @param int    $timeout Seconds.
+	 * @param bool   $is_all  See fetch().
 	 * @return array[]|string
 	 */
-	private static function fetch_plugin( $slug, $version, $timeout ) {
+	private static function fetch_plugin( $slug, $version, $timeout, $is_all ) {
 		$response = wp_remote_get( self::PLUGIN_ENDPOINT . rawurlencode( $slug ) . '/' . rawurlencode( $version ) . '.json', self::request_args( $timeout ) );
 		$problem  = self::problem( $response );
-		return '' !== $problem ? $problem : self::parse( (string) wp_remote_retrieve_body( $response ) );
+		return '' !== $problem ? $problem : self::parse( (string) wp_remote_retrieve_body( $response ), $is_all );
 	}
 
 	/**
 	 * Reads a plugin checksum list. The checksum of a file is a string, or a list when the release was published
 	 * more than once with different content.
 	 *
-	 * @param string $json Response body.
+	 * @param string $json   Response body.
+	 * @param bool   $is_all See fetch().
 	 * @return array[]|string
 	 */
-	public static function parse( $json ) {
+	public static function parse( $json, $is_all = false ) {
 		$body = json_decode( $json, true );
 		if ( ! is_array( $body ) || empty( $body['files'] ) || ! is_array( $body['files'] ) ) {
 			return self::FAILED;
@@ -132,7 +139,7 @@ final class PackageChecksums {
 		$checksums = array();
 		foreach ( $body['files'] as $path => $sums ) {
 			$path = (string) $path;
-			if ( ! isset( $sums['sha256'] ) || null === FileTypes::classify( $path, '' ) ) {
+			if ( ! isset( $sums['sha256'] ) || ( ! $is_all && null === FileTypes::classify( $path, '' ) ) ) {
 				continue;
 			}
 			$valid = preg_grep( '/^[a-f0-9]{64}$/D', array_filter( (array) $sums['sha256'], 'is_string' ) );
@@ -149,9 +156,10 @@ final class PackageChecksums {
 	 * @param string $slug    Directory name.
 	 * @param string $version Version.
 	 * @param int    $timeout Seconds.
+	 * @param bool   $is_all  See fetch().
 	 * @return array[]|string
 	 */
-	private static function fetch_theme( $slug, $version, $timeout ) {
+	private static function fetch_theme( $slug, $version, $timeout, $is_all ) {
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			return self::MISSING;
 		}
@@ -160,8 +168,8 @@ final class PackageChecksums {
 			$slug,
 			$version,
 			$timeout,
-			function ( $file ) use ( $slug ) {
-				return self::hash_zip( $file, $slug );
+			function ( $file ) use ( $slug, $is_all ) {
+				return self::hash_zip( $file, $slug, $is_all );
 			}
 		);
 	}
@@ -244,11 +252,12 @@ final class PackageChecksums {
 	/**
 	 * Hashes the files of a package.
 	 *
-	 * @param string $file Absolute path of the zip file.
-	 * @param string $slug Directory at the top of the package.
+	 * @param string $file   Absolute path of the zip file.
+	 * @param string $slug   Directory at the top of the package.
+	 * @param bool   $is_all See fetch().
 	 * @return array[]|string
 	 */
-	public static function hash_zip( $file, $slug ) {
+	public static function hash_zip( $file, $slug, $is_all = false ) {
 		$zip = new \ZipArchive();
 		if ( true !== $zip->open( $file ) ) {
 			return self::FAILED;
@@ -257,7 +266,7 @@ final class PackageChecksums {
 		$prefix    = $slug . '/';
 		for ( $i = 0; $i < $zip->numFiles; $i++ ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHP class.
 			$name = (string) $zip->getNameIndex( $i );
-			if ( 0 !== strpos( $name, $prefix ) || '/' === substr( $name, -1 ) || null === FileTypes::classify( $name, '' ) ) {
+			if ( 0 !== strpos( $name, $prefix ) || '/' === substr( $name, -1 ) || ( ! $is_all && null === FileTypes::classify( $name, '' ) ) ) {
 				continue;
 			}
 			$content = $zip->getFromIndex( $i );

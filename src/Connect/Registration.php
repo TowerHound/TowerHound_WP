@@ -203,6 +203,7 @@ final class Registration {
 		}
 		Ip::remember_own();
 		Sync::schedule( 30 );
+		RuleUpdates::run( null, 10 ); // Before the first scan, which would have to be repeated otherwise.
 		if ( self::starts_scan() ) {
 			ScanRunner::start( 'connected' );
 		}

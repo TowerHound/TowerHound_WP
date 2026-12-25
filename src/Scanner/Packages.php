@@ -28,6 +28,9 @@ final class Packages {
 	 */
 	const TAG_PREFIX = 'o:';
 
+	/** The same for an official WordPress core file. */
+	const CORE_TAG = 'o:core';
+
 	/**
 	 * A plugin directory can hold more than one file with a plugin header. This many versions are tried.
 	 */
@@ -171,15 +174,14 @@ final class Packages {
 
 	/**
 	 * Mark that is stored with an original file. It names what the file was compared with, so it stops being
-	 * valid when the plugin or theme changes its version, and when the signature set changes.
+	 * valid when the plugin or theme changes its version, and when TowerHound is updated.
 	 *
 	 * @param string $type    PLUGIN or THEME.
 	 * @param string $dir     Stored path of the directory.
 	 * @param string $version Version.
-	 * @param string $rules   Version of the signature set.
 	 * @return string 32 characters.
 	 */
-	public static function tag( $type, $dir, $version, $rules ) {
-		return self::TAG_PREFIX . substr( md5( $type . '|' . $dir . '|' . $version . '|' . $rules ), 0, 30 );
+	public static function tag( $type, $dir, $version ) {
+		return self::TAG_PREFIX . substr( md5( $type . '|' . $dir . '|' . $version . '|' . TOWERHOUND_VERSION ), 0, 30 );
 	}
 }

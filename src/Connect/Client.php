@@ -19,7 +19,7 @@ final class Client {
 
 	const SCHEME = 'TH-SITE-REQ-V1';
 
-	/** Answers are a few kilobytes; anything much larger is not one. */
+	/** Most answers are a few kilobytes; anything much larger is not one. */
 	const MAX_ANSWER = 1048576;
 
 	/**
@@ -69,16 +69,17 @@ final class Client {
 	 * @param string $method GET or POST.
 	 * @param string $path   Path below the API address, with a slash in front.
 	 * @param array  $body   Fields, empty for a request without a body.
+	 * @param int    $max    Bytes of the largest answer.
 	 * @return array {ok: bool, status: int, code: error code, empty when it worked, data: answer, wait: seconds to wait
 	 *               before the next request, 0 when nothing was said}. The code is "unreachable" when there was no
 	 *               usable answer.
 	 */
-	public function send( $method, $path, array $body = array() ) {
+	public function send( $method, $path, array $body = array(), $max = self::MAX_ANSWER ) {
 		$json = $body ? (string) wp_json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) : '';
 		if ( $body && '' === $json ) {
 			return self::result( 0, array( 'error' => array( 'code' => 'not_sent' ) ), 0 );
 		}
-		return $this->send_text( $method, $path, $json );
+		return $this->send_text( $method, $path, $json, $max );
 	}
 
 	/**
@@ -87,15 +88,16 @@ final class Client {
 	 * @param string $method GET or POST.
 	 * @param string $path   See send().
 	 * @param string $json   Body, may be empty.
+	 * @param int    $max    Bytes of the largest answer.
 	 * @return array See send().
 	 */
-	public function send_text( $method, $path, $json ) {
-		$answer = $this->attempt( $method, $path, $json );
+	public function send_text( $method, $path, $json, $max = self::MAX_ANSWER ) {
+		$answer = $this->attempt( $method, $path, $json, $max );
 		if ( 'clock_skew' === $answer['code'] && isset( $answer['data']['error']['server_time'] ) && is_int( $answer['data']['error']['server_time'] ) ) {
 			$this->offset = $answer['data']['error']['server_time'] - time();
-			return $this->attempt( $method, $path, $json );
+			return $this->attempt( $method, $path, $json, $max );
 		}
-		return 'replayed_request' === $answer['code'] ? $this->attempt( $method, $path, $json ) : $answer;
+		return 'replayed_request' === $answer['code'] ? $this->attempt( $method, $path, $json, $max ) : $answer;
 	}
 
 	/**
@@ -104,9 +106,10 @@ final class Client {
 	 * @param string $method GET or POST.
 	 * @param string $path   Path.
 	 * @param string $json   Body.
+	 * @param int    $max    Bytes of the largest answer.
 	 * @return array See send().
 	 */
-	private function attempt( $method, $path, $json ) {
+	private function attempt( $method, $path, $json, $max ) {
 		$target  = wp_parse_url( Trust::API, PHP_URL_PATH ) . $path;
 		$headers = $this->headers( $method, $target, $json, (string) ( time() + $this->offset ), bin2hex( random_bytes( 16 ) ) );
 		if ( '' !== $json ) {
@@ -120,7 +123,7 @@ final class Client {
 				'body'                => '' === $json ? null : $json,
 				'timeout'             => $this->timeout,
 				'redirection'         => 0,
-				'limit_response_size' => self::MAX_ANSWER,
+				'limit_response_size' => $max,
 				'user-agent'          => 'TowerHound-WP/' . ( defined( 'TOWERHOUND_VERSION' ) ? TOWERHOUND_VERSION : '0' ), // The default names the site.
 			)
 		);
