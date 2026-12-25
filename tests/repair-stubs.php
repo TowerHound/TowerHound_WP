@@ -24,6 +24,7 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 	public $options   = 'wp_options';
 	public $locks     = array();
 	public $finding   = null;
+	public $store     = array(); // Rows of the table of the Store class.
 
 	public function insert( $table, $row ) {
 		if ( 'wp_th_quarantine' !== $table || $this->refuses ) {
@@ -37,11 +38,41 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 			$this->rows[ $where['id'] ] = $data + $this->rows[ $where['id'] ];
 		}
 	}
+	public function replace( $table, $row ) {
+		if ( 'wp_th_store' !== $table || $this->refuses ) {
+			return false;
+		}
+		$this->store[ $row['name'] ] = $row;
+		return 1;
+	}
 	public function delete( $table, $where ) {
+		if ( 'wp_th_store' === $table ) {
+			unset( $this->store[ $where['name'] ] );
+			return;
+		}
 		unset( $this->rows[ $where['id'] ] );
 	}
-	// The three statements of the Lock class.
+	// The statements of the Store class and the three of the Lock class.
 	public function query( $sql ) {
+		if ( preg_match( '/^DELETE FROM wp_th_store WHERE expires_at > 0 AND expires_at <= (\d+)$/', $sql, $m ) ) {
+			foreach ( $this->store as $name => $row ) {
+				if ( $row['expires_at'] && $row['expires_at'] <= $m[1] ) {
+					unset( $this->store[ $name ] );
+				}
+			}
+			return 0;
+		}
+		if ( preg_match( "/^INSERT IGNORE INTO wp_th_store .*VALUES \('(\w+)', '0', (\d+)\)$/", $sql, $m ) ) {
+			$this->store += $this->refuses ? array() : array( $m[1] => array( 'name' => $m[1], 'value' => '0', 'expires_at' => (int) $m[2] ) );
+			return 0;
+		}
+		if ( preg_match( "/^UPDATE wp_th_store SET value = value \+ 1, expires_at = (\d+) WHERE name = '(\w+)' AND value \+ 0 < (\d+)$/", $sql, $m ) ) {
+			if ( ! isset( $this->store[ $m[2] ] ) || $this->store[ $m[2] ]['value'] >= $m[3] ) {
+				return 0;
+			}
+			$this->store[ $m[2] ] = array( 'name' => $m[2], 'value' => (string) ( $this->store[ $m[2] ]['value'] + 1 ), 'expires_at' => (int) $m[1] );
+			return 1;
+		}
 		if ( preg_match( "/^INSERT IGNORE INTO wp_options .*VALUES \('([^']+)', '([^']+)'/", $sql, $m ) ) {
 			if ( isset( $this->locks[ $m[1] ] ) ) {
 				return 0;
@@ -66,6 +97,10 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 		return 0;
 	}
 	public function get_var( $sql ) {
+		if ( preg_match( "/^SELECT value FROM wp_th_store WHERE name = '(\w+)' AND \(expires_at = 0 OR expires_at > (\d+)\)$/", $sql, $m ) ) {
+			$row = isset( $this->store[ $m[1] ] ) ? $this->store[ $m[1] ] : null;
+			return $row && ( ! $row['expires_at'] || $row['expires_at'] > $m[2] ) ? $row['value'] : null;
+		}
 		return preg_match( "/^SELECT option_value FROM wp_options WHERE option_name = '([^']+)'$/", $sql, $m ) && isset( $this->locks[ $m[1] ] ) ? $this->locks[ $m[1] ] : null;
 	}
 	public function get_row( $sql, $output = 'OBJECT' ) {

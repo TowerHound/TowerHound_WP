@@ -786,21 +786,38 @@ final class RepairsTest extends TestCase {
 		$this->assertSame( 'password_wait', Confirm::check() );
 	}
 
-	public function test_only_one_password_is_checked_at_a_time() {
+	public function test_the_confirmation_and_the_tries_expire() {
+		$_POST['password'] = 'wrong';
+		for ( $i = 0; $i <= Confirm::MAX_TRIES; $i++ ) {
+			$code = Confirm::check();
+		}
+		$this->assertSame( 'password_wait', $code );
+		$this->let_time_pass();
 		$_POST['password'] = 'right';
-		$other             = new Lock( 'confirm_1', 60 );
-		$other->take();
-		$this->assertSame( 'password_busy', Confirm::check() );
-		$other->release();
 		$this->assertSame( '', Confirm::check() );
-		$this->assertSame( array(), $GLOBALS['wpdb']->locks );
+		$this->assertFalse( Confirm::is_needed() );
+		$this->assertCount( 1, $GLOBALS['wpdb']->store, 'the tries are forgotten' );
+		$this->let_time_pass();
+		$this->assertTrue( Confirm::is_needed() );
+	}
+
+	private function let_time_pass() {
+		foreach ( $GLOBALS['wpdb']->store as $name => $row ) {
+			$GLOBALS['wpdb']->store[ $name ]['expires_at'] = time();
+		}
+	}
+
+	public function test_no_password_is_accepted_when_tries_cannot_be_counted() {
+		$GLOBALS['wpdb']->refuses = true;
+		$_POST['password']        = 'right';
+		$this->assertSame( 'password_wait', Confirm::check() );
 	}
 
 	public function test_passwords_with_quotes_are_accepted_in_both_forms_that_wordpress_stores() {
 		$_POST['password'] = 'it\\\'s';
 		foreach ( array( "it's", 'it\\\'s' ) as $stored ) {
-			$GLOBALS['th_site']['transients'] = array();
-			$GLOBALS['th_site']['password']   = $stored;
+			$GLOBALS['wpdb']->store         = array();
+			$GLOBALS['th_site']['password'] = $stored;
 			$this->assertSame( '', Confirm::check() );
 		}
 	}

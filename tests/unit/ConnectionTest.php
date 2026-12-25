@@ -211,8 +211,26 @@ final class ConnectionTest extends TestCase {
 		$this->assertSame( array(), self::sent() );
 
 		$this->assertSame( 'disconnected', self::action( 'disconnect', array( 'password' => 'right' ) ) );
-		$GLOBALS['th_site']['transients'] = array(); // The confirmation is over.
+		$GLOBALS['wpdb']->store = array(); // The confirmation is over.
 		$this->assertSame( 'connect_sent', self::action( 'connect_email', $email + array( 'password' => 'right' ) ) );
+	}
+
+	public function test_options_and_transients_do_not_replace_the_password_or_the_connection() {
+		self::connect();
+		// An administrator can write all of these on wp-admin/options.php.
+		$GLOBALS['th_site']['session'] = 'login';
+		foreach ( array( 'confirm_', 'towerhound_confirm_' ) as $prefix ) {
+			$key = $prefix . md5( '1|login' );
+			update_option( $key, '1' );
+			set_transient( $key, '1', 900 );
+		}
+		$this->assertSame( 'password_wrong', self::action( 'disconnect' ) );
+		foreach ( array( 'connection', 'towerhound_connection' ) as $name ) {
+			update_option( $name, array( 'state' => Connection::ACTIVE, 'site_id' => '01KD7Q3T5V7X9Z1B3D5F7H9K2N', 'seed' => self::SEED ) );
+		}
+		$this->assertSame( self::ID, Connection::fresh()['site_id'] );
+		Connection::end();
+		$this->assertSame( Connection::NONE, Connection::get()['state'] );
 	}
 
 	public function test_a_pending_registration_can_be_repeated_and_cancelled_but_not_redirected() {
@@ -236,7 +254,7 @@ final class ConnectionTest extends TestCase {
 				return $this->api( $path, $body );
 			};
 			$this->assertSame( 'connect_cancelled', Registration::$way( $value ) );
-			$this->assertArrayNotHasKey( Connection::OPTION, $GLOBALS['th_options'] );
+			$this->assertArrayNotHasKey( Connection::NAME, $GLOBALS['wpdb']->store );
 			$this->assertStringEndsWith( '/deregister', self::sent()[1]['url'] ); // TowerHound does not keep a site without a key pair.
 			$this->assertSame( self::ID, self::sent()[1]['headers']['X-TH-Site'] );
 		}
@@ -344,7 +362,7 @@ final class ConnectionTest extends TestCase {
 		$this->answer_with( null );
 		$this->assertSame( 'disconnected_here', Registration::disconnect( 'uninstall' ) );
 		$this->assertSame( 'uninstall', json_decode( self::sent()[0]['body'], true )['reason'] );
-		$this->assertArrayNotHasKey( Connection::OPTION, $GLOBALS['th_options'] );
+		$this->assertArrayNotHasKey( Connection::NAME, $GLOBALS['wpdb']->store );
 	}
 
 	/* ---- Commands ---- */
@@ -405,7 +423,6 @@ final class ConnectionTest extends TestCase {
 	}
 
 	public function test_a_site_that_moves_during_a_command_does_not_report_it() {
-		self::connect();
 		update_option( Blocks::OPTION, array() );
 		$GLOBALS['wpdb'] = new class() extends \TowerHound_Command_Database {
 			public function update( $table, $data, $where ) {
@@ -413,6 +430,7 @@ final class ConnectionTest extends TestCase {
 				return parent::update( $table, $data, $where );
 			}
 		};
+		self::connect();
 		$this->assertNull( self::handle( self::command( 'ip.block', array( 'ip' => '8.8.8.8', 'seconds' => 3600 ) ) ) );
 		$this->assertArrayHasKey( '8.8.8.8', Blocks::active() );
 	}

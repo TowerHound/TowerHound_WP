@@ -123,8 +123,9 @@ repair a site. It never overwrites a file that changed since. The owner of a res
   (`Client`). The license key is sent once and not stored. Without the sodium functions (PHP extension, or WordPress
   5.2+) the site cannot register; the connection screen says so.
 - **Password.** Connecting and disconnecting asks for the password (`Admin\Confirm`), because the owner of the connection
-  can change files from the panel. A stolen login must not be enough for that. No password is needed to send the same
-  email again, to cancel a registration that waits, or to change the key (the service accepts keys of the same account).
+  can change files from the panel. This makes a stolen login harder to misuse, but WordPress lets an administrator do a
+  lot without a password, so it is no guarantee. The confirmation, the number of tries and the connection are in a table
+  (`Store`), because `wp-admin/options.php` can write every option. No password is needed to send the same email again, to cancel a registration that waits, or to change the key (the service accepts keys of the same account).
 - **Without a connection** only scans are off (`Connection::can_scan()`). Firewall, login protection, settings, earlier
   results and quarantine work as before, also after an update from a version that needed no key. When TowerHound cannot
   be reached or answers with an error, a connected site keeps scanning.
@@ -179,10 +180,10 @@ post unfiltered HTML are exempt. The client IP comes from `REMOTE_ADDR` unless t
 ### Data
 
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
-`quarantine`, `commands`.
+`quarantine`, `commands`, `store` (connection: state, site ID, private key of the site, registered address, plan;
+password confirmations).
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
 login guard), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
-`towerhound_connection` (not autoloaded: state, site ID, private key of the site, registered address, plan),
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them). Firewall
 log entries are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
 expire.

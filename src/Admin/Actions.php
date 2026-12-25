@@ -128,7 +128,6 @@ final class Actions {
 			'restore_damaged'    => array( 'error', __( 'Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable.', 'towerhound' ) ),
 			'file_gone'          => array( 'error', __( 'This did not work, because something else deleted or changed the new file at once, for example a virus scanner of your host.', 'towerhound' ) ),
 			'password_wrong'     => array( 'error', __( 'Nothing was changed. The password is not correct.', 'towerhound' ) ),
-			'password_busy'      => array( 'error', __( 'Nothing was changed. Your password is being checked in another request. Try again.', 'towerhound' ) ),
 			'password_wait'      => array( 'error', __( 'Nothing was changed. There were too many wrong passwords. Try again in 15 minutes.', 'towerhound' ) ),
 		);
 	}

@@ -8,18 +8,20 @@
 namespace TowerHound\Connect;
 
 use TowerHound\Scanner\Findings;
+use TowerHound\Support\Schema;
+use TowerHound\Support\Store;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Keeps who the site is for TowerHound. It lives in an option of its own that is not loaded on visitor requests, and
- * never in the settings, so that settings can be copied from site to site without copying the identity.
+ * Keeps who the site is for TowerHound. It is not an option (see Store) and never part of the settings, so that settings
+ * can be copied from site to site without copying the identity.
  *
  * The license key is not kept: it is only needed to register. What identifies the site afterwards is its key pair.
  */
 final class Connection {
 
-	const OPTION = 'towerhound_connection';
+	const NAME = 'connection';
 
 	const NONE    = '';        // No key: the firewall and login protection work, scans do not start.
 	const PENDING = 'pending'; // Registered by email, the owner of the address has not confirmed it yet.
@@ -54,13 +56,24 @@ final class Connection {
 	);
 
 	/**
+	 * States that this request has read, by table: a network has one for each site.
+	 *
+	 * @var array[]
+	 */
+	private static $states = array();
+
+	/**
 	 * Returns the state.
 	 *
 	 * @return array See DEFAULTS.
 	 */
 	public static function get() {
-		$stored = get_option( self::OPTION, array() );
-		return array_merge( self::DEFAULTS, is_array( $stored ) ? array_intersect_key( $stored, self::DEFAULTS ) : array() );
+		$table = Schema::table( 'store' );
+		if ( ! isset( self::$states[ $table ] ) ) {
+			$stored                 = json_decode( Store::get( self::NAME ), true );
+			self::$states[ $table ] = array_merge( self::DEFAULTS, is_array( $stored ) ? array_intersect_key( $stored, self::DEFAULTS ) : array() );
+		}
+		return self::$states[ $table ];
 	}
 
 	/**
@@ -69,7 +82,7 @@ final class Connection {
 	 * @return array
 	 */
 	public static function fresh() {
-		wp_cache_delete( self::OPTION, 'options' );
+		unset( self::$states[ Schema::table( 'store' ) ] );
 		return self::get();
 	}
 
@@ -87,8 +100,10 @@ final class Connection {
 		if ( ( null !== $site_id && $state['site_id'] !== $site_id ) || ( null !== $seed && $state['seed'] !== $seed ) ) {
 			return false;
 		}
-		$next = array_merge( $state, array_intersect_key( $changes, self::DEFAULTS ) );
-		return update_option( self::OPTION, $next, false ) || self::fresh() === $next;
+		$next = wp_json_encode( array_merge( $state, array_intersect_key( $changes, self::DEFAULTS ) ) );
+		$done = is_string( $next ) && Store::set( self::NAME, $next );
+		self::fresh();
+		return $done;
 	}
 
 	/**
@@ -217,7 +232,8 @@ final class Connection {
 	 */
 	public static function end( $reason = '' ) {
 		wp_clear_scheduled_hook( Sync::HOOK );
-		delete_option( self::OPTION );
+		Store::delete( self::NAME );
+		self::fresh();
 		if ( '' !== $reason ) {
 			self::save( array( 'lost' => $reason ) );
 		}
