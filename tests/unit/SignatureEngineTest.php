@@ -91,6 +91,69 @@ final class SignatureEngineTest extends TestCase {
 		$this->assertSame( 'good', $engine->scan( 'xxx', 'php' )[0]['id'] );
 	}
 
+	public function test_the_packed_set_is_the_readable_one() {
+		$source = json_decode( file_get_contents( dirname( __DIR__, 2 ) . '/resources/signatures.json' ), true );
+		$this->assertSame( $source['version'], $this->engine()->version() );
+		$this->assertSame( count( $source['signatures'] ), $this->engine()->count() );
+		foreach ( $source['signatures'] as $rule ) {
+			$sig = $this->engine()->get( $rule['id'] );
+			foreach ( $rule as $field => $value ) {
+				$this->assertSame( $value, $sig[ $field ], $rule['id'] . ' ' . $field . ': run bin/pack-signatures.php' );
+			}
+		}
+	}
+
+	public function test_the_packed_set_shows_no_pattern() {
+		$text = file_get_contents( dirname( __DIR__, 2 ) . '/data/signatures.json' );
+		$this->assertSame( array(), $this->engine()->scan( $text, FileTypes::PHP ) );
+		$this->assertSame( array(), $this->engine()->scan( '<?php ' . $text, FileTypes::UPLOADED ) );
+		$this->assertDoesNotMatchRegularExpression( '/\\$_(?:GET|POST|REQUEST)|(?:eval|assert|base64_decode|c99|r57)\s*\(/i', $text );
+	}
+
+	public function test_byte_strings_and_known_files() {
+		$engine = new SignatureEngine(
+			array(
+				'bytes'  => array( 'php.inject.0011223344556677' => 'SAMPLE-BYTES' ),
+				'hashes' => array(
+					'php.a' => hex2bin( '00000000000000010000000000000002' ),
+					'php.b' => hex2bin( '30313233343536370000000000000003' ),
+				),
+			)
+		);
+		$this->assertSame( 5, $engine->count() );
+		$this->assertSame( 4, $engine->count_files() );
+		$found = $engine->scan( "one\ntwo SAMPLE-BYTES", FileTypes::JS );
+		$this->assertSame( array( 'php.inject.0011223344556677', 'high', 2, 'SAMPLE-BYTES' ), array_values( $found[0] ) );
+		$this->assertSame( 'php.a.0000000000000002', $engine->known_file( '0000000000000002' . str_repeat( 'f', 48 ) ) );
+		$this->assertSame( 'php.b.3031323334353637', $engine->known_file( '3031323334353637' . str_repeat( 'f', 48 ) ) );
+		$this->assertSame( '', $engine->known_file( '0000000000000004' . str_repeat( 'f', 48 ) ) );
+		$this->assertSame( '', $engine->known_file( '' ) );
+	}
+
+	public function test_only_signatures_for_content_make_files_be_read_again() {
+		$rules = array( 'version' => '1', 'bytes' => array( 'a.0011223344556677' => 'SAMPLE-BYTES' ) );
+		$one   = ( new SignatureEngine( $rules ) )->code_version();
+		$this->assertSame( 32, strlen( $one ) );
+		$this->assertSame( $one, ( new SignatureEngine( array( 'version' => '2', 'hashes' => array( 'b' => '12345678' ) ) + $rules ) )->code_version() );
+		$this->assertNotSame( $one, ( new SignatureEngine( array( 'bytes' => array( 'a.0011223344556678' => 'SAMPLE-BYTEZ' ) ) + $rules ) )->code_version() );
+	}
+
+	public function test_a_pattern_that_gives_up_is_reported() {
+		$engine = new SignatureEngine(
+			array(
+				'signatures' => array(
+					array( 'id' => 'slow', 'targets' => array( 'any' ), 'anchors' => array( 'x' ), 'pattern' => '/(?:x+)+y/' ),
+					array( 'id' => 'good', 'targets' => array( 'any' ), 'anchors' => array( 'x' ), 'pattern' => '/x!/' ),
+				),
+			)
+		);
+		$limits = array( ini_set( 'pcre.jit', '0' ), ini_set( 'pcre.backtrack_limit', '1000' ) );
+		$found  = $engine->scan( str_repeat( 'x', 60 ) . '!y', 'php' );
+		ini_set( 'pcre.jit', $limits[0] );
+		ini_set( 'pcre.backtrack_limit', $limits[1] );
+		$this->assertSame( array( 'good', SignatureEngine::INCOMPLETE ), array_column( $found, 'id' ) );
+	}
+
 	/**
 	 * Decoded fixtures of a directory, keyed by file name.
 	 *

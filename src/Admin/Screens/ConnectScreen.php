@@ -183,6 +183,7 @@ final class ConnectScreen {
 					__( 'Time, state and number of files of the last scan', 'towerhound' ),
 					__( 'Number of findings by severity, of ignored ones and of quarantined files', 'towerhound' ),
 					__( 'Whether changes from the panel are allowed', 'towerhound' ),
+					__( 'Once a day: which signature set the site has, to get a newer one', 'towerhound' ),
 				),
 			),
 			array(

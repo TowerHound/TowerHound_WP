@@ -91,6 +91,7 @@ final class Sync {
 		}
 		$is_reached = false;
 		$complete   = false;
+		$hint       = null;
 		try {
 			for ( $round = 0; $round < self::MAX_ROUNDS; $round++ ) {
 				$answer = self::exchange( $complete );
@@ -98,6 +99,7 @@ final class Sync {
 					break;
 				}
 				$is_reached = true;
+				$hint       = $answer['rules'];
 				foreach ( $answer['commands'] as $envelope ) {
 					Commands::handle( $envelope );
 					if ( ! $lock->renew() ) {
@@ -112,6 +114,9 @@ final class Sync {
 					break;
 				}
 			}
+			if ( $is_reached && $lock->renew() ) {
+				RuleUpdates::run( $hint );
+			}
 		} finally {
 			$lock->release();
 		}
@@ -122,7 +127,7 @@ final class Sync {
 	 * Sends the report, in several requests when there are many findings.
 	 *
 	 * @param bool $complete Whether TowerHound asked for the complete list of findings.
-	 * @return array|null {commands, snapshot_wanted, has_new_plan}, or null when a request did not work or the site is
+	 * @return array|null {commands, snapshot_wanted, has_new_plan, rules}, or null when a request did not work or the site is
 	 *                    not at its registered address.
 	 */
 	private static function exchange( $complete ) {
@@ -141,6 +146,7 @@ final class Sync {
 			'commands'        => array(),
 			'snapshot_wanted' => false,
 			'has_new_plan'    => false,
+			'rules'           => null, // Newest signature package for this site.
 		);
 		$base     = Report::base( $url );
 		$snapshot = bin2hex( random_bytes( 16 ) );
@@ -186,6 +192,7 @@ final class Sync {
 			if ( isset( $data['commands'] ) && is_array( $data['commands'] ) ) {
 				$result['commands'] = array_merge( $result['commands'], array_values( $data['commands'] ) );
 			}
+			$result['rules']           = isset( $data['rules'] ) ? $data['rules'] : null;
 			$result['snapshot_wanted'] = ! empty( $data['findings']['snapshot_wanted'] );
 			$result['has_new_plan']    = ! empty( $changes['findings'] ) && ! $with_findings;
 			if ( $with_findings && empty( $changes['findings'] ) ) {

@@ -1,0 +1,333 @@
+{
+ "version": "2026.12.19.2",
+ "signatures": [
+  {
+   "id": "test.signature",
+   "title": "TowerHound scanner test file (harmless)",
+   "severity": "critical",
+   "targets": [
+    "any"
+   ],
+   "anchors": [
+    "TOWERHOUND-SCANNER-TEST-"
+   ],
+   "pattern": "/TOWERHOUND-SCANNER-TEST-FILE-[0-9A-F]{8}/"
+  },
+  {
+   "id": "test.eicar",
+   "title": "Antivirus test file (EICAR)",
+   "severity": "critical",
+   "targets": [
+    "any"
+   ],
+   "anchors": [
+    "EICAR-STANDARD-ANTIVIRUS"
+   ],
+   "pattern": "/EICAR-STANDARD-ANTIVIRUS-TEST-FILE!/"
+  },
+  {
+   "id": "php.eval_request",
+   "title": "Executes code taken from a request",
+   "severity": "critical",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "eval",
+    "assert"
+   ],
+   "pattern": "/\\b(?:eval|assert)\\s*\\(\\s*(?:@\\s*)?(?:(?:stripslashes|trim|base64_decode|urldecode|rawurldecode|str_rot13|gzinflate|gzuncompress|hex2bin)\\s*\\(\\s*)*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
+  },
+  {
+   "id": "php.exec_request",
+   "title": "Runs a system command taken from a request",
+   "severity": "critical",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "system",
+    "exec",
+    "passthru",
+    "popen",
+    "proc_open"
+   ],
+   "pattern": "/\\b(?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)\\s*\\(\\s*(?:@\\s*)?(?:(?:stripslashes|trim|base64_decode|urldecode)\\s*\\(\\s*)*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
+  },
+  {
+   "id": "php.backtick_request",
+   "title": "Runs a shell command taken from a request",
+   "severity": "critical",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "`"
+   ],
+   "pattern": "/`\\s*\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/",
+   "scope": "code"
+  },
+  {
+   "id": "php.include_request",
+   "title": "Includes a file named by a request",
+   "severity": "critical",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "include",
+    "require"
+   ],
+   "pattern": "/\\b(?:include|require)(?:_once)?\\s*\\(?\\s*(?:@\\s*)?\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
+  },
+  {
+   "id": "php.callable_request",
+   "title": "Calls a function named by a request",
+   "severity": "critical",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "$_"
+   ],
+   "pattern": "/\\$_(?:GET|POST|REQUEST|COOKIE)\\s*\\[[^\\]]{1,64}\\]\\s*\\(/",
+   "scope": "code"
+  },
+  {
+   "id": "php.create_function_request",
+   "title": "Builds a function from request data",
+   "severity": "critical",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "create_function"
+   ],
+   "pattern": "/\\bcreate_function\\s*\\([^;]{0,300}\\$_(?:GET|POST|REQUEST|COOKIE|SERVER\\s*\\[\\s*['\\\"]HTTP_)/i",
+   "scope": "code"
+  },
+  {
+   "id": "php.preg_replace_eval",
+   "title": "Regular expression that executes code (/e modifier)",
+   "severity": "high",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "preg_replace"
+   ],
+   "pattern": "/\\bpreg_replace\\s*\\(\\s*(['\\\"])([^\\w\\s\\\\\\\\])[^\\n]{0,300}?\\2[imsxuADSUXJ]*e[imsxuADSUXJ]*\\1\\s*,/"
+  },
+  {
+   "id": "php.eval_decoded",
+   "title": "Executes decoded or decompressed code",
+   "severity": "high",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "eval",
+    "assert"
+   ],
+   "pattern": "/\\b(?:eval|assert)\\s*\\(\\s*(?:@\\s*)?(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13|strrev|hex2bin|convert_uudecode|pack)\\s*\\(/i",
+   "scope": "code"
+  },
+  {
+   "id": "php.include_image",
+   "title": "Includes a file disguised as an image or icon",
+   "severity": "high",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "include",
+    "require"
+   ],
+   "pattern": "/\\b(?:include|require)(?:_once)?\\s*\\(?\\s*['\\\"][^'\\\"\\n]{1,250}\\.(?:ico|png|gif|jpe?g|bmp|txt)['\\\"]/i"
+  },
+  {
+   "id": "php.webshell_marker",
+   "title": "Known web shell marker",
+   "severity": "high",
+   "targets": [
+    "php",
+    "uploaded",
+    "html"
+   ],
+   "anchors": [
+    "filesman",
+    "b374k",
+    "c99shell",
+    "r57shell",
+    "wso ",
+    "indoxploit",
+    "alfa_data",
+    "anonymousfox"
+   ],
+   "pattern": "/(?<![\\^#\\/|(])(?:\\bFilesMan\\b|\\bb374k\\b|\\bc99shell\\b|\\br57shell\\b|\\bWSO\\s+\\d\\.\\d|\\bIndoXploit\\b|\\balfa_data\\b|\\bAnonymousFox\\b)(?![|)]|[#\\/][imsxuADSUXJ]*['\"])/i"
+  },
+  {
+   "id": "php.upload_by_name",
+   "title": "Saves an uploaded file under the name chosen by the uploader",
+   "severity": "medium",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "move_uploaded_file"
+   ],
+   "pattern": "/\\bmove_uploaded_file\\s*\\(\\s*\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]tmp_name['\\\"]\\s*\\]\\s*,\\s*(?:[^;]{0,80}\\.\\s*)?\\$_FILES\\s*\\[[^\\]]+\\]\\s*\\[\\s*['\\\"]name['\\\"]\\s*\\]\\s*\\)/i",
+   "scope": "code"
+  },
+  {
+   "id": "php.write_request",
+   "title": "Writes request data into a file",
+   "severity": "medium",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "file_put_contents",
+    "fwrite",
+    "fputs"
+   ],
+   "pattern": "/\\b(?:file_put_contents|fwrite|fputs)\\s*\\([^;]{0,200}?(?:base64_decode\\s*\\(\\s*)?\\$_(?:GET|POST|REQUEST|COOKIE)\\s*\\[/i",
+   "scope": "code"
+  },
+  {
+   "id": "php.large_encoded_payload",
+   "title": "Large encoded payload passed to a decoder",
+   "severity": "medium",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "base64_decode",
+    "gzinflate",
+    "str_rot13",
+    "gzuncompress"
+   ],
+   "pattern": "/\\b(?:base64_decode|gzinflate|gzuncompress|str_rot13)\\s*\\(\\s*['\\\"][A-Za-z0-9+\\/=\\\\\\\\\\s]{2000,}['\\\"]/"
+  },
+  {
+   "id": "php.globals_obfuscation",
+   "title": "Obfuscated code built from $GLOBALS fragments",
+   "severity": "medium",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "$GLOBALS"
+   ],
+   "pattern": "/\\$GLOBALS\\s*\\[\\s*['\\\"][^'\\\"]{1,40}['\\\"]\\s*\\]\\s*\\[\\s*\\d+\\s*\\]\\s*\\.\\s*\\$GLOBALS\\s*\\[\\s*['\\\"][^'\\\"]{1,40}['\\\"]\\s*\\]\\s*\\[\\s*\\d+\\s*\\]\\s*\\.\\s*\\$GLOBALS/"
+  },
+  {
+   "id": "php.chr_obfuscation",
+   "title": "Function name assembled from character codes",
+   "severity": "medium",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "chr("
+   ],
+   "pattern": "/(?:\\bchr\\s*\\(\\s*\\d{2,3}\\s*\\)\\s*\\.\\s*){6,}\\bchr\\s*\\(\\s*\\d{2,3}\\s*\\)/i"
+  },
+  {
+   "id": "php.hex_obfuscation",
+   "title": "Long hex-escaped string (common obfuscation)",
+   "severity": "low",
+   "targets": [
+    "php",
+    "uploaded"
+   ],
+   "anchors": [
+    "\\x"
+   ],
+   "pattern": "/(?:\\\\x[0-9a-fA-F]{2}){40,}/"
+  },
+  {
+   "id": "js.charcode_payload",
+   "title": "Script assembled from character codes",
+   "severity": "medium",
+   "targets": [
+    "js",
+    "html"
+   ],
+   "anchors": [
+    "fromCharCode"
+   ],
+   "pattern": "/String\\.fromCharCode\\s*\\(\\s*(?:\\d{2,3}\\s*,\\s*){40,}/"
+  },
+  {
+   "id": "js.unescape_write",
+   "title": "Writes an encoded script into the page",
+   "severity": "high",
+   "targets": [
+    "js",
+    "html",
+    "php"
+   ],
+   "anchors": [
+    "document.write"
+   ],
+   "pattern": "/document\\.write\\s*\\(\\s*(?:unescape|atob|decodeURIComponent)\\s*\\(\\s*['\\\"](?:%3C|PHNjcmlwd)/i"
+  },
+  {
+   "id": "server.prepend_from_uploads",
+   "title": "Server configuration loads PHP from an unusual location",
+   "severity": "high",
+   "targets": [
+    "server"
+   ],
+   "anchors": [
+    "auto_prepend_file",
+    "auto_append_file"
+   ],
+   "pattern": "/\\bauto_(?:prepend|append)_file\\s*[= ]\\s*['\\\"]?[^\\s'\\\"]*(?:\\/tmp\\/|\\/uploads\\/|\\/dev\\/shm\\/|\\.(?:jpe?g|png|gif|ico|txt|log)\\b)/i"
+  },
+  {
+   "id": "server.search_redirect",
+   "title": "Redirects visitors coming from search engines",
+   "severity": "high",
+   "targets": [
+    "server"
+   ],
+   "anchors": [
+    "HTTP_REFERER"
+   ],
+   "pattern": "/RewriteCond\\s+%\\{HTTP_REFERER\\}[^\\n]*(?:google|bing|yahoo|yandex|baidu)[^\\n]*\\n(?:\\s*RewriteCond[^\\n]*\\n)*\\s*RewriteRule\\s+\\S+\\s+https?:\\/\\//i"
+  },
+  {
+   "id": "server.php_handler_for_media",
+   "title": "Server configuration executes media files as PHP",
+   "severity": "high",
+   "targets": [
+    "server"
+   ],
+   "anchors": [
+    "AddType",
+    "AddHandler",
+    "SetHandler"
+   ],
+   "pattern": "/\\b(?:AddType|AddHandler)\\s+application\\/x-httpd-php[^\\n]*\\.(?:jpe?g|png|gif|ico|txt)\\b/i"
+  }
+ ]
+}

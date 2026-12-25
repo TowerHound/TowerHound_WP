@@ -27,6 +27,9 @@ delete_option( 'towerhound_server' );
 global $wpdb;
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'towerhound_lock_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
+// Signatures can be downloaded again.
+\TowerHound\Rules\RuleStore::destroy();
+
 if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {
 	return;
 }

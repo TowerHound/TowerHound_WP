@@ -109,16 +109,18 @@ final class Findings {
 	 *
 	 * @param string $path    Stored path.
 	 * @param int    $scan_id Scan that just re-scanned the file.
+	 * @param string $keep    Findings about a file with this hash stay, empty for none.
 	 */
-	public static function resolve_stale_for_path( $path, $scan_id ) {
+	public static function resolve_stale_for_path( $path, $scan_id, $keep = '' ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'findings' ) );
 		$wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND category = %s AND status <> 'resolved' AND last_scan_id <> %d",
+				"UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND category = %s AND status <> 'resolved' AND last_scan_id <> %d AND (sha256 = '' OR sha256 <> %s)",
 				md5( $path ),
 				self::CATEGORY_FILE,
-				$scan_id
+				$scan_id,
+				$keep
 			)
 		);
 	}
@@ -165,13 +167,14 @@ final class Findings {
 	 * @param string   $path     Stored path.
 	 * @param string   $category Category.
 	 * @param string[] $keep     Rule IDs that still apply.
+	 * @param string   $sha256   Findings about a file with this hash stay as well, empty for none.
 	 */
-	public static function resolve_except( $path, $category, array $keep ) {
+	public static function resolve_except( $path, $category, array $keep, $sha256 = '' ) {
 		global $wpdb;
 		$table        = esc_sql( Schema::table( 'findings' ) );
 		$keep[]       = ''; // Never an empty list.
 		$placeholders = implode( ',', array_fill( 0, count( $keep ), '%s' ) );
-		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND category = %s AND status <> 'resolved' AND rule_id NOT IN ({$placeholders})", array_merge( array( md5( $path ), $category ), $keep ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'resolved' WHERE path_hash = %s AND category = %s AND status <> 'resolved' AND (sha256 = '' OR sha256 <> %s) AND rule_id NOT IN ({$placeholders})", array_merge( array( md5( $path ), $category, $sha256 ), $keep ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above.
 	}
 
 	/**
@@ -190,6 +193,35 @@ final class Findings {
 				$scan_id
 			)
 		);
+	}
+
+	/**
+	 * Resolves the findings about known malicious files that the given scan did not confirm: the file changed, or its
+	 * checksum is not in the list any more. Their rule IDs end with the start of the checksum.
+	 *
+	 * @param int $scan_id Scan ID.
+	 */
+	public static function resolve_known( $scan_id ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} SET status = 'resolved' WHERE category = %s AND status <> 'resolved' AND last_scan_id < %d AND sha256 <> '' AND RIGHT(rule_id, 17) = CONCAT('.', LEFT(sha256, 16))",
+				self::CATEGORY_FILE,
+				$scan_id
+			)
+		);
+	}
+
+	/**
+	 * Rules that have findings.
+	 *
+	 * @return string[]
+	 */
+	public static function rule_ids() {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'findings' ) );
+		return (array) $wpdb->get_col( "SELECT DISTINCT rule_id FROM {$table}" );
 	}
 
 	/**

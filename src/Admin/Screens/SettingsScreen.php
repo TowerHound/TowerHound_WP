@@ -10,6 +10,7 @@ namespace TowerHound\Admin\Screens;
 use TowerHound\Admin\AdminPage;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Ui;
+use TowerHound\Connect\RuleUpdates;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Support\Settings;
@@ -79,7 +80,11 @@ final class SettingsScreen {
 		echo '<div><h2 class="th-h3">' . esc_html( sprintf( __( 'TowerHound %s', 'towerhound' ), TOWERHOUND_VERSION ) ) . '</h2><p class="th-muted">';
 		/* translators: 1: version of the signature set, 2: number of signatures. */
 		echo esc_html( sprintf( _n( 'Signature set %1$s with %2$s signature.', 'Signature set %1$s with %2$s signatures.', $engine->count(), 'towerhound' ), $engine->version(), Format::number( $engine->count() ) ) );
-		echo ' ' . esc_html__( 'During a scan TowerHound downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org. It also downloads the original of a file that you choose to replace.', 'towerhound' ) . '</p></div></section>';
+		echo ' ' . esc_html__( 'During a scan TowerHound downloads checksums of WordPress and of your plugins, and the originals of your themes, from WordPress.org. It also downloads the original of a file that you choose to replace.', 'towerhound' ) . '</p>';
+		if ( ! in_array( RuleUpdates::state()['problem'], array( '', 'unreachable' ), true ) ) {
+			echo '<p class="th-muted">' . esc_html__( 'The last signature update could not be used. TowerHound goes on with the set above and tries again in a few hours.', 'towerhound' ) . '</p>';
+		}
+		echo '</div></section>';
 
 		Ui::save_bar();
 		echo '</form>';

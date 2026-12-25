@@ -1,18 +1,20 @@
 <?php
 /**
- * Pattern signature matching.
+ * Signature matching.
  *
  * @package TowerHound
  */
 
 namespace TowerHound\Scanner;
 
+use TowerHound\Rules\Package;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Matches file contents against signature rules.
+ * Matches files against signature rules: checksums of known files, byte strings and patterns.
  *
- * Signatures are data, never code. Each one has literal anchors that are checked with stripos() first; the
+ * Signatures are data, never code. Each pattern has literal anchors that are checked with stripos() first; the
  * (more expensive) regular expression only runs when an anchor is present. A broken pattern disables its own
  * signature instead of stopping the scan.
  *
@@ -27,6 +29,12 @@ final class SignatureEngine {
 
 	const SCOPE_RAW  = 'raw';
 	const SCOPE_CODE = 'code';
+
+	/** Goes up when the way files are matched changes, so that they are matched again. */
+	const REVISION = 1;
+
+	/** Rule of a file on which a signature gave up. "Not checked" must not look like "nothing found". */
+	const INCOMPLETE = 'scan.incomplete';
 
 	/**
 	 * Files up to this size are always tokenized. Larger files are tokenized only when the memory limit leaves
@@ -45,11 +53,32 @@ final class SignatureEngine {
 	const CODE_RUNNERS = array( 'assert', 'create_function' );
 
 	/**
-	 * Valid signatures.
+	 * Valid patterns.
 	 *
 	 * @var array[]
 	 */
 	private $signatures = array();
+
+	/**
+	 * Byte strings: rule ID => bytes.
+	 *
+	 * @var string[]
+	 */
+	private $bytes = array();
+
+	/**
+	 * First 8 bytes of the checksums of known files, one after the other: family => bytes.
+	 *
+	 * @var string[]
+	 */
+	private $hashes = array();
+
+	/**
+	 * The same by checksum: 8 bytes => family. Made when it is needed first.
+	 *
+	 * @var string[]|null
+	 */
+	private $known = null;
 
 	/**
 	 * Version of the signature set.
@@ -76,16 +105,19 @@ final class SignatureEngine {
 		if ( ! is_array( $data ) ) {
 			$data = array();
 		}
-		return new self( $data );
+		return new self( Package::rules( $data ) );
 	}
 
 	/**
 	 * Constructor.
 	 *
-	 * @param array $data Decoded signature set: {version, signatures: [{id, title, severity, targets, anchors, pattern, scope}]}.
+	 * @param array $data Signature set: {version, signatures: [{id, title, severity, targets, anchors, pattern, scope}],
+	 *                    bytes: rule ID => bytes, hashes: family => first 8 bytes of each checksum}. See Package::rules().
 	 */
 	public function __construct( array $data ) {
 		$this->version = isset( $data['version'] ) ? (string) $data['version'] : '0';
+		$this->bytes   = isset( $data['bytes'] ) ? $data['bytes'] : array();
+		$this->hashes  = isset( $data['hashes'] ) ? $data['hashes'] : array();
 		$list          = isset( $data['signatures'] ) && is_array( $data['signatures'] ) ? $data['signatures'] : array();
 
 		foreach ( $list as $sig ) {
@@ -119,12 +151,58 @@ final class SignatureEngine {
 	}
 
 	/**
+	 * Names the signatures that look into files. It changes only when files have to be read again; new checksums are
+	 * compared with the file index.
+	 *
+	 * @return string 32 characters.
+	 */
+	public function code_version() {
+		return md5( self::REVISION . serialize( array( $this->signatures, array_keys( $this->bytes ) ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- never read back.
+	}
+
+	/**
 	 * Number of usable signatures.
 	 *
 	 * @return int
 	 */
 	public function count() {
-		return count( $this->signatures );
+		return $this->count_code() + $this->count_files();
+	}
+
+	/**
+	 * Number of signatures that look into files.
+	 *
+	 * @return int
+	 */
+	public function count_code() {
+		return count( $this->signatures ) + count( $this->bytes );
+	}
+
+	/**
+	 * Number of known files.
+	 *
+	 * @return int
+	 */
+	public function count_files() {
+		return (int) ( array_sum( array_map( 'strlen', $this->hashes ) ) / Package::PREFIX_BYTES );
+	}
+
+	/**
+	 * Looks a file up by its checksum.
+	 *
+	 * @param string $sha256 Checksum in hexadecimal digits, may be empty.
+	 * @return string Rule ID, empty when the file is not a known one.
+	 */
+	public function known_file( $sha256 ) {
+		if ( null === $this->known ) {
+			$this->known = array();
+			foreach ( $this->hashes as $family => $packed ) {
+				$this->known += array_fill_keys( str_split( $packed, Package::PREFIX_BYTES ), $family );
+			}
+		}
+		$start  = substr( $sha256, 0, 2 * Package::PREFIX_BYTES );
+		$prefix = 64 === strlen( $sha256 ) ? hex2bin( $start ) : false;
+		return false !== $prefix && isset( $this->known[ $prefix ] ) ? $this->known[ $prefix ] . '.' . $start : '';
 	}
 
 	/**
@@ -152,20 +230,11 @@ final class SignatureEngine {
 	}
 
 	/**
-	 * Titles of all usable signatures.
-	 *
-	 * @return string[] Signature ID => title.
-	 */
-	public function titles() {
-		return array_column( $this->signatures, 'title', 'id' );
-	}
-
-	/**
-	 * Scans content and returns one match per matching signature.
+	 * Scans content and returns one match per matching signature, and INCOMPLETE when one of them gave up.
 	 *
 	 * @param string $content File content.
 	 * @param string $target  File target (FileTypes constant).
-	 * @return array[] List of {id, title, severity, line, excerpt}.
+	 * @return array[] List of {id, severity, line, excerpt}.
 	 */
 	public function scan( $content, $target ) {
 		$matches = array();
@@ -175,6 +244,7 @@ final class SignatureEngine {
 
 		$is_php = FileTypes::PHP === $target || FileTypes::UPLOADED === $target;
 		$code   = false; // Not built yet; null when the file cannot be tokenized.
+		$is_cut = false;
 
 		foreach ( $this->signatures as $sig ) {
 			if ( ! in_array( $target, $sig['targets'], true ) && ! in_array( 'any', $sig['targets'], true ) ) {
@@ -196,24 +266,51 @@ final class SignatureEngine {
 				}
 			}
 			$m = self::first_match( $sig['pattern'], $subject, $fallback );
-			if ( null === $m ) {
-				continue;
+			if ( false === $m ) {
+				$is_cut = true;
+			} elseif ( null !== $m ) {
+				// The code view has the same length and line breaks as the file, so the excerpt comes from the file.
+				$matches[] = self::found( $sig['id'], $sig['severity'], $content, $m[1], strlen( $m[0] ) );
 			}
-			$offset = $m[1];
-			// The code view has the same length and line breaks as the file, so the excerpt comes from the file.
+		}
+		foreach ( $this->bytes as $id => $bytes ) {
+			$offset = strpos( $content, $bytes );
+			if ( false !== $offset ) {
+				$matches[] = self::found( $id, 'high', $content, $offset, strlen( $bytes ) );
+			}
+		}
+		if ( $is_cut ) {
 			$matches[] = array(
-				'id'       => $sig['id'],
-				'title'    => $sig['title'],
-				'severity' => $sig['severity'],
-				'line'     => substr_count( $content, "\n", 0, $offset ) + 1,
-				'excerpt'  => self::excerpt( (string) substr( $content, $offset, strlen( $m[0] ) ) ),
+				'id'       => self::INCOMPLETE,
+				'severity' => 'info',
+				'line'     => 0,
+				'excerpt'  => '',
 			);
 		}
 		return $matches;
 	}
 
 	/**
-	 * First match of a pattern as [text, offset], or null.
+	 * Describes a match.
+	 *
+	 * @param string $id       Rule ID.
+	 * @param string $severity Severity.
+	 * @param string $content  File content.
+	 * @param int    $offset   Where the match starts.
+	 * @param int    $length   Bytes of the match.
+	 * @return array See scan().
+	 */
+	private static function found( $id, $severity, $content, $offset, $length ) {
+		return array(
+			'id'       => $id,
+			'severity' => $severity,
+			'line'     => substr_count( $content, "\n", 0, $offset ) + 1,
+			'excerpt'  => self::excerpt( (string) substr( $content, $offset, $length ) ),
+		);
+	}
+
+	/**
+	 * First match of a pattern as [text, offset], null without one, or false when the pattern gave up on the file.
 	 *
 	 * In fallback mode (a PHP file that could not be tokenized) matches on comment lines, which start with
 	 * "//", "#", "*" or a comment opener, are skipped.
@@ -221,16 +318,16 @@ final class SignatureEngine {
 	 * @param string $pattern       Pattern.
 	 * @param string $subject       Subject.
 	 * @param bool   $skip_comments Skip matches on comment lines.
-	 * @return array|null
+	 * @return array|null|false
 	 */
 	private static function first_match( $pattern, $subject, $skip_comments ) {
 		if ( ! $skip_comments ) {
-			$found = @preg_match( $pattern, $subject, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error only skips this signature.
-			return 1 === $found ? $m[0] : null;
+			$found = @preg_match( $pattern, $subject, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error is reported by scan().
+			return false === $found ? false : ( $found ? $m[0] : null );
 		}
-		$found = @preg_match_all( $pattern, $subject, $all, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error only skips this signature.
+		$found = @preg_match_all( $pattern, $subject, $all, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error is reported by scan().
 		if ( ! $found ) {
-			return null;
+			return false === $found ? false : null;
 		}
 		foreach ( $all[0] as $m ) {
 			$start  = 0 === $m[1] ? false : strrpos( $subject, "\n", $m[1] - strlen( $subject ) - 1 );

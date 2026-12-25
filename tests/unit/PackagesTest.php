@@ -143,12 +143,14 @@ final class PackagesTest extends TestCase {
 	}
 
 	public function test_tag_names_what_was_compared() {
-		$tag = Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.0', 'r1' );
+		defined( 'TOWERHOUND_VERSION' ) || define( 'TOWERHOUND_VERSION', 'test' );
+		$tag = Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.0' );
 		$this->assertSame( 32, strlen( $tag ) );
 		$this->assertSame( 0, strpos( $tag, Packages::TAG_PREFIX ) );
-		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.1', 'r1' ) );
-		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'staging_u/wp-content/plugins/sample', '1.0', 'r1' ) );
-		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.0', 'r2' ) );
+		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'wp-content/plugins/sample', '1.1' ) );
+		$this->assertNotSame( $tag, Packages::tag( 'plugin', 'staging_u/wp-content/plugins/sample', '1.0' ) );
+		$this->assertNotSame( $tag, Packages::CORE_TAG );
+		$this->assertSame( 0, strpos( Packages::CORE_TAG, Packages::TAG_PREFIX ) );
 	}
 
 	public function test_checksum_list() {

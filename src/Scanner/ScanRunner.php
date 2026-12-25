@@ -10,6 +10,8 @@ namespace TowerHound\Scanner;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\Sync;
 use TowerHound\Firewall\Traffic;
+use TowerHound\Rules\Package;
+use TowerHound\Rules\RuleStore;
 use TowerHound\Support\Paths;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
@@ -26,9 +28,12 @@ defined( 'ABSPATH' ) || exit;
  * 1. inventory  - walk the WordPress tree, update the file index, record added and modified files;
  * 2. integrity  - compare core files with the official WordPress.org checksums;
  * 3. packages   - compare plugin and theme files with the release in the WordPress.org directory;
- * 4. signatures - match new or changed files against the signature set;
- * 5. compare    - record files that disappeared since the previous scan;
- * 6. done.
+ * 4. known      - look up the checksums of the other files in the list of known malicious files;
+ * 5. signatures - match new or changed files against the signature set;
+ * 6. compare    - record files that disappeared since the previous scan;
+ * 7. done.
+ *
+ * A file that WordPress.org has with the same content is not looked at after stage 2 or 3.
  *
  * Every slice stops at a time budget and stores its cursor in the scan row. A slice that ends before the scan
  * does starts the next one with a non-blocking request to the site itself (see dispatch()), so a scan goes on
@@ -44,6 +49,7 @@ final class ScanRunner {
 	const MEDIA_PEEK     = 8192;     // Bytes read from the start and end of an uploaded non-PHP file.
 	const STALE_AFTER    = 1800;     // A running scan without progress for 30 minutes is marked failed.
 	const PACKAGE_BATCH  = 2000;     // Files of one plugin or theme read from the index at once.
+	const KNOWN_BATCH    = 2000;     // Checksums read from the index at once.
 	const MAX_FAILURES   = 2;        // After this many failed downloads in a row the scan stops asking WordPress.org.
 
 	/**
@@ -75,15 +81,49 @@ final class ScanRunner {
 	private static $stopped = false;
 
 	/**
-	 * Returns the bundled signature engine.
+	 * Returns the engine with the signatures from TowerHound, or with the built-in ones when there are none.
 	 *
 	 * @return SignatureEngine
 	 */
 	public static function engine() {
 		if ( null === self::$engine ) {
-			self::$engine = SignatureEngine::from_file( TOWERHOUND_DIR . 'data/signatures.json' );
+			$package      = RuleStore::current();
+			self::$engine = $package ? new SignatureEngine( Package::rules( $package ) ) : SignatureEngine::from_file( TOWERHOUND_DIR . 'data/signatures.json' );
 		}
 		return self::$engine;
+	}
+
+	/**
+	 * Takes a new signature package into use: compares the files that are known from the last scan with it. No file is read
+	 * for that, except to confirm a hit. Patterns are for the next scan, and so is what does not fit into the time.
+	 *
+	 * @param float $seconds Seconds this may take.
+	 */
+	public static function use_new_rules( $seconds ) {
+		self::$engine = null;
+		$last         = Scans::latest( 'completed' );
+		if ( ! $last || Scans::running() || 0 === self::engine()->count_files() || ! self::lock( (int) ceil( $seconds ) + 60 ) ) {
+			return;
+		}
+		$deadline = microtime( true ) + $seconds;
+		$uploads  = Paths::uploads_prefix();
+		$cursor   = 0;
+		$is_new   = false;
+		do {
+			$rows    = self::unverified( $cursor );
+			$is_last = count( $rows ) < self::KNOWN_BATCH;
+			foreach ( $rows as $row ) {
+				$cursor = (int) $row['id'];
+				$rule   = self::engine()->known_file( $row['sha256'] );
+				if ( '' !== $rule && self::sha256( Paths::abs( $row['path'] ), (int) $row['size'] ) === $row['sha256'] && ! self::is_official_core_file( $row['path'], $uploads ) ) {
+					$is_new = Findings::record( $last['id'], $row['path'], Findings::CATEGORY_FILE, $rule, 'critical', 0, '', $row['sha256'] ) || $is_new;
+				}
+			}
+		} while ( ! $is_last && microtime( true ) < $deadline );
+		self::unlock();
+		if ( $is_new ) {
+			Sync::soon();
+		}
 	}
 
 	/**
@@ -110,15 +150,20 @@ final class ScanRunner {
 		$is_baseline = null === $previous;
 
 		// A new signature set means every file matched with an older set has to be matched again. Files marked as
-		// original are looked after by the packages stage.
-		$rules = self::engine()->version();
-		$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE scanned_rules <> '' AND scanned_rules <> %s AND scanned_rules NOT LIKE %s", $rules, Packages::TAG_PREFIX . '%' ) );
+		// original are looked after by the integrity and packages stages. The built-in signatures are no replacement for a
+		// package that got lost: files that were matched with it stay as they are until it is back.
+		$is_lost = RuleStore::is_lost();
+		if ( ! $is_lost ) {
+			$rules = self::engine()->code_version();
+			$wpdb->query( $wpdb->prepare( "UPDATE {$files} SET needs_scan = 1 WHERE scanned_rules <> '' AND scanned_rules <> %s AND scanned_rules NOT LIKE %s", $rules, Packages::TAG_PREFIX . '%' ) );
+		}
 
 		$scan    = Scans::create( $trigger, $is_baseline );
 		$adopted = $previous ? Scans::adopt_changes( $scan['id'], $previous['id'] ) : 0;
 		Scans::save(
 			$scan['id'],
 			array(
+				'notes' => $is_lost ? __( 'The signatures downloaded from TowerHound are missing or damaged, so this scan used the ones that come with the plugin. TowerHound downloads them again.', 'towerhound' ) : '',
 				'state' => array(
 					'queue'    => Paths::scan_roots(),
 					'dir'      => null,
@@ -343,6 +388,9 @@ final class ScanRunner {
 				case 'packages':
 					$scan = self::stage_packages( $scan, $deadline );
 					break;
+				case 'known':
+					$scan = self::stage_known( $scan, $deadline );
+					break;
 				case 'signatures':
 					$scan = self::stage_signatures( $scan, $deadline );
 					break;
@@ -511,7 +559,8 @@ final class ScanRunner {
 				'seen_scan' => $scan['id'],
 			);
 			if ( $changed ) {
-				$update['needs_scan'] = null === $type ? 0 : 1;
+				$update['needs_scan']    = null === $type ? 0 : 1;
+				$update['scanned_rules'] = ''; // Whatever was found out about the file was about its old content.
 				self::change( $scan, $rel, 'modified', $size, (int) $row['size'], $sha, $row['sha256'], $mtime );
 			}
 			$wpdb->update( $table, $update, array( 'id' => (int) $row['id'] ) );
@@ -584,7 +633,7 @@ final class ScanRunner {
 	 * Integrity stage: compares core files with the official checksums.
 	 *
 	 * Outcomes per file (see CoreIntegrity):
-	 * - official, also after undoing line ending or byte order mark changes: no finding, not pattern-scanned;
+	 * - official, also after undoing line ending or byte order mark changes: no finding, not looked at in later stages;
 	 * - listed but different: "core.modified" (high), pattern-scanned;
 	 * - listed but unreadable: "core.unverified" (low), because nothing is known about its content;
 	 * - not listed but identical to an official file (a stray copy): no finding;
@@ -617,7 +666,7 @@ final class ScanRunner {
 		while ( ! self::out_of_time( $scan, $deadline ) ) {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT id, path, sha256, needs_scan FROM {$table} WHERE id > %d AND seen_scan = %d AND (path LIKE %s OR path LIKE %s OR path NOT LIKE %s) ORDER BY id LIMIT 300",
+					"SELECT id, path, size, sha256, needs_scan, scanned_rules FROM {$table} WHERE id > %d AND seen_scan = %d AND (path LIKE %s OR path LIKE %s OR path NOT LIKE %s) ORDER BY id LIMIT 300",
 					$cursor,
 					$scan['id'],
 					'wp-admin/%',
@@ -636,6 +685,7 @@ final class ScanRunner {
 				return $scan;
 			}
 
+			$official = array();
 			foreach ( $rows as $row ) {
 				$cursor  = (int) $row['id'];
 				$path    = $row['path'];
@@ -644,24 +694,45 @@ final class ScanRunner {
 				$verdict = $check['verdict'];
 
 				if ( CoreIntegrity::OK === $verdict ) {
-					// An official, unmodified core file is never pattern-scanned. If it changed since the last scan
+					// Later stages leave out an official, unmodified core file. If it was not one in the last scan
 					// (for example a modified file was restored), findings from its earlier content are closed.
-					if ( (int) $row['needs_scan'] ) {
-						$wpdb->update( $table, array( 'needs_scan' => 0 ), array( 'id' => $cursor ) );
-						Findings::resolve_stale_for_path( $path, $scan['id'] );
+					if ( (int) $row['needs_scan'] || Packages::CORE_TAG !== $row['scanned_rules'] ) {
+						$official[] = $cursor;
+						if ( (int) $row['needs_scan'] || '' !== $row['scanned_rules'] ) {
+							Findings::resolve_stale_for_path( $path, $scan['id'] );
+						}
 					}
 				} elseif ( '' !== $check['rule'] ) {
+					// The index does not notice a change that keeps the size and the time of a file.
+					if ( CoreIntegrity::MODIFIED === $verdict && ! (int) $row['needs_scan'] ) {
+						$row['sha256'] = self::sha256( Paths::abs( $path ), (int) $row['size'] );
+						$wpdb->update( $table, array( 'sha256' => $row['sha256'] ), array( 'id' => $cursor ) );
+					}
 					self::record( $scan, $path, Findings::CATEGORY_INTEGRITY, $check['rule'], $check['severity'], $row['sha256'] );
 					$state[ 'int_' . $verdict ] = ( isset( $state[ 'int_' . $verdict ] ) ? (int) $state[ 'int_' . $verdict ] : 0 ) + 1;
 					if ( CoreIntegrity::MODIFIED === $verdict ) {
 						$wpdb->update( $table, array( 'needs_scan' => 1 ), array( 'id' => $cursor ) );
 					}
 				}
+				if ( CoreIntegrity::OK !== $verdict && Packages::CORE_TAG === $row['scanned_rules'] ) {
+					$wpdb->update(
+						$table,
+						array(
+							'needs_scan'    => 1,
+							'scanned_rules' => '',
+						),
+						array( 'id' => $cursor )
+					);
+				}
 
 				if ( $is_php && $integrity->is_listed( $path ) ) {
 					$state['int_php_listed']   = ( isset( $state['int_php_listed'] ) ? (int) $state['int_php_listed'] : 0 ) + 1;
 					$state['int_php_modified'] = ( isset( $state['int_php_modified'] ) ? (int) $state['int_php_modified'] : 0 ) + ( CoreIntegrity::MODIFIED === $verdict ? 1 : 0 );
 				}
+			}
+			if ( $official ) {
+				$placeholders = implode( ',', array_fill( 0, count( $official ), '%d' ) );
+				$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET needs_scan = 0, scanned_rules = %s WHERE id IN ({$placeholders})", array_merge( array( Packages::CORE_TAG ), $official ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders built above.
 			}
 			$state['int_cursor'] = $cursor;
 		}
@@ -710,6 +781,18 @@ final class ScanRunner {
 			$result['severity'] = 'medium';
 		}
 		return $result;
+	}
+
+	/**
+	 * Whether a file is an official, unmodified WordPress core file.
+	 *
+	 * @param string $path    Stored path.
+	 * @param string $uploads Uploads prefix.
+	 * @return bool
+	 */
+	private static function is_official_core_file( $path, $uploads ) {
+		$sets = CoreChecksums::sets();
+		return ! empty( $sets ) && CoreIntegrity::OK === self::check_core_file( new CoreIntegrity( $sets ), $path, $uploads )['verdict'];
 	}
 
 	/**
@@ -773,9 +856,9 @@ final class ScanRunner {
 
 	/**
 	 * Packages stage: finds plugin and theme files that are identical to the release in the WordPress.org
-	 * directory. They are not pattern-scanned, and findings from earlier scans are closed.
+	 * directory. Later stages leave them out, and findings from earlier scans are closed.
 	 *
-	 * Everything that cannot be confirmed goes on to the signatures stage like any other file: paid and custom
+	 * Everything that cannot be confirmed goes on to the next stages like any other file: paid and custom
 	 * plugins and themes, versions that the directory does not have, changed files, files that are not part of
 	 * the release, and all files when WordPress.org cannot be reached.
 	 *
@@ -794,8 +877,9 @@ final class ScanRunner {
 				if ( $state['pkg_failed'] ) {
 					$scan['notes'] = self::append_note( $scan['notes'], __( 'Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files.', 'towerhound' ) );
 				}
-				$scan['stage'] = 'signatures';
-				$scan['state'] = self::signature_state( $state, $scan['id'] );
+				$state['known_cursor'] = 0;
+				$scan['stage']         = 'known';
+				$scan['state']         = $state;
 				break;
 			}
 			if ( ! self::compare_package( $scan, $state['pkg_queue'][ $pos ], $deadline ) ) {
@@ -820,10 +904,9 @@ final class ScanRunner {
 	private static function package_state( array $state ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'files' ) );
-		$rules = self::engine()->version();
 		$queue = array();
 		$dirs  = array();
-		$tags  = array( '' ); // Never an empty list.
+		$tags  = array( Packages::CORE_TAG );
 
 		foreach ( isset( $state['packages'] ) ? $state['packages'] : array() as $dir => $type ) {
 			$versions = Packages::versions( $type, Paths::abs( $dir ) );
@@ -838,7 +921,7 @@ final class ScanRunner {
 				'versions' => $versions,
 			);
 			foreach ( $versions as $version ) {
-				$tags[] = Packages::tag( $type, $dir, $version, $rules );
+				$tags[] = Packages::tag( $type, $dir, $version );
 			}
 		}
 		// Plugins first, because their checksums are small downloads. Copies of the same plugin follow each other.
@@ -900,7 +983,7 @@ final class ScanRunner {
 				break;
 			}
 
-			$tag      = Packages::tag( $package['type'], $package['dir'], $release['version'], self::engine()->version() );
+			$tag      = Packages::tag( $package['type'], $package['dir'], $release['version'] );
 			$original = array();
 			$finished = true;
 			foreach ( $rows as $row ) {
@@ -1021,6 +1104,59 @@ final class ScanRunner {
 	}
 
 	/**
+	 * Known stage: looks up the checksums from the file index in the list of known malicious files. It covers all files,
+	 * not only the changed ones, because the list may be new; nothing is read from the disk.
+	 *
+	 * @param array $scan     Scan row.
+	 * @param float $deadline Deadline.
+	 * @return array
+	 */
+	private static function stage_known( array $scan, $deadline ) {
+		$engine = self::engine();
+		do {
+			$rows = $engine->count_files() ? self::unverified( $scan['state']['known_cursor'], $scan['id'] ) : array();
+			foreach ( $rows as $row ) {
+				$rule = $engine->known_file( $row['sha256'] );
+				if ( '' !== $rule ) {
+					self::record( $scan, $row['path'], Findings::CATEGORY_FILE, $rule, 'critical', $row['sha256'] );
+				}
+				$scan['state']['known_cursor'] = (int) $row['id'];
+			}
+			if ( count( $rows ) < self::KNOWN_BATCH ) {
+				if ( ! RuleStore::is_lost() ) {
+					Findings::resolve_known( $scan['id'] );
+				}
+				$scan['stage'] = 'signatures';
+				$scan['state'] = self::signature_state( $scan['state'], $scan['id'] );
+				break;
+			}
+		} while ( ! self::out_of_time( $scan, $deadline ) );
+		return $scan;
+	}
+
+	/**
+	 * Files with a checksum that are not known to be original.
+	 *
+	 * @param int $cursor  Only rows after this ID.
+	 * @param int $scan_id Only files that this scan has seen, 0 for all.
+	 * @return array[] KNOWN_BATCH rows {id, path, size, sha256}, fewer at the end.
+	 */
+	private static function unverified( $cursor, $scan_id = 0 ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'files' ) );
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, path, size, sha256 FROM {$table} WHERE id > %d AND seen_scan >= %d AND sha256 <> '' AND (needs_scan = 1 OR scanned_rules NOT LIKE %s) ORDER BY id LIMIT %d",
+				$cursor,
+				$scan_id,
+				Packages::TAG_PREFIX . '%',
+				self::KNOWN_BATCH
+			),
+			ARRAY_A
+		);
+	}
+
+	/**
 	 * Initial state of the signatures stage.
 	 *
 	 * @param array $state   Current state.
@@ -1049,7 +1185,7 @@ final class ScanRunner {
 		$table   = esc_sql( Schema::table( 'files' ) );
 		$cursor  = isset( $state['sig_cursor'] ) ? (int) $state['sig_cursor'] : 0;
 		$engine  = self::engine();
-		$rules   = $engine->version();
+		$rules   = $engine->code_version();
 		$uploads = Paths::uploads_prefix();
 		$max     = (int) Settings::get( 'scan_max_file_mb' ) * 1048576;
 
@@ -1096,7 +1232,7 @@ final class ScanRunner {
 		foreach ( self::match_file( $row['path'], (int) $row['size'], $engine, $uploads, $max ) as $m ) {
 			self::record( $scan, $row['path'], Findings::CATEGORY_FILE, $m['id'], $m['severity'], $row['sha256'], $m['line'], $m['excerpt'] );
 		}
-		Findings::resolve_stale_for_path( $row['path'], $scan['id'] );
+		Findings::resolve_stale_for_path( $row['path'], $scan['id'], RuleStore::is_lost() ? $row['sha256'] : '' );
 	}
 
 	/**
@@ -1162,7 +1298,7 @@ final class ScanRunner {
 	 *
 	 * @param array $finding Finding row.
 	 * @return string "resolved" when this finding was closed, "open" when it still applies, "unknown" when it could
-	 *                not be decided (unreadable file, or no core checksums).
+	 *                not be decided (unreadable file, no core checksums, or the signatures are lost).
 	 */
 	public static function recheck( array $finding ) {
 		$path    = $finding['path'];
@@ -1207,8 +1343,21 @@ final class ScanRunner {
 				Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $m['id'], $m['severity'], $m['line'], $m['excerpt'], $sha );
 				$confirmed[] = $m['id'];
 			}
+			$known = self::engine()->known_file( $sha );
+			if ( '' !== $known ) {
+				Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $known, 'critical', 0, '', $sha );
+				$confirmed[] = $known;
+			}
+			if ( RuleStore::is_lost() ) {
+				Findings::resolve_except( $path, Findings::CATEGORY_FILE, $confirmed, $sha );
+				if ( Findings::CATEGORY_FILE === $finding['category'] && $finding['sha256'] === $sha && ! in_array( $finding['rule_id'], $confirmed, true ) ) {
+					return 'unknown';
+				}
+			}
 		}
-		Findings::resolve_except( $path, Findings::CATEGORY_FILE, $confirmed );
+		if ( ! RuleStore::is_lost() || ! isset( $known ) ) {
+			Findings::resolve_except( $path, Findings::CATEGORY_FILE, $confirmed );
+		}
 
 		$fresh = Findings::get( (int) $finding['id'] );
 		return $fresh && 'resolved' !== $fresh['status'] ? 'open' : 'resolved';
