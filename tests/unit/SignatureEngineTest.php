@@ -193,10 +193,14 @@ final class SignatureEngineTest extends TestCase {
 			'names'               => array( 'server.search_redirect', 'google', "\nRewriteRul ^ https://", 'RewriteCond %{HTTP_REFERER} ' ),
 			'spaces in php.ini'   => array( 'server.prepend_from_uploads', ' ', '! /tmp/', 'auto_prepend_file' ),
 			'values'              => array( 'server.prepend_from_uploads', "auto_prepend_file=\r", ' /tmp/' ),
+			'one long value'      => array( 'server.prepend_from_uploads', 'auto_prepend_file=/', ' /tmp/' ),
+			'comments'            => array( 'server.prepend_from_uploads', "# auto_prepend_file=/tmp/a\n", 'auto_prepend_file=' ),
+			'continued lines'     => array( 'server.prepend_from_uploads', "\\\n#", ' /tmp/', 'auto_prepend_file' ),
 			'types'               => array( 'server.php_handler_for_media', 'AddType application/x-httpd-php ', '.png2 ' ),
 			'spaces in a request' => array( 'php.include_request', ' ', '; $_GET', '<?php include' ),
 			'spaces in a path'    => array( 'php.include_image', ' ', "; 'a.png2'", '<?php include' ),
 			'uploads'             => array( 'php.upload_by_name', 'move_uploaded_file($_FILES[', "] ['tmp_name'], ['name'] )", '<?php ' ),
+			'spaces in uploads'   => array( 'php.upload_by_name', ' ', '; [', '<?php move_uploaded_file($_FILES[' ),
 		);
 		foreach ( $cases as $name => $case ) {
 			$cases[ $name ] = array( $case[0], ( isset( $case[3] ) ? $case[3] : '' ) . str_repeat( $case[1], (int) ( $size / strlen( $case[1] ) ) ) . $case[2] );
@@ -219,6 +223,7 @@ final class SignatureEngineTest extends TestCase {
 	public function test_server_files_that_look_different() {
 		$cond = "RewriteCond %{HTTP_REFERER} (google|bing) [NC,OR]\n";
 		$rule = "RewriteRule ^(.*)$ https://spam.example/ [R,L]\n";
+		$bom  = "\xEF\xBB\xBF";
 		foreach ( array(
 			array( 'server.search_redirect', true, "RewriteEngine On\r\n  rewritecond\t%{HTTP_REFERER} .yandex. [NC]\r\n\r\n  $rule" ),
 			array( 'server.search_redirect', true, "RewriteRule ^a$ /b\n" . str_repeat( "RewriteCond %{REQUEST_URI} !^/x\n", 200 ) . $cond . str_repeat( "RewriteCond %{REQUEST_URI} !^/x\n", 200 ) . $rule ),
@@ -228,11 +233,28 @@ final class SignatureEngineTest extends TestCase {
 			array( 'server.prepend_from_uploads', true, "; x\rauto_append_file = \"/tmp/a\"" ),
 			array( 'server.prepend_from_uploads', true, "Options -Indexes\n\tphp_admin_value\tauto_prepend_file\t'/x/uploads/a.php'" ),
 			array( 'server.prepend_from_uploads', false, "; auto_prepend_file = /tmp/a\nauto_prepend_file =\n" ),
+			array( 'server.prepend_from_uploads', true, 'SetEnv PHP_VALUE "auto_prepend_file=/tmp/a.php"' ),
+			array( 'server.prepend_from_uploads', true, "# x\n  SetEnv PHP_VALUE \"display_errors=0 \\\n auto_prepend_file = \\\"/tmp/a.php\\\"\"" ),
+			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\" PHP_ADMIN_VALUE=auto_append_file=/x/uploads/a.php\n" ),
+			// The server joins these lines, so the second one is no comment.
+			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\\\n#|.*\" PHP_VALUE=auto_prepend_file=/tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', true, 'php_value auto_prepend_file ' . str_repeat( '/.', 5000 ) . '/tmp/a.php' ),
+			array( 'server.prepend_from_uploads', false, "  # SetEnv PHP_VALUE \"auto_prepend_file=/tmp/a.php\"\n\t; auto_prepend_file=/tmp/a\n" ),
+			array( 'server.prepend_from_uploads', false, "php_value auto_prepend_file /home/x/wordfence-waf.php\n# /tmp/\n" ),
+			array( 'server.prepend_from_uploads', true, $bom . 'auto_prepend_file=/tmp/a.php' ),
+			array( 'server.search_redirect', true, $bom . $cond . $rule ),
+			array( 'server.php_handler_for_media', true, $bom . 'AddType application/x-httpd-php .jpg' ),
 			array( 'server.php_handler_for_media', true, "<IfModule x>\n  AddHandler application/x-httpd-php .php .png\n" ),
 			array( 'server.php_handler_for_media', false, "AddType application/x-httpd-php .php\nAddType image/png .png\n" ),
 		) as $case ) {
 			$this->assertSame( $case[1], in_array( $case[0], array_column( $this->engine()->scan( $case[2], FileTypes::SERVER ), 'id' ), true ), $case[2] );
 		}
+	}
+
+	public function test_an_upload_with_a_long_index() {
+		$index = str_repeat( ' ', 300 ) . "'f'" . str_repeat( ' ', 300 );
+		$code  = "<?php move_uploaded_file(\$_FILES[$index]['tmp_name'], \$_FILES[$index]['name']);";
+		$this->assertContains( 'php.upload_by_name', array_column( $this->engine()->scan( $code, FileTypes::PHP ), 'id' ) );
 	}
 
 	/**
