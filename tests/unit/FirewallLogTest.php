@@ -93,6 +93,64 @@ final class FirewallLogTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Result for a request with these form fields.
+	 *
+	 * @param array $post Form fields.
+	 * @return array|null
+	 */
+	private function inspect( array $post ) {
+		$_GET    = array();
+		$_POST   = $post;
+		$_SERVER = array();
+		return Firewall::evaluate();
+	}
+
+	public function test_an_attack_cannot_hide_behind_padding() {
+		$attack = '1 UNION SELECT 1';
+		$this->assertSame( 'sqli', $this->inspect( array_fill( 0, 1001, 'two words' ) + array( 'z' => $attack ) )['category'] );
+		$this->assertSame( 'sqli', $this->inspect( array( 'a' => str_repeat( ' ', 65536 ) . $attack ) )['category'] );
+		$this->assertSame( 'sqli', $this->inspect( array( 'a' => str_repeat( 'b', 3000000 ), 'z' => $attack ) )['category'] );
+		$this->assertSame( 'sqli', $this->inspect( array( 'a' => ';base64,' . str_repeat( 'b', 3000000 ) . $attack ) )['category'] );
+		$this->assertSame( 'xss', $this->inspect( array( 'a' => '/*' . str_repeat( '/*', 40000 ) . '<script>' ) )['category'] );
+
+		$deep = $attack;
+		for ( $i = 0; $i < 60; $i++ ) {
+			$deep = array( 'a' => $deep );
+		}
+		$this->assertSame( 'sqli', $this->inspect( $deep )['category'] );
+	}
+
+	public function test_what_is_not_looked_at_is_reported() {
+		$attack = '1 UNION SELECT 1';
+		$hit    = $this->inspect( array( 'a' => str_repeat( 'two words ', 250000 ), 'z' => $attack ) );
+		$this->assertSame( array( 'limit', 'request.limit', 'body:a' ), array( $hit['category'], $hit['id'], $hit['location'] ) );
+		$this->assertSame( 'limit', $this->inspect( array_fill( 0, 50001, 'two words' ) + array( 'z' => $attack ) )['category'] );
+
+		// Files that are encoded in a field, and long lists of plain values, are not what this is about.
+		$file = base64_encode( random_bytes( 3000000 ) );
+		$this->assertNull( $this->inspect( array( 'a' => $file, 'b' => 'data:image/png;base64,' . $file ) ) );
+		$this->assertNull( $this->inspect( array( 'html' => '<p>It is me:</p><img src="data:image/png;base64,' . $file . '">' ) ) );
+		$this->assertNull( $this->inspect( array_fill( 0, 300000, 'plain' ) ) );
+	}
+
+	public function test_code_in_an_encoded_file() {
+		$code = base64_encode( " <?php system('id');" );
+		foreach ( array( 'data:image/png;base64,' . $code, 'data:text/plain;base64,' . $code, 'data://text/plain;base64,' . $code, 'data:image/png;base64,' . base64_encode( '<?=`id`;' ) ) as $value ) {
+			$this->assertNotNull( $this->inspect( array( 'page' => $value ) ), $value );
+		}
+		$this->assertNull( $this->inspect( array( 'a' => 'data:image/svg+xml;base64,' . base64_encode( '<?xml version="1.0"?><svg/>' ) ) ) );
+	}
+
+	public function test_which_fields_hold_a_secret() {
+		foreach ( array( 'pwd', 'pass1', 'pass2', 'pass1-text', 'user_pass', 'post_password', 'password', 'newPassword', 'smtp_pass', 'access_token', 'stripeToken', 'client_secret' ) as $name ) {
+			$this->assertNull( $this->inspect( array( $name => '1 UNION SELECT 1' ) ), $name );
+		}
+		foreach ( array( 'passenger', 'compass', 'bypass', 'passport_no', 'secretary', 'tokenize' ) as $name ) {
+			$this->assertNotNull( $this->inspect( array( $name => '1 UNION SELECT 1' ) ), $name );
+		}
+	}
+
 	public function test_sanitizing_first_would_hide_the_attack() {
 		$_POST   = array( 'q' => sanitize_text_field( '<script>alert(1)</script>' ) );
 		$_GET    = array();

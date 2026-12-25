@@ -14,6 +14,7 @@ use TowerHound\Admin\Ui;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Settings;
 
@@ -321,6 +322,9 @@ final class FirewallScreen {
 		echo '</span><div class="th-your-ip" role="status">';
 		Ui::icon( 'ok', 18 );
 		echo '<span>' . esc_html__( 'Your address right now:', 'towerhound' ) . ' <span class="th-mono" data-th-my-ip>' . esc_html( $ips[ $current ] ) . '</span></span></div>';
+		if ( 'cf_connecting_ip' === $current || Cloudflare::is_in_front() ) {
+			echo '<p class="th-muted">' . esc_html__( 'Your site is behind Cloudflare. Let nobody reach your server directly: use a Cloudflare Tunnel, or authenticated origin pulls with a certificate of your own. Otherwise visitors can go around Cloudflare and fake their address. Allowing only Cloudflare’s addresses is not enough, because anyone with an account can send requests from them.', 'towerhound' ) . '</p>';
+		}
 		Ui::row_end();
 	}
 }

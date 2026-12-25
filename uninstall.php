@@ -25,6 +25,7 @@ delete_option( 'towerhound_scan_lock' );
 delete_option( 'towerhound_live' );
 delete_option( 'towerhound_live_panel' );
 delete_option( 'towerhound_server' );
+delete_option( 'towerhound_cloudflare' );
 
 global $wpdb;
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'towerhound_lock_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

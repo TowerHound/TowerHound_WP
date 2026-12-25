@@ -14,6 +14,7 @@ use TowerHound\Repair\Repairs;
 use TowerHound\Repair\SafeFile;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
+use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Paths;
 use TowerHound\Support\Schema;
@@ -204,9 +205,9 @@ final class Commands {
 				$least = false !== strpos( $ip, ':' ) ? self::MIN_BITS_IPV6 : self::MIN_BITS_IPV4;
 				return in_array( $args['seconds'], array_values( Blocks::DURATIONS ), true )
 					&& ( ! $is_range || (int) $parts[1] >= $least )
-					&& Ip::is_public( $parts[0] ) && ! Ip::overlaps( $ip, Ip::CLOUDFLARE_RANGES );
+					&& Ip::is_public( $parts[0] ) && ! Ip::overlaps( $ip, Cloudflare::RANGES );
 			case 'ip.allow':
-				return ! $is_range && Ip::is_public( $ip ) && ! Ip::overlaps( $ip, Ip::CLOUDFLARE_RANGES );
+				return ! $is_range && Ip::is_public( $ip ) && ! Ip::overlaps( $ip, Cloudflare::RANGES );
 			case 'login.unlock':
 				return ! $is_range;
 			default:

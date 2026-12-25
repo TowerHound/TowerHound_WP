@@ -133,6 +133,7 @@ final class Labels {
 			'probe'   => __( 'Sensitive file probe', 'towerhound' ),
 			'address' => __( 'Blocked address', 'towerhound' ),
 			'login'   => __( 'Login lockout', 'towerhound' ),
+			'limit'   => __( 'Too large to check completely, let through', 'towerhound' ),
 		);
 		return isset( $labels[ $category ] ) ? $labels[ $category ] : $category;
 	}

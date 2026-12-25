@@ -46,6 +46,9 @@ class TowerHound_Counting_Database {
 }
 
 function get_option( $name, $fallback = false ) {
+	if ( 'siteurl' === $name && isset( $GLOBALS['th_siteurl'] ) ) {
+		return $GLOBALS['th_siteurl']; // WP_SITEURL in wp-config.php.
+	}
 	$store = $GLOBALS['th_options'];
 	if ( empty( $store[ $name ]['autoload'] ) ) {
 		$GLOBALS['wpdb']->queries[] = 'SELECT option ' . $name;
@@ -62,6 +65,19 @@ function update_option( $name, $value, $autoload = null ) {
 		'autoload' => true === $autoload,
 	);
 	return true;
+}
+function wp_load_alloptions() {
+	return array_map(
+		function ( $option ) {
+			return $option['value'];
+		},
+		array_filter(
+			$GLOBALS['th_options'],
+			function ( $option ) {
+				return $option['autoload'];
+			}
+		)
+	);
 }
 function add_option( $name, $value, $deprecated = '', $autoload = null ) {
 	return ! isset( $GLOBALS['th_options'][ $name ] ) && update_option( $name, $value, $autoload );

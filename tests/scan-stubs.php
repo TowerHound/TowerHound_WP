@@ -1,6 +1,6 @@
 <?php
 /**
- * A site that can be scanned: the tables of the scanner are real ones in SQLite, made from the statements of the Schema
+ * A site that can be scanned: the tables of the scanner, the firewall and the logins are real ones in SQLite, made from the statements of the Schema
  * class. The other tables are those of connect-stubs.php.
  *
  * @package TowerHound
@@ -9,7 +9,7 @@
 require_once __DIR__ . '/connect-stubs.php';
 
 class TowerHound_Scan_Database extends TowerHound_Command_Database {
-	const TABLES = '/\bwp_th_(?:files|scans|changes|findings)\b/';
+	const TABLES = '/\bwp_th_(?:files|scans|changes|findings|firewall_log|login_failures|lockouts)\b/';
 
 	/** The server ends the request at this statement: nothing is written after it, until the next request starts. */
 	public $dies_at = '';
@@ -20,7 +20,7 @@ class TowerHound_Scan_Database extends TowerHound_Command_Database {
 	public function __construct() {
 		$this->pdo = new PDO( 'sqlite::memory:' );
 		$this->pdo->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION );
-		preg_match_all( "/CREATE TABLE \{\\\$t\['(files|scans|changes|findings)'\]\} \((.*?)\n\) /s", file_get_contents( dirname( __DIR__ ) . '/src/Support/Schema.php' ), $tables, PREG_SET_ORDER );
+		preg_match_all( "/CREATE TABLE \{\\\$t\['(files|scans|changes|findings|firewall_log|login_failures|lockouts)'\]\} \((.*?)\n\) /s", file_get_contents( dirname( __DIR__ ) . '/src/Support/Schema.php' ), $tables, PREG_SET_ORDER );
 		foreach ( $tables as $table ) {
 			$columns = preg_replace( '/^\s*(?:PRIMARY |UNIQUE )?KEY .*$/m', '', $table[2] );
 			$columns = str_replace( array( 'bigint(20) unsigned NOT NULL AUTO_INCREMENT', ' unsigned' ), array( 'INTEGER PRIMARY KEY', '' ), $columns );

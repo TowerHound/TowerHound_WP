@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema::table().
 
 /**
- * Stores blocked requests and login lockouts.
+ * Stores blocked requests, login lockouts and requests that the firewall could not check completely ("limit").
  */
 final class Log {
 
@@ -105,7 +105,7 @@ final class Log {
 	}
 
 	/**
-	 * Lists blocked requests, newest first. Login lockouts are not included.
+	 * Lists blocked requests and those that were not checked completely, newest first. Login lockouts are not included.
 	 *
 	 * @param int    $limit  Page size.
 	 * @param string $search Part of the IP address or request address, empty for all.
@@ -119,7 +119,7 @@ final class Log {
 	}
 
 	/**
-	 * Number of blocked requests that match a search.
+	 * Number of requests in the list, see requests().
 	 *
 	 * @param string $search Part of the IP address or request address, empty for all.
 	 * @return int
@@ -141,11 +141,11 @@ final class Log {
 	public static function find_ips( $search, $limit ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT ip, COUNT(*) AS n, MAX(created_at) AS last FROM {$table} WHERE ip LIKE %s AND category <> 'login' GROUP BY ip ORDER BY last DESC LIMIT %d", $wpdb->esc_like( $search ) . '%', $limit ), ARRAY_A );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT ip, COUNT(*) AS n, MAX(created_at) AS last FROM {$table} WHERE ip LIKE %s AND category NOT IN ('login', 'limit') GROUP BY ip ORDER BY last DESC LIMIT %d", $wpdb->esc_like( $search ) . '%', $limit ), ARRAY_A );
 	}
 
 	/**
-	 * Blocked requests per hour. Login lockouts are not included.
+	 * Blocked requests per hour, without login lockouts and requests that were let through.
 	 *
 	 * @param int $since Unix time of the start of the first hour.
 	 * @param int $hours Number of hours.
@@ -155,7 +155,7 @@ final class Log {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$bars  = array_fill( 0, $hours, 0 );
-		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT FLOOR((created_at - %d) / 3600) AS slot, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category <> 'login' GROUP BY slot", $since, $since ), ARRAY_A );
+		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT FLOOR((created_at - %d) / 3600) AS slot, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category NOT IN ('login', 'limit') GROUP BY slot", $since, $since ), ARRAY_A );
 		foreach ( $rows as $row ) {
 			$slot = min( $hours - 1, (int) $row['slot'] );
 			if ( isset( $bars[ $slot ] ) ) {
@@ -166,7 +166,7 @@ final class Log {
 	}
 
 	/**
-	 * Blocked requests per attack type, most frequent first. Login lockouts are not included.
+	 * Blocked requests per attack type, most frequent first, without login lockouts and requests that were let through.
 	 *
 	 * @param int $since Unix time.
 	 * @return int[] Category => count.
@@ -175,7 +175,7 @@ final class Log {
 		global $wpdb;
 		$table  = esc_sql( Schema::table( 'firewall_log' ) );
 		$counts = array();
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT category, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category <> 'login' GROUP BY category ORDER BY n DESC, category", $since ), ARRAY_A ) as $row ) {
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT category, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category NOT IN ('login', 'limit') GROUP BY category ORDER BY n DESC, category", $since ), ARRAY_A ) as $row ) {
 			$counts[ $row['category'] ] = (int) $row['n'];
 		}
 		return $counts;
