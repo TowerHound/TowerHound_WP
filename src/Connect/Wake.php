@@ -54,14 +54,9 @@ final class Wake {
 	 * Sends the answer and goes on without the other side.
 	 */
 	private static function answer() {
-		ignore_user_abort( true );
 		status_header( 204 );
 		nocache_headers();
-		if ( function_exists( 'fastcgi_finish_request' ) ) {
-			fastcgi_finish_request();
-		} elseif ( function_exists( 'litespeed_finish_request' ) ) {
-			litespeed_finish_request();
-		} else {
+		if ( ! self::hang_up() ) {
 			if ( ! headers_sent() ) {
 				header( 'Connection: close' );
 			}
@@ -70,5 +65,27 @@ final class Wake {
 			}
 			flush();
 		}
+	}
+
+	/**
+	 * Ends the answer where PHP can do that before it ends itself. What comes after it does not keep the visitor waiting,
+	 * nor their next request, which could need the session.
+	 *
+	 * @return bool Whether the other side is gone.
+	 */
+	public static function hang_up() {
+		ignore_user_abort( true );
+		if ( function_exists( 'session_status' ) && PHP_SESSION_ACTIVE === session_status() ) {
+			session_write_close();
+		}
+		if ( function_exists( 'fastcgi_finish_request' ) ) {
+			fastcgi_finish_request();
+			return true;
+		}
+		if ( function_exists( 'litespeed_finish_request' ) ) {
+			litespeed_finish_request();
+			return true;
+		}
+		return false;
 	}
 }

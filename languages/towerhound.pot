@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T22:01:05+00:00\n"
+"POT-Creation-Date: 2026-12-25T11:41:39+00:00\n"
 "Project-Id-Version: TowerHound 0.7.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/towerhound\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -491,7 +491,7 @@ msgid "Last scan"
 msgstr ""
 
 #: src/Admin/AdminPage.php:366
-#: src/Admin/Screens/ConnectScreen.php:197
+#: src/Admin/Screens/ConnectScreen.php:203
 msgid "Never"
 msgstr ""
 
@@ -504,8 +504,8 @@ msgstr ""
 #: src/Admin/AdminPage.php:375
 #: src/Admin/Screens/ConnectScreen.php:75
 #: src/Admin/Screens/ConnectScreen.php:106
-#: src/Admin/Screens/ConnectScreen.php:244
-#: src/Admin/Screens/ConnectScreen.php:315
+#: src/Admin/Screens/ConnectScreen.php:250
+#: src/Admin/Screens/ConnectScreen.php:321
 msgid "Connect this site"
 msgstr ""
 
@@ -1320,7 +1320,7 @@ msgid "Show more"
 msgstr ""
 
 #: src/Admin/Screens/BlocksScreen.php:150
-#: src/Admin/Screens/ConnectScreen.php:257
+#: src/Admin/Screens/ConnectScreen.php:263
 msgid "Allowed"
 msgstr ""
 
@@ -1693,186 +1693,194 @@ msgstr ""
 msgid "Results of what you start in the panel"
 msgstr ""
 
+#: src/Admin/Screens/ConnectScreen.php:197
+msgid "Only with a paid plan, while someone has the live traffic of the site open in the panel"
+msgstr ""
+
 #: src/Admin/Screens/ConnectScreen.php:199
+msgid "For each request: IP address of the visitor, time, method, path without query string, status, and whether TowerHound blocked it. Deleted within 48 hours"
+msgstr ""
+
+#: src/Admin/Screens/ConnectScreen.php:205
 msgid "Content of your files, or the code that was found"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:200
+#: src/Admin/Screens/ConnectScreen.php:206
 msgid "Anything from your database or wp-config.php"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:201
-msgid "Users of your site, addresses of visitors, passwords"
+#: src/Admin/Screens/ConnectScreen.php:207
+msgid "Users of your site, passwords, cookies, what visitors enter in forms"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:205
+#: src/Admin/Screens/ConnectScreen.php:211
 msgid "What is sent to TowerHound"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:205
+#: src/Admin/Screens/ConnectScreen.php:211
 msgid "Nothing before you connect the site. After that:"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:224
+#: src/Admin/Screens/ConnectScreen.php:230
 msgid "Did this site move, or is it a copy?"
 msgstr ""
 
 #. translators: 1: registered address, 2: current address.
-#: src/Admin/Screens/ConnectScreen.php:226
+#: src/Admin/Screens/ConnectScreen.php:232
 #, php-format
 msgid "TowerHound knows this site as %1$s, but its address is now %2$s. Scans and protection go on. Until this is settled, nothing can be done on this site from the panel, and its results do not show up there."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:226
+#: src/Admin/Screens/ConnectScreen.php:232
 msgid "unknown"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:227
+#: src/Admin/Screens/ConnectScreen.php:233
 msgid "It moved:"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:227
+#: src/Admin/Screens/ConnectScreen.php:233
 msgid "open the panel and confirm the new address there."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:227
+#: src/Admin/Screens/ConnectScreen.php:233
 msgid "It is a copy, such as a staging site:"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:227
+#: src/Admin/Screens/ConnectScreen.php:233
 msgid "separate it from the original and connect it as a site of its own. The original stays connected."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:232
+#: src/Admin/Screens/ConnectScreen.php:238
 msgid "Separate this copy"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:240
+#: src/Admin/Screens/ConnectScreen.php:246
 msgid "Connection to TowerHound"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:243
+#: src/Admin/Screens/ConnectScreen.php:249
 msgid "Waiting for your confirmation"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:243
+#: src/Admin/Screens/ConnectScreen.php:249
 msgid "Not connected"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:244
+#: src/Admin/Screens/ConnectScreen.php:250
 msgid "Scans start once the site is connected. The firewall and login protection work without it."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:244
-#: src/Admin/Screens/ConnectScreen.php:331
+#: src/Admin/Screens/ConnectScreen.php:250
+#: src/Admin/Screens/ConnectScreen.php:337
 msgid "See the registration"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:247
+#: src/Admin/Screens/ConnectScreen.php:253
 msgid "Connected"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:253
+#: src/Admin/Screens/ConnectScreen.php:259
 msgid "Not part of the free plan"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:255
+#: src/Admin/Screens/ConnectScreen.php:261
 msgid "Scans and checks only (TOWERHOUND_MONITOR_ONLY)"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:260
+#: src/Admin/Screens/ConnectScreen.php:266
 msgid "Key"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:260
+#: src/Admin/Screens/ConnectScreen.php:266
 msgid "Unknown"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:261
+#: src/Admin/Screens/ConnectScreen.php:267
 msgid "Plan"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:261
+#: src/Admin/Screens/ConnectScreen.php:267
 msgid "Paid"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:261
+#: src/Admin/Screens/ConnectScreen.php:267
 msgid "Free"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:262
+#: src/Admin/Screens/ConnectScreen.php:268
 msgid "Registered address"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:263
+#: src/Admin/Screens/ConnectScreen.php:269
 msgid "Last contact"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:264
+#: src/Admin/Screens/ConnectScreen.php:270
 msgid "Changes from the panel"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:273
+#: src/Admin/Screens/ConnectScreen.php:279
 msgid "Use another key"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:273
+#: src/Admin/Screens/ConnectScreen.php:279
 msgid "Change the key"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:274
+#: src/Admin/Screens/ConnectScreen.php:280
 msgid "Disconnect this site"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:276
+#: src/Admin/Screens/ConnectScreen.php:282
 msgid "Scans stop until you connect the site again, and it is removed from your TowerHound panel. The firewall, login protection, settings and earlier results stay."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:278
+#: src/Admin/Screens/ConnectScreen.php:284
 msgid "Disconnect"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:292
+#: src/Admin/Screens/ConnectScreen.php:298
 msgid "The TowerHound account of this site is closed. Scans and protection go on, but the site does not show up in the panel."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:294
+#: src/Admin/Screens/ConnectScreen.php:300
 msgid "TowerHound does not accept the requests of this site because the clock of the server is wrong. Ask your host to correct it. Scans and protection go on."
 msgstr ""
 
 #. translators: %s: day and time.
-#: src/Admin/Screens/ConnectScreen.php:297
+#: src/Admin/Screens/ConnectScreen.php:303
 #, php-format
 msgid "TowerHound has not recognized this site since %s. If this does not change within a day, the connection ends and you can connect the site again. Scans and protection go on."
 msgstr ""
 
 #. translators: %s: day and time.
-#: src/Admin/Screens/ConnectScreen.php:300
+#: src/Admin/Screens/ConnectScreen.php:306
 #, php-format
 msgid "TowerHound could not be reached since %s. It is tried again every few minutes. Scans and protection go on."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:315
+#: src/Admin/Screens/ConnectScreen.php:321
 msgid "These are earlier results. New scans start once the site is connected to TowerHound."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:329
+#: src/Admin/Screens/ConnectScreen.php:335
 msgid "TowerHound is waiting for you to confirm the email it sent. Scans start after that."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:330
+#: src/Admin/Screens/ConnectScreen.php:336
 msgid "TowerHound protects your logins and blocks attacks, but it does not scan your site yet. It needs a free key for that."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:331
+#: src/Admin/Screens/ConnectScreen.php:337
 msgid "Get a key"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:340
+#: src/Admin/Screens/ConnectScreen.php:346
 msgid "Open the TowerHound panel"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:340
+#: src/Admin/Screens/ConnectScreen.php:346
 msgid "(opens in a new tab)"
 msgstr ""
 

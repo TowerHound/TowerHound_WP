@@ -20,8 +20,10 @@ $towerhound_settings = get_option( 'towerhound_settings', array() );
 wp_clear_scheduled_hook( 'towerhound_daily' );
 wp_clear_scheduled_hook( 'towerhound_scan_tick' );
 wp_clear_scheduled_hook( 'towerhound_traffic_expire' );
+wp_clear_scheduled_hook( 'towerhound_traffic_send' );
 delete_option( 'towerhound_scan_lock' );
 delete_option( 'towerhound_live' );
+delete_option( 'towerhound_live_panel' );
 delete_option( 'towerhound_server' );
 
 global $wpdb;

@@ -17,17 +17,19 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema::table().
 
 /**
- * Records requests while an administrator looks at the live traffic screen.
+ * Records requests while an administrator looks at the live traffic screen, here or in the panel.
  *
  * The open screen asks for new requests every few seconds, and each time watch() moves the end of the recording a
  * little further. When the screen is closed nobody moves it any more, so the recording ends by itself. The time it
- * ends is an autoloaded option: outside of a recording a request costs one comparison and no database query.
+ * ends is an autoloaded option: outside of a recording a request costs two comparisons and no database query. The panel
+ * has an end of its own, because only what was recorded for it is sent there, see PanelTraffic.
  *
  * The path of a request is recorded, but never its query string, form fields, cookies or referrer.
  */
 final class Traffic {
 
 	const OPTION   = 'towerhound_live'; // Unix time until which requests are recorded, 0 when nobody is watching.
+	const PANEL    = 'towerhound_live_panel'; // The same for the screen in the panel.
 	const HOOK     = 'towerhound_traffic_expire';
 	const WINDOW   = 90; // Seconds that a recording goes on after the last sign of an open screen.
 	const RENEW    = 60; // The option is written again only when less than this many seconds are left.
@@ -50,10 +52,11 @@ final class Traffic {
 	private static $blocked = false;
 
 	/**
-	 * Creates the option when it does not exist, see Blocks::install().
+	 * Creates the options when they do not exist, see Blocks::install().
 	 */
 	public static function install() {
 		add_option( self::OPTION, 0, '', true );
+		add_option( self::PANEL, 0, '', true );
 	}
 
 	/**
@@ -72,7 +75,37 @@ final class Traffic {
 	 * @return bool
 	 */
 	public static function is_recording() {
-		return (int) get_option( self::OPTION, 0 ) > time();
+		return (int) get_option( self::OPTION, 0 ) > time() || self::is_for_panel();
+	}
+
+	/**
+	 * Whether requests are recorded for the screen in the panel right now.
+	 *
+	 * @return bool
+	 */
+	public static function is_for_panel() {
+		return self::panel_end() > time();
+	}
+
+	/**
+	 * Until when requests are recorded for the panel.
+	 *
+	 * @return int Unix time, 0 when nobody is watching.
+	 */
+	public static function panel_end() {
+		return (int) get_option( self::PANEL, 0 );
+	}
+
+	/**
+	 * Starts the recording for the panel, keeps it going or ends it.
+	 *
+	 * @param int $seconds Seconds from now, 0 to end it.
+	 */
+	public static function watch_for_panel( $seconds ) {
+		update_option( self::PANEL, $seconds > 0 ? time() + $seconds : 0, true );
+		if ( $seconds > 0 ) {
+			self::plan_deletion();
+		}
 	}
 
 	/**
@@ -84,9 +117,16 @@ final class Traffic {
 			return;
 		}
 		update_option( self::OPTION, $now + self::WINDOW, true );
+		self::plan_deletion();
+	}
+
+	/**
+	 * Deletes what is too old or too much, and plans the next time.
+	 */
+	private static function plan_deletion() {
 		self::prune();
 		if ( ! wp_next_scheduled( self::HOOK ) ) {
-			wp_schedule_single_event( $now + self::KEEP - HOUR_IN_SECONDS, self::HOOK );
+			wp_schedule_single_event( time() + self::KEEP - HOUR_IN_SECONDS, self::HOOK );
 		}
 	}
 
@@ -200,6 +240,17 @@ final class Traffic {
 	}
 
 	/**
+	 * ID of the newest request.
+	 *
+	 * @return int 0 when there is none.
+	 */
+	public static function last_id() {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'traffic' ) );
+		return (int) $wpdb->get_var( "SELECT MAX(id) FROM {$table}" );
+	}
+
+	/**
 	 * Scheduled while there are requests: deletes those that are about to reach the maximum age and plans the next run.
 	 * It runs an hour at a time and one hour early, so no request gets older than 48 hours between two runs.
 	 */
@@ -234,6 +285,7 @@ final class Traffic {
 		$table = esc_sql( Schema::table( 'traffic' ) );
 		$wpdb->query( "DELETE FROM {$table}" );
 		update_option( self::OPTION, 0, true );
+		update_option( self::PANEL, 0, true );
 		wp_clear_scheduled_hook( self::HOOK );
 	}
 }

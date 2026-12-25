@@ -10,6 +10,7 @@ namespace TowerHound;
 use TowerHound\Admin\AdminPage;
 use TowerHound\Cli\Command;
 use TowerHound\Connect\Commands;
+use TowerHound\Connect\PanelTraffic;
 use TowerHound\Connect\Sync;
 use TowerHound\Connect\Wake;
 use TowerHound\Firewall\Blocks;
@@ -61,6 +62,7 @@ final class Plugin {
 		add_action( 'wp_ajax_nopriv_' . Probe::ACTION, array( Probe::class, 'answer' ) );
 		add_action( Sync::HOOK, array( Sync::class, 'cron' ) );
 		Wake::register();
+		PanelTraffic::register();
 
 		if ( is_admin() ) {
 			AdminPage::register();
@@ -91,6 +93,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::DAILY_HOOK );
 		wp_clear_scheduled_hook( ScanRunner::CRON_HOOK );
 		wp_clear_scheduled_hook( Sync::HOOK );
+		wp_clear_scheduled_hook( PanelTraffic::HOOK );
 		delete_option( ScanRunner::LOCK_OPTION );
 		Traffic::clear();
 	}
