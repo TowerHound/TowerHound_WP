@@ -53,6 +53,27 @@ final class Store {
 	}
 
 	/**
+	 * Replaces a value if it is still the one that was read. The database does this in one step, so a value that another
+	 * request changed or deleted in the meantime is not overwritten or brought back.
+	 *
+	 * @param string $name      Name.
+	 * @param string $old       Value that was read, empty for none.
+	 * @param string $new_value New value, not empty. It never expires.
+	 * @return bool False when it is another one now or nothing can be stored.
+	 */
+	public static function swap( $name, $old, $new_value ) {
+		global $wpdb;
+		if ( $old === $new_value ) {
+			return self::get( $name ) === $old; // The database does not count a row that stays the same.
+		}
+		$table = Schema::table( 'store' );
+		$sql   = '' === $old
+			? $wpdb->prepare( "INSERT IGNORE INTO {$table} (name, value, expires_at) VALUES (%s, %s, 0)", $name, $new_value )
+			: $wpdb->prepare( "UPDATE {$table} SET value = %s WHERE name = %s AND MD5(value) = %s", $new_value, $name, md5( $old ) ); // The column ignores upper and lower case, key pairs do not.
+		return 1 === (int) $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
+	}
+
+	/**
 	 * Deletes a value.
 	 *
 	 * @param string $name Name.

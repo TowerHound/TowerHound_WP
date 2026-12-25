@@ -66,6 +66,20 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 			$this->store += $this->refuses ? array() : array( $m[1] => array( 'name' => $m[1], 'value' => '0', 'expires_at' => (int) $m[2] ) );
 			return 0;
 		}
+		if ( preg_match( "/^INSERT IGNORE INTO wp_th_store .*VALUES \('(\w+)', '(.+)', 0\)$/", $sql, $m ) ) {
+			if ( $this->refuses || isset( $this->store[ $m[1] ] ) ) {
+				return 0;
+			}
+			$this->store[ $m[1] ] = array( 'name' => $m[1], 'value' => $m[2], 'expires_at' => 0 );
+			return 1;
+		}
+		if ( preg_match( "/^UPDATE wp_th_store SET value = '(.+)' WHERE name = '(\w+)' AND MD5\(value\) = '(\w+)'$/", $sql, $m ) ) {
+			if ( ! isset( $this->store[ $m[2] ] ) || md5( $this->store[ $m[2] ]['value'] ) !== $m[3] ) {
+				return 0;
+			}
+			$this->store[ $m[2] ]['value'] = $m[1];
+			return 1;
+		}
 		if ( preg_match( "/^UPDATE wp_th_store SET value = value \+ 1, expires_at = (\d+) WHERE name = '(\w+)' AND value \+ 0 < (\d+)$/", $sql, $m ) ) {
 			if ( ! isset( $this->store[ $m[2] ] ) || $this->store[ $m[2] ]['value'] >= $m[3] ) {
 				return 0;

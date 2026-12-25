@@ -223,7 +223,7 @@ docs/                     this document, later site-protocol.md
 | Live traffic (path without query string, no body, no cookies) | table `wp_th_traffic` | recorded only while the screen is open; deleted within 48 hours |
 | Verified rule bundle | `wp-content/uploads/towerhound/rules/` (+ hash in an option) | the plugin directory is replaced on every update, so data cannot live there |
 | Quarantined files | `wp-content/uploads/towerhound/quarantine-<random>/` | see §8.4 for how they are made non-executable |
-| Site key pair, `site_id`, license state (key prefix only) | option `towerhound_connection`, `autoload = no` | see §6.2 |
+| Site key pair, `site_id`, license state (key prefix only) | table `wp_th_store` | not an option, because an administrator can write every option without a password; see §6.2 |
 
 Tables are created with `dbDelta`, versioned with a schema version option, and dropped in `uninstall.php`.
 
