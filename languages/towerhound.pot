@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T11:56:03+00:00\n"
+"POT-Creation-Date: 2026-12-25T12:29:51+00:00\n"
 "Project-Id-Version: TowerHound 0.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -85,7 +85,7 @@ msgid "File checked again. The problem is gone, so the finding was closed."
 msgstr ""
 
 #: src/Admin/Actions.php:78
-msgid "The file could not be checked. The web server cannot read it, or the WordPress.org checksums could not be loaded."
+msgid "The file could not be checked completely, so the finding stays as it is. The web server cannot read the file, the WordPress.org checksums could not be loaded, or the signature that found it gave up or is not part of your current set."
 msgstr ""
 
 #: src/Admin/Actions.php:79
@@ -599,6 +599,7 @@ msgid "If you have the original image or document, upload it again and delete th
 msgstr ""
 
 #: src/Admin/Advice.php:108
+#: src/Admin/Advice.php:123
 #: src/Admin/Advice.php:244
 msgid "If you don’t know the file, move it to quarantine with “Fix this file” below."
 msgstr ""
@@ -616,12 +617,11 @@ msgid "To check it, raise “Largest file to check” under Settings and check t
 msgstr ""
 
 #: src/Admin/Advice.php:116
-#: src/Admin/Advice.php:123
 msgid "If you know the file, ignore this finding."
 msgstr ""
 
 #: src/Admin/Advice.php:120
-msgid "Part of the check gave up because the file is too complex for the limits of this server. The other checks ran as usual. This does not mean that something is wrong with the file."
+msgid "Part of the check gave up because the file is too complex for the limits of this server. The other checks ran as usual, and earlier findings about this file stay open. Large scripts can cause this, but so can code that was written to get past scanners."
 msgstr ""
 
 #: src/Admin/Advice.php:127
@@ -3176,31 +3176,31 @@ msgstr ""
 msgid "%d failed logins"
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:172
+#: src/Scanner/ScanRunner.php:185
 msgid "The signatures downloaded from TowerHound are missing or damaged, so this scan used the ones that come with the plugin. TowerHound downloads them again."
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:203
+#: src/Scanner/ScanRunner.php:216
 msgid "The scan stopped making progress and was abandoned."
 msgstr ""
 
 #. translators: %s: error message.
-#: src/Scanner/ScanRunner.php:319
+#: src/Scanner/ScanRunner.php:332
 #, php-format
 msgid "Scan failed: %s"
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:662
+#: src/Scanner/ScanRunner.php:675
 msgid "Core file integrity was not checked: WordPress.org checksums for this version could not be loaded."
 msgstr ""
 
 #. translators: 1: number of modified core PHP files, 2: number of core PHP files checked.
-#: src/Scanner/ScanRunner.php:837
+#: src/Scanner/ScanRunner.php:838
 #, php-format
 msgid "%1$d of %2$d WordPress core PHP files differ from the official checksums. Changes this widespread come from malware that rewrites every PHP file, or from a tool that rewrote the files (deployment, backup restore, encoding conversion). Compare one of the files with the copy in the official WordPress package before ignoring these findings."
 msgstr ""
 
-#: src/Scanner/ScanRunner.php:885
+#: src/Scanner/ScanRunner.php:886
 msgid "Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files."
 msgstr ""
 

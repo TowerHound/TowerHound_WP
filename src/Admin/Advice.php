@@ -117,10 +117,10 @@ final class Advice {
 				),
 			),
 			'scan.incomplete'              => array(
-				'why'   => __( 'Part of the check gave up because the file is too complex for the limits of this server. The other checks ran as usual. This does not mean that something is wrong with the file.', 'towerhound' ),
+				'why'   => __( 'Part of the check gave up because the file is too complex for the limits of this server. The other checks ran as usual, and earlier findings about this file stay open. Large scripts can cause this, but so can code that was written to get past scanners.', 'towerhound' ),
 				'steps' => array(
 					__( 'Compare the file with a clean copy of the plugin or theme it belongs to. If both are the same, ignore this finding.', 'towerhound' ),
-					__( 'If you know the file, ignore this finding.', 'towerhound' ),
+					__( 'If you don’t know the file, move it to quarantine with “Fix this file” below.', 'towerhound' ),
 				),
 			),
 			'core.modified'                => array(

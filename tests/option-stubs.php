@@ -64,9 +64,7 @@ function update_option( $name, $value, $autoload = null ) {
 	return true;
 }
 function add_option( $name, $value, $deprecated = '', $autoload = null ) {
-	if ( ! isset( $GLOBALS['th_options'][ $name ] ) ) {
-		update_option( $name, $value, $autoload );
-	}
+	return ! isset( $GLOBALS['th_options'][ $name ] ) && update_option( $name, $value, $autoload );
 }
 function esc_sql( $value ) {
 	return $value;

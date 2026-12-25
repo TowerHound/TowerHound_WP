@@ -184,6 +184,8 @@ function get_locale() {
 }
 // Requests: pages of the site are answered by the test, anything else comes from $GLOBALS['th_site']['downloads'].
 function wp_remote_get( $url, $args = array() ) {
+	$GLOBALS['th_site']['asked'][] = $url;
+
 	$site = $GLOBALS['th_site'];
 	if ( 0 === strpos( $url, 'http://site.test/' ) ) {
 		$page = strpos( $url, 'admin-ajax' ) ? 'ajax' : ( strpos( $url, 'wp-admin' ) ? 'admin' : ( strpos( $url, 'wp-login' ) ? 'login' : 'home' ) );

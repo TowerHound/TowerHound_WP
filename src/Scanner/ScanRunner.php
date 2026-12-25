@@ -53,6 +53,14 @@ final class ScanRunner {
 	const MAX_FAILURES   = 2;        // After this many failed downloads in a row the scan stops asking WordPress.org.
 
 	/**
+	 * What is known about WordPress.org before the first request: releases that it did not deliver, and failures in a row.
+	 */
+	const NOT_ASKED = array(
+		'none'     => array(),
+		'failures' => 0,
+	);
+
+	/**
 	 * Signature engine (lazy).
 	 *
 	 * @var SignatureEngine|null
@@ -109,6 +117,8 @@ final class ScanRunner {
 		$uploads  = Paths::uploads_prefix();
 		$cursor   = 0;
 		$is_new   = false;
+		$asked    = self::NOT_ASKED;
+		$core     = null;
 		do {
 			$rows    = self::unverified( $cursor );
 			$is_last = count( $rows ) < self::KNOWN_BATCH;
@@ -121,8 +131,11 @@ final class ScanRunner {
 				if ( microtime( true ) >= $deadline ) {
 					break 2;
 				}
-				if ( self::sha256( Paths::abs( $row['path'] ), (int) $row['size'] ) === $row['sha256'] && ! self::is_official_core_file( $row['path'], $uploads ) && ! self::set_original( $row, $uploads, 5 ) ) {
-					$is_new = Findings::record( $last['id'], $row['path'], Findings::CATEGORY_FILE, $rule, 'critical', 0, '', $row['sha256'] ) || $is_new;
+				if ( null === $core ) {
+					$core = new CoreIntegrity( CoreChecksums::sets() );
+				}
+				if ( self::sha256( Paths::abs( $row['path'] ), (int) $row['size'] ) === $row['sha256'] && CoreIntegrity::OK !== self::check_core_file( $core, $row['path'], $uploads )['verdict'] && ! self::set_original( $row, $uploads, 5, $asked ) ) {
+					$is_new = self::record_match( $last['id'], $row['path'], self::known_match( $rule ), $row['sha256'] ) || $is_new;
 				}
 			}
 		} while ( ! $is_last && microtime( true ) < $deadline );
@@ -706,7 +719,7 @@ final class ScanRunner {
 					if ( (int) $row['needs_scan'] || Packages::CORE_TAG !== $row['scanned_rules'] ) {
 						$official[] = $cursor;
 						if ( (int) $row['needs_scan'] || '' !== $row['scanned_rules'] ) {
-							Findings::resolve_stale_for_path( $path, $scan['id'] );
+							Findings::resolve_paths( array( Paths::hash( $path ) ), Findings::CATEGORY_FILE );
 						}
 					}
 				} elseif ( '' !== $check['rule'] ) {
@@ -788,18 +801,6 @@ final class ScanRunner {
 			$result['severity'] = 'medium';
 		}
 		return $result;
-	}
-
-	/**
-	 * Whether a file is an official, unmodified WordPress core file.
-	 *
-	 * @param string $path    Stored path.
-	 * @param string $uploads Uploads prefix.
-	 * @return bool
-	 */
-	private static function is_official_core_file( $path, $uploads ) {
-		$sets = CoreChecksums::sets();
-		return ! empty( $sets ) && CoreIntegrity::OK === self::check_core_file( new CoreIntegrity( $sets ), $path, $uploads )['verdict'];
 	}
 
 	/**
@@ -1076,6 +1077,9 @@ final class ScanRunner {
 		}
 		unset( $scan['state']['pkg_attempt'] );
 
+		if ( ! is_array( $result ) ) {
+			$scan['state']['pkg_none'][ md5( $attempt ) ] = 1;
+		}
 		if ( PackageChecksums::FAILED === $result ) {
 			++$scan['state']['pkg_failures'];
 			$scan['state']['pkg_failed'] = true;
@@ -1091,15 +1095,21 @@ final class ScanRunner {
 	 * @param string $path    Stored path.
 	 * @param string $uploads Uploads prefix.
 	 * @param int    $timeout Seconds to wait for WordPress.org.
+	 * @param array  $asked   Which releases WordPress.org did not deliver, see NOT_ASKED. They are not asked for again.
 	 * @return string Tag of the release, see Packages::tag(). Empty when the file is not identical or nothing is known.
 	 */
-	private static function original_package_file( $path, $uploads, $timeout = 10 ) {
+	private static function original_package_file( $path, $uploads, $timeout = 10, array &$asked = self::NOT_ASKED ) {
 		$is_all = null === FileTypes::classify( $path, $uploads );
 		foreach ( Packages::containing( $path, Packages::site_roots(), $uploads ) as $dir => $type ) {
 			foreach ( Packages::versions( $type, Paths::abs( $dir ) ) as $version ) {
 				$checksums = PackageChecksums::cached( $type, basename( $dir ), $version, $is_all );
-				if ( null === $checksums ) {
-					$checksums = PackageChecksums::fetch( $type, basename( $dir ), $version, $timeout, $is_all );
+				$release   = md5( $type . '|' . $dir . '|' . $version );
+				if ( null === $checksums && ! isset( $asked['none'][ $release ] ) && $asked['failures'] < self::MAX_FAILURES ) {
+					$checksums         = PackageChecksums::fetch( $type, basename( $dir ), $version, $timeout, $is_all );
+					$asked['failures'] = PackageChecksums::FAILED === $checksums ? $asked['failures'] + 1 : 0;
+					if ( ! is_array( $checksums ) ) {
+						$asked['none'][ $release ] = 1;
+					}
 				}
 				if ( is_array( $checksums ) ) {
 					if ( Packages::is_original( $checksums, substr( $path, strlen( $dir ) + 1 ), Paths::abs( $path ) ) ) {
@@ -1119,11 +1129,12 @@ final class ScanRunner {
 	 * @param array  $row     Index row.
 	 * @param string $uploads Uploads prefix.
 	 * @param int    $timeout Seconds to wait for WordPress.org.
+	 * @param array  $asked   See original_package_file().
 	 * @return bool
 	 */
-	private static function set_original( array $row, $uploads, $timeout ) {
+	private static function set_original( array $row, $uploads, $timeout, array &$asked ) {
 		global $wpdb;
-		$tag = null === FileTypes::classify( $row['path'], $uploads ) ? self::original_package_file( $row['path'], $uploads, $timeout ) : '';
+		$tag = null === FileTypes::classify( $row['path'], $uploads ) ? self::original_package_file( $row['path'], $uploads, $timeout, $asked ) : '';
 		if ( '' === $tag ) {
 			return false;
 		}
@@ -1150,6 +1161,12 @@ final class ScanRunner {
 	private static function stage_known( array $scan, $deadline ) {
 		$engine  = self::engine();
 		$uploads = Paths::uploads_prefix();
+		if ( ! isset( $scan['state']['known_asked'] ) ) {
+			$scan['state']['known_asked'] = array(
+				'none'     => isset( $scan['state']['pkg_none'] ) ? $scan['state']['pkg_none'] : array(),
+				'failures' => $scan['state']['pkg_failures'],
+			);
+		}
 		do {
 			$rows = $engine->count_files() ? self::unverified( $scan['state']['known_cursor'], $scan['id'] ) : array();
 			foreach ( $rows as $row ) {
@@ -1160,17 +1177,15 @@ final class ScanRunner {
 					continue;
 				}
 				// budget() leaves 10 seconds below max_execution_time.
-				if ( ! self::set_original( $row, $uploads, 8 ) ) {
-					self::record( $scan, $row['path'], Findings::CATEGORY_FILE, $rule, 'critical', $row['sha256'] );
+				if ( ! self::set_original( $row, $uploads, 8, $scan['state']['known_asked'] ) && self::record_match( $scan['id'], $row['path'], self::known_match( $rule ), $row['sha256'] ) ) {
+					++$scan['findings_new'];
 				}
 				if ( self::out_of_time( $scan, $deadline, $row['path'] ) ) {
 					return $scan;
 				}
 			}
 			if ( count( $rows ) < self::KNOWN_BATCH ) {
-				if ( ! RuleStore::is_lost() ) {
-					Findings::resolve_known( $scan['id'] );
-				}
+				self::close_unconfirmed( Findings::unconfirmed_known( $scan['id'] ) );
 				$scan['stage'] = 'signatures';
 				$scan['state'] = self::signature_state( $scan['state'], $scan['id'] );
 				break;
@@ -1274,10 +1289,67 @@ final class ScanRunner {
 	 * @param int             $max     Maximum bytes to read for pattern matching.
 	 */
 	private static function scan_file( array &$scan, array $row, SignatureEngine $engine, $uploads, $max ) {
-		foreach ( self::match_file( $row['path'], (int) $row['size'], $engine, $uploads, $max ) as $m ) {
-			self::record( $scan, $row['path'], Findings::CATEGORY_FILE, $m['id'], $m['severity'], $row['sha256'], $m['line'], $m['excerpt'] );
+		$matches = self::match_file( $row['path'], (int) $row['size'], $engine, $uploads, $max );
+		foreach ( $matches as $m ) {
+			if ( self::record_match( $scan['id'], $row['path'], $m, $row['sha256'] ) ) {
+				++$scan['findings_new'];
+			}
 		}
-		Findings::resolve_stale_for_path( $row['path'], $scan['id'], RuleStore::is_lost() ? $row['sha256'] : '' );
+		$confirmed = array_column( $matches, 'id' );
+		$others    = array();
+		foreach ( Findings::unresolved( $row['path'] ) as $finding ) {
+			// The known stage of this scan has confirmed the others.
+			if ( (int) $finding['last_scan_id'] !== (int) $scan['id'] && ! in_array( $finding['rule_id'], $confirmed, true ) ) {
+				$others[] = array( 'file_sha256' => $row['sha256'] ) + $finding;
+			}
+		}
+		self::close_unconfirmed( $others, self::gave_up( $matches ) );
+	}
+
+	/**
+	 * Rules that could not tell whether they match a file.
+	 *
+	 * @param array[] $matches Result of match_file().
+	 * @return string[]
+	 */
+	private static function gave_up( array $matches ) {
+		$lists = array_column( $matches, 'rules' );
+		return $lists ? $lists[0] : array();
+	}
+
+	/**
+	 * Closes findings that were not confirmed, except those of which the check says nothing.
+	 *
+	 * @param array[]  $findings {id, rule_id, sha256, channel, file_sha256}: the last one is the hash of the file now.
+	 * @param string[] $gave_up  Rules that gave up on the file.
+	 */
+	private static function close_unconfirmed( array $findings, array $gave_up = array() ) {
+		$ids = array();
+		foreach ( $findings as $finding ) {
+			if ( ! in_array( $finding['rule_id'], $gave_up, true ) && ! self::is_out_of_reach( $finding ) ) {
+				$ids[] = (int) $finding['id'];
+			}
+		}
+		Findings::resolve( $ids );
+	}
+
+	/**
+	 * Whether the signatures in use know too little to close a finding about a file that has not changed. That is the case
+	 * when the package got lost, and when the site got a new signature first (channel "live") and now waits for it like the
+	 * sites without a paid plan (channel "delayed"). A signature that was withdrawn is missing in its own channel, so what it
+	 * found is closed.
+	 *
+	 * @param array $finding See close_unconfirmed().
+	 * @return bool
+	 */
+	private static function is_out_of_reach( array $finding ) {
+		if ( null !== $finding['file_sha256'] && $finding['file_sha256'] !== $finding['sha256'] ) {
+			return false;
+		}
+		$package = RuleStore::current();
+		return $package
+			? 'delayed' === $package['channel'] && 'live' === $finding['channel'] && ! self::engine()->has( $finding['rule_id'] )
+			: RuleStore::is_lost();
 	}
 
 	/**
@@ -1288,7 +1360,7 @@ final class ScanRunner {
 	 * @param SignatureEngine $engine  Engine.
 	 * @param string          $uploads Uploads prefix.
 	 * @param int             $max     Maximum bytes to read for pattern matching.
-	 * @return array[] List of {id, severity, line, excerpt}.
+	 * @return array[] List of {id, severity, line, excerpt}, see SignatureEngine::scan().
 	 */
 	private static function match_file( $path, $size, SignatureEngine $engine, $uploads, $max ) {
 		$abs     = Paths::abs( $path );
@@ -1337,13 +1409,39 @@ final class ScanRunner {
 	}
 
 	/**
+	 * Match of a file whose checksum is known.
+	 *
+	 * @param string $rule_id Rule ID.
+	 * @return array
+	 */
+	private static function known_match( $rule_id ) {
+		return array( 'known' => true ) + self::location_match( $rule_id, 'critical' );
+	}
+
+	/**
+	 * Records a match as a finding.
+	 *
+	 * @param int    $scan_id Scan ID.
+	 * @param string $path    Stored path.
+	 * @param array  $m       Match.
+	 * @param string $sha     File hash.
+	 * @return bool Whether the finding is new.
+	 */
+	private static function record_match( $scan_id, $path, array $m, $sha ) {
+		$package = RuleStore::current();
+		$channel = $package && self::engine()->has( $m['id'] ) ? $package['channel'] : '';
+		return Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $m['id'], $m['severity'], $m['line'], $m['excerpt'], $sha, isset( $m['known'] ), $channel );
+	}
+
+	/**
 	 * Checks the file of one finding again, outside of a scan, and closes the findings that no longer apply.
 	 *
 	 * The file index is left alone on purpose: the next scan still has to report the file as modified or deleted.
 	 *
 	 * @param array $finding Finding row.
 	 * @return string "resolved" when this finding was closed, "open" when it still applies, "unknown" when it could
-	 *                not be decided (unreadable file, no core checksums, or the signatures are lost).
+	 *                not be decided (unreadable file, no core checksums, a signature that gave up or that the site does not
+	 *                have any more).
 	 */
 	public static function recheck( array $finding ) {
 		$path    = $finding['path'];
@@ -1382,30 +1480,33 @@ final class ScanRunner {
 			return 'unknown';
 		}
 
-		$confirmed = array();
-		if ( ! $official && '' === self::original_package_file( $path, $uploads ) ) {
-			foreach ( self::match_file( $path, $size, self::engine(), $uploads, (int) Settings::get( 'scan_max_file_mb' ) * 1048576 ) as $m ) {
-				Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $m['id'], $m['severity'], $m['line'], $m['excerpt'], $sha );
-				$confirmed[] = $m['id'];
+		if ( $official || '' !== self::original_package_file( $path, $uploads ) ) {
+			Findings::resolve_paths( array( $finding['path_hash'] ), Findings::CATEGORY_FILE );
+		} else {
+			$matches = self::match_file( $path, $size, self::engine(), $uploads, (int) Settings::get( 'scan_max_file_mb' ) * 1048576 );
+			$gave_up = self::gave_up( $matches );
+			$known   = self::engine()->known_file( $sha );
+			if ( '' !== $known && ! in_array( $known, array_column( $matches, 'id' ), true ) ) {
+				$matches[] = self::known_match( $known );
 			}
-			$known = self::engine()->known_file( $sha );
-			if ( '' !== $known ) {
-				Findings::record( $scan_id, $path, Findings::CATEGORY_FILE, $known, 'critical', 0, '', $sha );
-				$confirmed[] = $known;
+			foreach ( $matches as $m ) {
+				self::record_match( $scan_id, $path, $m, $sha );
 			}
-			if ( RuleStore::is_lost() ) {
-				Findings::resolve_except( $path, Findings::CATEGORY_FILE, $confirmed, $sha );
-				if ( Findings::CATEGORY_FILE === $finding['category'] && $finding['sha256'] === $sha && ! in_array( $finding['rule_id'], $confirmed, true ) ) {
-					return 'unknown';
+			$confirmed = array_merge( $confirmed, array_column( $matches, 'id' ) );
+			$others    = array();
+			foreach ( Findings::unresolved( $path ) as $other ) {
+				if ( ! in_array( $other['rule_id'], $confirmed, true ) ) {
+					$others[] = array( 'file_sha256' => $sha ) + $other;
 				}
 			}
-		}
-		if ( ! RuleStore::is_lost() || ! isset( $known ) ) {
-			Findings::resolve_except( $path, Findings::CATEGORY_FILE, $confirmed );
+			self::close_unconfirmed( $others, $gave_up );
 		}
 
 		$fresh = Findings::get( (int) $finding['id'] );
-		return $fresh && 'resolved' !== $fresh['status'] ? 'open' : 'resolved';
+		if ( ! $fresh || 'resolved' === $fresh['status'] ) {
+			return 'resolved';
+		}
+		return in_array( $finding['rule_id'], $confirmed, true ) ? 'open' : 'unknown';
 	}
 
 	/**

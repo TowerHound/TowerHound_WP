@@ -22,14 +22,17 @@ defined( 'ABSPATH' ) || exit;
  * Keeps the last package that was found to be good.
  *
  * It is stored as it came, with its signature, and checked again whenever it is read: other code on the site can write to
- * the uploads directory. The highest version that was ever installed is stored apart from it, so that an older package
+ * the uploads directory. The file has one line for each of FIELDS, so nothing has to be parsed before the signature is
+ * known to be right. The highest version that was ever installed is stored apart from it, so that an older package
  * is refused even if somebody deletes the current one first.
  */
 final class RuleStore {
 
 	const OPTION  = 'towerhound_rules_dir';
-	const FILE    = 'signatures.json';
+	const FILE    = 'signatures.txt';
 	const LICENSE = 'license.txt';
+
+	const FIELDS = array( 'key_id', 'sig', 'package' );
 
 	/** Name in Store. */
 	const HIGHEST = 'rules_highest';
@@ -40,6 +43,13 @@ final class RuleStore {
 	 * @var array|null|false
 	 */
 	private static $current = false;
+
+	/**
+	 * Result of paths(), null before it is needed.
+	 *
+	 * @var string[]|null
+	 */
+	private static $paths = null;
 
 	/**
 	 * Takes over a package in place of the one before. When anything is wrong with it, the one before stays.
@@ -62,14 +72,14 @@ final class RuleStore {
 		if ( '' !== $license && ! self::write( $dir . '/' . self::LICENSE, $license ) ) {
 			return 'not_stored';
 		}
-		$text = (string) wp_json_encode( array_intersect_key( $envelope, array_flip( array( 'key_id', 'sig', 'package' ) ) ), JSON_UNESCAPED_SLASHES );
-		if ( ! self::write( $dir . '/' . self::FILE, $text ) ) {
+		if ( ! self::write( $dir . '/' . self::FILE, implode( "\n", array( $envelope['key_id'], $envelope['sig'], $envelope['package'] ) ) ) ) {
 			return 'not_stored';
 		}
 		if ( '' === $license ) {
 			@unlink( $dir . '/' . self::LICENSE );
 		}
 		self::$current = $package;
+		self::$paths   = null;
 		return self::remember( $package['version'] ) ? '' : 'not_stored';
 	}
 
@@ -84,21 +94,30 @@ final class RuleStore {
 			$dir           = self::place()->path();
 			$file          = $dir . '/' . self::FILE;
 			$text          = '' !== $dir && is_file( $file ) && ! is_link( $file ) && filesize( $file ) < 2 * Package::MAX_PACKED ? @file_get_contents( $file ) : false;
-			$package       = is_string( $text ) ? Package::open( json_decode( $text, true ), $keys, self::lowest() )[0] : array();
+			$lines         = is_string( $text ) ? explode( "\n", $text, count( self::FIELDS ) + 1 ) : array();
+			$package       = count( self::FIELDS ) === count( $lines ) ? Package::open( array_combine( self::FIELDS, $lines ), $keys, self::lowest() )[0] : array();
 			self::$current = $package ? $package : null;
 		}
 		return self::$current;
 	}
 
 	/**
-	 * Stored paths of the files. They change with every package, so the scanner does not report that. Neither of them can be
-	 * run, and the package proves its content itself.
+	 * Stored paths of the files. They change with every package, so the scanner does not report that. A file is only on this
+	 * list if it holds what TowerHound signed: the package that is in use, and the license text from it.
 	 *
 	 * @return string[]
 	 */
 	public static function paths() {
-		$dir = self::place()->path();
-		return '' === $dir ? array() : array( Paths::rel( $dir . '/' . self::FILE ), Paths::rel( $dir . '/' . self::LICENSE ) );
+		if ( null === self::$paths ) {
+			$package     = self::current();
+			$dir         = $package ? self::place()->path() : '';
+			$license     = $dir . '/' . self::LICENSE;
+			self::$paths = '' === $dir ? array() : array( Paths::rel( $dir . '/' . self::FILE ) );
+			if ( self::$paths && isset( $package['license'] ) && is_file( $license ) && @file_get_contents( $license, false, null, 0, Package::MAX_JSON ) === $package['license'] ) {
+				self::$paths[] = Paths::rel( $license );
+			}
+		}
+		return self::$paths;
 	}
 
 	/**
@@ -106,6 +125,7 @@ final class RuleStore {
 	 */
 	public static function forget() {
 		self::$current = false;
+		self::$paths   = null;
 	}
 
 	/**
@@ -185,7 +205,7 @@ final class RuleStore {
 	 * Deletes the package (uninstall only).
 	 */
 	public static function destroy() {
-		self::place()->destroy( 'signatures\.json|license\.txt|\.towerhound-[a-f0-9]{32}\.tmp' );
+		self::place()->destroy( 'signatures\.txt|license\.txt|\.towerhound-[a-f0-9]{32}\.tmp' );
 		self::forget();
 	}
 }

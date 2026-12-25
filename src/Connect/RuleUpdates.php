@@ -26,8 +26,8 @@ final class RuleUpdates {
 	/** Name in Store. */
 	const NAME = 'rules_state';
 
-	/** Bytes of the largest answer: a package in base64 and a few fields. */
-	const MAX_ANSWER = 5600000;
+	/** Bytes of the largest answer: a package in base64, in which every slash may be escaped, and a few fields. */
+	const MAX_ANSWER = 6000000;
 
 	/** Seconds between two requests: after one that worked, one that did not, and a package that was refused. */
 	const WAIT         = 600;

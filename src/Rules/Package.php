@@ -46,7 +46,7 @@ final class Package {
 	 */
 	public static function open( $envelope, array $keys, $lowest ) {
 		foreach ( array( 'key_id', 'sig', 'package' ) as $field ) {
-			if ( ! is_array( $envelope ) || ! isset( $envelope[ $field ] ) || ! is_string( $envelope[ $field ] ) ) {
+			if ( ! is_array( $envelope ) || ! isset( $envelope[ $field ] ) || ! is_string( $envelope[ $field ] ) || preg_match( '/\s/', $envelope[ $field ] ) ) {
 				return array( array(), 'incomplete' );
 			}
 		}

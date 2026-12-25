@@ -152,6 +152,30 @@ final class SignatureEngineTest extends TestCase {
 		ini_set( 'pcre.jit', $limits[0] );
 		ini_set( 'pcre.backtrack_limit', $limits[1] );
 		$this->assertSame( array( 'good', SignatureEngine::INCOMPLETE ), array_column( $found, 'id' ) );
+		$this->assertSame( array( 'medium', array( 'slow' ) ), array( $found[1]['severity'], $found[1]['rules'] ) );
+	}
+
+	public function test_nested_calls_do_not_make_a_pattern_give_up() {
+		$engine = $this->engine();
+		$code   = '<?php if ( 0 ) { eval( ' . str_repeat( 'trim(', 5000 ) . '1' . str_repeat( ')', 5000 ) . " ); }\n@eval( \$_POST['c'] );";
+		$this->assertContains( 'php.eval_request', array_column( $engine->scan( $code, 'php' ), 'id' ) );
+		$this->assertNotContains( SignatureEngine::INCOMPLETE, array_column( $engine->scan( $code, 'php' ), 'id' ) );
+	}
+
+	public function test_which_rules_a_set_has() {
+		$engine = new SignatureEngine(
+			array(
+				'signatures' => array( array( 'id' => 'php.x', 'targets' => array( 'any' ), 'anchors' => array( 'x' ), 'pattern' => '/x/' ) ),
+				'bytes'      => array( 'a.0011223344556677' => 'SAMPLE-BYTES' ),
+				'hashes'     => array( 'b' => '12345678' ),
+			)
+		);
+		foreach ( array( 'php.x', 'a.0011223344556677', 'b.3132333435363738' ) as $id ) {
+			$this->assertTrue( $engine->has( $id ), $id );
+		}
+		foreach ( array( '', 'php.y', 'b.0011223344556677', 'a.3132333435363738', 'scan.incomplete' ) as $id ) {
+			$this->assertFalse( $engine->has( $id ), $id );
+		}
 	}
 
 	/**

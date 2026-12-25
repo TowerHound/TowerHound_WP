@@ -86,7 +86,7 @@ final class RulesTest extends TestCase {
 		$good  = self::package();
 		$other = array( $good['key_id'] => Trust::COMMAND_KEYS['cmd-2026-a'] );
 		$cases = array(
-			'incomplete'    => array( null, array(), 'text', array( 'sig' => '' ) + array_diff_key( $good, array( 'sig' => 1 ) ) + array( 'package' => null ), array( 'package' => array() ) + $good ),
+			'incomplete'    => array( null, array(), 'text', array( 'sig' => '' ) + array_diff_key( $good, array( 'sig' => 1 ) ) + array( 'package' => null ), array( 'package' => array() ) + $good, array( 'package' => $good['package'] . "\n" ) + $good ),
 			'unknown_key'   => array( array( 'key_id' => 'rules-2030-z' ) + $good, array( 'key_id' => 'cmd-2026-a' ) + $good ),
 			'too_large'     => array( array( 'package' => str_repeat( 'A', 5592412 ) ) + $good ),
 			'bad_signature' => array(
@@ -170,8 +170,8 @@ final class RulesTest extends TestCase {
 		RuleStore::install( self::package(), self::keys() );
 		$file = self::dir() . '/' . RuleStore::FILE;
 		$text = file_get_contents( $file );
-		$this->assertSame( array( 'key_id', 'sig', 'package' ), array_keys( json_decode( $text, true ) ) );
-		foreach ( array( '', '{}', substr( $text, 0, 200 ), str_replace( '"H4s', '"H4t', $text ), json_encode( self::package( array( 'version' => self::NEW_VERSION - 1 ) ) ) ) as $other ) {
+		$this->assertSame( array_values( self::package() ), explode( "\n", $text ) );
+		foreach ( array( '', "\n\n", $text . "\n", substr( $text, 0, 200 ), str_replace( "\nH4s", "\nH4t", $text ), json_encode( self::package() ), implode( "\n", self::package( array( 'version' => self::NEW_VERSION - 1 ) ) ) ) as $other ) {
 			file_put_contents( $file, $other );
 			$this->assertSame( 0, self::version_in_use() );
 			$this->assertTrue( RuleStore::is_lost() );
@@ -184,11 +184,22 @@ final class RulesTest extends TestCase {
 		$this->assertFalse( RuleStore::is_lost() );
 	}
 
+	public function test_a_file_from_somebody_else_is_not_parsed() {
+		RuleStore::install( self::package(), self::keys() );
+		file_put_contents( self::dir() . '/' . RuleStore::FILE, '[' . str_repeat( '[],', 2700000 ) . '[]]' );
+		$before = memory_get_peak_usage();
+		$this->assertSame( 0, self::version_in_use() );
+		$this->assertTrue( RuleStore::is_lost() );
+		$this->assertLessThan( 40000000, memory_get_peak_usage() - $before );
+		$this->assertSame( '', RuleStore::install( self::package(), self::keys() ) );
+		$this->assertSame( self::NEW_VERSION, self::version_in_use() );
+	}
+
 	public function test_what_lies_in_the_directory() {
 		RuleStore::install( self::package( array( 'license' => "Some license\n" ) ), self::keys() );
 		$this->assertSame( "Some license\n", file_get_contents( self::dir() . '/license.txt' ) );
-		$this->assertSame( array( '.htaccess', 'index.php', 'license.txt', 'signatures.json' ), array_values( array_diff( scandir( self::dir() ), array( '.', '..' ) ) ) );
-		$this->assertStringNotContainsString( 'eval', file_get_contents( self::dir() . '/signatures.json' ) );
+		$this->assertSame( array( '.htaccess', 'index.php', 'license.txt', 'signatures.txt' ), array_values( array_diff( scandir( self::dir() ), array( '.', '..' ) ) ) );
+		$this->assertStringNotContainsString( 'eval', file_get_contents( self::dir() . '/signatures.txt' ) );
 		RuleStore::install( self::package( array( 'version' => self::NEW_VERSION + 1 ) ), self::keys() );
 		$this->assertFileDoesNotExist( self::dir() . '/license.txt' );
 		$dir = self::dir();
@@ -204,7 +215,7 @@ final class RulesTest extends TestCase {
 		mkdir( $file );
 		$this->assertSame( 'not_stored', RuleStore::install( self::package( array( 'version' => self::NEW_VERSION + 1 ) ), self::keys() ) );
 		$this->assertSame( self::NEW_VERSION, RuleStore::highest() );
-		$this->assertSame( array( '.htaccess', 'index.php', 'signatures.json' ), array_values( array_diff( scandir( self::dir() ), array( '.', '..' ) ) ) );
+		$this->assertSame( array( '.htaccess', 'index.php', 'signatures.txt' ), array_values( array_diff( scandir( self::dir() ), array( '.', '..' ) ) ) );
 		rmdir( $file );
 	}
 
@@ -265,6 +276,17 @@ final class RulesTest extends TestCase {
 		self::answer( 200, array( 'state' => 'update' ) + self::package( array( 'version' => self::NEW_VERSION + 1 ) ) );
 		$this->assertTrue( self::run_later( HOUR_IN_SECONDS, array( 'version' => self::NEW_VERSION + 1, 'channel' => 'live' ) ) );
 		$this->assertSame( self::NEW_VERSION + 1, self::version_in_use() );
+	}
+
+	public function test_the_largest_package_fits_into_an_answer() {
+		mt_srand( 1 );
+		$packed = '';
+		while ( strlen( $packed ) < Package::MAX_PACKED ) {
+			$packed .= pack( 'N', mt_rand( 0, 0x7fffffff ) << 1 );
+		}
+		$answer = json_encode( array( 'state' => 'update', 'package' => base64_encode( $packed ) ) + self::package() );
+		$this->assertStringContainsString( '\\/', $answer );
+		$this->assertLessThan( RuleUpdates::MAX_ANSWER, strlen( $answer ) + 1000 );
 	}
 
 	public function test_a_lost_package_is_fetched_again() {

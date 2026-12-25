@@ -80,13 +80,15 @@ slices from running at the same time. Slices are driven by, in this order:
   site, with the release of the installed version: checksum lists for plugins, the theme package itself for themes
   (WordPress.org has no checksums for them). Files with identical content (SHA-256) are marked in `th_files` and
   left out of the next stages; their earlier findings are closed. Everything else goes on. A plugin or theme
-  without queued files causes no request, and after two failed downloads in a row the scan stops asking.
+  without queued files causes no request, and after two failed downloads in a row the scan stops asking. A release that
+  WordPress.org did not deliver is asked for once per scan.
 - **Known** looks up the SHA-256 values in `th_files` of all files that are not verified in the list of known malicious
   files. It reads nothing from the disk, except to make sure about a hit: style sheets, images and other files that cannot
   hold code are compared with their original only then.
 - **Signatures** reads queued files (up to the configured size) and runs the signature set: cheap literal anchors
-  first, the regular expression only when an anchor is present. A regular expression that gives up (backtrack limit) is
-  reported as `scan.incomplete`, not passed over. PHP files in uploads and PHP code hidden in
+  first, the regular expression only when an anchor is present. When the stack of a compiled expression is full, it runs
+  again without compiling. One that gives up even so (backtrack limit) is reported as `scan.incomplete`, and what it
+  found in the file before stays open. PHP files in uploads and PHP code hidden in
   uploaded media are reported by location.
 - **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
 
@@ -100,10 +102,15 @@ a signature can also be withdrawn.
   size of the JSON, format, version. The version must not be lower than any that was installed before or than
   `Trust::RULES_LOWEST`. Nothing is unpacked before the signature is right.
 - `Rules\RuleStore` replaces the file under `uploads/towerhound/signatures-<random>/` in one step. It keeps the package as
-  it came, in base64 and compressed, and checks the signature again whenever it is loaded. The highest version is stored
+  it came, in base64 and compressed: key ID, signature and package on one line each, so nothing is parsed before the
+  signature was checked, which happens whenever it is loaded. The scan leaves out this file and the license text next to
+  it only while they hold what was signed. The highest version is stored
   apart from it in `th_store`, so deleting the file does not make way for an older package.
 - If the file is gone or damaged, the bundled set takes over until the package is downloaded again. Findings are not
   closed in the meantime only because the bundled set does not know them.
+- `th_findings` stores what found a file (`known`: its checksum) and the `channel` of the package. When a site changes
+  from `live` to `delayed`, a finding whose signature is not in the new package stays open while the file is the same. A
+  signature that is missing in its own channel was withdrawn, and what it found is closed.
 - When a package arrives, `ScanRunner::use_new_rules()` compares its checksums with `th_files` for at most 5 seconds. Files
   are read only to confirm a hit. The next scan reads files again only if patterns or byte strings changed, not for new
   checksums (`SignatureEngine::code_version()`).

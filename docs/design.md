@@ -257,7 +257,8 @@ Tables are created with `dbDelta`, versioned with a schema version option, and d
 4. **Pattern matching with prefilters.** Each signature carries one or more literal "anchors". The engine runs
    `strpos`/`stripos` for the anchors first and runs the PCRE pattern only when an anchor is present. Hash signatures
    (whole-file SHA-256 of known malware) are a set lookup. `pcre.backtrack_limit` is capped per match and a regex
-   error is reported for the file ("could not be checked completely") instead of stopping the scan. Signatures that describe a function call
+   error is reported for the file ("could not be checked completely") instead of stopping the scan; it never closes
+   an earlier finding. Signatures that describe a function call
    (`"scope": "code"`) run against a tokenized view of the PHP file in which comments, docblocks and the text of
    string literals are blanked out; array keys and strings passed to code-running constructs stay visible. This
    keeps documentation and the rule files of other security plugins from being reported as live code. Payload

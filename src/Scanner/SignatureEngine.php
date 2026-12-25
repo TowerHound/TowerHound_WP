@@ -230,11 +230,22 @@ final class SignatureEngine {
 	}
 
 	/**
+	 * Whether the set has a rule, wherever its ID comes from: a pattern, a byte string or the checksum of a file.
+	 *
+	 * @param string $id Rule ID.
+	 * @return bool
+	 */
+	public function has( $id ) {
+		return isset( $this->bytes[ $id ] ) || null !== $this->get( $id )
+			|| ( preg_match( '/\.[0-9a-f]{16}$/D', $id ) && $this->known_file( str_pad( substr( $id, -16 ), 64, '0' ) ) === $id );
+	}
+
+	/**
 	 * Scans content and returns one match per matching signature, and INCOMPLETE when one of them gave up.
 	 *
 	 * @param string $content File content.
 	 * @param string $target  File target (FileTypes constant).
-	 * @return array[] List of {id, severity, line, excerpt}.
+	 * @return array[] List of {id, severity, line, excerpt}. INCOMPLETE also has the IDs of the "rules" that gave up.
 	 */
 	public function scan( $content, $target ) {
 		$matches = array();
@@ -242,9 +253,9 @@ final class SignatureEngine {
 			return $matches;
 		}
 
-		$is_php = FileTypes::PHP === $target || FileTypes::UPLOADED === $target;
-		$code   = false; // Not built yet; null when the file cannot be tokenized.
-		$is_cut = false;
+		$is_php  = FileTypes::PHP === $target || FileTypes::UPLOADED === $target;
+		$code    = false; // Not built yet; null when the file cannot be tokenized.
+		$gave_up = array();
 
 		foreach ( $this->signatures as $sig ) {
 			if ( ! in_array( $target, $sig['targets'], true ) && ! in_array( 'any', $sig['targets'], true ) ) {
@@ -267,7 +278,7 @@ final class SignatureEngine {
 			}
 			$m = self::first_match( $sig['pattern'], $subject, $fallback );
 			if ( false === $m ) {
-				$is_cut = true;
+				$gave_up[] = $sig['id'];
 			} elseif ( null !== $m ) {
 				// The code view has the same length and line breaks as the file, so the excerpt comes from the file.
 				$matches[] = self::found( $sig['id'], $sig['severity'], $content, $m[1], strlen( $m[0] ) );
@@ -279,12 +290,13 @@ final class SignatureEngine {
 				$matches[] = self::found( $id, 'high', $content, $offset, strlen( $bytes ) );
 			}
 		}
-		if ( $is_cut ) {
+		if ( $gave_up ) {
 			$matches[] = array(
 				'id'       => self::INCOMPLETE,
-				'severity' => 'info',
+				'severity' => 'medium',
 				'line'     => 0,
 				'excerpt'  => '',
+				'rules'    => $gave_up,
 			);
 		}
 		return $matches;
@@ -312,6 +324,9 @@ final class SignatureEngine {
 	/**
 	 * First match of a pattern as [text, offset], null without one, or false when the pattern gave up on the file.
 	 *
+	 * Compiled patterns have a small stack of their own. A few kilobytes of nested calls fill it, so such a file is matched
+	 * again without compiling: that is slower, but only pcre.backtrack_limit ends it.
+	 *
 	 * In fallback mode (a PHP file that could not be tokenized) matches on comment lines, which start with
 	 * "//", "#", "*" or a comment opener, are skipped.
 	 *
@@ -321,11 +336,27 @@ final class SignatureEngine {
 	 * @return array|null|false
 	 */
 	private static function first_match( $pattern, $subject, $skip_comments ) {
+		$match = self::try_match( $pattern, $subject, $skip_comments );
+		if ( false === $match && PREG_JIT_STACKLIMIT_ERROR === preg_last_error() ) {
+			$match = self::try_match( $pattern[0] . '(*NO_JIT)' . substr( $pattern, 1 ), $subject, $skip_comments );
+		}
+		return $match;
+	}
+
+	/**
+	 * One attempt of first_match().
+	 *
+	 * @param string $pattern       Pattern.
+	 * @param string $subject       Subject.
+	 * @param bool   $skip_comments Skip matches on comment lines.
+	 * @return array|null|false
+	 */
+	private static function try_match( $pattern, $subject, $skip_comments ) {
 		if ( ! $skip_comments ) {
-			$found = @preg_match( $pattern, $subject, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error is reported by scan().
+			$found = @preg_match( $pattern, $subject, $m, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- an error is reported by scan().
 			return false === $found ? false : ( $found ? $m[0] : null );
 		}
-		$found = @preg_match_all( $pattern, $subject, $all, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a backtrack limit error is reported by scan().
+		$found = @preg_match_all( $pattern, $subject, $all, PREG_OFFSET_CAPTURE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- an error is reported by scan().
 		if ( ! $found ) {
 			return false === $found ? false : null;
 		}
