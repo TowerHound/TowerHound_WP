@@ -69,6 +69,12 @@ final class TrafficTest extends TestCase {
 			array( '/u/0b5d3c8e-9f1a-4c2b-8d7e-6a5b4c3d2e1f/x', '/u/{id}/x' ),
 			array( '/reset/a3f9c0d1e2b4a6c8d0e2f4a6', '/reset/{token}' ),
 			array( '/dl/Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA.pdf', '/dl/{token}.pdf' ),
+			array( '/reset/k3j2v9x0q8w7m4n1b6z5t2r8', '/reset/{token}' ),
+			array( '/reset/MFZWIZLTOQ2GC3LQNRSXG5A7', '/reset/{token}' ),
+			array( '/dl/k3j2v9x0q8w7m4n1b6z5t2r8.zip', '/dl/{token}.zip' ),
+			array( '/tag/donaudampfschifffahrt2026', '/tag/donaudampfschifffahrt2026' ),
+			array( '/p/iphone15promax128gb', '/p/iphone15promax128gb' ),
+			array( '/p/iphone-15-pro-max-128gb-case', '/p/iphone-15-pro-max-128gb-case' ),
 			array( '/unsubscribe/jane.doe@example.org', '/unsubscribe/{email}' ),
 			array( '/unsubscribe/jane.doe%40example.org/now', '/unsubscribe/{email}/now' ),
 		);

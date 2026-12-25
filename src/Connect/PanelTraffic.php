@@ -55,9 +55,10 @@ final class PanelTraffic {
 	/**
 	 * Starts, goes on or stops, as an answer of TowerHound says.
 	 *
-	 * @param mixed $seconds Seconds from now, 0 to stop. Not signed, so it is limited here as well.
+	 * @param mixed  $seconds Seconds from now, 0 to stop. Not signed, so it is limited here as well.
+	 * @param string $site_id ID of the site that asked.
 	 */
-	public static function watch( $seconds ) {
+	public static function watch( $seconds, $site_id ) {
 		$seconds = is_int( $seconds ) && ! self::is_off() ? max( 0, min( self::LONGEST, $seconds ) ) : 0;
 		$left    = Traffic::panel_end() - time();
 		if ( 0 === $seconds ) {
@@ -72,6 +73,11 @@ final class PanelTraffic {
 		}
 		if ( $left < $seconds - self::RENEW ) {
 			Traffic::watch_for_panel( $seconds );
+			// The connection may have ended while the answer was on its way. Checked last: ending it stops this after the
+			// connection is gone, so one of the two always sees the other.
+			if ( ! Connection::is_home( $site_id ) ) {
+				self::stop();
+			}
 		}
 	}
 
@@ -180,7 +186,7 @@ final class PanelTraffic {
 			)
 		);
 		// After an error it stops. The next report starts it again if somebody is still watching.
-		self::watch( $answer['ok'] && isset( $answer['data']['live_traffic'] ) ? $answer['data']['live_traffic'] : 0 );
+		self::watch( $answer['ok'] && isset( $answer['data']['live_traffic'] ) ? $answer['data']['live_traffic'] : 0, $state['site_id'] );
 		return $answer['ok'] && Traffic::is_for_panel();
 	}
 

@@ -133,7 +133,7 @@ final class PanelTrafficTest extends TestCase {
 	}
 
 	public function test_at_most_every_five_seconds_and_the_newest_when_there_are_many() {
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		self::visit( 1 );
 		PanelTraffic::send( false );
 		self::visit( 2 );
@@ -157,17 +157,17 @@ final class PanelTrafficTest extends TestCase {
 	public function test_it_ends_by_itself_and_never_goes_on_longer_than_two_minutes() {
 		foreach ( array( 100000, 121 ) as $seconds ) {
 			PanelTraffic::stop();
-			PanelTraffic::watch( $seconds );
+			PanelTraffic::watch( $seconds, self::ID );
 			$this->assertSame( 120, Traffic::panel_end() - time() );
 		}
 		foreach ( array( '100', 1.5, null, -5, array(), true ) as $seconds ) {
 			PanelTraffic::stop();
-			PanelTraffic::watch( $seconds );
+			PanelTraffic::watch( $seconds, self::ID );
 			$this->assertFalse( Traffic::is_recording(), json_encode( $seconds ) );
 		}
 
 		// Nobody moves the end any more.
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		update_option( Traffic::PANEL, time(), true );
 		self::visit( 1 );
 		$this->assertFalse( Traffic::is_recording() );
@@ -176,12 +176,12 @@ final class PanelTrafficTest extends TestCase {
 	}
 
 	public function test_an_end_that_hardly_moves_is_not_written_again() {
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		$GLOBALS['wpdb']->queries = array();
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		$this->assertSame( array(), $GLOBALS['wpdb']->queries );
 		update_option( Traffic::PANEL, time() + 79, true );
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		$this->assertGreaterThanOrEqual( 99, Traffic::panel_end() - time() );
 	}
 
@@ -199,7 +199,7 @@ final class PanelTrafficTest extends TestCase {
 	 * @dataProvider answers
 	 */
 	public function test_it_stops_on_every_other_answer_and_forgets_what_was_not_sent( $refusal, $seconds ) {
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		self::visit( 1 );
 		$this->refusal = $refusal;
 		$this->seconds = $seconds;
@@ -211,20 +211,20 @@ final class PanelTrafficTest extends TestCase {
 
 		$this->refusal = null;
 		$this->seconds = 100;
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		PanelTraffic::send( false );
 		$this->assertCount( 1, self::deliveries(), 'an old request is not sent later' );
 	}
 
 	public function test_a_moved_copied_or_disconnected_site_sends_nothing() {
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		self::visit( 1 );
 		update_option( 'home', 'https://staging.example' );
 		PanelTraffic::send( false );
 		$this->assertFalse( Traffic::is_recording() );
 
 		update_option( 'home', 'https://shop.example' );
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		self::visit( 2 );
 		Connection::end();
 		$this->assertFalse( Traffic::is_recording() );
@@ -232,8 +232,36 @@ final class PanelTrafficTest extends TestCase {
 		$this->assertSame( array(), self::deliveries() );
 	}
 
+	public function test_a_connection_that_ends_before_the_answer_is_there_stops_it() {
+		$answer = $GLOBALS['th_site']['api'];
+		// Another request ends the connection; this one still has the settings from before.
+		$GLOBALS['th_site']['api'] = function ( $path, $body ) use ( $answer ) {
+			$end = get_option( Traffic::PANEL, 0 );
+			Connection::end();
+			update_option( Traffic::PANEL, $end, true );
+			return $answer( $path, $body );
+		};
+		PanelTraffic::watch( 60, self::ID );
+		self::visit( 1 );
+		PanelTraffic::send( true );
+		$this->assertCount( 1, self::deliveries() );
+		$this->assertSame( 0, Traffic::panel_end() );
+		$this->assertSame( '', Store::get( PanelTraffic::MARK ) );
+
+		// The same with the answer to a report, and with an answer for the connection from before.
+		Connection::save( array( 'state' => Connection::ACTIVE, 'site_id' => self::ID, 'seed' => self::SEED, 'url' => 'https://shop.example' ) );
+		Sync::run();
+		$this->assertSame( 0, Traffic::panel_end() );
+		$GLOBALS['th_site']['api'] = $answer;
+		Connection::save( array( 'state' => Connection::ACTIVE, 'site_id' => self::ID, 'seed' => self::SEED, 'url' => 'https://shop.example' ) );
+		PanelTraffic::watch( 100, '01KD7Q3T5V7X9Z1B3D5F7H9K2N' );
+		$this->assertSame( 0, Traffic::panel_end() );
+		PanelTraffic::watch( 100, self::ID );
+		$this->assertGreaterThan( 0, Traffic::panel_end() );
+	}
+
 	public function test_the_deletion_is_planned_for_the_panel_too() {
-		PanelTraffic::watch( 100 );
+		PanelTraffic::watch( 100, self::ID );
 		$this->assertLessThan( time() + Traffic::KEEP, wp_next_scheduled( Traffic::HOOK ) );
 		Traffic::clear();
 		$this->assertFalse( Traffic::is_recording() );

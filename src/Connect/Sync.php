@@ -180,7 +180,7 @@ final class Sync {
 			$changes = Registration::plan( $data );
 			if ( ! isset( $data['address']['state'] ) || 'confirmed' !== $data['address']['state'] ) {
 				Connection::reached( $state['site_id'], $changes );
-				PanelTraffic::watch( 0 );
+				PanelTraffic::watch( 0, $state['site_id'] );
 				return null; // The question whether the site moved is still open.
 			}
 			$known = isset( $data['address']['registered_url'] ) && is_string( $data['address']['registered_url'] ) ? Address::clean( $data['address']['registered_url'] ) : '';
@@ -188,7 +188,7 @@ final class Sync {
 				$changes['url'] = $known;
 			}
 			Connection::reached( $state['site_id'], $changes );
-			PanelTraffic::watch( isset( $data['settings']['live_traffic'] ) ? $data['settings']['live_traffic'] : 0 );
+			PanelTraffic::watch( isset( $data['settings']['live_traffic'] ) ? $data['settings']['live_traffic'] : 0, $state['site_id'] );
 			if ( $page && isset( $data['findings'] ) ) {
 				Findings::set_sent( $page['sent'] );
 			}
