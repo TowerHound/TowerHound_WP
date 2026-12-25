@@ -240,10 +240,13 @@ final class SignatureEngineTest extends TestCase {
 			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\" PHP_ADMIN_VALUE=auto_append_file=/x/uploads/a.php\n" ),
 			// The server joins these lines, so the second one is no comment.
 			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\\\n#|.*\" PHP_VALUE=auto_prepend_file=/tmp/a.php\n" ),
-			// PHP reads what follows a tab in these lines of an ini file, although they look like comments.
+			// PHP runs these lines of an ini file, although they look like comments.
 			array( 'server.prepend_from_uploads', true, "#\tauto_prepend_file=/tmp/a.php" ),
 			array( 'server.prepend_from_uploads', true, "x=1\r\n # not\tauto_prepend_file=/tmp/a.php\r\n" ),
 			array( 'server.prepend_from_uploads', true, "x='\n; not '''\tauto_prepend_file=/tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', true, "[Wordfence \$\n# END Wordfence WAF ]auto_prepend_file=/tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', true, "['a\n; Wordfence WAF ']auto_prepend_file=/tmp/a.php\n" ),
+			array( 'server.prepend_from_uploads', false, "#php_value auto_prepend_file '/tmp/a.php'\r\n;; Off, 100%: auto_append_file = \"/x/uploads/a-b_c.php\"\r\n" ),
 			array( 'server.prepend_from_uploads', true, 'php_value auto_prepend_file ' . str_repeat( '/.', 5000 ) . '/tmp/a.php' ),
 			array( 'server.prepend_from_uploads', false, "  # SetEnv PHP_VALUE \"auto_prepend_file=/tmp/a.php\"\n\t; auto_prepend_file=/tmp/a\n" ),
 			array( 'server.prepend_from_uploads', false, "php_value auto_prepend_file /home/x/wordfence-waf.php\n# /tmp/\n" ),

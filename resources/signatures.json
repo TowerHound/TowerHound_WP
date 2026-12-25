@@ -301,7 +301,7 @@
     "auto_prepend_file",
     "auto_append_file"
    ],
-   "pattern": "/(?<!\\\\\\n|\\\\\\r\\n)^[^\\S\\r\\n]*+[#;][^\\t\\r\\n]*+(?![^\\r\\n])(*SKIP)(*F)|\\bauto_(?:prepend|append)_file(?=[\\s=\\\\])(?:[^\\S\\r\\n]|\\\\\\r?+\\n)*+=?+(?:[^\\S\\r\\n]|\\\\\\r?+\\n)*+(?:\\\\?+['\\\"])?+(?:[^\\s'\\\"\\/.]++|(?!(?:\\/tmp\\/|\\/uploads\\/|\\/dev\\/shm\\/|\\.(?:jpe?g|png|gif|ico|txt|log)\\b))[\\/.])*+(?:(?:\\/tmp\\/|\\/uploads\\/|\\/dev\\/shm\\/|\\.(?:jpe?g|png|gif|ico|txt|log)\\b)|(*SKIP)(*F))/im"
+   "pattern": "/(?<!\\\\\\n|\\\\\\r\\n)^[^\\S\\r\\n]*+[#;][a-z0-9_ #;=.,:\\/'\"+%-]*+(?![^\\r\\n])(*SKIP)(*F)|\\bauto_(?:prepend|append)_file(?=[\\s=\\\\])(?:[^\\S\\r\\n]|\\\\\\r?+\\n)*+=?+(?:[^\\S\\r\\n]|\\\\\\r?+\\n)*+(?:\\\\?+['\\\"])?+(?:[^\\s'\\\"\\/.]++|(?!(?:\\/tmp\\/|\\/uploads\\/|\\/dev\\/shm\\/|\\.(?:jpe?g|png|gif|ico|txt|log)\\b))[\\/.])*+(?:(?:\\/tmp\\/|\\/uploads\\/|\\/dev\\/shm\\/|\\.(?:jpe?g|png|gif|ico|txt|log)\\b)|(*SKIP)(*F))/im"
   },
   {
    "id": "server.search_redirect",
