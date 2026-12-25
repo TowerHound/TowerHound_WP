@@ -154,10 +154,7 @@ final class Registration {
 			return 'connect_failed';
 		}
 		if ( Connection::fresh()['seed'] !== $seed ) {
-			// The user cancelled while TowerHound was answering, and disconnect() did not know the site yet.
-			$client = new Client( KeyPair::from_seed( $seed ), $id, 5 );
-			$client->send( 'POST', '/deregister', self::farewell( 'reset' ) );
-			return 'connect_cancelled';
+			return self::not_accepted( $id, $seed );
 		}
 		if ( 'pending_confirmation' === $data['state'] ) {
 			$is_stored = Connection::save(
@@ -176,8 +173,11 @@ final class Registration {
 				null,
 				$seed
 			);
+			if ( ! $is_stored ) {
+				return self::not_accepted( $id, $seed );
+			}
 			Sync::schedule( HOUR_IN_SECONDS );
-			return $is_stored ? 'connect_sent' : 'connect_failed';
+			return 'connect_sent';
 		}
 		if ( 'active' !== $data['state'] ) {
 			return 'connect_failed';
@@ -199,7 +199,7 @@ final class Registration {
 			$seed
 		);
 		if ( ! $is_stored ) {
-			return 'connect_failed';
+			return self::not_accepted( $id, $seed );
 		}
 		Ip::remember_own();
 		Sync::schedule( 30 );
@@ -207,6 +207,23 @@ final class Registration {
 			ScanRunner::start( 'connected' );
 		}
 		return 'connected';
+	}
+
+	/**
+	 * Finds out why a registration is not stored. If the user cancelled it while TowerHound was answering, disconnect()
+	 * did not know the site yet, so TowerHound is told here.
+	 *
+	 * @param string $id   ID of the site.
+	 * @param string $seed Seed of the key pair that was registered.
+	 * @return string Notice code.
+	 */
+	private static function not_accepted( $id, $seed ) {
+		if ( Connection::fresh()['seed'] === $seed ) {
+			return 'connect_failed'; // The next attempt uses the same key pair and is recognized as the same site.
+		}
+		$client = new Client( KeyPair::from_seed( $seed ), $id, 5 );
+		$client->send( 'POST', '/deregister', self::farewell( 'reset' ) );
+		return 'connect_cancelled';
 	}
 
 	/**
