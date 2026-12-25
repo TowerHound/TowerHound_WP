@@ -136,8 +136,9 @@ final class Rules {
 	 * @return string Empty when there is nothing to look at.
 	 */
 	public static function reduce( $value ) {
+		// "/etc/passwd" could be a part of an encoded file as well. A large one contains "/etc/" by chance.
 		if ( preg_match( '/^[\w@.,+\-]*+$/D', $value )
-			|| ( preg_match( '/^(?:data:\w[\w.+-]*+\/[\w.+-]++;base64,)?[a-z0-9+\/]*+={0,2}$/iD', $value ) && ! preg_match( '/(?:^|\/)(?:etc|proc)\//i', $value ) ) ) {
+			|| ( preg_match( '/^(?:data:\w[\w.+-]*+\/[\w.+-]++;base64,)?[a-z0-9+\/]*+={0,2}$/iD', $value ) && ! preg_match( '/(?:^|\/)(?:etc\/++(?:passwd|shadow|group|hosts)|proc\/++self\/)/i', $value ) ) ) {
 			return '';
 		}
 		if ( strlen( $value ) < 1000 ) {

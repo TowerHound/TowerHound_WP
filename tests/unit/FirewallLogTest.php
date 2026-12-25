@@ -128,10 +128,16 @@ final class FirewallLogTest extends TestCase {
 		$this->assertSame( 'limit', $this->inspect( array_fill( 0, 50001, 'two words' ) + array( 'z' => $attack ) )['category'] );
 
 		// Files that are encoded in a field, and long lists of plain values, are not what this is about.
-		$file = base64_encode( random_bytes( 3000000 ) );
+		$file = str_repeat( 'abc/etc/proc/', 300000 ) . base64_encode( random_bytes( 3000 ) );
 		$this->assertNull( $this->inspect( array( 'a' => $file, 'b' => 'data:image/png;base64,' . $file ) ) );
 		$this->assertNull( $this->inspect( array( 'html' => '<p>It is me:</p><img src="data:image/png;base64,' . $file . '">' ) ) );
 		$this->assertNull( $this->inspect( array_fill( 0, 300000, 'plain' ) ) );
+	}
+
+	public function test_a_path_of_letters_only_is_not_taken_for_an_encoded_file() {
+		foreach ( array( '/etc/passwd', 'etc/passwd', '/etc//shadow', '/proc/self/environ', '/proc//self/environ' ) as $value ) {
+			$this->assertSame( 'lfi', $this->inspect( array( 'file' => $value ) )['category'], $value );
+		}
 	}
 
 	public function test_code_in_an_encoded_file() {
