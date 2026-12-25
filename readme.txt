@@ -169,6 +169,8 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * New: connected sites report to the panel. With a paid plan the panel shows the findings and can start scans, quarantine, restore or replace files, and block or allow addresses.
 * New: `TOWERHOUND_MONITOR_ONLY` in `wp-config.php` turns off changes from the panel.
 * New: with a paid plan the panel shows the live traffic of the site and can block an address. Requests are sent only while the screen in the panel is open, without query strings, form fields and cookies. `TOWERHOUND_NO_PANEL_TRAFFIC` in `wp-config.php` turns it off.
+* Behind Cloudflare the visitor’s address is always the one that Cloudflare names, also when another proxy header is selected. Visitors can write into the other headers themselves.
+* Live traffic also replaces long tokens of lower case letters and digits in a path.
 * New: **Settings > Connection to TowerHound** shows the plan and the last contact, changes the key and disconnects the site.
 * A copy of the site at another address is recognized. It takes no commands until you say what it is.
 * Connecting and disconnecting the site needs the password of the administrator, like changes of files.

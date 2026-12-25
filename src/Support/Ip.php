@@ -84,7 +84,8 @@ final class Ip {
 	 * out other people). The one exception is Cloudflare: when REMOTE_ADDR is a Cloudflare edge address, the
 	 * CF-Connecting-IP header is used, because only Cloudflare can connect from those addresses. Without this,
 	 * every visitor of a site behind Cloudflare would appear as a handful of edge addresses, and one lockout
-	 * would block unrelated visitors.
+	 * would block unrelated visitors. This also goes before a selected header: Cloudflare passes on what a visitor
+	 * writes into X-Forwarded-For.
 	 *
 	 * @param string $source One of Settings::IP_SOURCES keys.
 	 * @param array  $server Server variables (defaults to $_SERVER).
@@ -95,7 +96,7 @@ final class Ip {
 		$sources = Settings::IP_SOURCES;
 		$key     = isset( $sources[ $source ] ) ? $sources[ $source ] : 'REMOTE_ADDR';
 
-		if ( 'REMOTE_ADDR' === $key && self::is_cloudflare( $server ) ) {
+		if ( self::is_cloudflare( $server ) ) {
 			$key = 'HTTP_CF_CONNECTING_IP';
 		}
 
@@ -154,8 +155,9 @@ final class Ip {
 	 *
 	 * @param string $source One of Settings::IP_SOURCES keys.
 	 * @param array  $server Server variables.
-	 * @return string "shared" when it is probably the address of a proxy, "forged" when Cloudflare passes on a header
-	 *                that visitors can set, "missing" when the selected header is not sent; empty when all is well.
+	 * @return string "shared" when it is probably the address of a proxy, "forged" when the site is behind Cloudflare and
+	 *                another proxy, and the header is one that Cloudflare passes on from visitors, "missing" when the
+	 *                selected header is not sent; empty when all is well.
 	 */
 	public static function source_problem( $source, array $server ) {
 		$sources = Settings::IP_SOURCES;
@@ -166,10 +168,10 @@ final class Ip {
 		};
 		$found   = self::client( $source, $server );
 
+		if ( self::is_cloudflare( $server ) ) {
+			return '';
+		}
 		if ( 'REMOTE_ADDR' === $key ) {
-			if ( self::is_cloudflare( $server ) ) {
-				return '';
-			}
 			foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' ) as $header ) {
 				$visitor = $read( $header, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
 				if ( '' !== $visitor && $visitor !== $found ) {
@@ -186,7 +188,7 @@ final class Ip {
 			if ( '' !== $visitor && $visitor !== $found && self::in_ranges( $found, self::CLOUDFLARE_RANGES ) ) {
 				return 'shared';
 			}
-			if ( self::is_cloudflare( $server ) ) {
+			if ( '' !== $visitor && 'HTTP_X_FORWARDED_FOR' === $key ) {
 				return 'forged';
 			}
 		}

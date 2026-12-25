@@ -223,6 +223,8 @@ final class Traffic {
 		// other alphabets are sent percent-encoded, which looks random as well until it is decoded.
 		$text      = rawurldecode( $name );
 		$is_random = preg_match( '/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z])[A-Za-z0-9_=+-]{20,}$/', $text ) && 8 * preg_match_all( '/[_-]/', $text ) <= strlen( $text );
+		// With a single case it is told from a long word by digits in more than one place.
+		$is_random = $is_random || ( preg_match( '/^[a-z0-9]{20,}$/i', $text ) && preg_match_all( '/\d+/', $text ) >= 2 );
 		return $is_random || preg_match( '/^[0-9a-f]{16,}$/i', $name ) ? '{token}' . $end : $part;
 	}
 
