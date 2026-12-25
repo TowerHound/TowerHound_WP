@@ -422,6 +422,63 @@ final class ConnectionTest extends TestCase {
 		$this->assertArrayNotHasKey( Blocks::OPTION, $GLOBALS['th_options'] );
 	}
 
+	/** Runs something in "another request" between reading and writing the state, as often as given. */
+	private static function between( callable $other, $times ) {
+		$GLOBALS['wpdb'] = new class() extends \TowerHound_Command_Database {
+			public $other;
+			public $times = 0;
+			public function query( $sql ) {
+				if ( $this->times > 0 && preg_match( '/^(UPDATE|INSERT IGNORE INTO) wp_th_store /', $sql ) ) {
+					$times       = $this->times;
+					$this->times = 0;
+					call_user_func( $this->other, $times );
+					$this->times = $times - 1;
+				}
+				return parent::query( $sql );
+			}
+		};
+		self::connect();
+		$GLOBALS['wpdb']->other = $other;
+		$GLOBALS['wpdb']->times = $times;
+	}
+
+	public function test_a_connection_that_ends_during_a_change_does_not_come_back() {
+		$end = function () {
+			Connection::end();
+		};
+		self::between( $end, 1 );
+		$this->assertFalse( Connection::save( array( 'problem' => 'late' ), self::ID ) );
+		$this->assertSame( Connection::NONE, Connection::get()['state'] );
+		$this->assertArrayNotHasKey( Connection::NAME, $GLOBALS['wpdb']->store );
+
+		self::between( $end, 1 );
+		Sync::run();
+		$this->assertArrayNotHasKey( Connection::NAME, $GLOBALS['wpdb']->store );
+	}
+
+	public function test_changes_at_the_same_moment_are_both_kept() {
+		self::between(
+			function ( $times ) {
+				Connection::save( array( 'plan' => 'paid' . $times ) );
+			},
+			2
+		);
+		$this->assertTrue( Connection::save( array( 'hint' => 'th_lic_' ), self::ID ) );
+		$this->assertSame( array( 'paid1', 'th_lic_', self::ID ), array( Connection::get()['plan'], Connection::get()['hint'], Connection::get()['site_id'] ) );
+		$this->assertTrue( Connection::save( array( 'hint' => 'th_lic_' ) ), 'nothing to change' );
+	}
+
+	public function test_a_change_gives_up_when_the_state_never_stands_still() {
+		self::between(
+			function ( $times ) {
+				Connection::save( array( 'contact_at' => $times ) );
+			},
+			99
+		);
+		$this->assertFalse( Connection::save( array( 'hint' => 'x' ), self::ID ) );
+		$this->assertSame( '', Connection::get()['hint'] );
+	}
+
 	public function test_a_site_that_moves_during_a_command_does_not_report_it() {
 		update_option( Blocks::OPTION, array() );
 		$GLOBALS['wpdb'] = new class() extends \TowerHound_Command_Database {

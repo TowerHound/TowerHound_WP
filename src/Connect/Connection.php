@@ -23,6 +23,9 @@ final class Connection {
 
 	const NAME = 'connection';
 
+	/** How often a change is tried when other requests change the state at the same moment. */
+	const MAX_TRIES = 5;
+
 	const NONE    = '';        // No key: the firewall and login protection work, scans do not start.
 	const PENDING = 'pending'; // Registered by email, the owner of the address has not confirmed it yet.
 	const ACTIVE  = 'active';  // Connected.
@@ -70,10 +73,20 @@ final class Connection {
 	public static function get() {
 		$table = Schema::table( 'store' );
 		if ( ! isset( self::$states[ $table ] ) ) {
-			$stored                 = json_decode( Store::get( self::NAME ), true );
-			self::$states[ $table ] = array_merge( self::DEFAULTS, is_array( $stored ) ? array_intersect_key( $stored, self::DEFAULTS ) : array() );
+			self::$states[ $table ] = self::parse( Store::get( self::NAME ) );
 		}
 		return self::$states[ $table ];
+	}
+
+	/**
+	 * Turns the stored text into a state.
+	 *
+	 * @param string $stored JSON, empty when nothing is stored.
+	 * @return array See DEFAULTS.
+	 */
+	private static function parse( $stored ) {
+		$state = json_decode( $stored, true );
+		return array_merge( self::DEFAULTS, is_array( $state ) ? array_intersect_key( $state, self::DEFAULTS ) : array() );
 	}
 
 	/**
@@ -87,7 +100,7 @@ final class Connection {
 	}
 
 	/**
-	 * Changes parts of the state.
+	 * Changes parts of the state. When another request changed it since it was read, it is read and checked again.
 	 *
 	 * @param array       $changes See DEFAULTS.
 	 * @param string|null $site_id Only if this is still the ID of the site. A request that takes long must not bring back
@@ -96,12 +109,17 @@ final class Connection {
 	 * @return bool Whether the state is stored.
 	 */
 	public static function save( array $changes, $site_id = null, $seed = null ) {
-		$state = self::fresh();
-		if ( ( null !== $site_id && $state['site_id'] !== $site_id ) || ( null !== $seed && $state['seed'] !== $seed ) ) {
-			return false;
+		$changes = array_intersect_key( $changes, self::DEFAULTS );
+		$done    = false;
+		for ( $try = 0; ! $done && $try < self::MAX_TRIES; $try++ ) {
+			$stored = Store::get( self::NAME );
+			$state  = self::parse( $stored );
+			if ( ( null !== $site_id && $state['site_id'] !== $site_id ) || ( null !== $seed && $state['seed'] !== $seed ) ) {
+				break;
+			}
+			$next = wp_json_encode( array_merge( $state, $changes ) );
+			$done = is_string( $next ) && Store::swap( self::NAME, $stored, $next );
 		}
-		$next = wp_json_encode( array_merge( $state, array_intersect_key( $changes, self::DEFAULTS ) ) );
-		$done = is_string( $next ) && Store::set( self::NAME, $next );
 		self::fresh();
 		return $done;
 	}
