@@ -387,8 +387,9 @@ final class ConnectionTest extends TestCase {
 			return self::json( 200, array( 'address' => array( 'state' => 'confirmed', 'registered_url' => 'https://shop.example' ), 'entitlements' => array( 'plan' => 'free', 'findings' => false ), 'commands' => array() ) );
 		};
 		$this->assertTrue( Sync::run() );
-		$this->assertCount( 1, self::sent() );
-		$this->assertSame( array( 'v', 'site', 'remote_actions', 'live_traffic', 'counts' ), array_keys( json_decode( self::sent()[0]['body'], true ) ) );
+		$this->assertCount( 1, self::sent( '/sync' ) );
+		$this->assertSame( array( 'v', 'site', 'remote_actions', 'live_traffic', 'counts' ), array_keys( json_decode( self::sent( '/sync' )[0]['body'], true ) ) );
+		$this->assertCount( 1, self::sent( '/rules' ), 'signatures are for everybody' );
 	}
 
 	public function test_a_request_that_took_long_does_not_bring_back_an_ended_connection() {
