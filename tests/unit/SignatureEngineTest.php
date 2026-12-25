@@ -195,6 +195,8 @@ final class SignatureEngineTest extends TestCase {
 			'values'              => array( 'server.prepend_from_uploads', "auto_prepend_file=\r", ' /tmp/' ),
 			'one long value'      => array( 'server.prepend_from_uploads', 'auto_prepend_file=/', ' /tmp/' ),
 			'comments'            => array( 'server.prepend_from_uploads', "# auto_prepend_file=/tmp/a\n", 'auto_prepend_file=' ),
+			'comments with tabs'  => array( 'server.prepend_from_uploads', "#\tauto_prepend_file=/\n", ' /tmp/' ),
+			'one long comment'    => array( 'server.prepend_from_uploads', '#', "\t/tmp/", 'auto_prepend_file=' ),
 			'continued lines'     => array( 'server.prepend_from_uploads', "\\\n#", ' /tmp/', 'auto_prepend_file' ),
 			'types'               => array( 'server.php_handler_for_media', 'AddType application/x-httpd-php ', '.png2 ' ),
 			'spaces in a request' => array( 'php.include_request', ' ', '; $_GET', '<?php include' ),
@@ -238,6 +240,10 @@ final class SignatureEngineTest extends TestCase {
 			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\" PHP_ADMIN_VALUE=auto_append_file=/x/uploads/a.php\n" ),
 			// The server joins these lines, so the second one is no comment.
 			array( 'server.prepend_from_uploads', true, "SetEnvIf Request_URI \"^/\\\n#|.*\" PHP_VALUE=auto_prepend_file=/tmp/a.php\n" ),
+			// PHP reads what follows a tab in these lines of an ini file, although they look like comments.
+			array( 'server.prepend_from_uploads', true, "#\tauto_prepend_file=/tmp/a.php" ),
+			array( 'server.prepend_from_uploads', true, "x=1\r\n # not\tauto_prepend_file=/tmp/a.php\r\n" ),
+			array( 'server.prepend_from_uploads', true, "x='\n; not '''\tauto_prepend_file=/tmp/a.php\n" ),
 			array( 'server.prepend_from_uploads', true, 'php_value auto_prepend_file ' . str_repeat( '/.', 5000 ) . '/tmp/a.php' ),
 			array( 'server.prepend_from_uploads', false, "  # SetEnv PHP_VALUE \"auto_prepend_file=/tmp/a.php\"\n\t; auto_prepend_file=/tmp/a\n" ),
 			array( 'server.prepend_from_uploads', false, "php_value auto_prepend_file /home/x/wordfence-waf.php\n# /tmp/\n" ),
