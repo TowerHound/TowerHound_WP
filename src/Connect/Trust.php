@@ -43,5 +43,5 @@ final class Trust {
 	);
 
 	/** Newest signature package when this version of the plugin was released. The plugin accepts none that is older. */
-	const RULES_LOWEST = 2026122601;
+	const RULES_LOWEST = 2026122602;
 }

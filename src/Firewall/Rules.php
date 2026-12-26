@@ -130,13 +130,13 @@ final class Rules {
 			array(
 				// With an option, an address, a path, a variable or a redirection.
 				$start . $names . '\b(?:\s++(?:--?[a-z]|(?:https?|ftp):\/\/|["\\\']?(?:~|\.{1,2})?\/[\w.$]|["\\\']?\$[a-z({])|\s*+\d?[<>]{1,2}\s*+(?:[&(\/.~$]|[a-z_]\w*+\.\w)|\s*+#\s*+$)',
-				$start . '(?:wget|curl|nc|ncat)\s++[\w-]++(?:(?:\.[\w-]++)++(?:[\/:\s?]|$)|:\d)',
+				$start . '(?:wget|curl|nc|ncat)\s++[\w-]++(?:(?:\.[\w-]++)++(?:[\/:\s?;|&<>()`"\']|$)|:\d)',
 				$start . '(?:bash|sh|python[23]?|perl)\s++[\w-]++\.(?:sh|py|pl|php|txt)\b',
 				$start . 'chmod\s++(?:[0-7]{3,4}|[ugoa]*+[+-][rwxst])',
 				'\$\(\s*+' . $names . '\b',
 				// "curl … | sh", and "; id" at the end of a short value.
 				'(?:\s-[a-z]{1,10}|:\/\/[^\s|]{1,300})\s*+\|\s*+(?:ba)?sh\b',
-				'^[^\s;|`]*+\s?+' . $start . '(?:id|whoami|uname)[^\S\n]*+(?:$|\n|[;|&`]++\s*+(?:$|(?:ls|cat|id|whoami|uname|echo|pwd|ps|sleep|wget|curl)\b))',
+				'^[^\s;|`]*+\s?+' . $start . '(?:id|whoami|uname)[^\S\n]*+(?:$|\n|[;|&`]++\s*+(?:$|["\'#]|(?:ls|cat|id|whoami|uname|echo|pwd|ps|sleep|wget|curl)\b))',
 			)
 		) . '/i';
 	}
