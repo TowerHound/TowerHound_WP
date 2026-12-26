@@ -41,11 +41,21 @@ final class Spool {
 	/** Bytes after which a file is full. */
 	const MAX_BYTES = 524288;
 
-	/** Bytes of each value of an entry that are kept. The log keeps less. */
-	const MAX_VALUE = 4000;
-
-	/** Values of an entry. */
-	const KEYS = array( 'ip', 'rule_id', 'category', 'method', 'uri', 'target', 'location', 'excerpt', 'user_agent' );
+	/**
+	 * Values of an entry, and how many bytes of each are kept. That is what the log keeps, see Log::sanitize(). With more, a few
+	 * requests with long values would fill the file and push out what is in it.
+	 */
+	const SIZES = array(
+		'ip'         => 45,
+		'rule_id'    => 64,
+		'category'   => 20,
+		'method'     => 10,
+		'uri'        => Request::MAX_URI,
+		'target'     => Request::MAX_TARGET,
+		'location'   => 191,
+		'excerpt'    => 500,
+		'user_agent' => 255,
+	);
 
 	/**
 	 * Adds an entry.
@@ -56,12 +66,10 @@ final class Spool {
 	 */
 	public static function add( $dir, $what, array $entry ) {
 		$file = $dir . '/' . ( $what <= self::LOG_ONLY ? self::ATTACKS : self::OTHERS );
-		// The log has the address like this as well, see Log::uri(). The other values lose the bytes that are not text.
-		$entry['uri'] = Request::encode( $entry['uri'] );
 		foreach ( $entry as $key => $value ) {
-			$entry[ $key ] = Request::cut( $value, self::MAX_VALUE );
+			$entry[ $key ] = 'uri' === $key ? self::cut_uri( $value ) : self::cut_text( $value, self::SIZES[ $key ] );
 		}
-		$text = json_encode( array( time(), $what, $entry ), JSON_INVALID_UTF8_SUBSTITUTE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- WordPress is not there.
+		$text = json_encode( array( time(), $what, $entry ), JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- WordPress is not there.
 		if ( is_link( $file ) ) {
 			return;
 		}
@@ -85,6 +93,34 @@ final class Spool {
 				return;
 			}
 		}
+	}
+
+	/**
+	 * Cuts an address like the log does, see Log::uri(). What WordPress removes from it goes first, so that a cut address still
+	 * has the length by which Log::is_cut() knows it.
+	 *
+	 * @param string $uri Address.
+	 * @return string
+	 */
+	private static function cut_uri( $uri ) {
+		$uri = Request::encode( $uri );
+		do {
+			$uri = str_ireplace( array( '%0d', '%0a' ), '', $uri, $count );
+		} while ( $count > 0 );
+		return Request::cut( $uri, self::SIZES['uri'] );
+	}
+
+	/**
+	 * Cuts a text. Control characters, which take six bytes each in the file, become spaces.
+	 *
+	 * @param string $text   Text.
+	 * @param int    $length Maximum number of bytes.
+	 * @return string
+	 */
+	private static function cut_text( $text, $length ) {
+		$text = (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $text );
+		// Not in the middle of a character.
+		return strlen( $text ) <= $length ? $text : (string) preg_replace( '/[\xC0-\xFF][\x80-\xBF]*$/D', '', substr( $text, 0, $length ) );
 	}
 
 	/**
@@ -161,8 +197,8 @@ final class Spool {
 		if ( ! is_array( $item ) || ! isset( $item[0], $item[1], $item[2] ) || ! is_int( $item[0] ) || $item[0] < 0 || $item[0] > time() || ! in_array( $item[1], range( self::REFUSED, self::ONCE ), true ) || ! is_array( $item[2] ) ) {
 			return null;
 		}
-		$entry = array_filter( array_intersect_key( $item[2], array_flip( self::KEYS ) ), 'is_string' );
-		if ( count( $entry ) !== count( self::KEYS ) ) {
+		$entry = array_filter( array_intersect_key( $item[2], self::SIZES ), 'is_string' );
+		if ( count( $entry ) !== count( self::SIZES ) ) {
 			return null;
 		}
 		return array( $item[0], $item[1], $entry );

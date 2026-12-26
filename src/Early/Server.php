@@ -96,13 +96,40 @@ final class Server {
 	/**
 	 * Removes the lines from the content of a file. The rest stays as it is, byte for byte.
 	 *
+	 * The content is read line by line. A regular expression over all of it gives up on a long file, with an empty result.
+	 *
 	 * @param string $content Content.
 	 * @return string
 	 */
 	public static function strip( $content ) {
-		$content = (string) preg_replace( '/^([#;]) BEGIN TowerHound\r?\n(?:(?![#;] (?:BEGIN|END) )[^\n]*\n)*?\1 END TowerHound(?:\r?\n|\z)/m', '', $content );
+		$rest  = array();
+		$start = null; // Index in $rest at which a block starts.
+		$mark  = '';
+		$lines = explode( "\n", $content );
+		$last  = count( $lines ) - 1;
+		foreach ( $lines as $i => $line ) {
+			$text = rtrim( $line, "\r" );
+			if ( null !== $start && $mark . ' END TowerHound' === $text ) {
+				$rest  = array_slice( $rest, 0, $start );
+				$start = null;
+				continue;
+			}
+			if ( preg_match( '/^([#;]) (BEGIN|END) /', $text, $found ) ) {
+				$start = $found[0] . 'TowerHound' === $text && 'BEGIN' === $found[2] ? count( $rest ) : null;
+				$mark  = $found[1];
+			}
+			$rest[] = $i < $last ? $line . "\n" : $line;
+		}
 		// Without the last line of a block that somebody edited, at least the setting goes.
-		return (string) preg_replace( '/^[^#;\n][^\n]*\bauto_prepend_file\b[^\n]*' . preg_quote( '/' . self::LOADER, '/' ) . '"?[ \t]*\r?(?:\n|\z)/m', '', $content );
+		return implode(
+			'',
+			array_filter(
+				$rest,
+				function ( $line ) {
+					return ! self::calls_loader( $line ) || '/' . self::LOADER !== substr( rtrim( $line, " \t\r\n\"'" ), -1 - strlen( self::LOADER ) );
+				}
+			)
+		);
 	}
 
 	/**
@@ -112,7 +139,12 @@ final class Server {
 	 * @return bool
 	 */
 	public static function is_taken( $content ) {
-		return 1 === preg_match( '/^[ \t]*(?![#;\s])[^\n]*\bauto_prepend_file\b(?![^\n]*' . preg_quote( '/' . self::LOADER, '/' ) . ')/mi', $content );
+		foreach ( self::values( $content ) as $value ) {
+			if ( false === stripos( $value, '/' . self::LOADER ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -122,7 +154,35 @@ final class Server {
 	 * @return bool
 	 */
 	public static function calls_loader( $content ) {
-		return 1 === preg_match( '/^[ \t]*(?![#;\s])[^\n]*\bauto_prepend_file\b[^\n]*' . preg_quote( '/' . self::LOADER, '/' ) . '/mi', $content );
+		foreach ( self::values( $content ) as $value ) {
+			if ( false !== stripos( $value, '/' . self::LOADER ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * What follows the name of the setting in each line that has it and is no comment.
+	 *
+	 * @param string $content Content of a file.
+	 * @return string[]
+	 */
+	private static function values( $content ) {
+		$values = array();
+		if ( false === stripos( $content, 'auto_prepend_file' ) ) {
+			return $values;
+		}
+		foreach ( explode( "\n", $content ) as $line ) {
+			$line = ltrim( $line );
+			if ( '' !== $line && '#' !== $line[0] && ';' !== $line[0] ) {
+				$parts = (array) preg_split( '/\bauto_prepend_file\b/i', $line );
+				if ( count( $parts ) > 1 ) {
+					$values[] = end( $parts );
+				}
+			}
+		}
+		return $values;
 	}
 
 	/**

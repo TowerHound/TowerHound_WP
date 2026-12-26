@@ -112,6 +112,7 @@ final class Actions {
 	private static function early_messages() {
 		return array(
 			'early_on'          => array( 'ok', __( 'Switched on. Your pages work as before. On some servers it takes up to five minutes until all folders are covered.', 'towerhound' ) ),
+			'early_already'     => array( 'ok', __( 'This is switched on already. Nothing was changed.', 'towerhound' ) ),
 			'early_manual'      => array( 'ok', __( 'Prepared. Now add the line to the configuration of Nginx.', 'towerhound' ) ),
 			'early_off'         => array( 'ok', __( 'Switched off. The setting is gone. The file in the WordPress folder that it named is deleted in a few minutes, when PHP has forgotten the setting.', 'towerhound' ) ),
 			/* translators: %s: name of a file. */
@@ -156,6 +157,7 @@ final class Actions {
 			'file_mods'          => array( 'error', __( 'File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that.', 'towerhound' ) ),
 			'file_config'        => array( 'error', __( 'wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there.', 'towerhound' ) ),
 			'file_own'           => array( 'error', __( 'This file belongs to TowerHound itself. To repair it, delete the plugin and install it again.', 'towerhound' ) ),
+			'file_loader'        => array( 'error', __( 'PHP may still run this file before every PHP file of the site, and no page would open without it. To get a clean copy, open Firewall settings and switch on the check of PHP files that do not load WordPress. If it is on, switch it off first.', 'towerhound' ) ),
 			'file_unsafe'        => array( 'error', __( 'TowerHound does not change this file, because its path does not lead to a regular file of your site.', 'towerhound' ) ),
 			'file_link'          => array( 'error', __( 'TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else.', 'towerhound' ) ),
 			'file_missing'       => array( 'error', __( 'The file is not there any more. Check it again to close this finding.', 'towerhound' ) ),

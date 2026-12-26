@@ -195,13 +195,40 @@ final class Setup {
 		register_shutdown_function( array( __CLASS__, 'undo' ) ); // Does nothing unless PHP stops before the end.
 		return Repairs::alone(
 			function () {
-				try {
-					return self::switch_on_now( self::kind() );
-				} finally {
-					self::undo();
-				}
+				return self::begin( self::kind() );
 			}
 		);
+	}
+
+	/**
+	 * Switches the mode on unless it is on, and takes everything back when that fails. No other request does the same meanwhile.
+	 *
+	 * @param string $kind See kind().
+	 * @return string Notice code.
+	 */
+	private static function begin( $kind ) {
+		self::forget();
+		$state = self::state();
+		if ( '' !== $state['mode'] ) {
+			if ( ! $state['trying'] ) {
+				return 'early_already';
+			}
+			self::take_out( true ); // Whoever began this holds the lock no more, so it was stopped half way.
+		}
+		try {
+			return self::switch_on_now( $kind );
+		} finally {
+			self::undo();
+		}
+	}
+
+	/**
+	 * Has the options read again. Another request may have changed them while this one waited.
+	 */
+	private static function forget() {
+		foreach ( array( 'alloptions', 'notoptions', self::OPTION, self::LEFT ) as $name ) {
+			wp_cache_delete( $name, 'options' );
+		}
 	}
 
 	/**
@@ -219,7 +246,11 @@ final class Setup {
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- being stopped half way would be worse.
 		}
-		$is_manual  = Server::MANUAL === $kind;
+		$is_manual = Server::MANUAL === $kind;
+		if ( file_exists( self::loader() ) && false === get_option( self::LEFT ) ) {
+			// Nobody knows since when, for example after the plugin was deleted and installed again. PHP may still call it.
+			update_option( self::LEFT, $is_manual ? 0 : time() + self::wait( $kind ), false );
+		}
 		self::$undo = 1;
 		self::store(
 			array(
@@ -267,7 +298,8 @@ final class Setup {
 		self::$undo = 2;
 		$file       = self::file_of( $kind );
 		$old        = file_exists( $file ) ? @file_get_contents( $file ) : '';
-		if ( false === $old || ! self::put( $file, Server::lines( $kind, self::loader() ) . Server::strip( $old ) ) ) {
+		// Once more, because a request that still deletes the plugin, see uninstall(), may have deleted the loader.
+		if ( false === $old || ! self::put_loader() || ! self::put( $file, Server::lines( $kind, self::loader() ) . Server::strip( $old ) ) ) {
 			return 'early_files';
 		}
 		// PHP can still have the old .user.ini of the other folders in mind, but not that of a new one.
@@ -343,24 +375,40 @@ final class Setup {
 	public static function switch_off() {
 		return Repairs::alone(
 			function () {
+				self::forget();
 				return self::take_out( true );
 			}
 		);
 	}
 
 	/**
+	 * Seconds for which PHP may still call the loader after the setting is gone.
+	 *
+	 * @param string $kind HTACCESS or INI of Server. Anything else counts as INI.
+	 * @return int
+	 */
+	private static function wait( $kind ) {
+		// PHP reads the time only when it starts, so the value here holds for every process.
+		return Server::HTACCESS === $kind ? self::HTACCESS_SECONDS : max( 300, (int) ini_get( 'user_ini.cache_ttl' ) ) + self::HTACCESS_SECONDS;
+	}
+
+	/**
 	 * Removes the setting and everything that belongs to it. The loader stays until nothing can call it any more.
 	 *
-	 * @param bool $was_set Whether the setting was made for the whole site.
+	 * @param bool $was_set Whether the setting was made for the whole site. It was as well if one of the files has it.
 	 * @return string Notice code.
 	 */
 	private static function take_out( $was_set ) {
 		$mode    = self::state()['mode'];
 		$is_gone = true;
 		foreach ( self::files() as $file ) {
-			$old = (string) @file_get_contents( $file );
-			$new = Server::strip( $old );
-			if ( $new !== $old ) {
+			$old = @file_get_contents( $file );
+			$new = Server::strip( (string) $old );
+			if ( false === $old || Server::calls_loader( $new ) ) {
+				$is_gone = false;
+			}
+			if ( $new !== (string) $old ) {
+				$was_set = true;
 				$is_gone = ( '' === $new ? @unlink( $file ) : self::put( $file, $new ) ) && $is_gone;
 			}
 		}
@@ -375,16 +423,13 @@ final class Setup {
 		Snapshot::destroy();
 		delete_option( Passes::OPTION );
 		wp_clear_scheduled_hook( self::MOVE_HOOK );
-		if ( ! $was_set ) {
-			$wait = 0;
-		} else {
-			// PHP reads the time only when it starts, so the value here holds for every process.
-			$wait = Server::HTACCESS === $mode ? self::HTACCESS_SECONDS : max( 300, (int) ini_get( 'user_ini.cache_ttl' ) ) + self::HTACCESS_SECONDS;
-		}
-		if ( Server::MANUAL === $mode ) {
+		$left = get_option( self::LEFT );
+		if ( Server::MANUAL === $mode || ( false !== $left && 0 === (int) $left ) ) {
 			update_option( self::LEFT, 0, false );
 			return self::is_running() ? 'early_off_manual' : 'early_off_file';
 		}
+		// PHP can still have the setting in mind from the time before this one, which was switched off a moment ago.
+		$wait = max( $was_set ? self::wait( $mode ) : 0, (int) $left - time() );
 		update_option( self::LEFT, time() + $wait, false );
 		if ( ! $is_gone ) {
 			return 'early_off_left';
@@ -392,6 +437,7 @@ final class Setup {
 		if ( 0 === $wait ) {
 			self::clean();
 		} else {
+			wp_clear_scheduled_hook( self::CLEAN_HOOK ); // WordPress does not add one that is close to another.
 			wp_schedule_single_event( time() + $wait, self::CLEAN_HOOK );
 		}
 		return 'early_off';
@@ -426,17 +472,28 @@ final class Setup {
 	}
 
 	/**
-	 * Whether a file in the WordPress folder names the loader.
+	 * Whether a file in the WordPress folder names the loader. One that cannot be read may do so.
 	 *
 	 * @return bool
 	 */
 	public static function is_called() {
 		foreach ( self::files() as $file ) {
-			if ( Server::calls_loader( (string) @file_get_contents( $file ) ) ) {
+			$content = @file_get_contents( $file );
+			if ( false === $content || Server::calls_loader( $content ) ) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether PHP may still call the loader, so that no PHP file of the site would run without it.
+	 *
+	 * @return bool
+	 */
+	public static function needs_loader() {
+		$left = get_option( self::LEFT );
+		return '' !== self::state()['mode'] || self::is_running() || self::is_called() || ( false !== $left && ( 0 === (int) $left || time() < (int) $left ) );
 	}
 
 	/**

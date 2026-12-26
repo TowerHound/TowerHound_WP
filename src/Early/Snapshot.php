@@ -299,7 +299,12 @@ final class Snapshot {
 				$list[] = $dir . '/' . self::LOCK;
 			}
 			foreach ( (array) @scandir( $dir ) as $name ) {
-				if ( preg_match( '/^' . Spool::NAMES . '$/D', (string) $name ) && preg_match( '~^[A-Za-z0-9+/=\n]*+$~D', (string) @file_get_contents( $dir . '/' . $name, false, null, 0, 4 * Spool::MAX_BYTES ) ) ) {
+				if ( ! preg_match( '/^' . Spool::NAMES . '$/D', (string) $name ) ) {
+					continue;
+				}
+				// A file that is longer than any that Spool writes is not on the list, because its end was not looked at.
+				$text = (string) @file_get_contents( $dir . '/' . $name, false, null, 0, 2 * Spool::MAX_BYTES + 1 );
+				if ( strlen( $text ) <= 2 * Spool::MAX_BYTES && preg_match( '~^[A-Za-z0-9+/=\n]*+$~D', $text ) ) {
 					$list[] = $dir . '/' . $name;
 				}
 			}

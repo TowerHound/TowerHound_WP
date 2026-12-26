@@ -12,6 +12,7 @@ use TowerHound\Early\Spool;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Request;
+use TowerHound\Repair\Repairs;
 use TowerHound\Support\PrivateDir;
 use TowerHound\Support\Settings;
 
@@ -37,7 +38,7 @@ final class EarlyTest extends TestCase {
 	protected function setUp(): void {
 		require_once dirname( __DIR__ ) . '/repair-stubs.php';
 		if ( ! function_exists( 'wp_cache_delete' ) ) {
-			eval( 'function wp_cache_delete( $key, $group ) {} function wp_clear_scheduled_hook( $hook ) {} function wp_schedule_event( $time, $every, $hook ) {} function site_url( $path ) { return "http://site.test" . $path; }' );
+			eval( 'function wp_cache_delete( $key, $group ) {} function wp_clear_scheduled_hook( $hook ) { unset( $GLOBALS["th_events"][ $hook ] ); } function wp_schedule_event( $time, $every, $hook ) {} function site_url( $path ) { return "http://site.test" . $path; } function get_user_meta( $id, $name, $single ) { return isset( $GLOBALS["th_sessions"][ $id ] ) ? $GLOBALS["th_sessions"][ $id ] : ""; }' );
 		}
 		defined( 'LOGGED_IN_COOKIE' ) || define( 'LOGGED_IN_COOKIE', 'wordpress_logged_in_x' );
 		$this->site = rtrim( ABSPATH, '/' );
@@ -121,6 +122,23 @@ final class EarlyTest extends TestCase {
 		$this->assertSame( substr_count( $after, '<IfModule' ), substr_count( $after, '</IfModule' ) );
 	}
 
+	public function test_the_setting_goes_from_a_damaged_ini_file_as_well() {
+		$lines = str_replace( "; END TowerHound\n", '', Server::lines( Server::INI, '/srv/towerhound-firewall.php' ) );
+		$this->assertFalse( Server::calls_loader( Server::strip( $lines . "a = 1\n" ) ) );
+		$this->assertStringEndsWith( "\na = 1\n", Server::strip( $lines . "a = 1\n" ) );
+	}
+
+	public function test_a_long_file_is_not_lost() {
+		$lines = Server::lines( Server::HTACCESS, '/srv/towerhound-firewall.php' );
+		$long  = str_repeat( "Deny from 192.0.2.7\n", 50000 );
+		$this->assertSame( $long, Server::strip( $lines . $long ) );
+		$this->assertStringEndsWith( $long, Server::strip( str_replace( "# END TowerHound\n", '', $lines ) . $long ) );
+		$line = str_repeat( 'a ', 1000000 );
+		$this->assertSame( $line, Server::strip( $lines . $line ) );
+		$this->assertTrue( Server::calls_loader( $line . "\n" . $lines ) );
+		$this->assertTrue( Server::is_taken( $line . "\nphp_value auto_prepend_file " . $line ) );
+	}
+
 	public function test_another_file_that_runs_first_is_noticed() {
 		foreach ( array( "auto_prepend_file = '/x/waf.php'", 'php_value auto_prepend_file /x/waf.php', "a\n  php_value auto_prepend_file \"/x/waf.php\"\n", 'AUTO_PREPEND_FILE=/x/waf.php' ) as $text ) {
 			$this->assertTrue( Server::is_taken( $text ), $text );
@@ -186,6 +204,140 @@ final class EarlyTest extends TestCase {
 		$this->assertSame( $stays, file_exists( Setup::loader() ) );
 		$this->assertSame( $stays, false !== get_option( Setup::LEFT ) );
 		$this->assertSame( array(), glob( ABSPATH . Setup::CHECK . '*' ) );
+	}
+
+	/* ---- Switching on fails ---- */
+
+	/**
+	 * Calls a private method of Setup.
+	 */
+	private function call( $method, $argument ) {
+		return \Closure::bind(
+			function () use ( $method, $argument ) {
+				return Setup::$method( $argument );
+			},
+			null,
+			Setup::class
+		)();
+	}
+
+	/**
+	 * Has the pages of the site answer as they should, and the files in new folders with the texts in $answers.
+	 */
+	private function answer( array $answers ) {
+		$GLOBALS['th_test'] = array( 'can' => false );
+		$GLOBALS['th_site']['page'] = function ( $page ) use ( &$answers ) {
+			$url = end( $GLOBALS['th_site']['asked'] );
+			if ( ! strpos( $url, Setup::CHECK ) ) {
+				return array( 200, 'ajax' === $page ? \TowerHound\Repair\Probe::ANSWER : '<p id="th-main"></p></html>' );
+			}
+			preg_match( "/echo '([a-f0-9]{32}) '/", file_get_contents( ABSPATH . ltrim( (string) parse_url( $url, PHP_URL_PATH ), '/' ) ), $token );
+			$answer = array_shift( $answers );
+			return null === $answer ? null : array( 200, $token[1] . ' ' . $answer );
+		};
+	}
+
+	private function put_loader() {
+		file_put_contents( Setup::loader(), Server::loader( '/x/run.php', '/x/data.txt', ABSPATH ) );
+	}
+
+	public function test_the_loader_of_a_first_attempt_goes_at_once() {
+		Setup::store( array( 'mode' => '' ) );
+		$this->answer( array( 'off', null ) );
+		$this->assertSame( 'early_unchecked', $this->call( 'begin', Server::INI ) );
+		$this->assertFileDoesNotExist( Setup::loader() );
+		$this->assertSame( '', Setup::state()['mode'] );
+		$this->assertFalse( get_option( Setup::LEFT ) );
+	}
+
+	public function test_a_failed_attempt_right_after_switching_off_does_not_delete_the_loader() {
+		Setup::store( array( 'mode' => '' ) );
+		$this->put_loader();
+		$until = time() + 300;
+		update_option( Setup::LEFT, $until );
+		$this->answer( array( 'off', null ) );
+		$this->assertSame( 'early_unchecked', $this->call( 'begin', Server::INI ) );
+		$this->assertFileExists( Setup::loader(), 'PHP may still have the setting in mind' );
+		$this->assertGreaterThanOrEqual( $until, get_option( Setup::LEFT ) );
+		$this->assertArrayHasKey( Setup::CLEAN_HOOK, $GLOBALS['th_events'] );
+	}
+
+	public function test_a_loader_of_unknown_age_is_not_deleted_at_once() {
+		Setup::store( array( 'mode' => '' ) );
+		$this->put_loader();
+		$this->answer( array( 'off', 'off' ) );
+		$this->assertSame( 'early_ignored', $this->call( 'begin', Server::INI ) );
+		$this->assertFileExists( Setup::loader() );
+		$this->assertGreaterThan( time() + 290, get_option( Setup::LEFT ) );
+	}
+
+	public function test_the_setting_in_a_file_counts_even_if_nothing_is_stored_about_it() {
+		Setup::store( array( 'mode' => '' ) );
+		file_put_contents( ABSPATH . '.user.ini', Server::lines( Server::INI, Setup::loader() ) );
+		$this->answer( array( 'off', null ) );
+		$this->assertSame( 'early_unchecked', $this->call( 'begin', Server::INI ) );
+		$this->assertFileDoesNotExist( ABSPATH . '.user.ini' );
+		$this->assertFileExists( Setup::loader() );
+		$this->assertGreaterThan( time() + 290, get_option( Setup::LEFT ) );
+	}
+
+	public function test_switching_on_twice_changes_nothing() {
+		$lines = Server::lines( Server::INI, Setup::loader() );
+		file_put_contents( ABSPATH . '.user.ini', $lines );
+		$this->put_loader();
+		$this->answer( array() );
+		$this->assertSame( 'early_already', $this->call( 'begin', Server::INI ) );
+		$this->assertSame( Server::INI, Setup::state()['mode'] );
+		$this->assertSame( $lines, file_get_contents( ABSPATH . '.user.ini' ) );
+		$this->assertFileExists( Setup::loader() );
+		$this->assertArrayNotHasKey( 'asked', $GLOBALS['th_site'] );
+	}
+
+	public function test_an_attempt_that_was_killed_is_taken_back_by_the_next_one() {
+		Setup::store( array( 'mode' => Server::INI, 'trying' => time() - 100 ) );
+		file_put_contents( ABSPATH . '.user.ini', Server::lines( Server::INI, Setup::loader() ) . "a = 1\n" );
+		$this->put_loader();
+		$this->answer( array( 'off', null ) );
+		$this->assertSame( 'early_files', $this->call( 'begin', Server::INI ), 'the command line does not make the folder in uploads again' );
+		$this->assertSame( "a = 1\n", file_get_contents( ABSPATH . '.user.ini' ) );
+		$this->assertSame( '', Setup::state()['mode'] );
+		$this->assertFileExists( Setup::loader() );
+		$this->assertGreaterThan( time() + 290, get_option( Setup::LEFT ) );
+	}
+
+	public function test_a_successful_attempt_keeps_the_loader() {
+		Setup::store( array( 'mode' => '' ) );
+		update_option( Setup::LEFT, time() + 10 );
+		$GLOBALS['th_events'] = array( Setup::CLEAN_HOOK => time() + 10 );
+		$this->answer( array( 'off', 'on', 'on' ) );
+		$this->assertSame( 'early_on', $this->call( 'begin', Server::INI ) );
+		$this->assertTrue( Server::calls_loader( file_get_contents( ABSPATH . '.user.ini' ) ) );
+		$this->assertFalse( get_option( Setup::LEFT ) );
+		$this->assertArrayNotHasKey( Setup::CLEAN_HOOK, $GLOBALS['th_events'] );
+	}
+
+	public function test_switching_off_twice_does_not_delete_the_loader_that_nginx_names() {
+		Setup::store( array( 'mode' => Server::MANUAL ) );
+		$this->put_loader();
+		foreach ( array( 1, 2 ) as $time ) {
+			$this->assertSame( 'early_off_file', $this->call( 'take_out', true ) );
+			$this->assertSame( 0, get_option( Setup::LEFT ) );
+		}
+		$this->assertFileExists( Setup::loader() );
+	}
+
+	public function test_the_loader_is_not_quarantined_while_php_may_call_it() {
+		$this->put_loader();
+		$this->assertSame( 'file_loader', Repairs::refusal( Server::LOADER ), 'switched on' );
+		Setup::store( array( 'mode' => '' ) );
+		foreach ( array( 0, time() + 50 ) as $left ) {
+			update_option( Setup::LEFT, $left );
+			$this->assertSame( 'file_loader', Repairs::refusal( Server::LOADER ) );
+		}
+		update_option( Setup::LEFT, time() - 1 );
+		$this->assertNotSame( 'file_loader', Repairs::refusal( Server::LOADER ) );
+		define( 'TOWERHOUND_EARLY', realpath( Setup::loader() ) );
+		$this->assertSame( 'file_loader', Repairs::refusal( Server::LOADER ), 'PHP ran it before this request' );
 	}
 
 	public function test_a_file_that_is_not_ours_is_never_deleted() {
@@ -359,12 +511,28 @@ final class EarlyTest extends TestCase {
 	}
 
 	public function test_logins_end_with_the_user() {
-		update_option( Passes::OPTION, array( 'a' => array( time() + 9, true, 1 ), 'b' => array( time() + 9, false, 2 ), 'c' => array( time() - 9, true, 2 ), 'd' => 'damaged' ) );
+		$GLOBALS['th_sessions'] = array( 1 => array( 's' => array() ), 2 => array( 's' => array() ) );
+		update_option( Passes::OPTION, array( 'a' => array( time() + 9, true, 1, 's' ), 'b' => array( time() + 9, false, 2, 's' ), 'c' => array( time() - 9, true, 2, 's' ), 'd' => 'damaged' ) );
 		$this->assertSame( array( 'a', 'b' ), array_keys( Passes::active() ) );
 		Passes::drop_user( 1 );
 		$this->assertSame( array( 'b' ), array_keys( Passes::active() ) );
 		Passes::drop_user( (object) array( 'ID' => 2 ) );
 		$this->assertSame( array(), Passes::active() );
+	}
+
+	public function test_logins_end_with_the_session() {
+		$until                  = time() + 9;
+		$GLOBALS['th_sessions'] = array( 1 => array( 's' => array(), 't' => array() ) );
+		update_option( Passes::OPTION, array( 'a' => array( $until, true, 1, 's' ), 'b' => array( $until, true, 1, 't' ) ) );
+		$GLOBALS['th_sessions'] = array( 1 => array( 't' => array() ) );
+		$this->assertSame( array( 'b' ), array_keys( Passes::active() ), 'the copy does not have it even if nobody said so' );
+		Passes::drop_ended( 5, 1, 'nickname' );
+		$this->assertCount( 2, get_option( Passes::OPTION ) );
+		Passes::drop_ended( 5, 1, 'session_tokens' );
+		$this->assertSame( array( 'b' ), array_keys( get_option( Passes::OPTION ) ) );
+		$GLOBALS['th_sessions'] = array();
+		Passes::drop_ended( array( 5 ), 0, 'session_tokens' );
+		$this->assertSame( array(), get_option( Passes::OPTION ) );
 	}
 
 	/* ---- Log entries ---- */
@@ -379,9 +547,49 @@ final class EarlyTest extends TestCase {
 		$this->assertContains( 'wp-content/uploads/towerhound/' . basename( $dir ) . '/' . Spool::ATTACKS, Snapshot::paths() );
 	}
 
+	public function test_the_end_of_a_long_file_is_not_hidden_from_the_scanner() {
+		$file = dirname( $this->file() ) . '/' . Spool::ATTACKS . '.0123456789abcdef';
+		file_put_contents( $file, str_repeat( "YQ==\n", (int) ( 2 * Spool::MAX_BYTES / 5 ) ) );
+		$this->assertStringContainsString( basename( $file ), implode( ' ', Snapshot::paths() ) );
+		file_put_contents( $file, str_repeat( "YQ==\n", (int) ( 2 * Spool::MAX_BYTES / 5 ) + 1 ) . '<?php evil();' );
+		\Closure::bind( function () { Snapshot::$paths = null; }, null, Snapshot::class )();
+		$this->assertStringNotContainsString( basename( $file ), implode( ' ', Snapshot::paths() ) );
+	}
+
+	/**
+	 * @testWith ["a"]
+	 *           ["\u0001"]
+	 *           ["\u00fc"]
+	 *           ["\""]
+	 */
+	public function test_long_values_do_not_push_out_other_entries( $letter ) {
+		$dir   = dirname( $this->file() );
+		$entry = array_fill_keys( array_keys( Spool::SIZES ), 'first' );
+		for ( $i = 0; $i < 200; $i++ ) {
+			Spool::add( $dir, Spool::REFUSED, $entry );
+		}
+		$long = array_fill_keys( array_keys( Spool::SIZES ), str_repeat( $letter, 8000 ) );
+		for ( $i = 0; $i < 150; $i++ ) {
+			Spool::add( $dir, Spool::REFUSED, $long );
+		}
+		$rows = array_count_values( array_column( $this->entries(), 'ip' ) );
+		$this->assertSame( 200, $rows['first'] );
+	}
+
+	public function test_a_cut_value_is_like_the_one_in_the_log() {
+		$dir   = dirname( $this->file() );
+		$entry = array_fill_keys( array_keys( Spool::SIZES ), 'a' );
+		Spool::add( $dir, Spool::REFUSED, array( 'uri' => '/' . str_repeat( 'b%0%0ad', 1100 ), 'excerpt' => str_repeat( 'a', 499 ) . "\u{fc}b", 'location' => "a\n\x01b" ) + $entry );
+		$row = $this->entries()[0];
+		$this->assertTrue( \TowerHound\Firewall\Log::is_cut( $row['uri'] ) );
+		$this->assertStringNotContainsStringIgnoringCase( '%0', $row['uri'] );
+		$this->assertSame( str_repeat( 'a', 499 ), $row['excerpt'] );
+		$this->assertSame( 'a b', $row['location'] );
+	}
+
 	public function test_what_others_write_to_the_file_is_not_believed() {
 		$dir  = dirname( $this->file() );
-		$good = array( time() - 100, Spool::REFUSED, array_fill_keys( Spool::KEYS, 'a' ) );
+		$good = array( time() - 100, Spool::REFUSED, array_fill_keys( array_keys( Spool::SIZES ), 'a' ) );
 		$rows = array( $good, array( time() + 1000 ) + $good, array( -1 ) + $good, array( 1 => 9 ) + $good, array( 1 => '0' ) + $good, array( 2 => 'x' ) + $good, array( 2 => array( 'ip' => 'a' ) ) + $good, array( 2 => array( 'uri' => array() ) + $good[2] ) + $good, 'text', null );
 		foreach ( $rows as &$row ) {
 			is_array( $row ) && ksort( $row );
@@ -396,8 +604,8 @@ final class EarlyTest extends TestCase {
 
 	public function test_a_full_file_takes_the_place_of_the_one_before() {
 		$dir   = dirname( $this->file() );
-		$entry = array_fill_keys( Spool::KEYS, str_repeat( 'a', 3000 ) );
-		for ( $i = 0; $i < 60; $i++ ) {
+		$entry = array_fill_keys( array_keys( Spool::SIZES ), str_repeat( 'a', 3000 ) );
+		for ( $i = 0; $i < 450; $i++ ) {
 			Spool::add( $dir, Spool::REFUSED, $entry );
 			clearstatcache();
 		}

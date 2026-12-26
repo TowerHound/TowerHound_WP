@@ -106,8 +106,8 @@ final class Repairs {
 		if ( 'wp-config.php' === $path ) {
 			return 'file_config'; // Without it, WordPress offers its setup to every visitor.
 		}
-		if ( Server::LOADER === $path && Setup::is_called() ) {
-			return 'file_own'; // Without it no PHP file of the site would run.
+		if ( Server::LOADER === $path && Setup::needs_loader() ) {
+			return 'file_loader'; // Without it no PHP file of the site would run.
 		}
 		$abs = Paths::abs( $path );
 		foreach ( array_filter( array( wp_normalize_path( TOWERHOUND_DIR ), Vault::dir() ) ) as $own ) {
