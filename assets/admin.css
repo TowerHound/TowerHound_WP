@@ -1090,11 +1090,11 @@
 .towerhound-admin .th-table-changes th:nth-child(3) { width: 15%; }
 .towerhound-admin .th-table-changes th:nth-child(4) { width: 16%; }
 .towerhound-admin .th-table-changes th:nth-child(5) { width: 15%; }
-.towerhound-admin .th-table-requests th:nth-child(1) { width: 11%; }
-.towerhound-admin .th-table-requests th:nth-child(2) { width: 15%; }
-.towerhound-admin .th-table-requests th:nth-child(3) { width: 18%; }
-.towerhound-admin .th-table-requests th:nth-child(4) { width: 38%; }
-.towerhound-admin .th-table-requests th:nth-child(5) { width: 18%; }
+.towerhound-admin .th-table-requests th:nth-child(1) { width: 10%; }
+.towerhound-admin .th-table-requests th:nth-child(2) { width: 14%; }
+.towerhound-admin .th-table-requests th:nth-child(3) { width: 20%; }
+.towerhound-admin .th-table-requests th:nth-child(4) { width: 27%; }
+.towerhound-admin .th-table-requests th:nth-child(5) { width: 29%; }
 .towerhound-admin .th-table-traffic th:nth-child(1) { width: 11%; }
 .towerhound-admin .th-table-traffic th:nth-child(2) { width: 18%; }
 .towerhound-admin .th-table-traffic th:nth-child(3) { width: 43%; }
