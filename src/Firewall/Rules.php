@@ -39,6 +39,15 @@ final class Rules {
 	/** Longest path that a server opens, in bytes. */
 	const MAX_PATH = 4096;
 
+	/** Start of an encoded file, in bytes, that is searched for "<?=". */
+	const CODE_START = 8192;
+
+	/**
+	 * Steps that a pattern may take for each byte of a text. The limit of PHP is the same for every text, one million by
+	 * default, and a pattern that goes through a tag of 1 MB twice needs more.
+	 */
+	const STEPS = 8;
+
 	/** Rule that also looks for PHP in files that are encoded in a value. */
 	const CODE_RULE = 'rce.php_code';
 
@@ -242,12 +251,13 @@ final class Rules {
 			return false;
 		}
 		$file = (string) base64_decode( substr( $value, $at + 8 ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- only compared with a pattern.
-		// "<?=" is so short that every other large picture has one by chance.
-		return 1 === preg_match( strlen( $file ) > 8192 ? '/<\?php\s/i' : '/<\?(?:php\s|=)/i', $file );
+		// "<?=" is so short that every other large picture has one by chance, but hardly ever near its start.
+		return 1 === preg_match( '/<\?php\s/i', $file ) || false !== strpos( substr( $file, 0, self::CODE_START ), '<?=' );
 	}
 
 	/**
-	 * Compares a text with a pattern.
+	 * Compares a text with a pattern. When PHP stops because of the length of the text, it gets another try with a limit
+	 * that fits.
 	 *
 	 * @param string $pattern Pattern.
 	 * @param string $text    Text.
@@ -255,6 +265,28 @@ final class Rules {
 	 *                        which is not the same as nothing found.
 	 */
 	public static function find( $pattern, $text ) {
+		$at = self::attempt( $pattern, $text );
+		if ( false !== $at || PREG_BACKTRACK_LIMIT_ERROR !== preg_last_error() || ! function_exists( 'ini_set' ) ) {
+			return $at;
+		}
+		$steps  = self::STEPS * strlen( $text );
+		$before = $steps > (int) ini_get( 'pcre.backtrack_limit' ) ? ini_set( 'pcre.backtrack_limit', (string) $steps ) : false; // phpcs:ignore WordPress.PHP.IniSet -- set back below.
+		if ( false === $before ) {
+			return false;
+		}
+		$at = self::attempt( $pattern, $text );
+		ini_set( 'pcre.backtrack_limit', $before ); // phpcs:ignore WordPress.PHP.IniSet -- the value from before.
+		return $at;
+	}
+
+	/**
+	 * Compares a text with a pattern once, without the compiler of PCRE if that runs out of memory.
+	 *
+	 * @param string $pattern Pattern.
+	 * @param string $text    Text.
+	 * @return int|null|false See find().
+	 */
+	private static function attempt( $pattern, $text ) {
 		// phpcs:disable WordPress.PHP.NoSilencedErrors -- the caller handles false.
 		$found = @preg_match( $pattern, $text, $m, PREG_OFFSET_CAPTURE );
 		if ( false === $found && PREG_JIT_STACKLIMIT_ERROR === preg_last_error() ) {

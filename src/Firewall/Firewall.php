@@ -132,7 +132,7 @@ final class Firewall {
 			$entry = self::entry( $ip, $match['id'], $match['category'], $match['location'], $match['excerpt'] );
 			if ( Rules::BLOCK !== $match['action'] ) {
 				// Ordinary requests can cause these, so they must not fill the log.
-				Log::add_once( $entry, MINUTE_IN_SECONDS, Rules::RECORD === $match['action'] ? Log::RECORDED : Log::REFUSED );
+				Log::add_for_each_target( $entry, MINUTE_IN_SECONDS, Rules::RECORD === $match['action'] ? Log::RECORDED : Log::REFUSED );
 				continue;
 			}
 			$log_only = (bool) Settings::get( 'firewall_log_only' );

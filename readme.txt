@@ -203,6 +203,13 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 = 0.11.0 =
 * New: **Request limit** under **Firewall > Firewall settings** makes an address wait when it sends too many requests in a minute. The number of requests and the time are up to you. It is off by default. Logged-in administrators, always allowed addresses and the site itself are not limited, and the **Log only** mode applies to it as well.
 
+= 0.10.1 =
+* Security: a script in an HTML attribute can no longer hide behind a very long text in front of it.
+* Security: the short form of a PHP tag is found at the start of large encoded files as well.
+* The log shows every path to which an address sends requests that are too large to check completely, up to 10 a minute. Before, it showed one request a minute.
+* A visitor's address is recognized if the proxy adds the port to it.
+* A new firewall rule that is very slow on your server is refused sooner. It could keep the site from getting newer rules.
+
 = 0.10.0 =
 * New: connected sites get new firewall rules together with the signatures, without an update of the plugin. Each set is signed; if one is damaged, unsigned or older, or cannot be downloaded, the site goes on with the rules it has. Exceptions also apply to the new rules.
 * New: a rule can only record what it finds. The firewall log shows such requests as "Recorded only".
