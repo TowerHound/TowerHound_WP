@@ -187,6 +187,10 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * New: **Log only** under **Firewall > Firewall settings** lets requests that look like an attack through and lists them as "Would have been blocked". It is off by default. Blocked addresses and login lockouts stay in force.
 * New: **Add exception** in the firewall log turns off one rule for one field of the requests to one path. The list is under **Firewall > Exceptions**.
 
+= 0.8.1 =
+* The scan reads .user.ini and php.ini files the way PHP does. A setting that runs a file from a temporary or uploads folder before or after every page is found even if its path is written in pieces.
+* A .user.ini or php.ini with such a setting that cannot be read completely is reported as not checked.
+
 = 0.8.0 =
 * New: connected sites download new signatures from TowerHound once a day. Each set is signed; a damaged, unsigned or older one is refused and the site goes on with the one it has.
 * New: files are compared with a list of known malicious files. This also happens when a new list arrives, without reading the files again.

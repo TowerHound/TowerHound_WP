@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T04:54:21+00:00\n"
+"POT-Creation-Date: 2026-12-26T08:34:17+00:00\n"
 "Project-Id-Version: TowerHound 0.9.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -658,7 +658,7 @@ msgid "Set the file permissions to 644, or ask your host to do it."
 msgstr ""
 
 #: src/Admin/Advice.php:127
-msgid "Part of the check gave up because the file is too complex for the limits of this server. The other checks ran as usual, and earlier findings about this file stay open. Large scripts can cause this, but so can code that was written to get past scanners."
+msgid "Part of the check gave up because the file is too complex for the limits of this server, or because it is a PHP configuration file that cannot be read completely. The other checks ran as usual, and earlier findings about this file stay open. Large scripts can cause this, but so can code that was written to get past scanners."
 msgstr ""
 
 #: src/Admin/Advice.php:134
