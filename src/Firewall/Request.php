@@ -26,6 +26,9 @@ final class Request {
 	/** Bytes of the target of a request that are kept. */
 	const MAX_TARGET = 255;
 
+	/** Bytes of the address of a request that are kept. */
+	const MAX_URI = 1000;
+
 	/** Bytes of one parameter of a target when all of them together are too long, and how many of these name the rest. */
 	const MAX_PART = 58;
 	const MAX_MARK = 13;
@@ -78,6 +81,44 @@ final class Request {
 	 */
 	public function server( $key ) {
 		return isset( $this->server[ $key ] ) && is_string( $this->server[ $key ] ) ? $this->server[ $key ] : '';
+	}
+
+	/**
+	 * Path of the request in the form in which the log and the exceptions have it, see Log::uri(). This is for requests that do
+	 * not load WordPress, whose esc_url_raw() is part of that form.
+	 *
+	 * @return string
+	 */
+	public function path() {
+		$path = explode( '?', $this->server( 'REQUEST_URI' ), 2 )[0];
+		return substr(
+			strtr(
+				self::encode( $path ),
+				array(
+					';//' => '://',
+					'['   => '%5B',
+					']'   => '%5D',
+				)
+			),
+			0,
+			self::MAX_URI
+		);
+	}
+
+	/**
+	 * Percent-encodes characters that do not belong in an address.
+	 *
+	 * @param string $uri Address.
+	 * @return string
+	 */
+	public static function encode( $uri ) {
+		return (string) preg_replace_callback(
+			'/[^\x21-\x7E]|["<>\\\\^`{}]/',
+			function ( $found ) {
+				return rawurlencode( $found[0] );
+			},
+			$uri
+		);
 	}
 
 	/**

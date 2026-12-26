@@ -7,6 +7,7 @@
 
 namespace TowerHound\Firewall;
 
+use TowerHound\Early\Guard;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Settings;
 
@@ -47,7 +48,8 @@ final class Firewall {
 		if ( $limit ) {
 			add_action( 'plugins_loaded', array( __CLASS__, 'limit_rate' ), -99999 );
 		}
-		if ( $inspect ) {
+		// A PHP file that loads WordPress itself may have been checked before it ran.
+		if ( $inspect && ! ( class_exists( Guard::class, false ) && Guard::has_inspected() ) ) {
 			add_action( 'plugins_loaded', array( __CLASS__, 'inspect' ), -99998 );
 		}
 	}

@@ -25,9 +25,6 @@ final class Log {
 	/** Entries that add_for_each_target() makes for one address and rule. */
 	const MAX_TARGETS = 10;
 
-	/** Characters of a request address that are kept. */
-	const MAX_URI = 1000;
-
 	/** What happened to a request: it was refused, let through because of the log only mode, or matched a rule that only records. */
 	const REFUSED  = 0;
 	const LOG_ONLY = 1;
@@ -46,13 +43,14 @@ final class Log {
 	 *
 	 * @param array $entry {ip, rule_id, category, method, uri, target, location, excerpt, user_agent}, target is optional.
 	 * @param int   $what  REFUSED, LOG_ONLY or RECORDED.
+	 * @param int   $time  When it happened, 0 for now.
 	 */
-	public static function add( array $entry, $what = self::REFUSED ) {
+	public static function add( array $entry, $what = self::REFUSED, $time = 0 ) {
 		global $wpdb;
 		$wpdb->insert(
 			Schema::table( 'firewall_log' ),
 			array(
-				'created_at' => time(),
+				'created_at' => $time > 0 ? $time : time(),
 				'log_only'   => $what,
 			) + self::sanitize( $entry ),
 			array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
@@ -65,13 +63,15 @@ final class Log {
 	 * @param array $entry   See add().
 	 * @param int   $seconds How far to look back.
 	 * @param int   $what    See add().
+	 * @param int   $time    See add().
 	 */
-	public static function add_once( array $entry, $seconds, $what = self::REFUSED ) {
+	public static function add_once( array $entry, $seconds, $what = self::REFUSED, $time = 0 ) {
 		global $wpdb;
+		$time  = $time > 0 ? $time : time();
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		$known = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT 1", $entry['ip'], $entry['rule_id'], time() - $seconds ) );
+		$known = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT 1", $entry['ip'], $entry['rule_id'], $time - $seconds ) );
 		if ( null === $known ) {
-			self::add( $entry, $what );
+			self::add( $entry, $what, $time );
 		}
 	}
 
@@ -82,11 +82,13 @@ final class Log {
 	 * @param array $entry   See add().
 	 * @param int   $seconds How far to look back.
 	 * @param int   $what    See add().
+	 * @param int   $time    See add().
 	 */
-	public static function add_for_each_target( array $entry, $seconds, $what = self::REFUSED ) {
+	public static function add_for_each_target( array $entry, $seconds, $what = self::REFUSED, $time = 0 ) {
 		global $wpdb;
+		$time  = $time > 0 ? $time : time();
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		$known = $wpdb->get_results( $wpdb->prepare( "SELECT uri, target FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT %d", $entry['ip'], $entry['rule_id'], time() - $seconds, self::MAX_TARGETS ), ARRAY_A );
+		$known = $wpdb->get_results( $wpdb->prepare( "SELECT uri, target FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT %d", $entry['ip'], $entry['rule_id'], $time - $seconds, self::MAX_TARGETS ), ARRAY_A );
 		if ( count( $known ) >= self::MAX_TARGETS ) {
 			return;
 		}
@@ -96,7 +98,7 @@ final class Log {
 				return;
 			}
 		}
-		self::add( $entry, $what );
+		self::add( $entry, $what, $time );
 	}
 
 	/**
@@ -127,7 +129,7 @@ final class Log {
 	 * @return bool
 	 */
 	public static function is_cut( $uri ) {
-		return strlen( $uri ) >= self::MAX_URI - 2;
+		return strlen( $uri ) >= Request::MAX_URI - 2;
 	}
 
 	/**
@@ -142,7 +144,7 @@ final class Log {
 			'rule_id'    => self::text( $entry['rule_id'], 64 ),
 			'category'   => self::text( $entry['category'], 20 ),
 			'method'     => self::text( $entry['method'], 10 ),
-			'uri'        => Request::cut( self::uri( $entry['uri'], PHP_INT_MAX ), self::MAX_URI ),
+			'uri'        => Request::cut( self::uri( $entry['uri'], PHP_INT_MAX ), Request::MAX_URI ),
 			'target'     => isset( $entry['target'] ) ? substr( (string) preg_replace( '/[^\w.~%=&+\-]/', '', $entry['target'] ), 0, Request::MAX_TARGET ) : '', // URL-encoded.
 			'location'   => self::text( $entry['location'], 191 ),
 			'excerpt'    => self::text( $entry['excerpt'], 500 ),
@@ -175,14 +177,7 @@ final class Log {
 	 * @return string
 	 */
 	public static function uri( $value, $length ) {
-		$encoded = preg_replace_callback(
-			'/[^\x21-\x7E]|["<>\\\\^`{}]/',
-			function ( $found ) {
-				return rawurlencode( $found[0] );
-			},
-			(string) $value
-		);
-		return substr( esc_url_raw( (string) $encoded ), 0, $length );
+		return substr( esc_url_raw( Request::encode( (string) $value ) ), 0, $length );
 	}
 
 	/**

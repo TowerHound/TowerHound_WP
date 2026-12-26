@@ -7,7 +7,7 @@
 
 namespace TowerHound\Support;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 
 /**
  * Resolves the client IP and matches IPs against ranges.
@@ -63,6 +63,44 @@ final class Ip {
 	const OWN_MAX    = 4;
 
 	/**
+	 * What is known about the network of the site while WordPress is not loaded: {cloudflare: whether it is behind it, proxies:
+	 * see proxies()}. Null when it can be looked up.
+	 *
+	 * @var array|null
+	 */
+	private static $network = null;
+
+	/**
+	 * Sets what client() goes by while WordPress is not loaded, see Early\Guard.
+	 *
+	 * @param array|null $network See $network.
+	 */
+	public static function use_network( $network ) {
+		self::$network = $network;
+	}
+
+	/**
+	 * What use_network() needs.
+	 *
+	 * @return array
+	 */
+	public static function network() {
+		return array(
+			'cloudflare' => self::is_behind_cloudflare(),
+			'proxies'    => array_values( self::proxies() ),
+		);
+	}
+
+	/**
+	 * Whether the site is behind Cloudflare.
+	 *
+	 * @return bool
+	 */
+	private static function is_behind_cloudflare() {
+		return null === self::$network ? Cloudflare::is_in_front() : ! empty( self::$network['cloudflare'] );
+	}
+
+	/**
 	 * Returns the client IP from the configured source.
 	 *
 	 * REMOTE_ADDR is the default. A proxy header is used only when the admin selected it, because a header that
@@ -85,7 +123,7 @@ final class Ip {
 			return '' !== $named ? $named : self::read( $server, 'REMOTE_ADDR' );
 		}
 		$sender = self::sender( $source, $server );
-		return '' !== $named && self::in_ranges( $sender, Cloudflare::RANGES ) && Cloudflare::is_in_front() ? $named : $sender;
+		return '' !== $named && self::in_ranges( $sender, Cloudflare::RANGES ) && self::is_behind_cloudflare() ? $named : $sender;
 	}
 
 	/**
@@ -151,6 +189,9 @@ final class Ip {
 	 * @return string[] IPs or CIDR ranges.
 	 */
 	private static function proxies() {
+		if ( null !== self::$network ) {
+			return (array) self::$network['proxies'];
+		}
 		$list = defined( 'TOWERHOUND_PROXIES' ) ? preg_split( '/[\s,]+/', (string) TOWERHOUND_PROXIES ) : array();
 		return array_filter( $list, array( __CLASS__, 'is_valid_range' ) );
 	}

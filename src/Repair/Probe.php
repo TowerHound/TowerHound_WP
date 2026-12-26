@@ -88,29 +88,41 @@ final class Probe {
 	 */
 	private static function open( $page ) {
 		$check = array( 'towerhound_check' => bin2hex( random_bytes( 8 ) ) ); // Not in any page cache.
-		$args  = array(
-			'timeout'     => 15,
-			'redirection' => in_array( $page, array( 'admin', 'ajax' ), true ) ? 0 : 3,
-			'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter for requests to the own site.
-			'headers'     => array( 'Cache-Control' => 'no-cache' ),
-		);
+		$args  = array( 'redirection' => in_array( $page, array( 'admin', 'ajax' ), true ) ? 0 : 3 );
 		if ( 'admin' === $page ) {
 			if ( PHP_SESSION_ACTIVE === session_status() ) {
 				session_write_close(); // The other request would wait for this one.
 			}
 			$url             = AdminPage::url( 'settings', $check );
 			$args['cookies'] = array_filter( wp_unslash( $_COOKIE ), array( __CLASS__, 'is_plain' ), ARRAY_FILTER_USE_BOTH );
-			// Sites behind a password of the web server.
-			if ( isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ) {
-				$args['headers']['Authorization'] = 'Basic ' . base64_encode( wp_unslash( $_SERVER['PHP_AUTH_USER'] ) . ':' . wp_unslash( $_SERVER['PHP_AUTH_PW'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sent back to the same site unchanged.
-			}
 		} elseif ( 'ajax' === $page ) {
 			$url = add_query_arg( array( 'action' => self::ACTION ) + $check, admin_url( 'admin-ajax.php' ) );
 		} else {
 			$url = add_query_arg( $check, 'home' === $page ? home_url( '/' ) : wp_login_url() );
 		}
-		$response = wp_remote_get( $url, $args );
+		$response = self::fetch( $url, $args, 'admin' === $page );
 		return self::state( $page, (int) wp_remote_retrieve_response_code( $response ), (string) wp_remote_retrieve_body( $response ) );
+	}
+
+	/**
+	 * Sends a request to the own site.
+	 *
+	 * @param string $url      Address.
+	 * @param array  $args     More arguments for wp_remote_get().
+	 * @param bool   $has_auth Whether to send the password of the web server, for sites behind one.
+	 * @return array|\WP_Error
+	 */
+	public static function fetch( $url, array $args = array(), $has_auth = true ) {
+		$args += array(
+			'timeout'     => 15,
+			'redirection' => 3,
+			'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter for requests to the own site.
+			'headers'     => array( 'Cache-Control' => 'no-cache' ),
+		);
+		if ( $has_auth && isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ) {
+			$args['headers']['Authorization'] = 'Basic ' . base64_encode( wp_unslash( $_SERVER['PHP_AUTH_USER'] ) . ':' . wp_unslash( $_SERVER['PHP_AUTH_PW'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sent back to the same site unchanged.
+		}
+		return wp_remote_get( $url, $args );
 	}
 
 	/**

@@ -9,7 +9,7 @@ namespace TowerHound\Firewall;
 
 use TowerHound\Support\Ip;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 
 /**
  * Keeps the addresses and ranges that an administrator blocked.
@@ -75,7 +75,17 @@ final class Blocks {
 	 * @return string The blocked address or range, empty when the address is not blocked.
 	 */
 	public static function find( $ip ) {
-		$blocks = self::stored();
+		return self::match( self::stored(), $ip );
+	}
+
+	/**
+	 * Block of a list that covers an address. This has no WordPress dependency.
+	 *
+	 * @param array[] $blocks Range => {time of the block, time it ends or 0}.
+	 * @param string  $ip     IP address.
+	 * @return string See find().
+	 */
+	public static function match( array $blocks, $ip ) {
 		if ( ! $blocks || '' === $ip ) {
 			return '';
 		}

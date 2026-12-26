@@ -15,6 +15,9 @@ require_once __DIR__ . '/src/autoload.php';
 // The site tells TowerHound that it is gone. When it cannot be reached, the plugin is deleted all the same.
 \TowerHound\Connect\Registration::disconnect( 'uninstall', 5 );
 
+// The web server must not run anything of this plugin any more.
+\TowerHound\Early\Setup::uninstall();
+
 $towerhound_settings = get_option( 'towerhound_settings', array() );
 
 wp_clear_scheduled_hook( 'towerhound_daily' );

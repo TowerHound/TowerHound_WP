@@ -448,6 +448,7 @@ final class FirewallScreen {
 
 		Ui::save_bar( $asks );
 		echo '</form>';
+		EarlyScreen::render();
 	}
 
 	/**

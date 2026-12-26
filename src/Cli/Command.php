@@ -9,6 +9,7 @@ namespace TowerHound\Cli;
 
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\RuleUpdates;
+use TowerHound\Early\Setup;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Scanner\Findings;
@@ -103,6 +104,7 @@ final class Command {
 		foreach ( Findings::by_severity() as $severity => $count ) {
 			\WP_CLI::log( sprintf( 'Open findings (%s): %d', $severity, $count ) );
 		}
+		Setup::collect();
 		\WP_CLI::log( sprintf( 'Firewall log entries in the last 24 hours: %d', Log::count( time() - DAY_IN_SECONDS ) ) );
 	}
 

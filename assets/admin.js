@@ -484,6 +484,8 @@
 		towerhound_remove_exception: '#th-exceptions',
 		towerhound_clear_log: '#th-requests',
 		towerhound_unlock: '#th-lockouts',
+		towerhound_early_on: '#th-early',
+		towerhound_early_off: '#th-early',
 		towerhound_change_key: '#th-have-key summary'
 	};
 

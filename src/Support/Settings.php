@@ -12,7 +12,7 @@
 
 namespace TowerHound\Support;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 
 /**
  * Reads, sanitizes and stores settings.

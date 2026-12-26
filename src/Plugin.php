@@ -14,6 +14,7 @@ use TowerHound\Connect\PanelTraffic;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Connect\Sync;
 use TowerHound\Connect\Wake;
+use TowerHound\Early\Setup;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
@@ -52,6 +53,7 @@ final class Plugin {
 		$boot = Settings::boot();
 		Traffic::register();
 		Firewall::register( $boot['firewall'], $boot['rate_limit'] > 0 );
+		Setup::register();
 		if ( $boot['login'] ) {
 			LoginGuard::register();
 		}
@@ -89,7 +91,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Deactivation: schedules, locks, recorded traffic and request counts are removed, other data and the connection stay.
+	 * Deactivation: schedules, locks, recorded traffic, request counts and the setting of the web server are removed, other data and the connection stay.
 	 */
 	public static function deactivate() {
 		wp_clear_scheduled_hook( self::DAILY_HOOK );
@@ -99,6 +101,7 @@ final class Plugin {
 		delete_option( ScanRunner::LOCK_OPTION );
 		Traffic::clear();
 		RateLimit::clear();
+		Setup::deactivate();
 	}
 
 	/**
@@ -115,6 +118,7 @@ final class Plugin {
 		Traffic::prune();
 		RateLimit::prune( PHP_INT_MAX );
 		Repairs::settle();
+		Setup::maintain();
 		Scans::prune( $scan_keep );
 		Findings::prune_resolved( $scan_keep );
 		Commands::prune();
