@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.10.1
+Stable tag: 0.10.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -188,6 +188,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.10.2 =
+* New: a watchtower and a small hound on the dashboard. The hound walks along the cards and sniffs at them, hurries while a scan runs and points at **Findings** when a file needs your review. Click the tower to call it in or send it out again. It stands still if your system asks for reduced motion.
 
 = 0.10.1 =
 * Security: a script in an HTML attribute can no longer hide behind a very long text in front of it.

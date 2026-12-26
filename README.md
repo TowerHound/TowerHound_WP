@@ -55,7 +55,8 @@ src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
 src/Cli/              WP-CLI commands
 src/Support/          settings, schema, paths, client IP
-assets/               stylesheet, script, logo and fonts of the admin pages (only menu.css is loaded on other admin pages)
+assets/               stylesheets, scripts, logo and fonts of the admin pages (only menu.css is loaded on other admin pages);
+                      hound.js and hound.css are the animation on the dashboard
 languages/            translation template (text domain "towerhound")
 ```
 
