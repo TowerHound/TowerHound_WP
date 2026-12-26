@@ -103,11 +103,7 @@ final class Spool {
 	 * @return string
 	 */
 	private static function cut_uri( $uri ) {
-		$uri = Request::encode( $uri );
-		do {
-			$uri = str_ireplace( array( '%0d', '%0a' ), '', $uri, $count );
-		} while ( $count > 0 );
-		return Request::cut( $uri, self::SIZES['uri'] );
+		return Request::cut( Request::drop_breaks( Request::encode( $uri ) ), self::SIZES['uri'] );
 	}
 
 	/**

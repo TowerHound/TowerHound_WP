@@ -177,7 +177,7 @@ final class Log {
 	 * @return string
 	 */
 	public static function uri( $value, $length ) {
-		return substr( esc_url_raw( Request::encode( (string) $value ) ), 0, $length );
+		return substr( esc_url_raw( Request::drop_breaks( Request::encode( (string) $value ) ) ), 0, $length );
 	}
 
 	/**

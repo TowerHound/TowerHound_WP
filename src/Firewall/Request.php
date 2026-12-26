@@ -114,6 +114,30 @@ final class Request {
 	}
 
 	/**
+	 * Removes encoded line breaks from an address, also those that appear when others are gone. esc_url_raw() does the same, but
+	 * reads the address again after each round, which takes seconds for one that was made for it.
+	 *
+	 * @param string $uri Address.
+	 * @return string
+	 */
+	public static function drop_breaks( $uri ) {
+		if ( ! preg_match( '/%0[ad]/i', $uri ) ) {
+			return $uri;
+		}
+		$kept = 0; // What stays moves to the start of the text.
+		$end  = strlen( $uri );
+		for ( $i = 0; $i < $end; $i++ ) {
+			if ( $kept > 1 && '0' === $uri[ $kept - 1 ] && '%' === $uri[ $kept - 2 ] && false !== strpos( 'aAdD', $uri[ $i ] ) ) {
+				$kept -= 2;
+			} else {
+				$uri[ $kept ] = $uri[ $i ];
+				++$kept;
+			}
+		}
+		return substr( $uri, 0, $kept );
+	}
+
+	/**
 	 * What is compared with the rules.
 	 *
 	 * @return array See Inspection::run().

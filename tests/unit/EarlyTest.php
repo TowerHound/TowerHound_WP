@@ -305,6 +305,20 @@ final class EarlyTest extends TestCase {
 		$this->assertGreaterThan( time() + 290, get_option( Setup::LEFT ) );
 	}
 
+	public function test_the_deleted_plugin_leaves_the_loader_of_a_new_one_alone() {
+		Setup::store( array( 'mode' => '' ) );
+		$this->put_loader();
+		$old = file_get_contents( Setup::loader() );
+		$this->answer( array( 'off', 'on', 'on' ) );
+		$this->assertSame( 'early_on', $this->call( 'begin', Server::INI ) );
+		$this->call( 'take_out', true );
+		$this->call( 'remove_old_loader', $old );
+		$this->assertFileExists( Setup::loader(), 'PHP may have the new setting in mind' );
+		$this->put_loader();
+		$this->call( 'remove_old_loader', $old );
+		$this->assertFileDoesNotExist( Setup::loader() );
+	}
+
 	public function test_a_successful_attempt_keeps_the_loader() {
 		Setup::store( array( 'mode' => '' ) );
 		update_option( Setup::LEFT, time() + 10 );
@@ -629,6 +643,15 @@ final class EarlyTest extends TestCase {
 		) as $uri => $path ) {
 			$this->assertSame( $path, ( new Request( array( 'REQUEST_URI' => $uri ), array(), array() ) )->path(), $uri );
 		}
+	}
+
+	public function test_line_breaks_inside_of_line_breaks_take_no_time() {
+		foreach ( array( '/a%0Db' => '/ab', '%%0a0d' => '', '%0%0Adx' => 'x', '%%0%0aab' => '%b', '/a%0b' => '/a%0b', '%0' => '%0', '' => '' ) as $uri => $result ) {
+			$this->assertSame( $result, Request::drop_breaks( $uri ), $uri );
+		}
+		$start = microtime( true );
+		$this->assertSame( '/', Request::drop_breaks( '/' . str_repeat( '%0', 20000 ) . str_repeat( 'd', 20000 ) ) );
+		$this->assertLessThan( 0.5, microtime( true ) - $start );
 	}
 
 	public function test_the_answers_are_those_of_the_other_firewall() {

@@ -576,18 +576,29 @@ final class Setup {
 			self::remove_loader();
 		} elseif ( function_exists( 'fastcgi_finish_request' ) ) {
 			class_exists( Wake::class ); // The files of the plugin are gone by then.
+			$content = (string) @file_get_contents( self::loader() );
 			register_shutdown_function(
-				function () use ( $wait ) {
+				function () use ( $wait, $content ) {
 					Wake::hang_up();
 					sleep( $wait );
-					// The setting of this process is as old as the process. Only the files count.
-					$loader = self::loader();
-					clearstatcache();
-					if ( ! self::is_called() && self::is_ours( $loader ) ) {
-						@unlink( $loader );
-					}
+					self::remove_old_loader( $content );
 				}
 			);
+		}
+	}
+
+	/**
+	 * Deletes the loader some minutes after the plugin. If the plugin was installed again and switched on in the meantime, there
+	 * is another loader, with the path of another folder in it. The new plugin takes care of that one.
+	 *
+	 * @param string $content What the loader contained when the plugin was deleted.
+	 */
+	private static function remove_old_loader( $content ) {
+		$loader = self::loader();
+		clearstatcache();
+		// The setting of this process is as old as the process. Only the files count.
+		if ( ! self::is_called() && self::is_ours( $loader ) && @file_get_contents( $loader ) === $content ) {
+			@unlink( $loader );
 		}
 	}
 
