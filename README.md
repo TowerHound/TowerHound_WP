@@ -11,7 +11,7 @@ Scans need a free key, which connects the site to TowerHound. The plugin contain
 - **Quarantine and repair**, on request only: move the file of a finding to quarantine or replace it with the verified
   original from WordPress.org, and put it back. Changes that break the site are undone.
 - **Basic firewall**: SQL injection, XSS, path traversal and code injection patterns, attack tools, sensitive file
-  probes; blocked requests are logged.
+  probes; blocked requests are logged. Log only mode, and exceptions for one rule, path and field.
 - **Blocked addresses**: IP addresses and CIDR ranges, for a limited time or permanently.
 - **Live traffic**: requests that reach WordPress, recorded only while the screen is open.
 - **Login protection**: lockout after repeated failed logins (login form, XML-RPC, application passwords).
@@ -49,7 +49,7 @@ src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
-src/Firewall/         request rules, request inspection, blocked addresses, log, live traffic
+src/Firewall/         request rules, request inspection, exceptions, blocked addresses, log, live traffic
 src/Login/            failed login counter and lockouts
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
@@ -225,7 +225,7 @@ header, the menu counter and the content. Both ways end in `Actions::handle()`. 
 ### Firewall
 
 The firewall runs at the start of `plugins_loaded` (before other plugins act on the request). A clean request costs
-no database query: settings, the allowlist and the current user are read only after a rule matched. Users who may
+no database query: settings, exceptions, the allowlist and the current user are read only after a rule matched. Users who may
 post unfiltered HTML are exempt. The client IP comes from `REMOTE_ADDR` unless the admin selects a proxy header.
 
 A request from an address of Cloudflare does not prove that the site is behind it: with Workers, anybody can have one sent
@@ -236,6 +236,17 @@ site are taken off the right end of the selected header, not `REMOTE_ADDR`.
 The time a pattern takes has to grow in step with the text; `FirewallRulesTest` measures all of them. At most 2 MB of
 text and 50,000 values of a request are looked at. The rest is let through and logged with the category `limit`.
 
+In log only mode (`firewall_log_only`) a match is logged with `log_only = 1` and let through. Blocked addresses are
+checked before that and stay in force.
+
+An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
+request, such as `body:comment`. The target is what `Firewall::TARGETS` (`rest_route`, `action`, …) say in the query and
+in the form fields: WordPress takes `rest_route` on every path. Field names are escaped (`Firewall::name()`) so that two
+names never look the same in the log. `Rules::match()` passes over a rule that is excepted and goes on with the next one, so an exception
+never hides another rule. The path is everything before the first `?`, compared as a whole and not parsed as a URL: the
+server runs `xmlrpc.php` for `//xmlrpc.php/contact/`, while `parse_url()` calls that the path `/contact/`. Entries whose
+path, target or field name was cut cannot become an exception, and neither can entries from before schema 10.
+
 ### Data
 
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
@@ -244,6 +255,7 @@ password confirmations).
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
 login guard), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
-`towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare). Firewall
+`towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
+`towerhound_exceptions` (not autoloaded, read only after a rule matched). Firewall
 log entries are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
 expire.

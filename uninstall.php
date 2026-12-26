@@ -42,6 +42,7 @@ if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_dat
 delete_option( 'towerhound_settings' );
 delete_option( 'towerhound_boot' );
 delete_option( 'towerhound_blocks' );
+delete_option( 'towerhound_exceptions' );
 
 // Cached core checksums (transients named towerhound_core_sums_*).
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_towerhound_' ) . '%', $wpdb->esc_like( '_transient_timeout_towerhound_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

@@ -1,0 +1,155 @@
+<?php
+/**
+ * Exceptions from the request rules.
+ *
+ * @package TowerHound
+ */
+
+namespace TowerHound\Firewall;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Keeps what an administrator allowed after the firewall stopped, or would have stopped, a harmless request.
+ *
+ * An exception covers one rule in one part of the requests to one path and target, see Firewall::TARGETS. The rule goes
+ * on everywhere else, and all other rules still look at this part. Paths and parts are compared in the form in which the log shows them, because
+ * exceptions are made from log entries.
+ *
+ * The option is not autoloaded: it is only read after a rule matched, so a clean request costs nothing.
+ */
+final class Exceptions {
+
+	const OPTION = 'towerhound_exceptions'; // Key => {rule_id, category, path, target, location, created_at}.
+	const MAX    = 200;
+
+	/**
+	 * Exceptions, newest first.
+	 *
+	 * @return array[] Key => exception.
+	 */
+	public static function all() {
+		$stored = get_option( self::OPTION, array() );
+		$list   = array();
+		foreach ( is_array( $stored ) ? $stored : array() as $key => $item ) {
+			if ( is_array( $item ) && isset( $item['rule_id'], $item['category'], $item['path'], $item['target'], $item['location'], $item['created_at'] ) ) {
+				$list[ $key ] = $item;
+			}
+		}
+		return array_reverse( $list, true );
+	}
+
+	/**
+	 * Exceptions for a request, sorted for a quick look at each match.
+	 *
+	 * @param string $uri    Address as it was sent.
+	 * @param string $target Target of the request.
+	 * @return array[] Rule => {location => true}.
+	 */
+	public static function for_request( $uri, $target ) {
+		$path = self::path( $uri );
+		$list = array();
+		// Sanitizing removes encoded line breaks. "/a%0Db" is not "/ab".
+		if ( preg_match( '/^[^?]*%0[ad]/i', $uri ) || strlen( $target ) >= Firewall::MAX_TARGET ) {
+			return $list;
+		}
+		foreach ( self::all() as $item ) {
+			if ( $item['path'] === $path && $item['target'] === $target ) {
+				$list[ $item['rule_id'] ][ $item['location'] ] = true;
+			}
+		}
+		return $list;
+	}
+
+	/**
+	 * Whether an exception covers a match.
+	 *
+	 * @param array[] $exceptions Result of for_request().
+	 * @param string  $rule       Rule ID.
+	 * @param string  $location   Part of the request as Firewall names it.
+	 * @return bool
+	 */
+	public static function cover( array $exceptions, $rule, $location ) {
+		return isset( $exceptions[ $rule ] ) && strlen( $location ) < Firewall::MAX_NAME && isset( $exceptions[ $rule ][ Log::text( $location, Firewall::MAX_NAME ) ] );
+	}
+
+	/**
+	 * Exception that a log entry stands for.
+	 *
+	 * @param array $entry Log entry.
+	 * @return array|null Null when there is nothing to except, or when the entry does not name one path, target and part
+	 *                    of the request: it was cut, or it is from a version that did not record the target.
+	 */
+	public static function from_entry( array $entry ) {
+		$is_rule = ! in_array( $entry['category'], array( 'address', 'login', Rules::LIMIT ), true );
+		// A name that was cut inside a character is up to three bytes shorter.
+		$is_cut = ! isset( $entry['target'] ) || strlen( $entry['target'] ) >= Firewall::MAX_TARGET || strlen( $entry['location'] ) >= Firewall::MAX_NAME - 3 || ( strlen( $entry['uri'] ) >= Log::MAX_URI && false === strpos( $entry['uri'], '?' ) );
+		$path   = self::path( $entry['uri'] );
+		if ( ! $is_rule || $is_cut || '' === $path || '' === $entry['location'] ) {
+			return null;
+		}
+		return array(
+			'rule_id'  => $entry['rule_id'],
+			'category' => $entry['category'],
+			'path'     => $path,
+			'target'   => $entry['target'],
+			'location' => $entry['location'],
+		);
+	}
+
+	/**
+	 * Key of an exception in the list.
+	 *
+	 * @param array $item Exception.
+	 * @return string
+	 */
+	public static function key( array $item ) {
+		return md5( $item['rule_id'] . "\n" . $item['path'] . "\n" . $item['target'] . "\n" . $item['location'] );
+	}
+
+	/**
+	 * Adds an exception.
+	 *
+	 * @param array $item Result of from_entry().
+	 * @return string Notice code: exception_added, exception_full or exception_failed.
+	 */
+	public static function add( array $item ) {
+		$list = array_reverse( self::all(), true );
+		$key  = self::key( $item );
+		if ( isset( $list[ $key ] ) ) {
+			return 'exception_added';
+		}
+		if ( count( $list ) >= self::MAX ) {
+			return 'exception_full';
+		}
+		$list[ $key ] = $item + array( 'created_at' => time() );
+		return update_option( self::OPTION, $list, false ) ? 'exception_added' : 'exception_failed';
+	}
+
+	/**
+	 * Removes an exception.
+	 *
+	 * @param string $key Key.
+	 * @return string Notice code: exception_removed, exception_missing or exception_failed.
+	 */
+	public static function remove( $key ) {
+		$list = array_reverse( self::all(), true );
+		if ( ! isset( $list[ $key ] ) ) {
+			return 'exception_missing';
+		}
+		unset( $list[ $key ] );
+		return update_option( self::OPTION, $list, false ) ? 'exception_removed' : 'exception_failed';
+	}
+
+	/**
+	 * Path of an address in the form of the log. The address is not parsed as a URL: for "//xmlrpc.php/contact/" that
+	 * would give "/contact/", while the server runs xmlrpc.php.
+	 *
+	 * @param string $uri Address.
+	 * @return string
+	 */
+	private static function path( $uri ) {
+		$path = explode( '?', $uri, 2 )[0];
+		return Log::uri( $path, Log::MAX_URI );
+	}
+}

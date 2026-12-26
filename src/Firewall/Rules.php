@@ -176,11 +176,12 @@ final class Rules {
 	/**
 	 * Matches a value against rules. Returns the first match or null.
 	 *
-	 * @param string  $value Value.
-	 * @param array[] $rules Rules.
+	 * @param string        $value Value.
+	 * @param array[]       $rules Rules.
+	 * @param callable|null $skip  Gets the ID of a rule that matched and tells whether to go on with the next one.
 	 * @return array|null {id, category, excerpt}
 	 */
-	public static function match( $value, array $rules ) {
+	public static function match( $value, array $rules, $skip = null ) {
 		if ( ! is_string( $value ) || '' === $value ) {
 			return null;
 		}
@@ -188,6 +189,9 @@ final class Rules {
 		$limit = null;
 		foreach ( $rules as $rule ) {
 			$result = preg_match( $rule[2], $text, $m, PREG_OFFSET_CAPTURE );
+			if ( $result && $skip && call_user_func( $skip, $rule[0] ) ) {
+				continue;
+			}
 			if ( $result ) {
 				$start = max( 0, $m[0][1] - 30 );
 				return array(

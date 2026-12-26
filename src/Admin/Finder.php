@@ -8,6 +8,7 @@
 namespace TowerHound\Admin;
 
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Scanner\ChangeGroups;
@@ -108,6 +109,7 @@ final class Finder {
 			self::setting( 'firewall', 'login_max_attempts', __( 'Failed login attempts allowed', 'towerhound' ), $logins, __( 'limit password tries', 'towerhound' ) ),
 			self::setting( 'firewall', 'login_lockout_minutes', __( 'Lockout duration', 'towerhound' ), $logins, __( 'login block time minutes', 'towerhound' ) ),
 			self::setting( 'firewall', 'firewall_enabled', __( 'Request firewall', 'towerhound' ), $requests, __( 'block attack sql injection xss', 'towerhound' ) ),
+			self::setting( 'firewall', 'firewall_log_only', __( 'Log only', 'towerhound' ), $requests, __( 'test mode learning monitor observe firewall', 'towerhound' ) ),
 			self::setting( 'firewall', 'ip_source', __( 'Where to read the visitor’s IP', 'towerhound' ), $addresses, __( 'proxy cloudflare header address', 'towerhound' ) ),
 			self::setting( 'firewall', 'allowlist_ips', __( 'Always allowed addresses', 'towerhound' ), $addresses, __( 'allowlist whitelist ip cidr', 'towerhound' ) ),
 			self::setting( 'firewall', 'log_retention_days', __( 'Keep log entries for', 'towerhound' ), $addresses, __( 'retention days delete', 'towerhound' ) ),
@@ -146,8 +148,9 @@ final class Finder {
 	 */
 	private static function activity() {
 		$locked  = count( LoginGuard::active_lockouts() );
-		$blocked = Log::count_requests();
+		$logged  = Log::count_requests();
 		$banned  = count( Blocks::active() );
+		$excepts = count( Exceptions::all() );
 		$none    = __( 'Firewall, Activity. None right now', 'towerhound' );
 		return array(
 			array(
@@ -160,10 +163,10 @@ final class Finder {
 				'mono'  => false,
 			),
 			array(
-				'title' => __( 'Blocked requests', 'towerhound' ),
+				'title' => __( 'Firewall log', 'towerhound' ),
 				/* translators: %s: number of requests. */
-				'text'  => $blocked > 0 ? sprintf( _n( 'Firewall, Activity. %s request', 'Firewall, Activity. %s requests', $blocked, 'towerhound' ), Format::number( $blocked ) ) : $none,
-				'words' => __( 'firewall log attacks', 'towerhound' ),
+				'text'  => $logged > 0 ? sprintf( _n( 'Firewall, Activity. %s request', 'Firewall, Activity. %s requests', $logged, 'towerhound' ), Format::number( $logged ) ) : $none,
+				'words' => __( 'blocked requests attacks', 'towerhound' ),
 				'url'   => AdminPage::url( 'firewall' ) . '#th-requests',
 				'icon'  => 'wall',
 				'mono'  => false,
@@ -174,6 +177,15 @@ final class Finder {
 				'text'  => $banned > 0 ? sprintf( _n( 'Firewall. %s address or range', 'Firewall. %s addresses and ranges', $banned, 'towerhound' ), Format::number( $banned ) ) : __( 'Firewall. None right now', 'towerhound' ),
 				'words' => __( 'ip block unblock ban blacklist blocklist cidr', 'towerhound' ),
 				'url'   => AdminPage::url( 'firewall', array( 'view' => 'blocked' ) ),
+				'icon'  => 'wall',
+				'mono'  => false,
+			),
+			array(
+				'title' => __( 'Exceptions', 'towerhound' ),
+				/* translators: %s: number of exceptions. */
+				'text'  => $excepts > 0 ? sprintf( _n( 'Firewall. %s exception from the rules', 'Firewall. %s exceptions from the rules', $excepts, 'towerhound' ), Format::number( $excepts ) ) : __( 'Firewall. None right now', 'towerhound' ),
+				'words' => __( 'false positive harmless request blocked by mistake whitelist rule', 'towerhound' ),
+				'url'   => AdminPage::url( 'firewall', array( 'view' => 'exceptions' ) ),
 				'icon'  => 'wall',
 				'mono'  => false,
 			),

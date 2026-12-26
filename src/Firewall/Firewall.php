@@ -17,8 +17,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * Runs at the very start of "plugins_loaded", before other plugins act on the request. Nothing is read from the
  * database for a clean request: the blocked addresses and the source of the visitor's address are autoloaded options,
- * and settings, the allowlist and the current user are only looked up after a block or a rule matched. Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because
- * their normal work (custom HTML, code snippets) looks like the payloads these rules detect.
+ * and settings, exceptions, the allowlist and the current user are only looked up after a block or a rule matched.
+ * Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because their normal work
+ * (custom HTML, code snippets) looks like the payloads these rules detect.
+ *
+ * In log only mode a request that matches a rule is logged and let through. Blocked addresses are refused all the same.
  *
  * The rules have to see the request as it was sent: sanitizing removes the very payloads they look for. Raw values are
  * therefore only compared with the rules and never used for anything else. What is kept of them, the log entry, is
@@ -40,6 +43,15 @@ final class Firewall {
 	/** Bytes of the name of a field that are kept. */
 	const MAX_NAME = 191;
 
+	/** Bytes of the target of a request that are kept. */
+	const MAX_TARGET = 255;
+
+	/**
+	 * Parameters that choose the code that gets a request, whatever its path is: WordPress takes "rest_route" on every
+	 * page, and admin-ajax.php has one path for the actions of all plugins.
+	 */
+	const TARGETS = array( 'rest_route', 'action', 'wc-ajax', 'wc-api' );
+
 	/**
 	 * Bytes inspected in the current request.
 	 *
@@ -60,6 +72,13 @@ final class Firewall {
 	 * @var array|null {id, category, excerpt, location}
 	 */
 	private static $limit = null;
+
+	/**
+	 * Exceptions for the current request, null until a rule matched.
+	 *
+	 * @var array[]|null See Exceptions::for_request().
+	 */
+	private static $exceptions = null;
 
 	/**
 	 * Registers the request hooks. Blocked addresses are refused even when the inspection is switched off.
@@ -96,8 +115,8 @@ final class Firewall {
 	}
 
 	/**
-	 * Inspects the current request and blocks it on a match. A request that is too large to be checked completely is only
-	 * logged.
+	 * Inspects the current request and blocks it on a match. In log only mode, and when a request is too large to be
+	 * checked completely, it is only logged.
 	 */
 	public static function inspect() {
 		$hit = self::evaluate();
@@ -116,8 +135,11 @@ final class Firewall {
 			return;
 		}
 
-		Log::add( $entry );
-		self::block( true );
+		$log_only = (bool) Settings::get( 'firewall_log_only' );
+		Log::add( $entry, $log_only );
+		if ( ! $log_only ) {
+			self::block( true );
+		}
 	}
 
 	/**
@@ -137,6 +159,7 @@ final class Firewall {
 			'category'   => $category,
 			'method'     => self::raw_server( 'REQUEST_METHOD' ),
 			'uri'        => self::raw_server( 'REQUEST_URI' ),
+			'target'     => self::target(),
 			'location'   => $location,
 			'excerpt'    => $excerpt,
 			'user_agent' => self::raw_server( 'HTTP_USER_AGENT' ),
@@ -144,20 +167,43 @@ final class Firewall {
 	}
 
 	/**
-	 * Returns the first rule match of the current request. Without one, returns what was not checked completely, or null.
+	 * What the parameters in TARGETS say about the current request, URL-encoded. Query and form fields are kept apart,
+	 * because plugins do not agree on which one counts when both are sent.
+	 *
+	 * @return string Empty when there are none.
+	 */
+	private static function target() {
+		$names  = array_flip( self::TARGETS );
+		$target = http_build_query(
+			array(
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared and logged only, encoded here.
+				'query' => array_intersect_key( $_GET, $names ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared and logged only, encoded here.
+				'body'  => array_intersect_key( $_POST, $names ),
+			),
+			'',
+			'&'
+		);
+		return substr( $target, 0, self::MAX_TARGET );
+	}
+
+	/**
+	 * Returns the first rule match of the current request that no exception covers. Without one, returns what was not
+	 * checked completely, or null.
 	 *
 	 * @return array|null {id, category, excerpt, location}
 	 */
 	public static function evaluate() {
-		self::$bytes  = 0;
-		self::$values = 0;
-		self::$limit  = null;
+		self::$bytes      = 0;
+		self::$values     = 0;
+		self::$limit      = null;
+		self::$exceptions = null;
 
 		$path  = (string) wp_parse_url( self::raw_server( 'REQUEST_URI' ), PHP_URL_PATH );
 		$rules = Rules::parameter_rules();
 
-		$hit = self::judge( Rules::match( self::raw_server( 'HTTP_USER_AGENT' ), Rules::agent_rules() ), 'header:user-agent' );
-		$hit = $hit ? $hit : self::judge( Rules::match( $path, Rules::path_rules() ), 'path' );
+		$hit = self::check( self::raw_server( 'HTTP_USER_AGENT' ), 'header:user-agent', Rules::agent_rules() );
+		$hit = $hit ? $hit : self::check( $path, 'path', Rules::path_rules() );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared with the rules only, sanitized before it is logged.
 		$hit = $hit ? $hit : self::walk( wp_unslash( $_GET ), 'query', $rules );
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared with the rules only, sanitized before it is logged.
@@ -176,7 +222,7 @@ final class Firewall {
 	 */
 	private static function walk( array $data, $prefix, array $rules ) {
 		foreach ( $data as $key => $value ) {
-			$location = substr( $prefix . ':' . $key, 0, self::MAX_NAME );
+			$location = substr( $prefix . ':' . self::name( $key ), 0, self::MAX_NAME );
 			if ( is_string( $key ) ) {
 				$hit = self::inspect_value( $key, $location, $rules );
 				if ( $hit ) {
@@ -203,6 +249,25 @@ final class Firewall {
 	}
 
 	/**
+	 * Name of a field for the log. No two fields may look the same there, because exceptions are made from it: what the
+	 * log would remove or change, and the ":" between the parts, is written as a backslash and two hexadecimal digits.
+	 *
+	 * @param int|string $key Name.
+	 * @return string
+	 */
+	private static function name( $key ) {
+		$key  = substr( (string) $key, 0, self::MAX_NAME );
+		$text = preg_match( '//u', $key ) ? '' : '\x80-\xFF';
+		return (string) preg_replace_callback(
+			'/[\x00-\x1F\x7F%:\\\\\[\]' . $text . ']|^ | $|(?<= ) /D',
+			function ( $found ) {
+				return sprintf( '\\%02X', ord( $found[0] ) );
+			},
+			$key
+		);
+	}
+
+	/**
 	 * Matches a key or value, as long as there was not too much before it.
 	 *
 	 * @param string  $value    Text.
@@ -218,7 +283,39 @@ final class Firewall {
 			return self::judge( Rules::limit( 'More than the firewall looks at' ), $location );
 		}
 		$hit = Rules::find_code( $value );
-		return self::judge( $hit ? $hit : Rules::match( $text, $rules ), $location );
+		if ( $hit && ! self::is_excepted( $hit['id'], $location ) ) {
+			return self::judge( $hit, $location );
+		}
+		return self::check( $text, $location, $rules );
+	}
+
+	/**
+	 * Matches a text. A rule that an exception covers is passed over, the others still count.
+	 *
+	 * @param string  $text     Text.
+	 * @param string  $location Part of the request.
+	 * @param array[] $rules    Rules.
+	 * @return array|null
+	 */
+	private static function check( $text, $location, array $rules ) {
+		$skip = function ( $rule ) use ( $location ) {
+			return self::is_excepted( $rule, $location );
+		};
+		return self::judge( Rules::match( $text, $rules, $skip ), $location );
+	}
+
+	/**
+	 * Whether an exception covers a rule that matched. The exceptions are read once per request.
+	 *
+	 * @param string $rule     Rule ID.
+	 * @param string $location Part of the request.
+	 * @return bool
+	 */
+	private static function is_excepted( $rule, $location ) {
+		if ( null === self::$exceptions ) {
+			self::$exceptions = Exceptions::for_request( self::raw_server( 'REQUEST_URI' ), self::target() );
+		}
+		return Exceptions::cover( self::$exceptions, $rule, $location );
 	}
 
 	/**

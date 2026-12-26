@@ -7,6 +7,7 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Firewall\Log;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 
@@ -115,6 +116,52 @@ final class Labels {
 			'deleted'  => __( 'Deleted', 'towerhound' ),
 		);
 		return isset( $labels[ $type ] ) ? $labels[ $type ] : $type;
+	}
+
+	/**
+	 * Path of a request and what chooses the code that gets it, for example "/wp-admin/admin-ajax.php (action=save)".
+	 *
+	 * @param string $path   Path.
+	 * @param string $target Target as it is in the log.
+	 * @return string
+	 */
+	public static function destination( $path, $target ) {
+		return '' === $target ? $path : $path . ' (' . self::target( $target ) . ')';
+	}
+
+	/**
+	 * What chooses the code that gets a request, for example "action=save".
+	 *
+	 * @param string $target Target as it is in the log.
+	 * @return string
+	 */
+	public static function target( $target ) {
+		return Log::text( preg_replace( '/(^|&)(?:query|body)\[([^\]]+)\]/', '$1$2', urldecode( $target ) ), 255 );
+	}
+
+	/**
+	 * Part of a request that the firewall names, for example "body:comment".
+	 *
+	 * @param string $location Part as it is in the log.
+	 * @return string
+	 */
+	public static function location( $location ) {
+		if ( 'path' === $location ) {
+			return __( 'Path of the request', 'towerhound' );
+		}
+		if ( 'header:user-agent' === $location ) {
+			return __( 'Name of the browser (User-Agent)', 'towerhound' );
+		}
+		$parts  = explode( ':', $location, 2 );
+		$labels = array(
+			/* translators: %s: name of a parameter. */
+			'query' => __( 'Address parameter “%s”', 'towerhound' ),
+			/* translators: %s: name of a form field. */
+			'body'  => __( 'Form field “%s”', 'towerhound' ),
+			/* translators: %s: name of a field. */
+			'json'  => __( 'JSON field “%s”', 'towerhound' ),
+		);
+		return isset( $parts[1], $labels[ $parts[0] ] ) ? sprintf( $labels[ $parts[0] ], $parts[1] ) : $location;
 	}
 
 	/**

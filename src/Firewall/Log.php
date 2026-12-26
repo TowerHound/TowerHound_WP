@@ -15,23 +15,38 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema::table().
 
 /**
- * Stores blocked requests, login lockouts and requests that the firewall could not check completely ("limit").
+ * Stores blocked requests, login lockouts, requests that the firewall could not check completely ("limit") and, in log
+ * only mode, requests that it would have blocked ("log_only").
  */
 final class Log {
 
 	const MAX_ROWS = 20000;
 
+	/** Characters of a request address that are kept. */
+	const MAX_URI = 1000;
+
+	/** Requests that can be listed on their own: name => condition. */
+	const KINDS = array(
+		''         => "category <> 'login'",
+		'blocked'  => "category NOT IN ('login', 'limit') AND log_only = 0",
+		'log_only' => 'log_only = 1',
+	);
+
 	/**
 	 * Adds an entry. Every value is sanitized here, whoever the caller is.
 	 *
-	 * @param array $entry {ip, rule_id, category, method, uri, location, excerpt, user_agent}.
+	 * @param array $entry    {ip, rule_id, category, method, uri, target, location, excerpt, user_agent}, target is optional.
+	 * @param bool  $log_only Whether the request was let through only because of the log only mode.
 	 */
-	public static function add( array $entry ) {
+	public static function add( array $entry, $log_only = false ) {
 		global $wpdb;
 		$wpdb->insert(
 			Schema::table( 'firewall_log' ),
-			array( 'created_at' => time() ) + self::sanitize( $entry ),
-			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+			array(
+				'created_at' => time(),
+				'log_only'   => $log_only ? 1 : 0,
+			) + self::sanitize( $entry ),
+			array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 	}
 
@@ -62,7 +77,8 @@ final class Log {
 			'rule_id'    => self::text( $entry['rule_id'], 64 ),
 			'category'   => self::text( $entry['category'], 20 ),
 			'method'     => self::text( $entry['method'], 10 ),
-			'uri'        => self::uri( $entry['uri'], 1000 ),
+			'uri'        => self::uri( $entry['uri'], self::MAX_URI ),
+			'target'     => isset( $entry['target'] ) ? substr( (string) preg_replace( '/[^\w.~%=&+\-]/', '', $entry['target'] ), 0, Firewall::MAX_TARGET ) : '', // URL-encoded.
 			'location'   => self::text( $entry['location'], 191 ),
 			'excerpt'    => self::text( $entry['excerpt'], 500 ),
 			'user_agent' => self::text( $entry['user_agent'], 255 ),
@@ -105,30 +121,58 @@ final class Log {
 	}
 
 	/**
-	 * Lists blocked requests and those that were not checked completely, newest first. Login lockouts are not included.
+	 * One entry.
+	 *
+	 * @param int $id Entry ID.
+	 * @return array|null
+	 */
+	public static function get( $id ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+	}
+
+	/**
+	 * Lists requests, newest first. Login lockouts are not included.
 	 *
 	 * @param int    $limit  Page size.
 	 * @param string $search Part of the IP address or request address, empty for all.
+	 * @param string $kind   Key of KINDS.
 	 * @return array[]
 	 */
-	public static function requests( $limit, $search = '' ) {
+	public static function requests( $limit, $search = '', $kind = '' ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		$which = self::KINDS[ $kind ];
 		$like  = '%' . $wpdb->esc_like( $search ) . '%';
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE category <> 'login' AND (ip LIKE %s OR uri LIKE %s) ORDER BY id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s) ORDER BY id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A );
 	}
 
 	/**
 	 * Number of requests in the list, see requests().
 	 *
 	 * @param string $search Part of the IP address or request address, empty for all.
+	 * @param string $kind   Key of KINDS.
 	 * @return int
 	 */
-	public static function count_requests( $search = '' ) {
+	public static function count_requests( $search = '', $kind = '' ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		$which = self::KINDS[ $kind ];
 		$like  = '%' . $wpdb->esc_like( $search ) . '%';
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE category <> 'login' AND (ip LIKE %s OR uri LIKE %s)", $like, $like ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s)", $like, $like ) );
+	}
+
+	/**
+	 * Number of requests that would have been blocked.
+	 *
+	 * @param int $since Unix time.
+	 * @return int
+	 */
+	public static function count_log_only( $since ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE created_at >= %d AND log_only = 1", $since ) );
 	}
 
 	/**
@@ -141,7 +185,7 @@ final class Log {
 	public static function find_ips( $search, $limit ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT ip, COUNT(*) AS n, MAX(created_at) AS last FROM {$table} WHERE ip LIKE %s AND category NOT IN ('login', 'limit') GROUP BY ip ORDER BY last DESC LIMIT %d", $wpdb->esc_like( $search ) . '%', $limit ), ARRAY_A );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT ip, COUNT(*) AS n, MAX(created_at) AS last FROM {$table} WHERE ip LIKE %s AND category NOT IN ('login', 'limit') AND log_only = 0 GROUP BY ip ORDER BY last DESC LIMIT %d", $wpdb->esc_like( $search ) . '%', $limit ), ARRAY_A );
 	}
 
 	/**
@@ -155,7 +199,7 @@ final class Log {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$bars  = array_fill( 0, $hours, 0 );
-		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT FLOOR((created_at - %d) / 3600) AS slot, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category NOT IN ('login', 'limit') GROUP BY slot", $since, $since ), ARRAY_A );
+		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT FLOOR((created_at - %d) / 3600) AS slot, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category NOT IN ('login', 'limit') AND log_only = 0 GROUP BY slot", $since, $since ), ARRAY_A );
 		foreach ( $rows as $row ) {
 			$slot = min( $hours - 1, (int) $row['slot'] );
 			if ( isset( $bars[ $slot ] ) ) {
@@ -175,7 +219,7 @@ final class Log {
 		global $wpdb;
 		$table  = esc_sql( Schema::table( 'firewall_log' ) );
 		$counts = array();
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT category, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category NOT IN ('login', 'limit') GROUP BY category ORDER BY n DESC, category", $since ), ARRAY_A ) as $row ) {
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT category, COUNT(*) AS n FROM {$table} WHERE created_at >= %d AND category NOT IN ('login', 'limit') AND log_only = 0 GROUP BY category ORDER BY n DESC, category", $since ), ARRAY_A ) as $row ) {
 			$counts[ $row['category'] ] = (int) $row['n'];
 		}
 		return $counts;

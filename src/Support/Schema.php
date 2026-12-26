@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '9';
+	const VERSION        = '10';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
@@ -151,6 +151,8 @@ final class Schema {
   location varchar(191) NOT NULL DEFAULT '',
   excerpt text NULL,
   user_agent varchar(255) NOT NULL DEFAULT '',
+  log_only tinyint(1) NOT NULL DEFAULT 0,
+  target varchar(255) NULL,
   PRIMARY KEY  (id),
   KEY created_at (created_at),
   KEY ip (ip)

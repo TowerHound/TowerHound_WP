@@ -22,8 +22,9 @@ final class ActionsTest extends TestCase {
 			'asked' => array(),
 		);
 		$_POST              = array(
-			'id' => '7',
-			'ip' => '192.0.2.7',
+			'id'  => '7',
+			'ip'  => '192.0.2.7',
+			'key' => 'a7',
 		);
 	}
 
@@ -41,6 +42,8 @@ final class ActionsTest extends TestCase {
 			'allow_ip'       => array( 'allow_ip', 'towerhound_allow_192.0.2.7' ),
 			'block_ip'       => array( 'block_ip', 'towerhound_block_ip' ),
 			'unblock_ip'     => array( 'unblock_ip', 'towerhound_unblock_192.0.2.7' ),
+			'add_exception'  => array( 'add_exception', 'towerhound_add_exception_7' ),
+			'remove_exception' => array( 'remove_exception', 'towerhound_remove_exception_a7' ),
 			'clear_log'      => array( 'clear_log', 'towerhound_clear_log' ),
 			'unlock'         => array( 'unlock', 'towerhound_unlock_7' ),
 			'fix_file'       => array( 'fix_file', 'towerhound_fix_7' ),

@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.8.1
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
 * **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported. This also covers other copies of WordPress below your site, such as a staging copy.
-* **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged.
+* **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked before you let it block, and an exception takes one click.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
@@ -135,6 +135,12 @@ Create a file such as `wp-content/uploads/towerhound-test.php` that contains the
 
 Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. You can also add your IP address to the always allowed addresses under **Firewall > Firewall settings**.
 
+= The firewall stops a harmless request. What can I do? =
+
+Open **Firewall > Activity**, find the request and press **Add exception**. From then on this one rule no longer checks this one field of the requests to this one path. For AJAX and REST requests the exception also covers only this one action or route. The rule stays on everywhere else, and all other rules still check the field. You can remove exceptions under **Firewall > Exceptions**. Entries from before version 0.9.0 have no such button.
+
+If you want to see first what the firewall would stop on your site, switch on **Log only** under **Firewall > Firewall settings**. Requests that look like an attack are then let through and listed as "Would have been blocked". Addresses you blocked and login lockouts stay in force. Remember to switch it off again: in this mode the firewall does not stop attacks.
+
 = What does the live traffic record? =
 
 The time, IP address, method, path, status and browser of each request that reaches WordPress. Query strings, form fields, cookies and referrers are never recorded, and parts of a path that look like an ID, a token or an e-mail address are replaced. Nothing is recorded unless an administrator has the **Live traffic** screen open, or someone in your account has it open in the panel (paid plan): the recording stops at most 2 minutes after the screen is closed or hidden, and the requests are deleted within 48 hours. The deletion relies on WP-Cron, which runs when your site gets visits. Requests recorded for the panel are also sent to TowerHound, see "External services".
@@ -176,6 +182,10 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.9.0 =
+* New: **Log only** under **Firewall > Firewall settings** lets requests that look like an attack through and lists them as "Would have been blocked". It is off by default. Blocked addresses and login lockouts stay in force.
+* New: **Add exception** in the firewall log turns off one rule for one field of the requests to one path. The list is under **Firewall > Exceptions**.
 
 = 0.8.1 =
 * The scan reads .user.ini and php.ini files the way PHP does. A setting that runs a file from a temporary or uploads folder before or after every page is found even if its path is written in pieces.

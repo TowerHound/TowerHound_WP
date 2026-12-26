@@ -379,6 +379,7 @@ final class DashboardScreen {
 		self::card_head( __( 'Firewall', 'towerhound' ), __( 'Open log', 'towerhound' ), AdminPage::url( 'firewall' ) );
 		echo '<p class="th-big"><b>' . esc_html( Format::number( $blocked ) ) . '</b> ' . esc_html( _n( 'request blocked in 24 hours', 'requests blocked in 24 hours', $blocked, 'towerhound' ) ) . '</p>';
 		Ui::hourly_chart( $bars, $since, 52 );
+		FirewallScreen::log_only_note( $since );
 		echo '<p class="th-muted"><b>' . esc_html( Format::number( $lockouts ) ) . '</b> ' . esc_html( _n( 'login lockout', 'login lockouts', $lockouts, 'towerhound' ) ) . '</p></section>';
 	}
 
