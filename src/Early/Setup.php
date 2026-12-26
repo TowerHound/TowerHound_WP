@@ -486,14 +486,15 @@ final class Setup {
 	 */
 	public static function deactivate() {
 		if ( '' !== self::state()['mode'] || self::is_called() ) {
-			$is_quick = Server::HTACCESS === self::state()['mode'];
 			self::take_out( true );
-			if ( $is_quick ) {
-				sleep( 2 ); // For requests that have read .htaccess but not the loader.
-				// This request ran the loader itself, so a new one has to tell whether anything still calls it.
-				if ( 'off' === self::trial( '', false )['answer'] && self::remove_loader( true ) ) {
-					delete_option( self::LEFT );
-				}
+		}
+		$at = (int) get_option( self::LEFT );
+		// With .user.ini the last minute begins only when no process remembers the setting any more.
+		if ( $at > 0 && $at - time() <= self::HTACCESS_SECONDS ) {
+			sleep( 2 ); // For requests that have read .htaccess but not the loader.
+			// This request may have run the loader itself, so a new one has to tell whether anything still calls it.
+			if ( 'off' === self::trial( '', false )['answer'] && self::remove_loader( true ) ) {
+				delete_option( self::LEFT );
 			}
 		}
 		wp_clear_scheduled_hook( self::CLEAN_HOOK );

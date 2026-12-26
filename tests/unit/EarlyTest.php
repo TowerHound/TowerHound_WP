@@ -37,7 +37,7 @@ final class EarlyTest extends TestCase {
 	protected function setUp(): void {
 		require_once dirname( __DIR__ ) . '/repair-stubs.php';
 		if ( ! function_exists( 'wp_cache_delete' ) ) {
-			eval( 'function wp_cache_delete( $key, $group ) {} function wp_clear_scheduled_hook( $hook ) {} function wp_schedule_event( $time, $every, $hook ) {}' );
+			eval( 'function wp_cache_delete( $key, $group ) {} function wp_clear_scheduled_hook( $hook ) {} function wp_schedule_event( $time, $every, $hook ) {} function site_url( $path ) { return "http://site.test" . $path; }' );
 		}
 		defined( 'LOGGED_IN_COOKIE' ) || define( 'LOGGED_IN_COOKIE', 'wordpress_logged_in_x' );
 		$this->site = rtrim( ABSPATH, '/' );
@@ -166,6 +166,26 @@ final class EarlyTest extends TestCase {
 		unlink( ABSPATH . '.user.ini' );
 		Setup::clean();
 		$this->assertFileDoesNotExist( Setup::loader() );
+	}
+
+	/**
+	 * @testWith ["off", false]
+	 *           ["on", true]
+	 *           ["", true]
+	 */
+	public function test_deactivation_right_after_switching_off_deletes_the_loader_when_nothing_calls_it( $answer, $stays ) {
+		Setup::store( array( 'mode' => '' ) );
+		file_put_contents( Setup::loader(), Server::loader( '/x/run.php', '/x/data.txt', ABSPATH ) );
+		update_option( Setup::LEFT, time() + 50 );
+		$GLOBALS['th_site']['page'] = function () use ( $answer ) {
+			$file = ABSPATH . ltrim( (string) parse_url( end( $GLOBALS['th_site']['asked'] ), PHP_URL_PATH ), '/' );
+			preg_match( "/echo '([a-f0-9]{32}) '/", file_get_contents( $file ), $token );
+			return array( 200, '' === $answer ? 'Maintenance' : $token[1] . ' ' . $answer );
+		};
+		Setup::deactivate();
+		$this->assertSame( $stays, file_exists( Setup::loader() ) );
+		$this->assertSame( $stays, false !== get_option( Setup::LEFT ) );
+		$this->assertSame( array(), glob( ABSPATH . Setup::CHECK . '*' ) );
 	}
 
 	public function test_a_file_that_is_not_ours_is_never_deleted() {
