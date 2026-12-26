@@ -47,3 +47,42 @@ if ( ! function_exists( 'wp_unslash' ) ) {
 		return str_replace( '\\', '/', $path );
 	}
 }
+
+// The HTTP and transient functions that the checksum download uses. A test sets the response and reads what was stored.
+if ( ! function_exists( 'wp_remote_get' ) ) {
+	define( 'DAY_IN_SECONDS', 86400 );
+	function get_bloginfo( $show = '' ) {
+		return '7.2';
+	}
+	function get_locale() {
+		return 'en_US';
+	}
+	function add_query_arg( $args, $url ) {
+		return $url . '?' . http_build_query( $args );
+	}
+	function get_transient( $key ) {
+		return isset( $GLOBALS['th_transients'][ $key ] ) ? $GLOBALS['th_transients'][ $key ] : false;
+	}
+	function set_transient( $key, $value, $expiration = 0 ) {
+		$GLOBALS['th_transients'][ $key ] = $value;
+		return true;
+	}
+	function wp_remote_get( $url, $args = array() ) {
+		return $GLOBALS['th_response'];
+	}
+	function is_wp_error( $thing ) {
+		return false;
+	}
+	function wp_remote_retrieve_response_code( $response ) {
+		return $response['code'];
+	}
+	function wp_remote_retrieve_body( $response ) {
+		return $response['body'];
+	}
+	function validate_file( $file ) {
+		if ( false !== strpos( $file, '..' ) || false !== strpos( $file, './' ) ) {
+			return 1;
+		}
+		return ':' === substr( $file, 1, 1 ) ? 2 : 0;
+	}
+}
