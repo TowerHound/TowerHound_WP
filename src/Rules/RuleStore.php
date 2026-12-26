@@ -63,11 +63,15 @@ final class RuleStore {
 		if ( '' !== $code ) {
 			return $code;
 		}
+		$license = isset( $package['license'] ) && is_string( $package['license'] ) ? $package['license'] : '';
+		// It is written to a file as it is, so it has to be plain text.
+		if ( 1 !== preg_match( '/^[^\x00-\x08\x0B\x0E-\x1F\x7F]*\z/u', $license ) || false !== strpos( $license, '<?' ) ) {
+			return 'unreadable';
+		}
 		$dir = self::place()->path( true );
 		if ( '' === $dir ) {
 			return 'not_stored';
 		}
-		$license = isset( $package['license'] ) && is_string( $package['license'] ) ? $package['license'] : '';
 		// The licence belongs to the signatures, so it is there first.
 		if ( '' !== $license && ! self::write( $dir . '/' . self::LICENSE, $license ) ) {
 			return 'not_stored';

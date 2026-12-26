@@ -149,6 +149,28 @@ final class ConnectionTest extends TestCase {
 		$this->assertSame( $body['public_key'], json_decode( self::sent()[1]['body'], true )['public_key'] );
 	}
 
+	public function test_only_values_that_can_be_right_are_stored() {
+		foreach ( array( '<b>x</b>', 'a b', "limit\n", 'Limit', str_repeat( 'a', 65 ), '', 5, array( 'x' ), null ) as $code ) {
+			self::connect( array( 'problem' => '' ) );
+			$this->answer_with( self::error( 422, $code ) );
+			Sync::run();
+			$this->assertSame( 'unreachable', Connection::fresh()['problem'], json_encode( $code ) );
+			Connection::end();
+		}
+		self::connect();
+		$this->answer_with( self::error( 422, 'validation_failed' ) );
+		Sync::run();
+		$this->assertSame( 'validation_failed', Connection::fresh()['problem'] );
+		Connection::end();
+
+		foreach ( array( '<b>', array( 1 ), -5, PHP_INT_MAX, 1.5, null ) as $end ) {
+			$this->answer_with( self::json( 202, array( 'site_id' => self::ID, 'state' => 'pending_confirmation', 'expires_at' => $end ) ) );
+			$this->assertSame( 'connect_sent', Registration::with_email( 'me@shop.example' ) );
+			$this->assertEqualsWithDelta( time() + WEEK_IN_SECONDS, Connection::fresh()['expires_at'], 5 );
+			Connection::end();
+		}
+	}
+
 	public function test_the_license_key_is_not_stored() {
 		Connection::save( array( 'state' => Connection::PENDING ) );
 		$this->answer_with( self::json( 202, array( 'site_id' => self::ID, 'state' => 'pending_confirmation' ) ) );

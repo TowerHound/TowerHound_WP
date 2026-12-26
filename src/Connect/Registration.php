@@ -163,7 +163,7 @@ final class Registration {
 					'site_id'    => $id,
 					'url'        => $url,
 					'email'      => $email,
-					'expires_at' => isset( $data['expires_at'] ) ? (int) $data['expires_at'] : time() + WEEK_IN_SECONDS,
+					'expires_at' => self::end_of_link( $data ),
 					'contact_at' => time(),
 					'problem'    => '',
 					'problem_at' => 0,
@@ -208,6 +208,17 @@ final class Registration {
 			ScanRunner::start( 'connected' );
 		}
 		return 'connected';
+	}
+
+	/**
+	 * Until when the link in the email works.
+	 *
+	 * @param array $data Answer.
+	 * @return int Unix time. A week from now when the answer has none that can be right.
+	 */
+	private static function end_of_link( array $data ) {
+		$end = isset( $data['expires_at'] ) && is_int( $data['expires_at'] ) ? $data['expires_at'] : 0;
+		return abs( $end - time() ) <= YEAR_IN_SECONDS ? $end : time() + WEEK_IN_SECONDS;
 	}
 
 	/**

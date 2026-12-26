@@ -22,6 +22,9 @@ final class Client {
 	/** Most answers are a few kilobytes; anything much larger is not one. */
 	const MAX_ANSWER = 1048576;
 
+	/** Error codes. The last one is stored with the state of the connection. */
+	const CODE = '/^[a-z][a-z0-9_]{0,63}$/D';
+
 	/**
 	 * Key pair of the site.
 	 *
@@ -168,7 +171,8 @@ final class Client {
 	 */
 	private static function result( $status, $data, $wait ) {
 		$ok   = $status >= 200 && $status < 300 && is_array( $data );
-		$code = is_array( $data ) && isset( $data['error']['code'] ) && is_string( $data['error']['code'] ) ? $data['error']['code'] : 'unreachable';
+		$code = is_array( $data ) && isset( $data['error']['code'] ) ? $data['error']['code'] : '';
+		$code = is_string( $code ) && preg_match( self::CODE, $code ) ? $code : 'unreachable';
 		return array(
 			'ok'     => $ok,
 			'status' => $status,

@@ -862,7 +862,7 @@ final class RepairsTest extends TestCase {
 	}
 
 	private function core( $path, $content ) {
-		$GLOBALS['th_site']['transients'][ 'towerhound_core_sums_' . md5( '7.2|en_US' ) ] = array( $path => md5( $content ) );
+		$GLOBALS['th_site']['transients'][ \TowerHound\Scanner\CoreChecksums::CACHE_PREFIX . md5( '7.2|en_US' ) ] = array( $path => md5( $content ) );
 		$GLOBALS['th_site']['downloads'][ 'https://core.svn.wordpress.org/tags/7.2/' . $path ] = $content;
 	}
 

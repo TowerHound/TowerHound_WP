@@ -31,6 +31,15 @@ final class PackageChecksums {
 	const MAX_BYTES = 52428800;
 
 	/**
+	 * Start of the transient names. Versions up to 0.9.0 cached unchecked paths as towerhound_package_sums_*, which are no
+	 * longer read.
+	 */
+	const CACHE_PREFIX = 'towerhound_package_sha256_';
+
+	/** Longest path in bytes. */
+	const MAX_PATH = 1024;
+
+	/**
 	 * The release used last. A scan asks for the same one many times in a row.
 	 *
 	 * @var array {key, checksums}
@@ -105,7 +114,7 @@ final class PackageChecksums {
 	 * @return string
 	 */
 	private static function key( $type, $slug, $version ) {
-		return 'towerhound_package_sums_' . md5( $type . '|' . $slug . '|' . $version );
+		return self::CACHE_PREFIX . md5( $type . '|' . $slug . '|' . $version );
 	}
 
 	/**
@@ -139,7 +148,7 @@ final class PackageChecksums {
 		$checksums = array();
 		foreach ( $body['files'] as $path => $sums ) {
 			$path = (string) $path;
-			if ( ! isset( $sums['sha256'] ) || ( ! $is_all && null === FileTypes::classify( $path, '' ) ) ) {
+			if ( ! isset( $sums['sha256'] ) || ! self::is_path( $path ) || ( ! $is_all && null === FileTypes::classify( $path, '' ) ) ) {
 				continue;
 			}
 			$valid = preg_grep( '/^[a-f0-9]{64}$/D', array_filter( (array) $sums['sha256'], 'is_string' ) );
@@ -148,6 +157,21 @@ final class PackageChecksums {
 			}
 		}
 		return $checksums;
+	}
+
+	/**
+	 * Whether a path from a checksum list or a package names a file below the directory of the plugin or theme.
+	 *
+	 * Plugins may name their files as they like, also with spaces or letters of any language. What is refused are paths that
+	 * lead somewhere else, invalid UTF-8, control characters, and the characters that Windows does not allow in names.
+	 *
+	 * @param string $path Path.
+	 * @return bool
+	 */
+	public static function is_path( $path ) {
+		return strlen( $path ) <= self::MAX_PATH
+			&& 1 === preg_match( '~^[^\p{Cc}<>:"|?*\\\\]+\z~u', $path )
+			&& ! array_intersect( explode( '/', $path ), array( '', '.', '..' ) );
 	}
 
 	/**
@@ -265,13 +289,14 @@ final class PackageChecksums {
 		$checksums = array();
 		$prefix    = $slug . '/';
 		for ( $i = 0; $i < $zip->numFiles; $i++ ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHP class.
-			$name = (string) $zip->getNameIndex( $i );
-			if ( 0 !== strpos( $name, $prefix ) || '/' === substr( $name, -1 ) || ( ! $is_all && null === FileTypes::classify( $name, '' ) ) ) {
+			$name   = (string) $zip->getNameIndex( $i );
+			$inside = (string) substr( $name, strlen( $prefix ) );
+			if ( 0 !== strpos( $name, $prefix ) || ! self::is_path( $inside ) || ( ! $is_all && null === FileTypes::classify( $name, '' ) ) ) {
 				continue;
 			}
 			$content = $zip->getFromIndex( $i );
 			if ( is_string( $content ) ) {
-				$checksums[ substr( $name, strlen( $prefix ) ) ] = array( hash( 'sha256', $content ) );
+				$checksums[ $inside ] = array( hash( 'sha256', $content ) );
 			}
 		}
 		$zip->close();
