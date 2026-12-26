@@ -1,0 +1,24 @@
+/* TowerHound mascot: watchtower + patrolling hound */
+.th-m-root,.th-m-hero{position:relative}
+.th-m-hero>*:not(.th-m-stage){position:relative;z-index:1}
+/* Room for the tower. The script picks the class from the hero card's own width. */
+.towerhound-admin .th-app .th-m-hero.th-m-side{padding-right:215px}
+.towerhound-admin .th-app .th-m-hero.th-m-below{padding-bottom:196px}
+
+.th-m-stage{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0}
+.th-m-tower{position:absolute;bottom:0;overflow:visible;display:block}
+.th-app .th-m-tower-btn{position:absolute;padding:0;margin:0;border:0;background:none;cursor:pointer;pointer-events:auto;border-radius:12px;appearance:none}
+.towerhound-admin .th-app .th-m-tower-btn:focus-visible{outline:3px solid #0b1220;outline-offset:2px}
+
+.th-m-layer{position:absolute;inset:0;pointer-events:none;z-index:5}
+.th-m-dog{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;will-change:transform}
+.th-m-dog .th-m-hit{pointer-events:auto;cursor:pointer}
+
+.th-m-scan{position:absolute;overflow:hidden;opacity:0;transition:opacity .7s;--c:61,220,151}
+.th-m-scan.on{opacity:1;transition-duration:.25s}
+.th-m-scan.warn{--c:229,72,77}
+.th-m-scan i{position:absolute;display:block}
+.th-m-scan .glow{top:0;left:-130px;width:260px;height:150px;background:radial-gradient(50% 100% at 50% 0,rgba(var(--c),.30),rgba(var(--c),.10) 55%,rgba(var(--c),0))}
+.th-m-scan .dots{top:0;left:-90px;width:180px;height:120px;background:radial-gradient(circle,rgba(var(--c),.75) 1px,transparent 1.4px) 0 0/10px 10px;-webkit-mask:radial-gradient(50% 100% at 50% 0,#000,transparent);mask:radial-gradient(50% 100% at 50% 0,#000,transparent)}
+.th-m-scan .line{top:0;left:0;height:3px;width:1px;transform-origin:0 0;background:rgb(var(--c))}
+@media print{.th-m-stage,.th-m-layer{display:none}}
