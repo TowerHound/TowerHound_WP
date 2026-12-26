@@ -8,6 +8,7 @@ use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\Request;
 use TowerHound\Support\Settings;
 
 /**
@@ -191,6 +192,29 @@ final class ExceptionsTest extends TestCase {
 	public function test_a_target_that_was_cut_does_not_stand_for_others() {
 		$uri = '/?rest_route=/' . str_repeat( 'a', 300 );
 		$this->assertNull( Exceptions::from_entry( $this->send( $uri, array( 'q' => self::SCRIPT ) )[1][0] ) );
+	}
+
+	public function test_long_parameters_are_cut_one_by_one() {
+		$long  = str_repeat( 'a', 300 );
+		$uri   = '/wp-admin/admin-ajax.php?action=' . $long;
+		$first = $this->send( $uri, array( 'action' => 'one', 'q' => self::SCRIPT ) )[1][0];
+		$this->assertMatchesRegularExpression( '/^query%5Baction%5D=a{27}~[0-9a-f]{12}&body%5Baction%5D=one$/D', $first['target'] );
+		$this->assertNull( Exceptions::from_entry( $first ) );
+		$this->assertNotSame( $first['target'], $this->send( $uri . 'b', array( 'action' => 'one', 'q' => self::SCRIPT ) )[1][0]['target'], 'the same start' );
+
+		$all = array_fill_keys( Request::TARGETS, $long );
+		$one = $this->send( '/?' . http_build_query( $all ), $all + array( 'q' => self::SCRIPT ) )[1][0]['target'];
+		$two = $this->send( '/?' . http_build_query( $all ), array( 'wc-api' => 'x' ) + $all + array( 'q' => self::SCRIPT ) )[1][0]['target'];
+		$this->assertLessThanOrEqual( Request::MAX_TARGET, strlen( $one ) );
+		$this->assertNotSame( $one, $two );
+	}
+
+	public function test_a_target_that_fits_is_recorded_as_before() {
+		$_GET = array( 'rest_route' => "/a/it\\'s", 'action' => array( 'x' => array( '1', '' ) ), 'other' => 'y' );
+		$body = array( 'wc-api' => 'a~b c', 'action' => array( 'token' => 'k' ) );
+		$was  = http_build_query( array( 'query' => array_diff_key( $_GET, array( 'other' => 1 ) ), 'body' => array( 'wc-api' => 'a~b c', 'action' => array( 'token' => '***' ) ) ), '', '&' );
+		$this->assertSame( $was, ( new Request( array(), wp_unslash( $_GET ), $body ) )->target() );
+		$this->assertFalse( Request::is_cut( $was ) );
 	}
 
 	public function test_an_entry_of_an_older_version_does_not_know_its_target() {

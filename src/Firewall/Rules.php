@@ -39,8 +39,9 @@ final class Rules {
 	/** Longest path that a server opens, in bytes. */
 	const MAX_PATH = 4096;
 
-	/** Start of an encoded file, in bytes, that is searched for "<?=". */
+	/** Start of an encoded file, in bytes, that is searched for "<?=", and how much of what follows is read as PHP. */
 	const CODE_START = 8192;
+	const CODE_READ  = 16384;
 
 	/**
 	 * Steps that a pattern may take for each byte of a text. The limit of PHP is the same for every text, one million by
@@ -251,8 +252,33 @@ final class Rules {
 			return false;
 		}
 		$file = (string) base64_decode( substr( $value, $at + 8 ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- only compared with a pattern.
-		// "<?=" is so short that every other large picture has one by chance, but hardly ever near its start.
-		return 1 === preg_match( '/<\?php\s/i', $file ) || false !== strpos( substr( $file, 0, self::CODE_START ), '<?=' );
+		return 1 === preg_match( '/<\?php\s/i', $file ) || self::has_short_code( $file );
+	}
+
+	/**
+	 * Whether a file has "<?=" near its start with something after it that PHP can read. These three bytes are in every other
+	 * large picture by chance, and near the start of one in 2,000. In a picture, control characters follow. PHP takes
+	 * them only inside of a string or a comment. Anywhere else the whole file is an error and nothing in it runs, so the
+	 * first "<?=" decides.
+	 *
+	 * @param string $file File.
+	 * @return bool
+	 */
+	private static function has_short_code( $file ) {
+		$at = strpos( substr( $file, 0, self::CODE_START ), '<?=' );
+		if ( false === $at ) {
+			return false;
+		}
+		// Before 7.4, PHP skipped these characters and went on.
+		if ( PHP_VERSION_ID < 70400 || ! function_exists( 'token_get_all' ) ) {
+			return true;
+		}
+		foreach ( @token_get_all( substr( $file, $at, self::CODE_READ ) ) as $token ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a comment may have no end here.
+			if ( T_BAD_CHARACTER === $token[0] ) { // phpcs:ignore PHPCompatibility.Constants -- not reached before 7.4.
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

@@ -77,7 +77,7 @@ final class Log {
 
 	/**
 	 * Adds an entry unless there is one for the same address, rule and target already, or there are many for the address and
-	 * rule. A harmless request must not keep the next one, to another path, out of the log.
+	 * rule. A harmless request must not keep the next one, to another path or with other parameters, out of the log.
 	 *
 	 * @param array $entry   See add().
 	 * @param int   $seconds How far to look back.
@@ -92,7 +92,7 @@ final class Log {
 		}
 		$row = self::sanitize( $entry );
 		foreach ( $known as $other ) {
-			if ( self::path( $other['uri'] ) === self::path( $row['uri'] ) && (string) $other['target'] === $row['target'] ) {
+			if ( self::outline( $other['uri'] ) === self::outline( $row['uri'] ) && (string) $other['target'] === $row['target'] ) {
 				return;
 			}
 		}
@@ -100,13 +100,34 @@ final class Log {
 	}
 
 	/**
-	 * Path of a stored request address.
+	 * What two stored addresses have in common when they lead to the same code: the path and the names of the parameters. A
+	 * plugin can act on a parameter of any name. An address that was cut is compared as a whole, see Request::cut().
 	 *
 	 * @param string $uri Address.
-	 * @return string
+	 * @return string[]
 	 */
-	private static function path( $uri ) {
-		return explode( '?', (string) $uri, 2 )[0];
+	private static function outline( $uri ) {
+		if ( self::is_cut( $uri ) ) {
+			return array( $uri );
+		}
+		$parts = explode( '?', $uri, 2 );
+		$names = array();
+		foreach ( explode( '&', isset( $parts[1] ) ? $parts[1] : '' ) as $field ) {
+			$names[] = explode( '[', urldecode( explode( '=', $field, 2 )[0] ), 2 )[0];
+		}
+		$names = array_unique( $names );
+		sort( $names, SORT_STRING );
+		return array_merge( array( $parts[0] ), $names );
+	}
+
+	/**
+	 * Whether a stored address was cut. Cutting can take an encoded character with it, so it is up to two bytes shorter.
+	 *
+	 * @param string $uri Address.
+	 * @return bool
+	 */
+	public static function is_cut( $uri ) {
+		return strlen( $uri ) >= self::MAX_URI - 2;
 	}
 
 	/**
@@ -121,8 +142,8 @@ final class Log {
 			'rule_id'    => self::text( $entry['rule_id'], 64 ),
 			'category'   => self::text( $entry['category'], 20 ),
 			'method'     => self::text( $entry['method'], 10 ),
-			'uri'        => self::uri( $entry['uri'], self::MAX_URI ),
-			'target'     => isset( $entry['target'] ) ? substr( (string) preg_replace( '/[^\w.~%=&+\-]/', '', $entry['target'] ), 0, Firewall::MAX_TARGET ) : '', // URL-encoded.
+			'uri'        => Request::cut( self::uri( $entry['uri'], PHP_INT_MAX ), self::MAX_URI ),
+			'target'     => isset( $entry['target'] ) ? substr( (string) preg_replace( '/[^\w.~%=&+\-]/', '', $entry['target'] ), 0, Request::MAX_TARGET ) : '', // URL-encoded.
 			'location'   => self::text( $entry['location'], 191 ),
 			'excerpt'    => self::text( $entry['excerpt'], 500 ),
 			'user_agent' => self::text( $entry['user_agent'], 255 ),

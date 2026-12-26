@@ -169,6 +169,33 @@ final class FirewallLogTest extends TestCase {
 		$this->assertNull( $send( '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>' . $pad ) );
 	}
 
+	/**
+	 * PHP runs a file with "<?=" only if it can read all of what follows.
+	 */
+	public function test_the_short_tag_in_a_picture_counts_only_with_code_behind_it() {
+		$is_found = function ( $file ) {
+			return Rules::has_code( 'data:image/png;base64,' . base64_encode( $file ) );
+		};
+		$picture  = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
+		foreach ( array(
+			'plain'                    => "<?=system('id');",
+			'white space'              => "<?=\r\n\t system('id');",
+			'bytes in a comment'       => "<?=/*\xff\x01*/system('id');",
+			'bytes in a line'          => "<?=#\xff\x01\nsystem('id');",
+			'bytes in a string'        => "<?=(~\"\x8c\x86\x8c\x8b\x9a\x92\x01\")('id');",
+			'bytes without quotes'     => "<?=(~\x8c\x86\x8c\x8b\x9a\x92)('id');",
+			'a name of bytes'          => "<?=\xff\xfe();function \xff\xfe(){system('id');}",
+			'a picture after the code' => "<?=system('id')?>\x01\x02\xff\0",
+			'data after the code'      => "<?=system('id');__halt_compiler();\x01\x02\xff\0",
+			'a comment without an end' => "<?=system('id')/*" . str_repeat( "\xff\x01", 20000 ),
+		) as $name => $code ) {
+			$this->assertTrue( $is_found( $picture . $code ), $name );
+		}
+		foreach ( array( "<?=\x92\x11\xfe", "<?=\0\0\0", "<?=a\x7fb", "<?=' '\x02", "<?=\xe9\xf1\x8a('\x01')\x1f" ) as $chance ) {
+			$this->assertSame( PHP_VERSION_ID < 70400, $is_found( $picture . $chance . str_repeat( "\x89PNG", 5000 ) ), bin2hex( $chance ) );
+		}
+	}
+
 	public function test_which_fields_hold_a_secret() {
 		foreach ( array( 'pwd', 'pass1', 'pass2', 'pass1-text', 'user_pass', 'post_password', 'password', 'newPassword', 'smtp_pass', 'access_token', 'stripeToken', 'client_secret' ) as $name ) {
 			$this->assertNull( $this->inspect( array( $name => '1 UNION SELECT 1' ) ), $name );
