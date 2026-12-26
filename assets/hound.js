@@ -431,7 +431,14 @@
       try { localStorage.setItem(o.storageKey, rest ? '1' : '0'); } catch (e) { /* storage blocked */ }
       self.apply(rest ? 'rest' : self.wish);
     });
-    this.dog.hit.addEventListener('click', function () { self.petT = 2.4; if (self.motion.matches) self.still(); });
+    // The hound never takes a click away from the page: what is under it keeps working, and only a click on nothing else pets it.
+    this.onPet = function (e) {
+      var r = self.dog.hit.getBoundingClientRect();
+      if (self.dogSvg.style.display === 'none' || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      if (e.target.closest('a, button, input, select, textarea, label, summary')) return;
+      self.petT = 2.4; if (self.motion.matches) self.still();
+    };
+    this.root.addEventListener('click', this.onPet);
     this.ro = new ResizeObserver(function () { self.measure(); if (self.motion.matches) self.still(); });
     [this.root, this.hero].concat(this.cards).forEach(function (e) { self.ro.observe(e); });
     this.seen = true;
@@ -463,7 +470,8 @@
   P.destroy = function () {
     cancelAnimationFrame(this.raf); this.raf = 0; this.dead = true; this.ro.disconnect(); this.io.disconnect();
     document.removeEventListener('visibilitychange', this.onVis); this.motion.removeEventListener('change', this.onVis);
-    this.stage.remove(); this.layer.remove(); this.root.classList.remove('th-m-root'); this.hero.classList.remove('th-m-hero', 'th-m-side', 'th-m-below');
+    this.root.removeEventListener('click', this.onPet);
+    this.stage.remove(); this.layer.remove(); this.root.classList.remove('th-m-root'); this.hero.classList.remove('th-m-hero', 'th-m-side', 'th-m-below', 'th-m-floor');
   };
 
   P.measure = function () {
@@ -483,6 +491,7 @@
 
     // Cards the hound can walk along: one row under the hero. Otherwise it stays on the hero's own floor.
     var boxes = this.cards.map(box), row = side && boxes.length > 0 && boxes.every(function (c) { return Math.abs(c.y - boxes[0].y) < 6 && c.y > h.y + h.h - 4; });
+    this.hero.classList.toggle('th-m-floor', side && !row); // changes the height of the hero, so this runs again
     this.row = this.row || [];
     var next = row ? boxes.map(function (c, i) { return { x0: c.x, x1: c.x + c.w, y: c.y + 1, i: i }; }).sort(function (a, b) { return a.x0 - b.x0; })
       : [{ x0: h.x + 8, x1: h.x + h.w - 8, y: floor - 1, i: -1 }];
