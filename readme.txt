@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.8.0
+Stable tag: 0.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,10 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.8.1 =
+* The scan reads .user.ini and php.ini files the way PHP does. A setting that runs a file from a temporary or uploads folder before or after every page is found even if its path is written in pieces.
+* A .user.ini or php.ini with such a setting that cannot be read completely is reported as not checked.
 
 = 0.8.0 =
 * New: connected sites download new signatures from TowerHound once a day. Each set is signed; a damaged, unsigned or older one is refused and the site goes on with the one it has.

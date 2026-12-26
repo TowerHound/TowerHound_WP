@@ -1489,7 +1489,7 @@ final class ScanRunner {
 			return $matches;
 		}
 		$content = @file_get_contents( $abs ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file, checked below.
-		return false === $content ? $unread : array_merge( $matches, self::engine()->scan( $content, $type ) );
+		return false === $content ? $unread : array_merge( $matches, self::engine()->scan( $content, $type, $path ) );
 	}
 
 	/**

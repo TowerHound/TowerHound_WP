@@ -38,6 +38,10 @@ final class ScanRulesTest extends TestCase {
 
 	protected function tearDown(): void {
 		self::remove( WP_CONTENT_DIR );
+		@unlink( ABSPATH . '.user.ini' );
+		if ( is_dir( ABSPATH . 'wp-admin' ) ) {
+			self::remove( ABSPATH . 'wp-admin' );
+		}
 	}
 
 	private static function remove( $dir ) {
@@ -161,6 +165,34 @@ final class ScanRulesTest extends TestCase {
 
 		self::put( self::DIR . 'x.php', '<?php // Cleaned.' );
 		$this->assertSame( 'resolved', self::recheck( 'php.eval_request' ) );
+		$this->assertSame( array(), self::scan() );
+	}
+
+	public function test_a_prepend_file_stays_open_after_an_update() {
+		self::put( '.user.ini', "auto_prepend_file=/tmp/a.php\n" );
+		self::put( 'wp-admin/.user.ini', "auto_prepend_file=\"/tm\"\"p/a.php\"\n" );
+		self::put( 'wp-admin/php.ini', "auto_prepend_file=/home/x/waf.php\n)" );
+		$rule  = 'server.prepend_from_uploads';
+		$found = self::scan();
+		$this->assertSame( array( '.user.ini' => array( $rule => 'high' ), 'php.ini' => array( SignatureEngine::INCOMPLETE => 'medium' ) ), $found );
+		$this->assertSame( '2', $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM wp_th_findings WHERE rule_id = '$rule'" ) );
+
+		// The version before looked at the text only: it knew one of the two, and has read both files.
+		$GLOBALS['wpdb']->query( "DELETE FROM wp_th_findings WHERE path = 'wp-admin/.user.ini'" );
+		$GLOBALS['wpdb']->query( "UPDATE wp_th_files SET scanned_rules = 'before' WHERE scanned_rules <> ''" );
+		$this->assertEquals( $found, self::scan() );
+		$this->assertSame( '2', $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM wp_th_findings WHERE rule_id = '$rule' AND status = 'open'" ) );
+
+		// A new signature package does not close them either, and neither does a mistake in the file.
+		self::install( array( 'patterns' => json_decode( file_get_contents( TOWERHOUND_DIR . 'data/signatures.json' ), true )['patterns'] ) );
+		$this->assertEquals( $found, self::scan() );
+		self::put( 'wp-admin/.user.ini', "auto_prepend_file=\"/tm\"\"p/a.php\"\n)" );
+		self::scan();
+		$this->assertSame( 'open', $GLOBALS['wpdb']->get_var( "SELECT status FROM wp_th_findings WHERE rule_id = '$rule' AND path = 'wp-admin/.user.ini'" ) );
+
+		foreach ( array( '.user.ini', 'wp-admin/.user.ini', 'wp-admin/php.ini' ) as $path ) {
+			self::put( $path, "auto_prepend_file=/home/x/waf.php\n" );
+		}
 		$this->assertSame( array(), self::scan() );
 	}
 

@@ -31,7 +31,7 @@ final class SignatureEngine {
 	const SCOPE_CODE = 'code';
 
 	/** Goes up when the way files are matched changes, so that they are matched again. */
-	const REVISION = 1;
+	const REVISION = 2;
 
 	/** Rule of a file on which a signature gave up. "Not checked" must not look like "nothing found". */
 	const INCOMPLETE = 'scan.incomplete';
@@ -251,9 +251,10 @@ final class SignatureEngine {
 	 *
 	 * @param string $content File content.
 	 * @param string $target  File target (FileTypes constant).
+	 * @param string $path    Stored path of the file.
 	 * @return array[] List of {id, severity, line, excerpt}. INCOMPLETE also has the IDs of the "rules" that gave up.
 	 */
-	public function scan( $content, $target ) {
+	public function scan( $content, $target, $path = '' ) {
 		$matches = array();
 		if ( '' === $content ) {
 			return $matches;
@@ -283,6 +284,10 @@ final class SignatureEngine {
 				}
 			}
 			$m = self::first_match( $sig['pattern'], $subject, $fallback );
+			if ( IniFile::RULE === $sig['id'] && ! $m && IniFile::is_ini( $path ) ) {
+				$parsed = IniFile::find( $content, $path );
+				$m      = null === $parsed ? $m : $parsed;
+			}
 			if ( false === $m ) {
 				$gave_up[] = $sig['id'];
 			} elseif ( null !== $m ) {

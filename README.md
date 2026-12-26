@@ -92,6 +92,9 @@ slices from running at the same time. Slices are driven by, in this order:
   limit (`scan.too_large`) or not readable (`scan.unreadable`); both weigh more when there are earlier findings about it.
   A file on which the server ends the request twice is passed over as `scan.incomplete`, so it cannot stop the scan. PHP files in uploads and PHP code hidden in
   uploaded media are reported by location.
+- **PHP settings** (`IniFile`): in `.user.ini` and `php.ini` the signature `server.prepend_from_uploads` also asks PHP's own
+  parser, because a path can be written in pieces that no pattern sees. A file with such a directive that cannot be parsed
+  counts as not checked (`scan.incomplete`), never as clean. The pattern stays: it is the only check for `.htaccess`.
 - **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
 
 ### Where signatures come from
