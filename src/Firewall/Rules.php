@@ -25,6 +25,10 @@ final class Rules {
 	const SCANNER = 'scanner';
 	const PROBE   = 'probe';
 
+	/** What a rule does with a request: refuse it, or only record it. */
+	const BLOCK  = 'block';
+	const RECORD = 'log';
+
 	/** Category and rule of a request that was not checked completely. */
 	const LIMIT      = 'limit';
 	const LIMIT_RULE = 'request.limit';
@@ -32,113 +36,190 @@ final class Rules {
 	/** What separates two parts of a path: "/", but also "//" and "/./". */
 	const SLASH = '[\\\\\/]++(?:\.[\\\\\/]++)*+';
 
+	/** Longest path that a server opens, in bytes. */
+	const MAX_PATH = 4096;
+
+	/** Rule that also looks for PHP in files that are encoded in a value. */
+	const CODE_RULE = 'rce.php_code';
+
 	/**
-	 * Rules applied to request parameters (query string, form fields, JSON body).
+	 * Rules that come with the plugin. They are in use until TowerHound sends others, see RuleSet, and have the same form
+	 * and the same IDs as those.
 	 *
 	 * The time a pattern takes may only grow in step with the text: "++", "*+" and "(?>" keep it from trying again what
 	 * cannot match, and (*SKIP) from starting again where it was before. FirewallRulesTest measures every pattern.
 	 *
-	 * @return array[] List of {id, category, pattern}.
+	 * @return array[] List of {id, category, action, conditions}. A rule matches when all of its conditions
+	 *                 {targets, name, pattern} are met by one request. Targets are path, agent, query and body.
 	 */
-	public static function parameter_rules() {
+	public static function built_in() {
+		$fields = array( 'query', 'body' );
+		$all    = array( 'query', 'body', 'path' );
 		return array(
 			// SQL injection.
-			array( 'sqli.union_select', self::SQLI, '/\bunion(?:\s+(?:all|distinct))?[\s(]+select\b/i' ),
-			array( 'sqli.tautology', self::SQLI, '/[\'"`)]\s*+(?:or|and|\|\||&&)\s*+(?:\(\s*+)?([\'"`]?)(\w++)\1\s*+(?:=|<=>|like)\s*+[\'"`]?\2\b/i' ),
-			array( 'sqli.numeric_tautology', self::SQLI, '/\b(?:or|and)\s+(\d+)\s*=\s*\1\s*(?:--|#|\/\*|;|$)/i' ),
-			array( 'sqli.time_based', self::SQLI, '/\b(?:sleep|pg_sleep)\s*\(\s*\d+(?:\.\d+)?\s*\)|\bbenchmark\s*\(\s*\d+\s*,|\bwaitfor\s+delay\s+[\'"]\d/i' ),
-			array( 'sqli.schema_probe', self::SQLI, '/\binformation_schema\b|\bmysql\.user\b|\bsys\.(?:schema|user)_/i' ),
-			array( 'sqli.file_access', self::SQLI, '/\bload_file\s*\(|\binto\s+(?:out|dump)file\s/i' ),
-			array( 'sqli.error_based', self::SQLI, '/\b(?:extractvalue|updatexml)\s*\(|\bconcat(?:_ws)?\s*\(\s*0x[0-9a-f]+/i' ),
-			array( 'sqli.stacked_query', self::SQLI, '/;\s*(?:drop|truncate|alter)\s+table\b|;\s*(?:insert\s+into|delete\s+from)\s+[`"]?\w+[`"]?\s*(?:\(|where\b|values\b|select\b|;|$)|;\s*update\s+[`"]?\w+[`"]?\s+set\s+[`"]?\w+[`"]?\s*=/i' ),
+			self::rule( 'sqli.union_select', self::SQLI, $fields, '/\bunion(?:\s+(?:all|distinct))?[\s(]+select\b/i' ),
+			self::rule( 'sqli.tautology', self::SQLI, $fields, '/[\'"`)]\s*+(?:or|and|\|\||&&)\s*+(?:\(\s*+)?([\'"`]?)(\w++)\1\s*+(?:=|<=>|like)\s*+[\'"`]?\2\b/i' ),
+			self::rule( 'sqli.numeric_tautology', self::SQLI, $fields, '/\b(?:or|and)\s+(\d+)\s*=\s*\1\s*(?:--|#|\/\*|;|$)/i' ),
+			self::rule( 'sqli.time_based', self::SQLI, $fields, '/\b(?:sleep|pg_sleep)\s*\(\s*\d+(?:\.\d+)?\s*\)|\bbenchmark\s*\(\s*\d+\s*,|\bwaitfor\s+delay\s+[\'"]\d/i' ),
+			self::rule( 'sqli.schema_probe', self::SQLI, $fields, '/\binformation_schema\b|\bmysql\.user\b|\bsys\.(?:schema|user)_/i' ),
+			self::rule( 'sqli.file_access', self::SQLI, $fields, '/\bload_file\s*\(|\binto\s+(?:out|dump)file\s/i' ),
+			self::rule( 'sqli.error_based', self::SQLI, $fields, '/\b(?:extractvalue|updatexml)\s*\(|\bconcat(?:_ws)?\s*\(\s*0x[0-9a-f]+/i' ),
+			self::rule( 'sqli.stacked_query', self::SQLI, $fields, '/;\s*(?:drop|truncate|alter)\s+table\b|;\s*(?:insert\s+into|delete\s+from)\s+[`"]?\w+[`"]?\s*(?:\(|where\b|values\b|select\b|;|$)|;\s*update\s+[`"]?\w+[`"]?\s+set\s+[`"]?\w+[`"]?\s*=/i' ),
 
 			// Cross-site scripting.
-			array( 'xss.script_tag', self::XSS, '/<\s*script\b/i' ),
-			array( 'xss.event_handler', self::XSS, '/<[a-z](?:[^>]*[\s\/"\']on(?:error|load|mouseover|mouseenter|focus|focusin|blur|click|toggle|begin|animationstart|pointerover|pageshow)\s*+=|[^>]*+(*SKIP)(*FAIL))/i' ),
-			array( 'xss.js_uri', self::XSS, '/\b(?:java|vb)script\s*:\s*[\w.$\[\]\'"]+\s*[(`=]/i' ),
-			array( 'xss.embed_tag', self::XSS, '/<\s*(?:iframe|frame|frameset|object|embed|applet)\b/i' ),
-			array( 'xss.cookie_access', self::XSS, '/\bdocument\s*\.\s*cookie\b/i' ),
+			self::rule( 'xss.script_tag', self::XSS, $all, '/<\s*script\b/i' ),
+			self::rule( 'xss.event_handler', self::XSS, $fields, '/<[a-z](?:[^>]*[\s\/"\']on(?:error|load|mouseover|mouseenter|focus|focusin|blur|click|toggle|begin|animationstart|pointerover|pageshow)\s*+=|[^>]*+(*SKIP)(*FAIL))/i' ),
+			self::rule( 'xss.js_uri', self::XSS, $fields, '/\b(?:java|vb)script\s*:\s*[\w.$\[\]\'"]+\s*[(`=]/i' ),
+			self::rule( 'xss.embed_tag', self::XSS, $fields, '/<\s*(?:iframe|frame|frameset|object|embed|applet)\b/i' ),
+			self::rule( 'xss.cookie_access', self::XSS, $fields, '/\bdocument\s*\.\s*cookie\b/i' ),
 
 			// Path traversal and file inclusion.
-			array( 'lfi.traversal', self::LFI, '/(?:\.\.' . self::SLASH . '){2,}/' ),
-			array( 'lfi.config_file', self::LFI, '/\.\.[\\\\\/](?:(?!\.\.[\\\\\/]).){0,200}?(?:wp-config\.php|\.htaccess|\.env\b|\.git\/)/i' ),
-			array( 'lfi.system_file', self::LFI, '/(?:^|[\\\\\/])(?:etc' . self::SLASH . '(?:passwd|shadow|group|hosts)|proc' . self::SLASH . 'self[\\\\\/]|windows' . self::SLASH . 'win\.ini|boot\.ini)\b/i' ),
-			array( 'lfi.stream_wrapper', self::LFI, '/\b(?:php|phar|zip|glob|expect|data|file):\/\//i' ),
+			self::rule( 'lfi.traversal', self::LFI, $all, '/(?:\.\.' . self::SLASH . '){2}/' ),
+			self::rule( 'lfi.config_file', self::LFI, $fields, '/\.\.[\\\\\/](?:(?!\.\.[\\\\\/]).){0,200}?(?:wp-config\.php|\.htaccess|\.env\b|\.git\/)/i' ),
+			self::rule( 'lfi.system_file', self::LFI, $fields, '/(?:^|[\\\\\/])(?:etc' . self::SLASH . '(?:passwd|shadow|group|hosts)|proc' . self::SLASH . 'self[\\\\\/]|windows' . self::SLASH . 'win\.ini|boot\.ini)\b/i' ),
+			self::rule( 'lfi.stream_wrapper', self::LFI, $fields, '/\b(?:php|phar|zip|glob|expect|data|file):\/\//i' ),
 
 			// Code and command injection.
-			array( 'rce.php_code', self::RCE, '/<\?(?:php|=)/i' ),
-			array( 'rce.php_function', self::RCE, '/\b(?:system|passthru|shell_exec|proc_open|popen|eval|assert|base64_decode)\s*\(\s*[\'"$]/i' ),
-			array( 'rce.shell_command', self::RCE, '/(?:[;|`]|\$\()\s*(?:wget|curl|bash|sh|nc|ncat|python[23]?|perl|chmod|whoami|uname|id)\b(?:\s|$|;|\)|`)/i' ),
-			array( 'rce.object_injection', self::RCE, '/\b[OC]:\d+:"[a-z_\\\\][\w\\\\]*":\d+:\{/i' ),
-			array( 'rce.jndi', self::RCE, '/\$\{\s*jndi\s*:/i' ),
+			self::rule( self::CODE_RULE, self::RCE, $fields, '/<\?(?:php|=)/i' ),
+			self::rule( 'rce.php_function', self::RCE, $fields, '/\b(?:system|passthru|shell_exec|proc_open|popen|eval|assert|base64_decode)\s*\(\s*[\'"$]/i' ),
+			self::rule( 'rce.shell_command', self::RCE, $fields, self::shell_command() ),
+			self::rule( 'rce.object_injection', self::RCE, $fields, '/\b[OC]:\d+:"[a-z_\\\\][\w\\\\]*":\d+:\{/i' ),
+			self::rule( 'rce.jndi', self::RCE, $fields, '/\$\{\s*jndi\s*:/i' ),
+
+			// Probes and tools.
+			self::rule( 'probe.sensitive_file', self::PROBE, array( 'path' ), '/\/(?:\.(?:git|svn|hg)\/|(?:\.env(?:\.\w+)?|\.DS_Store|\.htpasswd|wp-config\.php[\w.~-]+|(?:backup|dump|db|database)\.(?:sql|tar|tar\.gz|zip))$)/i' ),
+			self::rule( 'scanner.attack_tool', self::SCANNER, array( 'agent' ), '/\b(?:sqlmap|nikto|nmap|masscan|acunetix|netsparker|wpscan|dirbuster|gobuster|nuclei|zgrab|havij|w3af|fimap|commix|jaeles)\b/i' ),
 		);
 	}
 
 	/**
-	 * Rules applied to the request path.
+	 * A built-in rule: it blocks, and it has one condition for every field of its targets.
 	 *
-	 * @return array[]
+	 * @param string   $id       Rule ID.
+	 * @param string   $category Category.
+	 * @param string[] $targets  Targets.
+	 * @param string   $pattern  Pattern.
+	 * @return array
 	 */
-	public static function path_rules() {
+	private static function rule( $id, $category, array $targets, $pattern ) {
 		return array(
-			array( 'probe.sensitive_file', self::PROBE, '/\/(?:\.(?:git|svn|hg)\/|(?:\.env(?:\.\w+)?|\.DS_Store|\.htpasswd|wp-config\.php[\w.~-]+|(?:backup|dump|db|database)\.(?:sql|tar|tar\.gz|zip))$)/i' ),
-			array( 'lfi.traversal', self::LFI, '/(?:\.\.' . self::SLASH . '){2,}/' ),
-			array( 'xss.script_tag', self::XSS, '/<\s*script\b/i' ),
+			'id'         => $id,
+			'category'   => $category,
+			'action'     => self::BLOCK,
+			'conditions' => array(
+				array(
+					'targets' => $targets,
+					'name'    => null,
+					'pattern' => $pattern,
+				),
+			),
 		);
 	}
 
 	/**
-	 * Rules applied to the User-Agent header.
+	 * System commands. Their names are ordinary words ("Skills: Java; Python; Perl"), so what follows has to belong to a
+	 * command as well.
 	 *
-	 * @return array[]
-	 */
-	public static function agent_rules() {
-		return array(
-			array( 'scanner.attack_tool', self::SCANNER, '/\b(?:sqlmap|nikto|nmap|masscan|acunetix|netsparker|wpscan|dirbuster|gobuster|nuclei|zgrab|havij|w3af|fimap|commix|jaeles)\b/i' ),
-		);
-	}
-
-	/**
-	 * Normalizes a value before matching: repeated URL decoding, null bytes and SQL comments removed.
-	 *
-	 * @param string $value Raw value.
 	 * @return string
 	 */
-	public static function normalize( $value ) {
-		$value = (string) $value;
+	private static function shell_command() {
+		$start = '[;|`]\s*+';
+		$names = '(?:wget|curl|bash|sh|nc|ncat|python[23]?|perl|chmod|whoami|uname|id)';
+		return '/' . implode(
+			'|',
+			array(
+				// With an option, an address, a path, a variable or a redirection.
+				$start . $names . '\b(?:\s++(?:--?[a-z]|(?:https?|ftp):\/\/|["\\\']?(?:~|\.{1,2})?\/[\w.$]|["\\\']?\$[a-z({])|\s*+\d?[<>]{1,2}\s*+(?:[&(\/.~$]|[a-z_]\w*+\.\w)|\s*+#\s*+$)',
+				$start . '(?:wget|curl|nc|ncat)\s++[\w-]++(?:(?:\.[\w-]++)++(?:[\/:\s?]|$)|:\d)',
+				$start . '(?:bash|sh|python[23]?|perl)\s++[\w-]++\.(?:sh|py|pl|php|txt)\b',
+				$start . 'chmod\s++(?:[0-7]{3,4}|[ugoa]*+[+-][rwxst])',
+				'\$\(\s*+' . $names . '\b',
+				// "curl … | sh", and "; id" at the end of a short value.
+				'(?:\s-[a-z]{1,10}|:\/\/[^\s|]{1,300})\s*+\|\s*+(?:ba)?sh\b',
+				'^[^\s;|`]*+\s?+' . $start . '(?:id|whoami|uname)[^\S\n]*+(?:$|\n|[;|&`]++\s*+(?:$|(?:ls|cat|id|whoami|uname|echo|pwd|ps|sleep|wget|curl)\b))',
+			)
+		) . '/i';
+	}
+
+	/**
+	 * Forms of a text that patterns are compared with: without URL encoding, null bytes and comments, which attackers put between
+	 * words.
+	 *
+	 * A text with comments has a second form in which only their marks are gone, because they mean nothing in HTML or
+	 * before "<?php". MySQL runs what is in a comment that starts with "!50000", or skips it, depending on its version,
+	 * so with such a comment there is a third form in which it runs.
+	 *
+	 * @param string $text Raw text.
+	 * @return string[] One to three.
+	 */
+	public static function texts( $text ) {
 		for ( $i = 0; $i < 3; $i++ ) {
-			$decoded = rawurldecode( $value );
-			if ( $decoded === $value ) {
+			$decoded = rawurldecode( $text );
+			if ( $decoded === $text ) {
 				break;
 			}
-			$value = $decoded;
+			$text = $decoded;
 		}
-		$value = str_replace( "\0", '', $value );
-		// "UNION/**/SELECT" style obfuscation: inline comments become spaces.
-		$text = '';
-		$at   = 0;
+		$text = str_replace( "\0", '', $text );
+		if ( false === strpos( $text, '/*' ) ) {
+			return array( $text );
+		}
+		$texts = array( self::without_comments( $text ), self::without_marks( '~/\*(?:M?!(?:\d{5,6})?+)?|\*/~', $text ) );
+		$run   = self::without_marks( '~/\*M?!(?:\d{5,6})?+~', $text );
+		if ( $run !== $text ) {
+			$texts[] = self::without_comments( $run );
+		}
+		return $texts;
+	}
+
+	/**
+	 * Replaces every comment by a space.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function without_comments( $text ) {
+		$out = '';
+		$at  = 0;
 		while ( true ) {
-			$open  = strpos( $value, '/*', $at );
-			$close = false === $open ? false : strpos( $value, '*/', $open + 2 );
+			$open  = strpos( $text, '/*', $at );
+			$close = false === $open ? false : strpos( $text, '*/', $open + 2 );
 			if ( false === $close ) {
-				return $text . substr( $value, $at );
+				return $out . substr( $text, $at );
 			}
-			$text .= substr( $value, $at, $open - $at ) . ' ';
-			$at    = $close + 2;
+			$out .= substr( $text, $at, $open - $at ) . ' ';
+			$at   = $close + 2;
 		}
 	}
 
 	/**
-	 * What the rules for parameters have to look at. Plain words, numbers, slugs, e-mail addresses and encoded files
-	 * cannot carry any payload that these rules detect.
+	 * Replaces the marks of comments by a space.
+	 *
+	 * @param string $marks Pattern.
+	 * @param string $text  Text.
+	 * @return string
+	 */
+	private static function without_marks( $marks, $text ) {
+		$out = preg_replace( $marks, ' ', $text );
+		return null === $out ? $text : $out;
+	}
+
+	/**
+	 * What the rules that look at every field have to look at. Plain words, numbers, slugs, e-mail addresses and encoded
+	 * files cannot carry any payload that these rules detect.
 	 *
 	 * @param string $value Raw value.
 	 * @return string Empty when there is nothing to look at.
 	 */
 	public static function reduce( $value ) {
-		// "/etc/passwd" could be a part of an encoded file as well. A large one contains "/etc/" by chance.
-		if ( preg_match( '/^[\w@.,+\-]*+$/D', $value )
-			|| ( preg_match( '/^(?:data:\w[\w.+-]*+\/[\w.+-]++;base64,)?[a-z0-9+\/]*+={0,2}$/iD', $value ) && ! preg_match( '/(?:^|\/)(?:etc\/++(?:passwd|shadow|group|hosts)|proc\/++self\/)/i', $value ) ) ) {
+		if ( preg_match( '/^[\w@.,+\-]*+$/D', $value ) ) {
+			return '';
+		}
+		// A shorter text of letters and slashes can be a path. A long file contains "/etc/" by chance.
+		if ( ( strlen( $value ) > self::MAX_PATH || 0 === strncasecmp( $value, 'data:', 5 ) )
+			&& preg_match( '/^(?:data:\w[\w.+-]*+\/[\w.+-]++;base64,)?[a-z0-9+\/]*+={0,2}$/iD', $value )
+			&& ! preg_match( '/(?:^|\/)(?:etc\/++(?:passwd|shadow|group|hosts)|proc\/++self\/)/i', $value )
+		) {
 			return '';
 		}
 		if ( strlen( $value ) < 1000 ) {
@@ -150,74 +231,61 @@ final class Rules {
 	}
 
 	/**
-	 * Finds PHP in a file that is encoded in a value. include() runs it from "data:image/png;base64,…" as well as from
-	 * "data://".
+	 * Whether a value is a file with PHP in it. include() runs it from "data:image/png;base64,…" as well as from "data://".
 	 *
 	 * @param string $value Raw value.
-	 * @return array|null {id, category, excerpt}
+	 * @return bool
 	 */
-	public static function find_code( $value ) {
+	public static function has_code( $value ) {
 		$at = 0 === strncasecmp( $value, 'data:', 5 ) ? stripos( $value, ';base64,' ) : false;
 		if ( false === $at ) {
-			return null;
+			return false;
 		}
 		$file = (string) base64_decode( substr( $value, $at + 8 ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- only compared with a pattern.
 		// "<?=" is so short that every other large picture has one by chance.
-		if ( ! preg_match( strlen( $file ) > 8192 ? '/<\?php\s/i' : '/<\?(?:php\s|=)/i', $file ) ) {
-			return null;
-		}
-		return array(
-			'id'       => 'rce.php_code',
-			'category' => self::RCE,
-			'excerpt'  => self::excerpt( substr( $value, 0, 120 ) ),
-		);
+		return 1 === preg_match( strlen( $file ) > 8192 ? '/<\?php\s/i' : '/<\?(?:php\s|=)/i', $file );
 	}
 
 	/**
-	 * Matches a value against rules. Returns the first match or null.
+	 * Compares a text with a pattern.
 	 *
-	 * @param string        $value Value.
-	 * @param array[]       $rules Rules.
-	 * @param callable|null $skip  Gets the ID of a rule that matched and tells whether to go on with the next one.
-	 * @return array|null {id, category, excerpt}
+	 * @param string $pattern Pattern.
+	 * @param string $text    Text.
+	 * @return int|null|false Position of the match, null without one. False when PHP gave up or cannot read the pattern,
+	 *                        which is not the same as nothing found.
 	 */
-	public static function match( $value, array $rules, $skip = null ) {
-		if ( ! is_string( $value ) || '' === $value ) {
-			return null;
+	public static function find( $pattern, $text ) {
+		// phpcs:disable WordPress.PHP.NoSilencedErrors -- the caller handles false.
+		$found = @preg_match( $pattern, $text, $m, PREG_OFFSET_CAPTURE );
+		if ( false === $found && PREG_JIT_STACKLIMIT_ERROR === preg_last_error() ) {
+			$found = @preg_match( $pattern[0] . '(*NO_JIT)' . substr( $pattern, 1 ), $text, $m, PREG_OFFSET_CAPTURE );
 		}
-		$text  = self::normalize( $value );
-		$limit = null;
-		foreach ( $rules as $rule ) {
-			$result = preg_match( $rule[2], $text, $m, PREG_OFFSET_CAPTURE );
-			if ( $result && $skip && call_user_func( $skip, $rule[0] ) ) {
-				continue;
-			}
-			if ( $result ) {
-				$start = max( 0, $m[0][1] - 30 );
-				return array(
-					'id'       => $rule[0],
-					'category' => $rule[1],
-					'excerpt'  => self::excerpt( substr( $text, $start, 120 ) ),
-				);
-			}
-			if ( false === $result ) {
-				// PHP gave up (pcre.backtrack_limit). That is not the same as nothing found.
-				$limit = self::limit( $rule[0] );
-			}
-		}
-		return $limit;
+		// phpcs:enable
+		return $found ? $m[0][1] : ( false === $found ? false : null );
+	}
+
+	/**
+	 * Whether the name of a field says that it holds a secret. Words that only contain "pass", such as "passenger", do not.
+	 *
+	 * @param string $name Name.
+	 * @return bool
+	 */
+	public static function is_secret( $name ) {
+		$words = (string) preg_replace( '/(?<=[a-z0-9])(?=[A-Z])/', '_', $name ); // From newPass to new_Pass.
+		return 1 === preg_match( '/passw(?:or)?[dt]|passphrase|passcode|(?:^|[^a-z])(?:user|login|new|old|re)?(?:pass|pwd|secret|token)(?:$|[^a-z])|(?:csrf|xsrf|access|refresh|auth|api|client)(?:token|secret)$/i', $words );
 	}
 
 	/**
 	 * Result for something that was not checked completely.
 	 *
 	 * @param string $reason What was left out.
-	 * @return array {id, category, excerpt}
+	 * @return array {id, category, action, excerpt}
 	 */
 	public static function limit( $reason ) {
 		return array(
 			'id'       => self::LIMIT_RULE,
 			'category' => self::LIMIT,
+			'action'   => self::LIMIT,
 			'excerpt'  => $reason,
 		);
 	}
@@ -226,9 +294,11 @@ final class Rules {
 	 * Single-line, valid UTF-8 excerpt.
 	 *
 	 * @param string $text Text.
+	 * @param int    $at   Position that it has to show.
 	 * @return string
 	 */
-	private static function excerpt( $text ) {
+	public static function excerpt( $text, $at = 0 ) {
+		$text = substr( $text, max( 0, $at - 30 ), 120 );
 		$text = (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $text );
 		if ( function_exists( 'mb_convert_encoding' ) ) {
 			$text = mb_convert_encoding( $text, 'UTF-8', 'UTF-8' );

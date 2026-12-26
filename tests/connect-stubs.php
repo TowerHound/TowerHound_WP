@@ -70,9 +70,6 @@ function wp_clear_scheduled_hook( $hook ) {
 function is_email( $email ) {
 	return filter_var( $email, FILTER_VALIDATE_EMAIL );
 }
-function wp_json_encode( $value, $flags = 0 ) {
-	return json_encode( $value, $flags );
-}
 function add_filter( $hook, $callback, $priority = 10, $args = 1 ) {}
 function remove_filter( $hook, $callback, $priority = 10 ) {}
 function wp_remote_retrieve_header( $response, $name ) {

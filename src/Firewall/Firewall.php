@@ -16,12 +16,13 @@ defined( 'ABSPATH' ) || exit;
  * Refuses blocked addresses, inspects the other requests and blocks the ones that carry known attack patterns.
  *
  * Runs at the very start of "plugins_loaded", before other plugins act on the request. Nothing is read from the
- * database for a clean request: the blocked addresses and the source of the visitor's address are autoloaded options,
+ * database for a clean request: the blocked addresses, the rules and the source of the visitor's address are autoloaded options,
  * and settings, exceptions, the allowlist and the current user are only looked up after a block or a rule matched.
  * Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because their normal work
  * (custom HTML, code snippets) looks like the payloads these rules detect.
  *
  * In log only mode a request that matches a rule is logged and let through. Blocked addresses are refused all the same.
+ * A rule can also be one that only records. That does not keep the others from blocking the same request.
  *
  * The rules have to see the request as it was sent: sanitizing removes the very payloads they look for. Raw values are
  * therefore only compared with the rules and never used for anything else. What is kept of them, the log entry, is
@@ -29,19 +30,11 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Firewall {
 
-	/**
-	 * How much of a request is looked at: bytes of text, not counting files that are encoded in it, and values that are
-	 * more than a plain word or number. The rest of a larger request is let through, because imports and other software
-	 * send such requests as well, but it is logged: an attack could hide behind the first part.
-	 */
-	const MAX_BYTES  = 2097152;
-	const MAX_VALUES = 50000;
-
 	/** Bytes of a JSON body that is decoded. */
 	const MAX_JSON = 2097152;
 
-	/** Bytes of the name of a field that are kept. */
-	const MAX_NAME = 191;
+	/** Stands in the log for what a field with the name of a secret holds. */
+	const HIDDEN = '***';
 
 	/** Bytes of the target of a request that are kept. */
 	const MAX_TARGET = 255;
@@ -51,27 +44,6 @@ final class Firewall {
 	 * page, and admin-ajax.php has one path for the actions of all plugins.
 	 */
 	const TARGETS = array( 'rest_route', 'action', 'wc-ajax', 'wc-api' );
-
-	/**
-	 * Bytes inspected in the current request.
-	 *
-	 * @var int
-	 */
-	private static $bytes = 0;
-
-	/**
-	 * Number of values inspected in the current request.
-	 *
-	 * @var int
-	 */
-	private static $values = 0;
-
-	/**
-	 * First part of the current request that was not checked completely.
-	 *
-	 * @var array|null {id, category, excerpt, location}
-	 */
-	private static $limit = null;
 
 	/**
 	 * Exceptions for the current request, null until a rule matched.
@@ -115,12 +87,12 @@ final class Firewall {
 	}
 
 	/**
-	 * Inspects the current request and blocks it on a match. In log only mode, and when a request is too large to be
-	 * checked completely, it is only logged.
+	 * Inspects the current request and blocks it when a rule says so. In log only mode, and when a request is too large to
+	 * be checked completely, it is only logged.
 	 */
 	public static function inspect() {
-		$hit = self::evaluate();
-		if ( null === $hit ) {
+		$matches = self::evaluate();
+		if ( ! $matches ) {
 			return;
 		}
 
@@ -129,16 +101,18 @@ final class Firewall {
 			return;
 		}
 
-		$entry = self::entry( $ip, $hit['id'], $hit['category'], $hit['location'], $hit['excerpt'] );
-		if ( Rules::LIMIT === $hit['category'] ) {
-			Log::add_once( $entry, MINUTE_IN_SECONDS );
-			return;
-		}
-
-		$log_only = (bool) Settings::get( 'firewall_log_only' );
-		Log::add( $entry, $log_only );
-		if ( ! $log_only ) {
-			self::block( true );
+		foreach ( $matches as $match ) {
+			$entry = self::entry( $ip, $match['id'], $match['category'], $match['location'], $match['excerpt'] );
+			if ( Rules::BLOCK !== $match['action'] ) {
+				// Ordinary requests can cause these, so they must not fill the log.
+				Log::add_once( $entry, MINUTE_IN_SECONDS, Rules::RECORD === $match['action'] ? Log::RECORDED : Log::REFUSED );
+				continue;
+			}
+			$log_only = (bool) Settings::get( 'firewall_log_only' );
+			Log::add( $entry, $log_only ? Log::LOG_ONLY : Log::REFUSED );
+			if ( ! $log_only ) {
+				self::block( true );
+			}
 		}
 	}
 
@@ -158,7 +132,7 @@ final class Firewall {
 			'rule_id'    => $rule,
 			'category'   => $category,
 			'method'     => self::raw_server( 'REQUEST_METHOD' ),
-			'uri'        => self::raw_server( 'REQUEST_URI' ),
+			'uri'        => self::address(),
 			'target'     => self::target(),
 			'location'   => $location,
 			'excerpt'    => $excerpt,
@@ -177,9 +151,9 @@ final class Firewall {
 		$target = http_build_query(
 			array(
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared and logged only, encoded here.
-				'query' => array_intersect_key( $_GET, $names ),
+				'query' => self::hide_secrets( array_intersect_key( $_GET, $names ) ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared and logged only, encoded here.
-				'body'  => array_intersect_key( $_POST, $names ),
+				'body'  => self::hide_secrets( array_intersect_key( $_POST, $names ) ),
 			),
 			'',
 			'&'
@@ -188,120 +162,75 @@ final class Firewall {
 	}
 
 	/**
-	 * Returns the first rule match of the current request that no exception covers. Without one, returns what was not
-	 * checked completely, or null.
+	 * Compares the current request with the rules. A match that an exception covers does not count.
 	 *
-	 * @return array|null {id, category, excerpt, location}
+	 * @return array[] See Inspection::run().
 	 */
 	public static function evaluate() {
-		self::$bytes      = 0;
-		self::$values     = 0;
-		self::$limit      = null;
 		self::$exceptions = null;
 
-		$path  = (string) wp_parse_url( self::raw_server( 'REQUEST_URI' ), PHP_URL_PATH );
-		$rules = Rules::parameter_rules();
-
-		$hit = self::check( self::raw_server( 'HTTP_USER_AGENT' ), 'header:user-agent', Rules::agent_rules() );
-		$hit = $hit ? $hit : self::check( $path, 'path', Rules::path_rules() );
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared with the rules only, sanitized before it is logged.
-		$hit = $hit ? $hit : self::walk( wp_unslash( $_GET ), 'query', $rules );
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared with the rules only, sanitized before it is logged.
-		$hit = $hit ? $hit : self::walk( wp_unslash( $_POST ), 'body', $rules );
-		$hit = $hit ? $hit : self::walk( self::json_body(), 'json', $rules );
-		return $hit ? $hit : self::$limit;
-	}
-
-	/**
-	 * Recursively matches keys and values.
-	 *
-	 * @param array   $data   Data.
-	 * @param string  $prefix Location prefix.
-	 * @param array[] $rules  Rules.
-	 * @return array|null
-	 */
-	private static function walk( array $data, $prefix, array $rules ) {
-		foreach ( $data as $key => $value ) {
-			$location = substr( $prefix . ':' . self::name( $key ), 0, self::MAX_NAME );
-			if ( is_string( $key ) ) {
-				$hit = self::inspect_value( $key, $location, $rules );
-				if ( $hit ) {
-					return $hit;
-				}
-				if ( self::is_secret_field( substr( $key, 0, self::MAX_NAME ) ) ) {
-					continue;
-				}
+		$json       = self::json_body();
+		$inspection = new Inspection(
+			RuleSet::active()['rules'],
+			function ( $rule, $location ) {
+				return self::is_excepted( $rule, $location );
 			}
-			$hit = null;
-			if ( is_array( $value ) ) {
-				$hit = self::walk( $value, $location, $rules );
-			} elseif ( is_string( $value ) ) {
-				$hit = self::inspect_value( $value, $location, $rules );
-			}
-			if ( $hit ) {
-				return $hit;
-			}
-			if ( self::is_exhausted() ) {
-				return null;
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * Name of a field for the log. No two fields may look the same there, because exceptions are made from it: what the
-	 * log would remove or change, and the ":" between the parts, is written as a backslash and two hexadecimal digits.
-	 *
-	 * @param int|string $key Name.
-	 * @return string
-	 */
-	private static function name( $key ) {
-		$key  = substr( (string) $key, 0, self::MAX_NAME );
-		$text = preg_match( '//u', $key ) ? '' : '\x80-\xFF';
-		return (string) preg_replace_callback(
-			'/[\x00-\x1F\x7F%:\\\\\[\]' . $text . ']|^ | $|(?<= ) /D',
-			function ( $found ) {
-				return sprintf( '\\%02X', ord( $found[0] ) );
-			},
-			$key
+		);
+		return $inspection->run(
+			array(
+				'agent'  => self::raw_server( 'HTTP_USER_AGENT' ),
+				// Not parsed as a URL: for "//.env/x" that would give "/x".
+				'path'   => explode( '?', self::raw_server( 'REQUEST_URI' ), 2 )[0],
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared with the rules only, sanitized before it is logged.
+				'query'  => wp_unslash( $_GET ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared with the rules only, sanitized before it is logged.
+				'body'   => wp_unslash( $_POST ),
+				'json'   => null === $json ? array() : $json,
+				'is_cut' => null === $json,
+			)
 		);
 	}
 
 	/**
-	 * Matches a key or value, as long as there was not too much before it.
+	 * Replaces what is below the name of a secret.
 	 *
-	 * @param string  $value    Text.
-	 * @param string  $location Part of the request.
-	 * @param array[] $rules    Rules.
-	 * @return array|null
+	 * @param array $fields Fields.
+	 * @return array
 	 */
-	private static function inspect_value( $value, $location, array $rules ) {
-		$text          = Rules::reduce( $value );
-		self::$bytes  += '' === $text ? strlen( $value ) >> 4 : strlen( $text ); // The check of a plain value takes little time.
-		self::$values += '' === $text ? 0 : 1;
-		if ( self::is_exhausted() ) {
-			return self::judge( Rules::limit( 'More than the firewall looks at' ), $location );
+	private static function hide_secrets( array $fields ) {
+		foreach ( $fields as $key => $value ) {
+			if ( is_string( $key ) && Rules::is_secret( $key ) ) {
+				$fields[ $key ] = self::HIDDEN;
+			} elseif ( is_array( $value ) ) {
+				$fields[ $key ] = self::hide_secrets( $value );
+			}
 		}
-		$hit = Rules::find_code( $value );
-		if ( $hit && ! self::is_excepted( $hit['id'], $location ) ) {
-			return self::judge( $hit, $location );
-		}
-		return self::check( $text, $location, $rules );
+		return $fields;
 	}
 
 	/**
-	 * Matches a text. A rule that an exception covers is passed over, the others still count.
+	 * Address of the current request for the log, without the values of parameters that hold a secret.
 	 *
-	 * @param string  $text     Text.
-	 * @param string  $location Part of the request.
-	 * @param array[] $rules    Rules.
-	 * @return array|null
+	 * @return string
 	 */
-	private static function check( $text, $location, array $rules ) {
-		$skip = function ( $rule ) use ( $location ) {
-			return self::is_excepted( $rule, $location );
-		};
-		return self::judge( Rules::match( $text, $rules, $skip ), $location );
+	private static function address() {
+		$parts = explode( '?', self::raw_server( 'REQUEST_URI' ), 2 );
+		if ( ! isset( $parts[1] ) ) {
+			return $parts[0];
+		}
+		$query = preg_replace_callback(
+			'/([^&;=]++)=[^&;]*+/',
+			function ( $found ) {
+				foreach ( explode( '[', urldecode( $found[1] ) ) as $name ) {
+					if ( Rules::is_secret( rtrim( $name, ']' ) ) ) {
+						return $found[1] . '=' . self::HIDDEN;
+					}
+				}
+				return $found[0];
+			},
+			$parts[1]
+		);
+		return $parts[0] . '?' . $query;
 	}
 
 	/**
@@ -319,49 +248,9 @@ final class Firewall {
 	}
 
 	/**
-	 * Whether the rest of the request is not looked at.
-	 *
-	 * @return bool
-	 */
-	private static function is_exhausted() {
-		return self::$bytes > self::MAX_BYTES || self::$values > self::MAX_VALUES;
-	}
-
-	/**
-	 * Adds the location to a match. What was not checked completely is set aside, because an attack may still follow.
-	 *
-	 * @param array|null $hit      Result of a check, see Rules::match().
-	 * @param string     $location Part of the request.
-	 * @return array|null
-	 */
-	private static function judge( $hit, $location ) {
-		if ( ! $hit ) {
-			return null;
-		}
-		$hit['location'] = $location;
-		if ( Rules::LIMIT !== $hit['category'] ) {
-			return $hit;
-		}
-		self::$limit = self::$limit ? self::$limit : $hit;
-		return null;
-	}
-
-	/**
-	 * Password fields are neither inspected nor logged: a password may legitimately contain any character. Words that only
-	 * contain "pass", such as "passenger", are not one.
-	 *
-	 * @param string $key Field name.
-	 * @return bool
-	 */
-	private static function is_secret_field( $key ) {
-		$words = (string) preg_replace( '/(?<=[a-z0-9])(?=[A-Z])/', '_', $key ); // From newPass to new_Pass.
-		return 1 === preg_match( '/passw(?:or)?[dt]|passphrase|passcode|(?:^|[^a-z])(?:user|login|new|old|re)?(?:pass|pwd|secret|token)(?:$|[^a-z])|(?:csrf|xsrf|access|refresh|auth|api|client)(?:token|secret)$/i', $words );
-	}
-
-	/**
 	 * Decoded JSON request body. Like the form fields it is only compared with the rules.
 	 *
-	 * @return array
+	 * @return array|null Null when it is too large.
 	 */
 	private static function json_body() {
 		if ( false === stripos( self::raw_server( 'CONTENT_TYPE' ), 'json' ) ) {
@@ -370,9 +259,9 @@ final class Firewall {
 		$body = (string) file_get_contents( 'php://input', false, null, 0, self::MAX_JSON + 1 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- request body.
 		$data = strlen( $body ) > self::MAX_JSON ? null : json_decode( $body, true );
 		if ( strlen( $body ) > self::MAX_JSON || JSON_ERROR_DEPTH === json_last_error() ) {
-			self::judge( Rules::limit( 'More than the firewall looks at' ), 'json' );
+			return null;
 		}
-		return is_string( $data ) ? array( $data ) : ( is_array( $data ) ? $data : array() );
+		return is_scalar( $data ) ? array( $data ) : (array) $data;
 	}
 
 	/**

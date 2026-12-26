@@ -12,7 +12,6 @@ require_once __DIR__ . '/admin-stubs.php';
 define( 'WP_CONTENT_DIR', ABSPATH . 'wp-content' );
 define( 'WP_PLUGIN_DIR', WP_CONTENT_DIR . '/plugins' );
 define( 'TOWERHOUND_DIR', WP_PLUGIN_DIR . '/towerhound/' );
-define( 'TOWERHOUND_VERSION', 'test' );
 
 /**
  * Table that understands the queries of the Repairs class.

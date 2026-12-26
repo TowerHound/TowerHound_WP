@@ -7,6 +7,7 @@ use TowerHound\Connect\Connection;
 use TowerHound\Connect\KeyPair;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Connect\Trust;
+use TowerHound\Firewall\RuleSet;
 use TowerHound\Rules\Package;
 use TowerHound\Rules\RuleStore;
 use TowerHound\Scanner\SignatureEngine;
@@ -239,6 +240,12 @@ final class RulesTest extends TestCase {
 		);
 	}
 
+	/** Version of the package whose firewall rules a request that starts now would use, 0 for the built-in ones. */
+	private static function firewall_in_use() {
+		RuleSet::forget();
+		return RuleSet::active()['version'];
+	}
+
 	private static function run_later( $seconds, $hint = null ) {
 		$state = RuleUpdates::state();
 		foreach ( array( 'asked_at', 'retry_at' ) as $field ) {
@@ -323,6 +330,41 @@ final class RulesTest extends TestCase {
 		$this->assertFalse( self::run_later( 1800 ) );
 		$this->assertCount( 1, $GLOBALS['th_site']['sent'] );
 		$this->assertSame( '', RuleUpdates::state()['problem'] );
+	}
+
+	public function test_the_firewall_keeps_its_rules_when_an_update_fails() {
+		$this->assertSame( 0, self::firewall_in_use() );
+		self::connect();
+		self::answer( 200, array( 'state' => 'update' ) + self::package() );
+		RuleUpdates::run( null, 5, self::keys() );
+		$this->assertSame( self::NEW_VERSION, self::firewall_in_use() );
+		$rules = RuleSet::active()['rules'];
+		$this->assertNotEmpty( $rules );
+
+		$new = self::package( array( 'version' => self::NEW_VERSION + 1, 'firewall' => array() ) );
+		foreach ( array(
+			array( 200, array( 'state' => 'update', 'sig' => '' ) + $new ),
+			array( 200, array( 'state' => 'update', 'sig' => self::package()['sig'] ) + $new ),
+			array( 200, array( 'state' => 'update', 'key_id' => 'rules-2030-z' ) + $new ),
+			array( 200, array( 'state' => 'update', 'package' => substr( $new['package'], 0, -8 ) ) + $new ),
+			array( 200, array( 'state' => 'update' ) + self::package( array( 'version' => self::NEW_VERSION - 1, 'firewall' => array() ) ) ),
+			array( 503, array() ),
+			array( 200, array( 'state' => 'current' ) ),
+		) as $i => $answer ) {
+			self::answer( $answer[0], $answer[1] );
+			$this->assertFalse( self::run_later( 2 * DAY_IN_SECONDS ) );
+			$this->assertNotEmpty( $GLOBALS['th_site']['sent'], 'Answer ' . $i );
+			$this->assertSame( self::NEW_VERSION, self::firewall_in_use(), 'Answer ' . $i );
+			$this->assertSame( $rules, RuleSet::active()['rules'] );
+		}
+		// The site is no longer connected: nothing new, and what it has stays.
+		Connection::save( array( 'state' => '' ) );
+		$this->assertFalse( self::run_later( 2 * DAY_IN_SECONDS ) );
+		$this->assertSame( self::NEW_VERSION, self::firewall_in_use() );
+		// The plugin does not trust the key any more.
+		RuleStore::forget();
+		RuleUpdates::run( null, 5, array( 'rules-2030-z' => Trust::COMMAND_KEYS['cmd-2026-a'] ) );
+		$this->assertSame( 0, self::firewall_in_use() );
 	}
 
 	public function test_when_to_ask() {

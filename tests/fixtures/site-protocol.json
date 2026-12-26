@@ -72,18 +72,18 @@
   }
  },
  "rules": {
-  "note": "Rules key for tests only. Signed text: signature_prefix followed by the bytes of the package (after base64, before gzip). files: what the package finds, by rule id.",
+  "note": "Rules key for tests only. Signed text: signature_prefix followed by the bytes of the package (after base64, before gzip). files: what the package finds, by rule id. requests: the firewall rules that match, in the order of the package; whether one blocks is in its action.",
   "seed_hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
   "public_key": "JUO5L/EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0=",
   "signature_prefix": "towerhound-site-rules-v1\n",
-  "package_json": "{\"v\":1,\"version\":2026122401,\"channel\":\"live\",\"issued_at\":1798099200,\"patterns\":[{\"id\":\"php.eval_request\",\"title\":\"Executes code taken from a request\",\"severity\":\"critical\",\"targets\":[\"php\",\"uploaded\"],\"scope\":\"code\",\"anchors\":[\"ZXZhbA==\",\"YXNzZXJ0\"],\"pattern\":\"L1xiKD86ZXZhbHxhc3NlcnQpXHMqXChccypcJF8oPzpHRVR8UE9TVCkvaQ==\"}],\"bytes\":{\"php.inject\":[\"VE9XRVJIT1VORC1URVNULUJZVEVT\"]},\"hashes\":{\"php.webshell\":\"CUhxCEUScgQnL3jugbPpcQ==\"}}",
+  "package_json": "{\"v\":1,\"version\":2026122401,\"channel\":\"live\",\"issued_at\":1798099200,\"patterns\":[{\"id\":\"php.eval_request\",\"title\":\"Executes code taken from a request\",\"severity\":\"critical\",\"targets\":[\"php\",\"uploaded\"],\"scope\":\"code\",\"anchors\":[\"ZXZhbA==\",\"YXNzZXJ0\"],\"pattern\":\"L1xiKD86ZXZhbHxhc3NlcnQpXHMqXChccypcJF8oPzpHRVR8UE9TVCkvaQ==\"}],\"bytes\":{\"php.inject\":[\"VE9XRVJIT1VORC1URVNULUJZVEVT\"]},\"hashes\":{\"php.webshell\":\"CUhxCEUScgQnL3jugbPpcQ==\"},\"firewall\":[{\"id\":\"exploit.example_role\",\"title\":\"Example: changes a role through a hole of one plugin\",\"category\":\"exploit\",\"action\":\"block\",\"conditions\":[{\"targets\":[\"path\"],\"name\":null,\"pattern\":\"L1wvYWRtaW4tYWpheFwucGhwKD86XC98JCkv\"},{\"targets\":[\"query\",\"body\"],\"name\":\"action\",\"pattern\":\"L15leGFtcGxlX3NhdmUkLw==\"},{\"targets\":[\"body\"],\"name\":\"role\",\"pattern\":\"L15hZG1pbmlzdHJhdG9yJC9p\"}]},{\"id\":\"scanner.attack_tool\",\"title\":\"Attack tool\",\"category\":\"scanner\",\"action\":\"log\",\"conditions\":[{\"targets\":[\"agent\"],\"name\":null,\"pattern\":\"L1xic3FsbWFwXGIvaQ==\"}]},{\"id\":\"sqli.union_select\",\"title\":\"SQL injection: UNION SELECT\",\"category\":\"sqli\",\"action\":\"block\",\"conditions\":[{\"targets\":[\"query\",\"body\"],\"name\":null,\"pattern\":\"L1xidW5pb24oPzpccysoPzphbGx8ZGlzdGluY3QpKT9bXHMoXStzZWxlY3RcYi9p\"}]}]}",
   "answer": {
    "state": "update",
    "version": 2026122401,
    "channel": "live",
    "key_id": "rules-test-1",
-   "package": "H4sIAAAAAAACA0WQYW+CMBCG/wrpZ7MALg5I/LAwFsecUyaEuRhTys1WWalQGGr87zvMEj81vXuf9727M2mJZw1IC1UtSkk827RHlm3fm1hknEoJBfFIIVogAyLquoF8QzUyD65juq5tmgOiqNZQyZp4X2cictQrru6gpcWmgkMDtUZWC10AtoIOWKOhNliZg6HpHqTxXZU/BjVu4hpwIKGPqGf4CkaL3oJWW9B9TB+AhUYVJc0hJ2tEWKl6/94WW1QyXlZX7Spd8exxPMbqZzo7rdLQ7IH/qRGZWp14fXJGV+Gk42w4K5hcqHTydkh9zthRsfDZKecnNYmSyIkDd5n4+5Yu0PSCVtkRFyLe+bq3kDtgug9OAjeNkvBlaSXvkW/FUTKLp3G4SoJkSdaXAeG05jfwFzL8Fv29/Zh3fhB/sO1CToe7ZpvNFbumXf4AFRnXgLIBAAA=",
-   "sig": "LvbT1w7TJdoV6T6GeczbUn8BiynrwlrfpwhiSuiYW/gQ7027iXovHEJQUjasoKqPHDFKFNm6YjM+UKljdhpPDg==",
+   "package": "H4sIAAAAAAACA5WT227iMBCGXyXyNUIc2i5B6kXFQlrK0nJICKwq5Dhu7GJsN3EgUPXdd5xSAVVVaa8sj2f+GX8z84Y2qF2voA1NM64kajdqjat6o3FRAyNhWEoqUBsJvqGogniW5TReYgMxv9xWzXUbtVoFaWwMTWWG2n/fEI/BXzNdpRsslil9zWlmINZwIyg8dQtKckMzh6iYOgavqHSeU7V2sHN0zigUxM0O/AmcnGBhJXCaUGPT2ARgyLVQOKYxeoIQorTVt7LwhCVhKi19F+GCRTfX12Cdh8P9IuzXbMChaggZ1At+/7t1VTreFow0h4LIkQ5v/7yGHUbITpN+r6Ue9/p2HIxbftedBp3VBo9A9B2koh18CLXfyn9z+UKJsYmDrhuOg/7dtB48jDt1fxwM/YHfXwTdYIqe3iuI4YwdA7c0gquwvDs+Kzpdf0KSkRw0X/IketSkzFZBzzylW2zdPmnTAjhwU6UFXmtBl6kS9Ix4aW47tp8JkAfS4OEYlqo8YXBl9qqeHSWpo0WecAnhBBuaqHR3TGCxElOOCYqEIivrpWTMre2j+6ctwoZZzhKvoQqZC3HOfLuZz8YGzy7MfKYZ7W1z4rGt7UPYcVt94Au/PVOE6YByALeKd0flz5rO1S8F9XqGeIUIm0MWr/3VYFvyO1P8onQAd6bDFl5dR2uxj2/7LPbcXb/jaui6VSrpZ8RuSVqFIExWS6OUOIF/U1qdg/WE6SHslKlQyY9EcUKl+QlpwUmzl0Wz3jb07j7H81joq+DVXILyMqPCzuixzMlo4HwMLjy3HX949zB0Jt1BtzP9UjaI/N8cfN+174qPZ5c6alzYPYOdy+zJIq9oLTyg74l83hzp+6kbwV6qcGL2i1kh5s0xmfOPjjy9/wNYlO6lzwQAAA==",
+   "sig": "L+gJAn4Gvl3Q8cnFD6SFN6KYRjYhjKzgPrDGLmIB+bnw31UVOXa5bH8j9lNE6X3/wwjpQpAECH9b5VhXD3+IDw==",
    "server_time": 1798099200
   },
   "files": [
@@ -98,6 +98,202 @@
    {
     "content": "TOWERHOUND-TEST-FILE-1",
     "rule_id": "php.webshell.272f78ee81b3e971"
+   }
+  ],
+  "requests": [
+   {
+    "note": "every condition is met",
+    "request": {
+     "path": "/wp-admin/admin-ajax.php",
+     "query": {
+      "action": "example_save"
+     },
+     "body": {
+      "user": {
+       "role": "administrator"
+      }
+     }
+    },
+    "rule_ids": [
+     "exploit.example_role"
+    ]
+   },
+   {
+    "note": "a list goes by the name of its field",
+    "request": {
+     "path": "/wp-admin/admin-ajax.php",
+     "body": {
+      "action": "example_save",
+      "role": [
+       "editor",
+       "Administrator"
+      ]
+     }
+    },
+    "rule_ids": [
+     "exploit.example_role"
+    ]
+   },
+   {
+    "note": "the value is deeper than the rule expects, and more follows the file in the path",
+    "request": {
+     "path": "/wp-admin/admin-ajax.php/x",
+     "body": {
+      "action": [
+       "example_save"
+      ],
+      "role": {
+       "x": "administrator"
+      }
+     }
+    },
+    "rule_ids": [
+     "exploit.example_role"
+    ]
+   },
+   {
+    "note": "the name of a field below",
+    "request": {
+     "path": "/wp-admin/admin-ajax.php",
+     "query": {
+      "action": "example_save"
+     },
+     "body": {
+      "role": {
+       "administrator": "1"
+      }
+     }
+    },
+    "rule_ids": [
+     "exploit.example_role"
+    ]
+   },
+   {
+    "note": "below another field the name of a secret changes nothing",
+    "request": {
+     "path": "/wp-admin/admin-ajax.php",
+     "body": {
+      "action": "example_save",
+      "role": {
+       "token": "administrator"
+      }
+     }
+    },
+    "rule_ids": [
+     "exploit.example_role"
+    ]
+   },
+   {
+    "note": "the same for a rule that looks at every field",
+    "request": {
+     "path": "/",
+     "query": {
+      "ids": {
+       "token": "1 union select 1,2"
+      }
+     }
+    },
+    "rule_ids": [
+     "sqli.union_select"
+    ]
+   },
+   {
+    "note": "one condition is not met",
+    "request": {
+     "path": "/wp-admin/admin-ajax.php",
+     "query": {
+      "action": "heartbeat"
+     },
+     "body": {
+      "role": "administrator"
+     }
+    },
+    "rule_ids": []
+   },
+   {
+    "note": "encoded twice, with a comment",
+    "request": {
+     "path": "/",
+     "query": {
+      "id": "1%2520UNION/**/ALL%20SELECT%201"
+     }
+    },
+    "rule_ids": [
+     "sqli.union_select"
+    ]
+   },
+   {
+    "note": "MySQL runs what is in such a comment",
+    "request": {
+     "path": "/",
+     "query": {
+      "id": "1 /*!50000UNION*/ /*!50000SELECT*/ 1"
+     }
+    },
+    "rule_ids": [
+     "sqli.union_select"
+    ]
+   },
+   {
+    "note": "MySQL skips it when the version is higher than its own",
+    "request": {
+     "path": "/",
+     "query": {
+      "id": "1 UNION/*!999999x*/SELECT 1"
+     }
+    },
+    "rule_ids": [
+     "sqli.union_select"
+    ]
+   },
+   {
+    "note": "in the name of a field",
+    "request": {
+     "path": "/",
+     "body": {
+      "1 union select 2": "x"
+     }
+    },
+    "rule_ids": [
+     "sqli.union_select"
+    ]
+   },
+   {
+    "note": "a field of its own that holds a secret",
+    "request": {
+     "path": "/",
+     "body": {
+      "user_pass": "1 union select 2",
+      "_token": {
+       "x": "1 union select 2"
+      }
+     }
+    },
+    "rule_ids": []
+   },
+   {
+    "note": "two rules, one of which only records",
+    "request": {
+     "path": "/",
+     "agent": "sqlmap/1.9",
+     "query": {
+      "id": "1 union select 2"
+     }
+    },
+    "rule_ids": [
+     "scanner.attack_tool",
+     "sqli.union_select"
+    ]
+   },
+   {
+    "note": "ordinary text",
+    "request": {
+     "path": "/",
+     "query": {
+      "s": "the european union: select a country"
+     }
+    },
+    "rule_ids": []
    }
   ]
  }

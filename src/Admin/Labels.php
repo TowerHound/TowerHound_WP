@@ -8,6 +8,7 @@
 namespace TowerHound\Admin;
 
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\RuleSet;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 
@@ -165,6 +166,69 @@ final class Labels {
 	}
 
 	/**
+	 * Title of a firewall rule. Built-in rules are translated here; the titles of others come from the package.
+	 *
+	 * @param string $id Rule ID.
+	 * @return string The ID when there is no title, as for a rule that is no longer in use.
+	 */
+	public static function firewall_rule( $id ) {
+		$labels = array(
+			'sqli.union_select'      => __( 'SQL injection: UNION SELECT', 'towerhound' ),
+			'sqli.tautology'         => __( 'SQL injection: condition that is always true', 'towerhound' ),
+			'sqli.numeric_tautology' => __( 'SQL injection: numeric condition that is always true', 'towerhound' ),
+			'sqli.time_based'        => __( 'SQL injection: delays the answer', 'towerhound' ),
+			'sqli.schema_probe'      => __( 'SQL injection: reads the structure of the database', 'towerhound' ),
+			'sqli.file_access'       => __( 'SQL injection: reads or writes a file', 'towerhound' ),
+			'sqli.error_based'       => __( 'SQL injection: reads data from error messages', 'towerhound' ),
+			'sqli.stacked_query'     => __( 'SQL injection: second statement that changes data', 'towerhound' ),
+			'xss.script_tag'         => __( 'Cross-site scripting: script tag', 'towerhound' ),
+			'xss.event_handler'      => __( 'Cross-site scripting: event handler in a tag', 'towerhound' ),
+			'xss.js_uri'             => __( 'Cross-site scripting: script in an address', 'towerhound' ),
+			'xss.embed_tag'          => __( 'Cross-site scripting: frame or embedded object', 'towerhound' ),
+			'xss.cookie_access'      => __( 'Cross-site scripting: reads cookies', 'towerhound' ),
+			'lfi.traversal'          => __( 'Leaves the directory of the site', 'towerhound' ),
+			'lfi.config_file'        => __( 'Reads a configuration file', 'towerhound' ),
+			'lfi.system_file'        => __( 'Reads a system file', 'towerhound' ),
+			'lfi.stream_wrapper'     => __( 'Opens a file through a PHP stream', 'towerhound' ),
+			'rce.php_code'           => __( 'PHP code', 'towerhound' ),
+			'rce.php_function'       => __( 'Call of a PHP function that runs code', 'towerhound' ),
+			'rce.shell_command'      => __( 'System command', 'towerhound' ),
+			'rce.object_injection'   => __( 'PHP object in serialized data', 'towerhound' ),
+			'rce.jndi'               => __( 'Remote lookup of a Java logger', 'towerhound' ),
+			'probe.sensitive_file'   => __( 'Asks for a backup, a key or a configuration file', 'towerhound' ),
+			'scanner.attack_tool'    => __( 'Attack tool', 'towerhound' ),
+		);
+		$title  = isset( $labels[ $id ] ) ? $labels[ $id ] : RuleSet::title( $id );
+		return '' === $title ? $id : $title;
+	}
+
+	/**
+	 * A firewall rule with its ID, for example "PHP code (rce.php_code)".
+	 *
+	 * @param string $id Rule ID.
+	 * @return string
+	 */
+	public static function firewall_rule_with_id( $id ) {
+		$title = self::firewall_rule( $id );
+		return $title === $id ? $id : $title . ' (' . $id . ')';
+	}
+
+	/**
+	 * What became of a firewall rule.
+	 *
+	 * @param string $state See RuleSet::weakened().
+	 * @return string
+	 */
+	public static function weakened_rule( $state ) {
+		$labels = array(
+			'off'      => __( 'turned off', 'towerhound' ),
+			'log'      => __( 'only records, does not block', 'towerhound' ),
+			'unusable' => __( 'cannot be used on this site', 'towerhound' ),
+		);
+		return $labels[ $state ];
+	}
+
+	/**
 	 * Firewall category label.
 	 *
 	 * @param string $category Category.
@@ -178,6 +242,7 @@ final class Labels {
 			'rce'     => __( 'Code injection', 'towerhound' ),
 			'scanner' => __( 'Attack tool', 'towerhound' ),
 			'probe'   => __( 'Sensitive file probe', 'towerhound' ),
+			'exploit' => __( 'Attack on a known hole', 'towerhound' ),
 			'address' => __( 'Blocked address', 'towerhound' ),
 			'login'   => __( 'Login lockout', 'towerhound' ),
 			'limit'   => __( 'Too large to check completely, let through', 'towerhound' ),

@@ -8,6 +8,7 @@
 namespace TowerHound\Support;
 
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\RuleSet;
 use TowerHound\Firewall\Traffic;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '10';
+	const VERSION        = '11';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
@@ -227,6 +228,7 @@ final class Schema {
 		dbDelta( $sql );
 		// Options that are read on every request. They must exist before the version is stored, see Blocks.
 		Blocks::install();
+		RuleSet::install();
 		Traffic::install();
 		Cloudflare::install();
 		Settings::sync_boot();

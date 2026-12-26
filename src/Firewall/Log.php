@@ -15,8 +15,8 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema::table().
 
 /**
- * Stores blocked requests, login lockouts, requests that the firewall could not check completely ("limit") and, in log
- * only mode, requests that it would have blocked ("log_only").
+ * Stores blocked requests, login lockouts, requests that the firewall could not check completely ("limit"), requests
+ * that matched a rule that only records and, in log only mode, requests that it would have blocked.
  */
 final class Log {
 
@@ -25,26 +25,32 @@ final class Log {
 	/** Characters of a request address that are kept. */
 	const MAX_URI = 1000;
 
+	/** What happened to a request: it was refused, let through because of the log only mode, or matched a rule that only records. */
+	const REFUSED  = 0;
+	const LOG_ONLY = 1;
+	const RECORDED = 2;
+
 	/** Requests that can be listed on their own: name => condition. */
 	const KINDS = array(
 		''         => "category <> 'login'",
 		'blocked'  => "category NOT IN ('login', 'limit') AND log_only = 0",
 		'log_only' => 'log_only = 1',
+		'recorded' => 'log_only = 2',
 	);
 
 	/**
 	 * Adds an entry. Every value is sanitized here, whoever the caller is.
 	 *
-	 * @param array $entry    {ip, rule_id, category, method, uri, target, location, excerpt, user_agent}, target is optional.
-	 * @param bool  $log_only Whether the request was let through only because of the log only mode.
+	 * @param array $entry {ip, rule_id, category, method, uri, target, location, excerpt, user_agent}, target is optional.
+	 * @param int   $what  REFUSED, LOG_ONLY or RECORDED.
 	 */
-	public static function add( array $entry, $log_only = false ) {
+	public static function add( array $entry, $what = self::REFUSED ) {
 		global $wpdb;
 		$wpdb->insert(
 			Schema::table( 'firewall_log' ),
 			array(
 				'created_at' => time(),
-				'log_only'   => $log_only ? 1 : 0,
+				'log_only'   => $what,
 			) + self::sanitize( $entry ),
 			array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
@@ -55,13 +61,14 @@ final class Log {
 	 *
 	 * @param array $entry   See add().
 	 * @param int   $seconds How far to look back.
+	 * @param int   $what    See add().
 	 */
-	public static function add_once( array $entry, $seconds ) {
+	public static function add_once( array $entry, $seconds, $what = self::REFUSED ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$known = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT 1", $entry['ip'], $entry['rule_id'], time() - $seconds ) );
 		if ( null === $known ) {
-			self::add( $entry );
+			self::add( $entry, $what );
 		}
 	}
 

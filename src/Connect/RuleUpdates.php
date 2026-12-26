@@ -1,12 +1,13 @@
 <?php
 /**
- * New signatures from TowerHound.
+ * New signatures and firewall rules from TowerHound.
  *
  * @package TowerHound
  */
 
 namespace TowerHound\Connect;
 
+use TowerHound\Firewall\RuleSet;
 use TowerHound\Rules\Package;
 use TowerHound\Rules\RuleStore;
 use TowerHound\Scanner\ScanRunner;
@@ -19,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * Asks for a newer signature package when the answer to a report names one, and once a day in any case.
  *
  * Only a connected site asks, and all it says is which package it has. The answer itself is not trusted: what counts is
- * the signature of the package, see Package. Whatever goes wrong, the site keeps the signatures it has.
+ * the signature of the package, see Package. Whatever goes wrong, the site keeps the signatures and rules it has.
  */
 final class RuleUpdates {
 
@@ -62,10 +63,11 @@ final class RuleUpdates {
 	 * @return bool Whether there is a new package.
 	 */
 	public static function run( $hint = null, $timeout = 20, array $keys = Trust::RULE_KEYS ) {
+		$package = $keys ? RuleStore::current( $keys ) : null;
+		RuleSet::take( $package );
 		if ( ! $keys || ! Connection::is_active() ) {
 			return false;
 		}
-		$package = RuleStore::current( $keys );
 		$version = $package ? $package['version'] : 0;
 		$channel = $package ? $package['channel'] : '';
 		$state   = self::state();
@@ -95,6 +97,7 @@ final class RuleUpdates {
 		if ( ! $is_new || '' !== $problem ) {
 			return false;
 		}
+		RuleSet::take( RuleStore::current( $keys ) );
 		ScanRunner::use_new_rules( self::COMPARE_SECONDS );
 		return true;
 	}

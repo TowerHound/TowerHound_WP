@@ -13,6 +13,10 @@ if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
 	define( 'ARRAY_A', 'ARRAY_A' );
 }
 
+if ( ! defined( 'TOWERHOUND_VERSION' ) ) {
+	define( 'TOWERHOUND_VERSION', 'test' );
+}
+
 /**
  * Records every call as a query.
  */
@@ -81,6 +85,9 @@ function wp_load_alloptions() {
 }
 function add_option( $name, $value, $deprecated = '', $autoload = null ) {
 	return ! isset( $GLOBALS['th_options'][ $name ] ) && update_option( $name, $value, $autoload );
+}
+function wp_json_encode( $value, $flags = 0 ) {
+	return json_encode( $value, $flags );
 }
 function esc_sql( $value ) {
 	return $value;

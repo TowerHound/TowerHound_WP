@@ -73,7 +73,8 @@ final class FirewallLogTest extends TestCase {
 		);
 
 		$hit = Firewall::evaluate();
-		$this->assertNotNull( $hit );
+		$this->assertCount( 1, $hit );
+		$hit = $hit[0];
 		$this->assertSame( $category, $hit['category'] );
 
 		$entry = Log::sanitize(
@@ -107,7 +108,8 @@ final class FirewallLogTest extends TestCase {
 		$_GET    = array();
 		$_POST   = $post;
 		$_SERVER = array();
-		return Firewall::evaluate();
+		$matches = Firewall::evaluate();
+		return $matches ? $matches[0] : null;
 	}
 
 	public function test_an_attack_cannot_hide_behind_padding() {
@@ -165,7 +167,7 @@ final class FirewallLogTest extends TestCase {
 		$_POST   = array( 'q' => sanitize_text_field( '<script>alert(1)</script>' ) );
 		$_GET    = array();
 		$_SERVER = array();
-		$this->assertNull( Firewall::evaluate() );
+		$this->assertSame( array(), Firewall::evaluate() );
 	}
 
 	public function test_stored_values_fit_their_columns() {

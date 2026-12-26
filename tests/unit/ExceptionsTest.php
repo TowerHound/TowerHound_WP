@@ -320,6 +320,6 @@ final class ExceptionsTest extends TestCase {
 	}
 
 	public function test_every_kind_of_entry_can_be_listed() {
-		$this->assertSame( array( '', 'blocked', 'log_only' ), array_keys( Log::KINDS ) );
+		$this->assertSame( array( '', 'blocked', 'log_only', 'recorded' ), array_keys( Log::KINDS ) );
 	}
 }
