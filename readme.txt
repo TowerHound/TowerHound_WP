@@ -197,6 +197,9 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * Fields with the name of a password or token below another field are checked now. What they hold is not recorded, and the firewall log no longer shows the values of such parameters in the address.
 * The rules for system commands and for paths that leave the site stop fewer harmless texts and find more ways to write an attack.
 
+= 0.9.1 =
+* Data received from WordPress.org and TowerHound is validated before it is stored: file paths and checksums of WordPress, plugins and themes, error codes and dates of the connection, and the license text of a signature package. What is not valid is dropped.
+
 = 0.9.0 =
 * New: **Log only** under **Firewall > Firewall settings** lets requests that look like an attack through and lists them as "Would have been blocked". It is off by default. Blocked addresses and login lockouts stay in force.
 * New: **Add exception** in the firewall log turns off one rule for one field of the requests to one path. The list is under **Firewall > Exceptions**.

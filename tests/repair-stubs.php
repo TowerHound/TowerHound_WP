@@ -12,6 +12,7 @@ require_once __DIR__ . '/admin-stubs.php';
 define( 'WP_CONTENT_DIR', ABSPATH . 'wp-content' );
 define( 'WP_PLUGIN_DIR', WP_CONTENT_DIR . '/plugins' );
 define( 'TOWERHOUND_DIR', WP_PLUGIN_DIR . '/towerhound/' );
+defined( 'TOWERHOUND_VERSION' ) || define( 'TOWERHOUND_VERSION', 'test' );
 
 /**
  * Table that understands the queries of the Repairs class.
@@ -174,6 +175,12 @@ function set_transient( $name, $value, $seconds ) {
 }
 function delete_transient( $name ) {
 	unset( $GLOBALS['th_site']['transients'][ $name ] );
+}
+function validate_file( $file ) {
+	if ( false !== strpos( $file, '..' ) || false !== strpos( $file, './' ) ) {
+		return 1;
+	}
+	return ':' === substr( $file, 1, 1 ) ? 2 : 0;
 }
 function get_bloginfo( $what ) {
 	return '7.2';

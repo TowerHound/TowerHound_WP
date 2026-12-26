@@ -10,6 +10,7 @@ require_once __DIR__ . '/repair-stubs.php';
 
 if ( ! defined( 'WEEK_IN_SECONDS' ) ) {
 	define( 'WEEK_IN_SECONDS', 604800 );
+	define( 'YEAR_IN_SECONDS', 31536000 );
 }
 
 class TowerHound_Command_Database extends TowerHound_Table_Database {
