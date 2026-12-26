@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T19:07:53+00:00\n"
+"POT-Creation-Date: 2026-12-26T22:04:20+00:00\n"
 "Project-Id-Version: TowerHound 0.12.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -21,7 +21,7 @@ msgstr ""
 #: src/Admin/AdminPage.php:72
 #: src/Admin/AdminPage.php:84
 #: src/Admin/AdminPage.php:94
-#: src/Admin/AdminPage.php:386
+#: src/Admin/AdminPage.php:388
 msgid "TowerHound"
 msgstr ""
 
@@ -363,7 +363,7 @@ msgid "The email is on its way. Open the link in it to confirm."
 msgstr ""
 
 #: src/Admin/Actions.php:184
-#: src/Admin/AdminPage.php:254
+#: src/Admin/AdminPage.php:256
 msgid "This site is connected. Scans can run now."
 msgstr ""
 
@@ -501,112 +501,112 @@ msgid_plural "%s urgent findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/AdminPage.php:235
+#: src/Admin/AdminPage.php:237
 msgid "Copied"
 msgstr ""
 
-#: src/Admin/AdminPage.php:236
+#: src/Admin/AdminPage.php:238
 msgid "Nothing found. Try part of a file name, an IP address or the name of a setting."
 msgstr ""
 
-#: src/Admin/AdminPage.php:237
+#: src/Admin/AdminPage.php:239
 msgid "The search did not work. Reload the page and try again."
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:239
+#: src/Admin/AdminPage.php:241
 #, php-format
 msgid "Scanning, %s%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:240
+#: src/Admin/AdminPage.php:242
 msgid "not sent by your connection"
 msgstr ""
 
-#: src/Admin/AdminPage.php:241
+#: src/Admin/AdminPage.php:243
 #: src/Admin/Screens/TrafficScreen.php:33
 msgid "Recording"
 msgstr ""
 
-#: src/Admin/AdminPage.php:242
+#: src/Admin/AdminPage.php:244
 msgid "Paused"
 msgstr ""
 
-#: src/Admin/AdminPage.php:243
+#: src/Admin/AdminPage.php:245
 msgid "Interrupted. Trying again."
 msgstr ""
 
-#: src/Admin/AdminPage.php:244
+#: src/Admin/AdminPage.php:246
 #: src/Admin/Screens/TrafficScreen.php:34
 msgid "Pause"
 msgstr ""
 
-#: src/Admin/AdminPage.php:245
+#: src/Admin/AdminPage.php:247
 msgid "Resume"
 msgstr ""
 
 #. translators: %s: number of requests.
-#: src/Admin/AdminPage.php:247
+#: src/Admin/AdminPage.php:249
 #, php-format
 msgid "Show new requests (%s)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:248
+#: src/Admin/AdminPage.php:250
 msgid "Enter"
 msgstr ""
 
-#: src/Admin/AdminPage.php:249
-#: src/Admin/AdminPage.php:426
+#: src/Admin/AdminPage.php:251
+#: src/Admin/AdminPage.php:428
 msgid "Close"
 msgstr ""
 
-#: src/Admin/AdminPage.php:250
+#: src/Admin/AdminPage.php:252
 msgid "Your site could not be reached. Check your connection and try again."
 msgstr ""
 
-#: src/Admin/AdminPage.php:251
+#: src/Admin/AdminPage.php:253
 msgid "WordPress did not accept this. You may be logged out. Reload the page and try again."
 msgstr ""
 
 #. translators: %s: HTTP status code, e.g. 500.
-#: src/Admin/AdminPage.php:253
+#: src/Admin/AdminPage.php:255
 #, php-format
 msgid "The server did not answer as expected (status %s), so this may not have been done. Reload the page to see the current state."
 msgstr ""
 
-#: src/Admin/AdminPage.php:255
+#: src/Admin/AdminPage.php:257
 msgid "This was done, but the page could not be updated. Reload it to see the current state."
 msgstr ""
 
-#: src/Admin/AdminPage.php:295
+#: src/Admin/AdminPage.php:297
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: src/Admin/AdminPage.php:358
+#: src/Admin/AdminPage.php:360
 msgid "TowerHound dashboard"
 msgstr ""
 
-#: src/Admin/AdminPage.php:364
-#: src/Admin/AdminPage.php:425
+#: src/Admin/AdminPage.php:366
+#: src/Admin/AdminPage.php:427
 msgid "Find a file, finding, IP or setting"
 msgstr ""
 
-#: src/Admin/AdminPage.php:368
+#: src/Admin/AdminPage.php:370
 msgid "Last scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:368
+#: src/Admin/AdminPage.php:370
 #: src/Admin/Screens/ConnectScreen.php:204
 msgid "Never"
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:373
+#: src/Admin/AdminPage.php:375
 #, php-format
 msgid "Scanning, %s%%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:377
+#: src/Admin/AdminPage.php:379
 #: src/Admin/Screens/ConnectScreen.php:75
 #: src/Admin/Screens/ConnectScreen.php:106
 #: src/Admin/Screens/ConnectScreen.php:251
@@ -614,23 +614,23 @@ msgstr ""
 msgid "Connect this site"
 msgstr ""
 
-#: src/Admin/AdminPage.php:382
+#: src/Admin/AdminPage.php:384
 msgid "Run scan now"
 msgstr ""
 
-#: src/Admin/AdminPage.php:422
+#: src/Admin/AdminPage.php:424
 msgid "Find anything in TowerHound"
 msgstr ""
 
-#: src/Admin/AdminPage.php:428
+#: src/Admin/AdminPage.php:430
 msgid "Results"
 msgstr ""
 
-#: src/Admin/AdminPage.php:430
+#: src/Admin/AdminPage.php:432
 msgid "Press / on any TowerHound page to open this."
 msgstr ""
 
-#: src/Admin/AdminPage.php:443
+#: src/Admin/AdminPage.php:445
 #: src/Admin/Screens/ConnectScreen.php:101
 #: src/Admin/Screens/FixPanel.php:68
 #: src/Admin/Screens/QuarantineScreen.php:94

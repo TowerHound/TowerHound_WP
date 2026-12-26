@@ -226,6 +226,9 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 = 0.11.0 =
 * New: **Request limit** under **Firewall > Firewall settings** makes an address wait when it sends too many requests in a minute. The number of requests and the time are up to you. It is off by default. Logged-in administrators, always allowed addresses and the site itself are not limited, and the **Log only** mode applies to it as well.
 
+= 0.10.2 =
+* New: a watchtower and a small hound on the dashboard. The hound walks along the cards, sniffs at them and sleeps by the tower, hurries while a scan runs, and points at **Findings** when a file needs your review. Nothing moves while it sleeps, or if your system asks for reduced motion.
+
 = 0.10.1 =
 * Security: a script in an HTML attribute can no longer hide behind a very long text in front of it.
 * Security: the short form of a PHP tag is found at the start of large encoded files as well.
