@@ -732,6 +732,18 @@
 	overflow-wrap: anywhere;
 }
 
+.towerhound-admin .th-note > div {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.towerhound-admin .th-note ul {
+	margin: 6px 0 0;
+	padding-left: 18px;
+	list-style: disc;
+	overflow-wrap: anywhere;
+}
+
 .towerhound-admin .th-note .th-icon-medium { color: var(--th-medium); }
 .towerhound-admin .th-note .th-icon-info { color: var(--th-slate); }
 

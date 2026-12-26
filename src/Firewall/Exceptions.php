@@ -7,6 +7,8 @@
 
 namespace TowerHound\Firewall;
 
+use TowerHound\Rules\Package;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -70,7 +72,7 @@ final class Exceptions {
 	 * @return bool
 	 */
 	public static function cover( array $exceptions, $rule, $location ) {
-		return isset( $exceptions[ $rule ] ) && strlen( $location ) < Firewall::MAX_NAME && isset( $exceptions[ $rule ][ Log::text( $location, Firewall::MAX_NAME ) ] );
+		return isset( $exceptions[ $rule ] ) && strlen( $location ) < Inspection::MAX_NAME && isset( $exceptions[ $rule ][ Log::text( $location, Inspection::MAX_NAME ) ] );
 	}
 
 	/**
@@ -81,9 +83,9 @@ final class Exceptions {
 	 *                    of the request: it was cut, or it is from a version that did not record the target.
 	 */
 	public static function from_entry( array $entry ) {
-		$is_rule = ! in_array( $entry['category'], array( 'address', 'login', Rules::LIMIT ), true );
+		$is_rule = ! in_array( $entry['category'], Package::RESERVED, true );
 		// A name that was cut inside a character is up to three bytes shorter.
-		$is_cut = ! isset( $entry['target'] ) || strlen( $entry['target'] ) >= Firewall::MAX_TARGET || strlen( $entry['location'] ) >= Firewall::MAX_NAME - 3 || ( strlen( $entry['uri'] ) >= Log::MAX_URI && false === strpos( $entry['uri'], '?' ) );
+		$is_cut = ! isset( $entry['target'] ) || strlen( $entry['target'] ) >= Firewall::MAX_TARGET || strlen( $entry['location'] ) >= Inspection::MAX_NAME - 3 || ( strlen( $entry['uri'] ) >= Log::MAX_URI && false === strpos( $entry['uri'], '?' ) );
 		$path   = self::path( $entry['uri'] );
 		if ( ! $is_rule || $is_cut || '' === $path || '' === $entry['location'] ) {
 			return null;

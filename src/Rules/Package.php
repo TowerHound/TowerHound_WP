@@ -8,6 +8,7 @@
 namespace TowerHound\Rules;
 
 use TowerHound\Connect\KeyPair;
+use TowerHound\Firewall\Rules;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -32,6 +33,12 @@ final class Package {
 
 	/** Bytes of a checksum that a package holds. */
 	const PREFIX_BYTES = 8;
+
+	/** Conditions that a firewall rule can have. */
+	const MAX_CONDITIONS = 5;
+
+	/** Categories in the firewall log that do not stand for a rule. */
+	const RESERVED = array( 'address', 'login', Rules::LIMIT );
 
 	/** A shorter byte string says too little about a file. */
 	const MIN_BYTES = 8;
@@ -115,6 +122,86 @@ final class Package {
 	}
 
 	/**
+	 * Reads the rules of the firewall. They replace the ones that come with the plugin: a rule that is missing was turned
+	 * off. A rule with a value that this version does not know is left out, because guessing could block visitors.
+	 *
+	 * @param array $data Package.
+	 * @return array|null {rules: see Rules::built_in(), with a title; left_out: ID => title}. Null when the package has none.
+	 */
+	public static function firewall( array $data ) {
+		if ( ! isset( $data['firewall'] ) || ! is_array( $data['firewall'] ) ) {
+			return null;
+		}
+		$rules    = array();
+		$left_out = array();
+		foreach ( $data['firewall'] as $rule ) {
+			$id = is_array( $rule ) && isset( $rule['id'] ) ? $rule['id'] : null;
+			if ( ! self::is_id( $id ) || isset( $rules[ $id ] ) || isset( $left_out[ $id ] ) ) {
+				continue;
+			}
+			$title      = isset( $rule['title'] ) && is_string( $rule['title'] ) ? $rule['title'] : $id;
+			$conditions = array_map( array( __CLASS__, 'condition' ), self::items( $rule, 'conditions' ) );
+			if ( ! isset( $rule['category'], $rule['action'] ) || ! is_string( $rule['category'] ) || ! preg_match( '/^[a-z][a-z0-9_-]{0,19}$/D', $rule['category'] )
+				|| in_array( $rule['category'], self::RESERVED, true ) || ! in_array( $rule['action'], array( Rules::BLOCK, Rules::RECORD ), true )
+				|| ! $conditions || count( $conditions ) > self::MAX_CONDITIONS || in_array( null, $conditions, true )
+			) {
+				$left_out[ $id ] = $title;
+				continue;
+			}
+			$rules[ $id ] = array(
+				'id'         => $id,
+				'title'      => $title,
+				'category'   => $rule['category'],
+				'action'     => $rule['action'],
+				'conditions' => array_values( $conditions ),
+			);
+		}
+		return array(
+			'rules'    => array_values( $rules ),
+			'left_out' => $left_out,
+		);
+	}
+
+	/**
+	 * Reads one condition of a firewall rule.
+	 *
+	 * @param mixed $condition {targets, name, pattern}.
+	 * @return array|null Null when it cannot be used.
+	 */
+	private static function condition( $condition ) {
+		if ( ! is_array( $condition ) || empty( $condition['targets'] ) || ! is_array( $condition['targets'] ) || ! isset( $condition['pattern'] ) ) {
+			return null;
+		}
+		$name    = isset( $condition['name'] ) ? $condition['name'] : null;
+		$known   = null === $name ? array( 'path', 'agent', 'query', 'body' ) : array( 'query', 'body' );
+		$pattern = self::decode( $condition['pattern'] );
+		foreach ( $condition['targets'] as $target ) {
+			if ( ! in_array( $target, $known, true ) ) {
+				return null;
+			}
+		}
+		// In UTF-8 mode one broken byte in a request would switch the rule off.
+		if ( ( null !== $name && ( ! is_string( $name ) || '' === $name ) ) || ! preg_match( '~^/.+/[imsxADSUXJ]*$~Ds', $pattern ) || preg_match( '/\(\*(?:UTF|UCP)/', $pattern ) ) {
+			return null;
+		}
+		return array(
+			'targets' => array_values( array_unique( $condition['targets'] ) ),
+			'name'    => $name,
+			'pattern' => $pattern,
+		);
+	}
+
+	/**
+	 * Whether a value can be the ID of a rule.
+	 *
+	 * @param mixed $id Value.
+	 * @return bool
+	 */
+	private static function is_id( $id ) {
+		return is_string( $id ) && 1 === preg_match( '/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D', $id );
+	}
+
+	/**
 	 * A list or an object of the package.
 	 *
 	 * @param array  $data Package.
@@ -133,8 +220,7 @@ final class Package {
 	 */
 	private static function pattern( $rule ) {
 		if ( ! is_array( $rule ) || ! isset( $rule['id'], $rule['targets'], $rule['anchors'], $rule['pattern'] )
-			|| ! is_string( $rule['id'] ) || ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D', $rule['id'] )
-			|| ! is_array( $rule['targets'] ) || ! is_array( $rule['anchors'] )
+			|| ! self::is_id( $rule['id'] ) || ! is_array( $rule['targets'] ) || ! is_array( $rule['anchors'] )
 		) {
 			return null;
 		}

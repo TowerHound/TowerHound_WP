@@ -5,6 +5,7 @@ namespace TowerHound\Tests;
 use PHPUnit\Framework\TestCase;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Firewall;
+use TowerHound\Firewall\RuleSet;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Schema;
@@ -42,6 +43,7 @@ final class BlocksTest extends TestCase {
 		add_option( Settings::OPTION, Settings::defaults(), '', 'no' );
 		Settings::sync_boot();
 		Blocks::install();
+		RuleSet::install();
 		Traffic::install();
 		update_option( Schema::VERSION_OPTION, Schema::VERSION, true );
 		$this->new_request();
@@ -55,6 +57,7 @@ final class BlocksTest extends TestCase {
 
 	private function new_request() {
 		Settings::flush_cache();
+		RuleSet::forget();
 		$GLOBALS['wpdb']->queries = array();
 	}
 

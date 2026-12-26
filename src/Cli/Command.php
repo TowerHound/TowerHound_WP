@@ -10,6 +10,7 @@ namespace TowerHound\Cli;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\RuleSet;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
@@ -83,6 +84,16 @@ final class Command {
 		$engine  = ScanRunner::engine();
 		$problem = RuleUpdates::state()['problem'];
 		\WP_CLI::log( sprintf( 'Signatures: set %s with %d signatures%s.', $engine->version(), $engine->count(), '' === $problem ? '' : ', last update failed (' . $problem . ')' ) );
+		$rules = RuleSet::active();
+		\WP_CLI::log( sprintf( 'Firewall rules: %s with %d rules.', 0 === $rules['version'] ? 'built-in set' : 'set ' . $rules['version'], count( $rules['rules'] ) ) );
+		$weakened = array(
+			'off'      => 'turned off',
+			'log'      => 'only records, does not block',
+			'unusable' => 'cannot be used on this site',
+		);
+		foreach ( RuleSet::weakened() as $id => $state ) {
+			\WP_CLI::log( sprintf( '  %s: %s', $id, $weakened[ $state ] ) );
+		}
 		$last = Scans::latest();
 		if ( $last ) {
 			\WP_CLI::log( sprintf( 'Last scan: #%d %s, started %s UTC.', $last['id'], $last['status'], gmdate( 'Y-m-d H:i:s', $last['started_at'] ) ) );

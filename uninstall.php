@@ -30,7 +30,8 @@ delete_option( 'towerhound_cloudflare' );
 global $wpdb;
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'towerhound_lock_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
-// Signatures can be downloaded again.
+// Signatures and firewall rules can be downloaded again.
+delete_option( 'towerhound_firewall_rules' );
 \TowerHound\Rules\RuleStore::destroy();
 
 if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {

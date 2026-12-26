@@ -14,6 +14,7 @@ use TowerHound\Admin\Ui;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\RuleSet;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
@@ -28,6 +29,9 @@ final class FirewallScreen {
 
 	const ROWS = 6;
 	const MORE = 25;
+
+	/** Kinds of requests in the log that were let through, see Log::KINDS. */
+	const LET_THROUGH = array( 'log_only', 'recorded' );
 
 	/**
 	 * Prints the tab.
@@ -63,6 +67,9 @@ final class FirewallScreen {
 			echo '<p>' . esc_html__( 'The request firewall is in log only mode. Attacks are recorded, but not stopped.', 'towerhound' ) . ' <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-firewall_log_only' ) . '">' . esc_html__( 'Change', 'towerhound' ) . '</a></p></div>';
 		}
 		self::source_problem( 'settings' === $current );
+		if ( '' === $current || 'settings' === $current ) {
+			self::weakened_rules();
+		}
 
 		switch ( $current ) {
 			case 'live':
@@ -106,6 +113,52 @@ final class FirewallScreen {
 	}
 
 	/**
+	 * Lists the rules that a rule set from TowerHound turned off or lets only record, and those that cannot be used here.
+	 */
+	private static function weakened_rules() {
+		$rules = RuleSet::weakened();
+		if ( ! $rules ) {
+			return;
+		}
+		echo '<div class="th-note" id="th-weakened-rules">';
+		Ui::icon( 'info', 20 );
+		echo '<div><p>';
+		/* translators: 1: version of the rule set, 2: number of rules. */
+		echo esc_html( sprintf( _n( 'With rule set %1$s from TowerHound, %2$s firewall rule does not block:', 'With rule set %1$s from TowerHound, %2$s firewall rules do not block:', count( $rules ), 'towerhound' ), RuleSet::active()['version'], Format::number( count( $rules ) ) ) );
+		echo '</p><ul>';
+		foreach ( $rules as $id => $state ) {
+			echo '<li>' . esc_html( Labels::firewall_rule( $id ) ) . ' <span class="th-mono">' . esc_html( $id ) . '</span>: ' . esc_html( Labels::weakened_rule( $state ) ) . '</li>';
+		}
+		echo '</ul></div></div>';
+	}
+
+	/**
+	 * Prints how many rules do not block, with a link to the list.
+	 */
+	public static function weakened_rules_note() {
+		$count = count( RuleSet::weakened() );
+		if ( $count > 0 ) {
+			echo '<p class="th-muted"><b>' . esc_html( Format::number( $count ) ) . '</b> ' . esc_html( _n( 'firewall rule does not block', 'firewall rules do not block', $count, 'towerhound' ) ) . '. <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall' ) . '#th-weakened-rules' ) . '">' . esc_html__( 'Show', 'towerhound' ) . '</a></p>';
+		}
+	}
+
+	/**
+	 * Which rules the firewall uses.
+	 *
+	 * @return string
+	 */
+	private static function rules_in_use() {
+		$active = RuleSet::active();
+		$count  = count( $active['rules'] );
+		if ( 0 === $active['version'] ) {
+			/* translators: %s: number of rules. */
+			return sprintf( _n( 'It uses the %s rule that comes with the plugin.', 'It uses the %s rules that come with the plugin.', $count, 'towerhound' ), Format::number( $count ) );
+		}
+		/* translators: 1: version of the rule set, 2: number of rules. */
+		return sprintf( _n( 'It uses rule set %1$s from TowerHound with %2$s rule.', 'It uses rule set %1$s from TowerHound with %2$s rules.', $count, 'towerhound' ), $active['version'], Format::number( $count ) );
+	}
+
+	/**
 	 * Prints the hourly chart and the attack types.
 	 */
 	private static function numbers() {
@@ -143,19 +196,24 @@ final class FirewallScreen {
 	}
 
 	/**
-	 * Prints the filter of the log. It is only there when the log only mode is or was in use.
+	 * Prints the filter of the log. It is only there when the log has requests that were let through.
 	 *
-	 * @param string $current Selected kind, see Log::KINDS.
-	 * @param string $search  Search.
+	 * @param string   $current Selected kind, see Log::KINDS.
+	 * @param string   $search  Search.
+	 * @param string[] $through Kinds of such requests that the log has.
 	 */
-	private static function filter( $current, $search ) {
+	private static function filter( $current, $search, array $through ) {
 		$kinds = array(
 			''         => __( 'All', 'towerhound' ),
 			'blocked'  => __( 'Blocked', 'towerhound' ),
 			'log_only' => __( 'Would have been blocked', 'towerhound' ),
+			'recorded' => __( 'Recorded only', 'towerhound' ),
 		);
 		echo '<nav class="th-chips th-log-filter" aria-label="' . esc_attr__( 'Filter the log', 'towerhound' ) . '">';
 		foreach ( $kinds as $kind => $label ) {
+			if ( in_array( $kind, self::LET_THROUGH, true ) && $kind !== $current && ! in_array( $kind, $through, true ) ) {
+				continue;
+			}
 			$args = array(
 				's'   => $search,
 				'log' => $kind,
@@ -186,8 +244,14 @@ final class FirewallScreen {
 			Ui::search( 'th-search', __( 'Search by IP or address', 'towerhound' ), $search, $args );
 		}
 		echo '</div>';
-		if ( '' !== $filter || Log::count_requests( '', 'log_only' ) > 0 ) {
-			self::filter( $filter, $search );
+		$through = array_filter(
+			self::LET_THROUGH,
+			function ( $kind ) {
+				return Log::count_requests( '', $kind ) > 0;
+			}
+		);
+		if ( '' !== $filter || $through ) {
+			self::filter( $filter, $search, $through );
 		}
 
 		if ( empty( $rows ) ) {
@@ -257,7 +321,7 @@ final class FirewallScreen {
 	private static function reason( array $row ) {
 		$details = array_filter(
 			array(
-				__( 'Rule', 'towerhound' )     => (string) $row['rule_id'],
+				__( 'Rule', 'towerhound' )     => Labels::firewall_rule_with_id( (string) $row['rule_id'] ),
 				__( 'Found in', 'towerhound' ) => (string) $row['location'],
 				__( 'Target', 'towerhound' )   => Labels::target( (string) $row['target'] ),
 				__( 'Match', 'towerhound' )    => (string) $row['excerpt'],
@@ -272,7 +336,9 @@ final class FirewallScreen {
 			echo '<dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( $value ) . '</dd>';
 		}
 		echo '</dl></details>';
-		if ( $row['log_only'] ) {
+		if ( Log::RECORDED === (int) $row['log_only'] ) {
+			Ui::pill( 'info', __( 'Recorded only', 'towerhound' ) );
+		} elseif ( $row['log_only'] ) {
 			Ui::pill( 'info', __( 'Would have been blocked', 'towerhound' ) );
 		}
 	}
@@ -320,7 +386,7 @@ final class FirewallScreen {
 		echo '<button type="submit" hidden></button>';
 
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Requests', 'towerhound' ) . '</h2>';
-		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ), false );
+		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ) . ' ' . self::rules_in_use(), false );
 		Ui::toggle( 'firewall_enabled', $s['firewall_enabled'] );
 		Ui::row_end();
 		Ui::row( 'firewall_log_only', __( 'Log only', 'towerhound' ), __( 'Lets these requests through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Blocked addresses and login lockouts stay in force.', 'towerhound' ), false );
