@@ -224,6 +224,8 @@ final class AdminPage {
 		}
 		wp_enqueue_style( 'towerhound-admin', $base . 'admin.css', array(), TOWERHOUND_VERSION );
 		wp_enqueue_script( 'towerhound-admin', $base . 'admin.js', array(), TOWERHOUND_VERSION, true );
+		wp_enqueue_style( 'towerhound-hound', $base . 'hound.css', array( 'towerhound-admin' ), TOWERHOUND_VERSION );
+		wp_enqueue_script( 'towerhound-hound', $base . 'hound.js', array( 'towerhound-admin' ), TOWERHOUND_VERSION, true );
 		wp_localize_script(
 			'towerhound-admin',
 			'towerhoundAdmin',
