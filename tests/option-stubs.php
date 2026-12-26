@@ -44,6 +44,10 @@ class TowerHound_Counting_Database {
 		$this->queries[] = $sql;
 		return $this->var;
 	}
+	public function get_results( $sql ) {
+		$this->queries[] = $sql;
+		return array();
+	}
 	public function query( $sql ) {
 		$this->queries[] = $sql;
 	}
