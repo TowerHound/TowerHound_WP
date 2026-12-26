@@ -58,12 +58,13 @@ final class IniFile {
 		if ( ! preg_match( '/auto_(?:prepend|append)_file/', $content ) ) {
 			return null;
 		}
-		// The parser stops at a null byte when it reads a string, but not when it reads a file.
-		if ( strlen( $content ) > self::MAX_BYTES || false !== strpos( $content, "\0" ) || ! function_exists( 'parse_ini_string' ) ) {
+		// The parser stops at a null byte when it reads a string, but not when it reads a file. "$${" and "\${" are plain text, and
+		// a label in between would turn them into a variable.
+		if ( strlen( $content ) > self::MAX_BYTES || preg_match( '/\x00|[$\\\\]\$\{/', $content ) || ! function_exists( 'parse_ini_string' ) ) {
 			return false;
 		}
 
-		// Labels that cannot be in the file: one for the number of a directive, one for a variable and one for a constant.
+		// Labels that cannot be in the file: the number of a directive, a value that can vary, and a constant that is only text.
 		$mark    = '_' . md5( $content );
 		$offsets = array();
 		$text    = self::label( $content, $mark, $offsets );
@@ -93,13 +94,17 @@ final class IniFile {
 			if ( self::is_unusual( $file, $path ) ) {
 				return self::directive( $content, $offset );
 			}
-			// A variable can have another value when a visitor opens the site than it has now.
+			// A variable or constant can have another value when a visitor opens the site than it has now.
 			$is_certain = $is_certain && $file === $value;
 			if ( null === $relative && ! Paths::is_absolute( $file ) ) {
 				$relative = $offset;
 			}
 		}
 		if ( null !== $relative ) {
+			// Looked for before the list is split, because the separator is part of an address.
+			if ( preg_match( '~(?:^|' . PATH_SEPARATOR . ')[a-z][a-z0-9+.-]++://~i', str_replace( $mark . 'v', '', $includes ) ) ) {
+				return self::directive( $content, $relative );
+			}
 			foreach ( array_unique( explode( PATH_SEPARATOR, $includes ) ) as $value ) {
 				$dir = str_replace( $mark . 'v', '', $value );
 				if ( self::is_unusual( $dir . '/file', $path ) ) {
@@ -112,9 +117,10 @@ final class IniFile {
 	}
 
 	/**
-	 * Numbers the directives, so that the parser keeps each of them, and labels what depends on more than the file: variables,
-	 * and constants that WordPress and plugins define. PHP does not know those constants yet when it reads the file, so to PHP
-	 * their names are plain text.
+	 * Numbers the directives, so that the parser keeps each of them, and labels what depends on more than the file. A constant
+	 * that WordPress or a plugin defines is always plain text to PHP, which reads the file earlier. One of PHP can be text as
+	 * well (php.ini is read before the extensions are there) or have another value on the command line. A label keeps the
+	 * parser from replacing the name of a constant.
 	 *
 	 * @param string $content File content.
 	 * @param string $mark    Start of the labels.
@@ -123,13 +129,15 @@ final class IniFile {
 	 */
 	private static function label( $content, $mark, array &$offsets ) {
 		$constants = get_defined_constants( true );
-		$constants = isset( $constants['user'] ) ? $constants['user'] : array();
+		$is_text   = isset( $constants['user'] ) ? $constants['user'] : array();
+		// These three are part of the language.
+		$constants = array_diff_key( get_defined_constants(), array_flip( array( 'TRUE', 'FALSE', 'NULL' ) ) );
 		$offset    = 0;
 		// The pieces cover all of the file. PHP skips a byte order mark, so it is no part of a name, and "${include_path}" is
 		// the value of a setting, not a directive.
 		return preg_replace_callback(
 			'/\xEF\xBB\xBF|\$(?:\{(?:(?:' . self::NAMES . ')\})?)?|[a-z_\x7f-\xff][a-z0-9_\x7f-\xff]*+|[^a-z_\x7f-\xff$]++/i',
-			function ( $m ) use ( $mark, $constants, &$offsets, &$offset ) {
+			function ( $m ) use ( $mark, $constants, $is_text, &$offsets, &$offset ) {
 				$piece   = $m[0];
 				$start   = $offset;
 				$offset += strlen( $piece );
@@ -140,7 +148,10 @@ final class IniFile {
 					$offsets[] = $start;
 					return $piece . $mark . 'n' . ( count( $offsets ) - 1 );
 				}
-				return array_key_exists( $piece, $constants ) ? $piece . $mark . 'c' : $piece;
+				if ( ! array_key_exists( $piece, $constants ) ) {
+					return $piece;
+				}
+				return $piece . $mark . ( array_key_exists( $piece, $is_text ) ? 'c' : 'v' );
 			},
 			$content
 		);
@@ -157,7 +168,10 @@ final class IniFile {
 		if ( preg_match( self::STREAM, $file ) ) {
 			return true;
 		}
-		$file  = wp_normalize_path( Paths::is_absolute( $file ) ? $file : dirname( Paths::abs( $path ) ) . '/' . $file );
+		if ( '\\' === DIRECTORY_SEPARATOR ) {
+			$file = wp_normalize_path( $file ); // Elsewhere a backslash is part of a name.
+		}
+		$file  = Paths::is_absolute( $file ) ? $file : dirname( Paths::abs( $path ) ) . '/' . $file;
 		$parts = array();
 		foreach ( explode( '/', $file ) as $part ) {
 			if ( '..' === $part ) {

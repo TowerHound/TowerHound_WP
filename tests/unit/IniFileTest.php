@@ -36,6 +36,9 @@ final class IniFileTest extends TestCase {
 			'a harmless one comes later' => array( "auto_prepend_file=\"/tm\"\"p/a.php\"\nauto_prepend_file=/home/x/a.php" ),
 			'hidden by sections'         => array( "[a]\nauto_prepend_file=\"/tm\"\"p/a.php\"\n[PATH=/x]\nauto_prepend_file=/home/x/a.php\n[a]\n" ),
 			'an open variable in a text' => array( "x='\${'\nauto_prepend_file=\"/tm\"\"p/a.php\"\ny='}'" ),
+			'backslash in a name'        => array( 'auto_prepend_file="/tm""p/x\..\..\home/a.php"' ),
+			'constant of an extension'   => array( 'auto_prepend_file="/tm""p/"DIRECTORY_SEPARATOR"/../a.php"', 'php.ini' ),
+			'archive in include path'    => array( "include_path=\".:phar:///home/x/a.phar\"\nauto_prepend_file=a.php" ),
 			// To PHP the name is plain text, because WordPress defines the constant later.
 			'constant of WordPress'      => array( 'auto_prepend_file=/ABSPATH"/../tm""p/a.php"' ),
 		);
@@ -83,6 +86,8 @@ final class IniFileTest extends TestCase {
 			'comments'          => array( ";auto_prepend_file=\"/tm\"\"p/a.php\"\n  ; auto_append_file = /tmp/a.php\nx=1 ; auto_prepend_file=/tm\"\"p/a.php\n" ),
 			'other names'       => array( "my_auto_prepend_file=\"/tm\"\"p/a\"\nx.auto_prepend_file=\"/tm\"\"p/a\"\nauto_prepend_file.x=\"/tm\"\"p/a\"\n" ),
 			'dots'              => array( 'auto_prepend_file=/home/x/tm""p/../waf.php' ),
+			'the word null'     => array( 'auto_prepend_file=NULL' ),
+			'folder named data' => array( "include_path=/srv/data:/usr/share//php\nauto_prepend_file=waf.php" ),
 			'other mistakes'    => array( "x = a(b)\n)" ),
 		);
 	}
@@ -99,6 +104,9 @@ final class IniFileTest extends TestCase {
 			'mistake after the directive' => array( "auto_prepend_file=\"/tm\"\"p/a.php\"\n)" ),
 			'null byte'                   => array( "x=1\0\nauto_prepend_file=\"/tm\"\"p/a.php\"" ),
 			'variable'                    => array( 'auto_prepend_file=${TOWERHOUND_NOT_SET}/a.php' ),
+			'escaped variable'            => array( "x=\$\${'}'\nauto_prepend_file=\"/tm\"\"p/a.php\"" ),
+			'variable after a backslash'  => array( "x=\$\\\${'}'\nauto_prepend_file=\"/tm\"\"p/a.php\"" ),
+			'constant of PHP'             => array( 'auto_prepend_file=PHP_BINARY"/a.php"' ),
 			'variable in include path'    => array( "include_path=\${TOWERHOUND_NOT_SET}\nauto_prepend_file=a.php" ),
 			'large'                       => array( "auto_prepend_file=/a.php\n" . str_repeat( ";\n", IniFile::MAX_BYTES / 2 ) ),
 		);

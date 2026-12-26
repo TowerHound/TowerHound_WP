@@ -94,7 +94,8 @@ slices from running at the same time. Slices are driven by, in this order:
   uploaded media are reported by location.
 - **PHP settings** (`IniFile`): in `.user.ini` and `php.ini` the signature `server.prepend_from_uploads` also asks PHP's own
   parser, because a path can be written in pieces that no pattern sees. A file with such a directive that cannot be parsed
-  counts as not checked (`scan.incomplete`), never as clean. The pattern stays: it is the only check for `.htaccess`.
+  counts as not checked (`scan.incomplete`), never as clean. The pattern stays: it is the only check for `.htaccess`. Known limit: an
+  `include_path` is considered only in the file with the directive, not in the `.user.ini` of a directory above it.
 - **Compare** records the files that disappeared since the previous scan as deleted and completes the scan.
 
 ### Where signatures come from
