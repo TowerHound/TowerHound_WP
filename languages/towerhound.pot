@@ -315,47 +315,51 @@ msgid "The TowerHound account of this key is closed or cannot be changed at the 
 msgstr ""
 
 #: src/Admin/Actions.php:156
-msgid "The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key."
+msgid "The plan of this key already covers as many sites as it can. Remove a site from it or choose a larger plan in the TowerHound panel."
 msgstr ""
 
 #: src/Admin/Actions.php:157
-msgid "The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own."
+msgid "The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key."
 msgstr ""
 
 #: src/Admin/Actions.php:158
-msgid "TowerHound cannot use the address of this site. Check the site address under Settings, General."
+msgid "The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own."
 msgstr ""
 
 #: src/Admin/Actions.php:159
-msgid "There were too many attempts. Try again in an hour."
+msgid "TowerHound cannot use the address of this site. Check the site address under Settings, General."
 msgstr ""
 
 #: src/Admin/Actions.php:160
-msgid "The site is already being connected. Wait a moment and reload the page."
+msgid "There were too many attempts. Try again in an hour."
 msgstr ""
 
 #: src/Admin/Actions.php:161
-msgid "TowerHound did not accept the request because the clock of your server is wrong. Ask your host to correct it."
+msgid "The site is already being connected. Wait a moment and reload the page."
 msgstr ""
 
 #: src/Admin/Actions.php:162
-msgid "TowerHound could not be reached. Try again in a few minutes. If this goes on, ask your host whether the server may send requests to api.towerhound.com."
+msgid "TowerHound did not accept the request because the clock of your server is wrong. Ask your host to correct it."
 msgstr ""
 
 #: src/Admin/Actions.php:163
-msgid "The site could not be connected. Try again later."
+msgid "TowerHound could not be reached. Try again in a few minutes. If this goes on, ask your host whether the server may send requests to api.towerhound.com."
 msgstr ""
 
 #: src/Admin/Actions.php:164
+msgid "The site could not be connected. Try again later."
+msgstr ""
+
+#: src/Admin/Actions.php:165
 msgid "This site cannot be connected, because its server cannot sign requests. Update WordPress to 5.2 or newer, or ask your host to turn on the sodium extension of PHP."
 msgstr ""
 
-#: src/Admin/Actions.php:576
-#: src/Admin/Actions.php:600
+#: src/Admin/Actions.php:577
+#: src/Admin/Actions.php:601
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:582
+#: src/Admin/Actions.php:583
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 

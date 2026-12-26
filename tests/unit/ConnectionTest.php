@@ -175,7 +175,7 @@ final class ConnectionTest extends TestCase {
 
 	public function test_every_answer_has_a_message() {
 		$messages = Actions::messages();
-		foreach ( array( 'license_invalid', 'license_not_confirmed', 'license_other_organization', 'address_not_registered', 'organization_suspended', 'rate_limited', 'clock_skew', 'internal_error', 'something_new' ) as $code ) {
+		foreach ( array( 'license_invalid', 'license_not_confirmed', 'license_other_organization', 'address_not_registered', 'organization_suspended', 'site_limit_reached', 'rate_limited', 'clock_skew', 'internal_error', 'something_new' ) as $code ) {
 			self::connect();
 			$this->answer_with( self::error( 409, $code ) );
 			$notice = Registration::change_key( self::KEY );
@@ -183,6 +183,8 @@ final class ConnectionTest extends TestCase {
 			$this->assertTrue( Connection::is_active() );
 		}
 		$this->assertStringContainsString( 'copy', $messages['connect_key_address'][1] );
+		$this->answer_with( self::error( 402, 'site_limit_reached' ) );
+		$this->assertSame( 'connect_key_full', Registration::change_key( self::KEY ) );
 		$this->assertSame( 'https://shop.example', json_decode( self::sent()[0]['body'], true )['site']['url'] );
 	}
 
