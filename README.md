@@ -102,7 +102,7 @@ slices from running at the same time. Slices are driven by, in this order:
 
 `Connect\RuleUpdates` asks `GET /rules` once a day, and earlier when the answer to a report names a newer package. It runs
 after a report, before the scheduled scan and before the first scan. A package replaces the bundled set completely, so
-a signature can also be withdrawn.
+a signature can also be withdrawn. The same package has the rules of the firewall, see [Firewall](#firewall).
 
 - `Rules\Package` checks, in this order: size, key ID (`Trust::RULE_KEYS`), Ed25519 signature over the compressed bytes,
   size of the JSON, format, version. The version must not be lower than any that was installed before or than
@@ -194,7 +194,7 @@ with another server, change the constants in `src/Connect/Trust.php`; there is n
 
 Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
 `towerhound_boot` (switches and the source of the visitor's address), `towerhound_blocks` (at most 1,000 blocked
-addresses and ranges), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
+addresses and ranges), `towerhound_firewall_rules` (rules of the last package, empty for the built-in ones), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
 screen in WordPress and for the one in the panel). They always exist, because
 WordPress asks the database for options it does not know. A clean request therefore causes no additional query;
 `tests/unit/BlocksTest.php` checks this, also with a full list. Settings, the allowlist and the current user are looked
@@ -233,17 +233,38 @@ from there to any server. `Support\Cloudflare` therefore looks up the DNS record
 only then does `Ip::client()` use `CF-Connecting-IP`. What counts is the address that is left after the proxies of the
 site are taken off the right end of the selected header, not `REMOTE_ADDR`.
 
+**Rules** are data: conditions with targets (`path`, `agent`, `query`, `body`), an optional field name and a pattern. How they are
+compared is part of the site protocol, and `InspectionTest` runs its test vectors. `Rules::built_in()` has the rules that come with the
+plugin. They have to be the same as those of the service at the time of a release, and `Trust::RULES_LOWEST` the first
+package that contains them. `Inspection` compares one request with the rules and knows nothing about WordPress.
+
+`RuleSet` keeps the rules of the last signed package ([above](#where-signatures-come-from)) in one autoloaded option, because reading and
+checking the package on every request would take too long. The option has a checksum. It is only written when a package
+arrives and by the daily event, and again after an update of the plugin or of PHP. The built-in rules are used when it
+is empty, damaged, older than `Trust::RULES_LOWEST` or without a single usable rule, and when its package is gone or signed with a
+key that the plugin does not trust any more. A package replaces the whole set, so a rule can also be turned off;
+`RuleSet::weakened()` is what the screens show about that.
+
+`Trial` runs every new pattern on texts of up to 64 KB that are made to keep it busy. A rule is left out if this PHP cannot read a
+pattern or if it takes more than 100 ms for one of them. If one is slow all the same, an inspection ends after 3 seconds.
+
 The time a pattern takes has to grow in step with the text; `FirewallRulesTest` measures all of them. At most 2 MB of
-text and 50,000 values of a request are looked at. The rest is let through and logged with the category `limit`.
+text, in all the forms in which it is compared, and 50,000 values of a request are looked at. The rest is let through and
+logged with the category `limit`.
+
+A rule with the action `log` never refuses. Its matches are logged with `log_only = 2`, once a minute for each address and rule.
+
+A top-level field with the name of a secret (`Rules::is_secret()`) is not looked at. Below another field such a value is compared, because
+whoever sends the request chooses the names, but what it holds is not logged.
 
 In log only mode (`firewall_log_only`) a match is logged with `log_only = 1` and let through. Blocked addresses are
 checked before that and stay in force.
 
 An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
-request, such as `body:comment`. The target is what `Firewall::TARGETS` (`rest_route`, `action`, …) say in the query and
-in the form fields: WordPress takes `rest_route` on every path. Field names are escaped (`Firewall::name()`) so that two
-names never look the same in the log. `Rules::match()` passes over a rule that is excepted and goes on with the next one, so an exception
-never hides another rule. The path is everything before the first `?`, compared as a whole and not parsed as a URL: the
+request, such as `body:comment`. For a rule with several conditions that is where the last one was met. The target is what `Firewall::TARGETS` (`rest_route`, `action`, …) say in the query and
+in the form fields: WordPress takes `rest_route` on every path. Field names are escaped (`Inspection::name()`) so that two
+names never look the same in the log. `Inspection` passes over a rule that is excepted and goes on, so an exception
+never hides another rule or the same attack in another field. The path is everything before the first `?`, compared as a whole and not parsed as a URL: the
 server runs `xmlrpc.php` for `//xmlrpc.php/contact/`, while `parse_url()` calls that the path `/contact/`. Entries whose
 path, target or field name was cut cannot become an exception, and neither can entries from before schema 10.
 
@@ -256,6 +277,7 @@ Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded o
 login guard), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
 `towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
+`towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),
 `towerhound_exceptions` (not autoloaded, read only after a rule matched). Firewall
 log entries are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
 expire.

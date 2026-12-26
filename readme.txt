@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.9.0
+Stable tag: 0.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
 * **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported. This also covers other copies of WordPress below your site, such as a staging copy.
-* **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked before you let it block, and an exception takes one click.
+* **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked before you let it block, and an exception takes one click. Connected sites get new firewall rules together with the signatures.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
@@ -42,7 +42,7 @@ Nothing is sent before you send the form with your email address or your key. Th
 
 * **When you connect the site:** your email address and the version of the terms you accepted, or your key; the address and language of the site; the versions of WordPress, PHP and TowerHound; a public key that the site makes for itself. The email address is used to send you the key and the link to confirm, and it becomes the login of your TowerHound account. While the site waits for the confirmation, it asks about once an hour whether you have confirmed, and every few seconds while the page is open.
 * **While the site is connected,** about every 15 minutes, after a scan and after changes you make in the plugin: the address and versions as above; the time, state and number of files of the last scan; the number of findings by severity, ignored findings and quarantined files; whether changes from the panel are allowed. The answer contains the plan and, with a paid plan, what you started in the panel.
-* **Once a day while the site is connected,** and when the answer to a report names a newer one: which signature set the site has. The answer contains the new set. It is a list of checksums, text samples and search patterns, never code that runs, and it is used only if it carries a valid signature of TowerHound.
+* **Once a day while the site is connected,** and when the answer to a report names a newer one: which signature set the site has. The answer contains the new set. It is a list of checksums, text samples, search patterns and firewall rules, never code that runs, and it is used only if it carries a valid signature of TowerHound.
 * **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
 * **Only with a paid plan, and only while someone in your account has the live traffic of this site open in the panel:** for each request that reaches WordPress the IP address of the visitor, the time, the method, the path, the status and whether TowerHound blocked it. Parts of a path that look like an ID, a token or an e-mail address are replaced before it is sent. Query strings, form fields, cookies, referrers and the browser are not sent. The sending stops at most 2 minutes after the screen is closed, and TowerHound deletes the requests within 48 hours. `define( 'TOWERHOUND_NO_PANEL_TRAFFIC', true );` in `wp-config.php` turns this off. If you use it, mention it in the privacy policy of your site.
 * **When you change the key:** the new key and the address of the site.
@@ -123,6 +123,12 @@ A connected site downloads them once a day, or earlier when there is a new set, 
 
 When a new set arrives, files that are known from the last scan are compared with it at once. New search patterns are applied with the next scan.
 
+= Where do the firewall rules come from? =
+
+The plugin comes with its own rules, so the firewall works without a key and without a connection. On a connected site the signed set described above also brings the current firewall rules, which take the place of the built-in ones. If a set is damaged, unsigned or older, or if TowerHound cannot be reached, the site goes on with the rules it has. Your exceptions stay.
+
+Each new rule is tried out on your server first. A rule that your version of PHP cannot use, or that would slow your site down, is left out. If a set turns off a built-in rule or lets it only record, **Firewall > Activity** names the rule and the set. **Firewall > Firewall settings** shows which set is in use.
+
 = Why is a file of a plugin or theme still reported? =
 
 Files that are identical to the release in the WordPress.org directory are not reported. A file is still checked like any other file when it differs from the original by a single byte, when it is not part of the release, when the directory does not have the plugin, theme or version (paid and custom ones, for example), or when WordPress.org could not be reached. A finding closes by itself with the next scan that can confirm the file.
@@ -182,6 +188,14 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.10.0 =
+* New: connected sites get new firewall rules together with the signatures, without an update of the plugin. Each set is signed; if one is damaged, unsigned or older, or cannot be downloaded, the site goes on with the rules it has. Exceptions also apply to the new rules.
+* New: a rule can only record what it finds. The firewall log shows such requests as "Recorded only".
+* New: **Firewall > Activity** names the rules that a set turned off or lets only record, and the version of the set. The details of a log entry show the title of the rule.
+* Security: the firewall looks at requests with comments in more than one way, so an attack cannot hide in or behind them, and it looks at the names of nested fields.
+* Fields with the name of a password or token below another field are checked now. What they hold is not recorded, and the firewall log no longer shows the values of such parameters in the address.
+* The rules for system commands and for paths that leave the site stop fewer harmless texts and find more ways to write an attack.
 
 = 0.9.0 =
 * New: **Log only** under **Firewall > Firewall settings** lets requests that look like an attack through and lists them as "Would have been blocked". It is off by default. Blocked addresses and login lockouts stay in force.
