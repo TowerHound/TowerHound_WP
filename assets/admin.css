@@ -493,6 +493,15 @@
 	gap: 8px;
 }
 
+.towerhound-admin .th-log-filter {
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--th-line);
+}
+
+.towerhound-admin .th-reason + .th-pill {
+	margin-top: 6px;
+}
+
 .towerhound-admin .th-app .th-chip {
 	display: inline-flex;
 	align-items: center;
@@ -1095,6 +1104,11 @@
 .towerhound-admin .th-table-blocks th:nth-child(2) { width: 22%; }
 .towerhound-admin .th-table-blocks th:nth-child(3) { width: 22%; }
 .towerhound-admin .th-table-blocks th:nth-child(4) { width: 16%; }
+.towerhound-admin .th-table-exceptions th:nth-child(1) { width: 20%; }
+.towerhound-admin .th-table-exceptions th:nth-child(2) { width: 24%; }
+.towerhound-admin .th-table-exceptions th:nth-child(3) { width: 30%; }
+.towerhound-admin .th-table-exceptions th:nth-child(4) { width: 14%; }
+.towerhound-admin .th-table-exceptions th:nth-child(5) { width: 12%; }
 .towerhound-admin .th-table-quarantine th:nth-child(1) { width: 48%; }
 .towerhound-admin .th-table-quarantine th:nth-child(2) { width: 22%; }
 .towerhound-admin .th-table-quarantine th:nth-child(3) { width: 16%; }
@@ -2281,12 +2295,14 @@
 
 	.towerhound-admin .th-table-traffic td:nth-child(3),
 	.towerhound-admin .th-table-blocks td:nth-child(1),
+	.towerhound-admin .th-table-exceptions td:nth-child(-n+3),
 	.towerhound-admin .th-table-quarantine td:nth-child(1) {
 		flex: 1 1 100%;
 	}
 
 	.towerhound-admin .th-table-traffic td:nth-child(5),
 	.towerhound-admin .th-table-blocks td:nth-child(4),
+	.towerhound-admin .th-table-exceptions td:nth-child(5),
 	.towerhound-admin .th-table-quarantine td:nth-child(4) {
 		margin-left: auto;
 	}

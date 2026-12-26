@@ -50,6 +50,7 @@ final class Settings {
 			'scan_exclude'           => array( 'wp-content/cache', 'wp-content/database', 'wp-content/debug.log' ),
 			'scan_max_file_mb'       => 2,
 			'firewall_enabled'       => true,
+			'firewall_log_only'      => false,
 			'login_guard_enabled'    => true,
 			'login_max_attempts'     => 5,
 			'login_window_minutes'   => 15,
@@ -128,6 +129,15 @@ final class Settings {
 	}
 
 	/**
+	 * Whether the request firewall runs, but lets through what it would block.
+	 *
+	 * @return bool
+	 */
+	public static function firewall_log_only() {
+		return self::firewall_active() && self::get( 'firewall_log_only' );
+	}
+
+	/**
 	 * Whether login protection runs: switched on and not disabled in wp-config.php.
 	 *
 	 * @return bool
@@ -199,6 +209,7 @@ final class Settings {
 					break;
 
 				case 'firewall_enabled':
+				case 'firewall_log_only':
 				case 'login_guard_enabled':
 				case 'keep_data_on_uninstall':
 					$clean[ $key ] = (bool) $value;

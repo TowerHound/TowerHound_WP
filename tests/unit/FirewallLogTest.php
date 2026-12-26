@@ -22,11 +22,15 @@ final class FirewallLogTest extends TestCase {
 	private $globals;
 
 	protected function setUp(): void {
-		$this->globals = array( $_GET, $_POST, $_SERVER );
+		require_once dirname( __DIR__ ) . '/option-stubs.php';
+		$this->globals         = array( $_GET, $_POST, $_SERVER );
+		$GLOBALS['wpdb']       = new TowerHound_Counting_Database();
+		$GLOBALS['th_options'] = array();
 	}
 
 	protected function tearDown(): void {
 		list( $_GET, $_POST, $_SERVER ) = $this->globals;
+		unset( $GLOBALS['wpdb'] );
 	}
 
 	/**

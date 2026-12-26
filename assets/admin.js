@@ -475,6 +475,8 @@
 		towerhound_allow_ip: '#th-requests',
 		towerhound_block_ip: '#th-requests, #th-traffic, #th-blocks',
 		towerhound_unblock_ip: '#th-requests, #th-traffic, #th-blocks',
+		towerhound_add_exception: '#th-requests',
+		towerhound_remove_exception: '#th-exceptions',
 		towerhound_clear_log: '#th-requests',
 		towerhound_unlock: '#th-lockouts',
 		towerhound_change_key: '#th-have-key summary'

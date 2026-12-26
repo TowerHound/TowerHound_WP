@@ -12,6 +12,7 @@ use TowerHound\Admin\Format;
 use TowerHound\Admin\Labels;
 use TowerHound\Admin\Ui;
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Support\Cloudflare;
@@ -21,7 +22,7 @@ use TowerHound\Support\Settings;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Blocked requests and lockouts, and the settings of both.
+ * The firewall log and lockouts, and the settings of both.
  */
 final class FirewallScreen {
 
@@ -33,10 +34,11 @@ final class FirewallScreen {
 	 */
 	public static function render() {
 		$views   = array(
-			''         => __( 'Activity', 'towerhound' ),
-			'live'     => __( 'Live traffic', 'towerhound' ),
-			'blocked'  => __( 'Blocked addresses', 'towerhound' ),
-			'settings' => __( 'Firewall settings', 'towerhound' ),
+			''           => __( 'Activity', 'towerhound' ),
+			'live'       => __( 'Live traffic', 'towerhound' ),
+			'blocked'    => __( 'Blocked addresses', 'towerhound' ),
+			'exceptions' => __( 'Exceptions', 'towerhound' ),
+			'settings'   => __( 'Firewall settings', 'towerhound' ),
 		);
 		$current = AdminPage::arg( 'view' );
 		$current = isset( $views[ $current ] ) ? $current : '';
@@ -55,6 +57,11 @@ final class FirewallScreen {
 			Ui::note( 'medium', __( 'Login protection is disabled by the TOWERHOUND_DISABLE_LOGIN_GUARD constant in wp-config.php.', 'towerhound' ) );
 		}
 
+		if ( 'settings' !== $current && Settings::firewall_log_only() ) {
+			echo '<div class="th-note" id="th-log-only">';
+			Ui::icon( 'medium', 20 );
+			echo '<p>' . esc_html__( 'The request firewall is in log only mode. Attacks are recorded, but not stopped.', 'towerhound' ) . ' <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-firewall_log_only' ) . '">' . esc_html__( 'Change', 'towerhound' ) . '</a></p></div>';
+		}
 		self::source_problem( 'settings' === $current );
 
 		switch ( $current ) {
@@ -63,6 +70,9 @@ final class FirewallScreen {
 				break;
 			case 'blocked':
 				BlocksScreen::render();
+				break;
+			case 'exceptions':
+				ExceptionsScreen::render();
 				break;
 			case 'settings':
 				self::settings();
@@ -106,6 +116,7 @@ final class FirewallScreen {
 
 		echo '<div class="th-grid"><div class="th-col-7"><section class="th-card th-stack th-stack-20"><p class="th-big"><b>' . esc_html( Format::number( $total ) ) . '</b> ' . esc_html( _n( 'request blocked in the last 24 hours', 'requests blocked in the last 24 hours', $total, 'towerhound' ) ) . '</p>';
 		Ui::hourly_chart( $bars, $since, 96 );
+		self::log_only_note( $since );
 		echo '</section></div><div class="th-col-5"><section class="th-card th-stack th-stack-16"><h2 class="th-h3">' . esc_html__( 'What was blocked', 'towerhound' ) . '</h2>';
 		if ( empty( $types ) ) {
 			echo '<p class="th-muted">' . esc_html__( 'Nothing in the last 24 hours. Attack types are listed here when something is blocked.', 'towerhound' ) . '</p>';
@@ -120,24 +131,72 @@ final class FirewallScreen {
 	}
 
 	/**
-	 * Prints the blocked requests. Everything in these rows was sent by the blocked client.
+	 * Prints how many requests were let through in log only mode. They are not part of the chart.
+	 *
+	 * @param int $since Unix time.
+	 */
+	public static function log_only_note( $since ) {
+		$count = Log::count_log_only( $since );
+		if ( $count > 0 || Settings::firewall_log_only() ) {
+			echo '<p class="th-muted"><b>' . esc_html( Format::number( $count ) ) . '</b> ' . esc_html( _n( 'request would have been blocked (log only mode)', 'requests would have been blocked (log only mode)', $count, 'towerhound' ) ) . '</p>';
+		}
+	}
+
+	/**
+	 * Prints the filter of the log. It is only there when the log only mode is or was in use.
+	 *
+	 * @param string $current Selected kind, see Log::KINDS.
+	 * @param string $search  Search.
+	 */
+	private static function filter( $current, $search ) {
+		$kinds = array(
+			''         => __( 'All', 'towerhound' ),
+			'blocked'  => __( 'Blocked', 'towerhound' ),
+			'log_only' => __( 'Would have been blocked', 'towerhound' ),
+		);
+		echo '<nav class="th-chips th-log-filter" aria-label="' . esc_attr__( 'Filter the log', 'towerhound' ) . '">';
+		foreach ( $kinds as $kind => $label ) {
+			$args = array(
+				's'   => $search,
+				'log' => $kind,
+			);
+			Ui::chip( AdminPage::url( 'firewall', $args ), $label, Log::count_requests( $search, $kind ), $kind === $current );
+		}
+		echo '</nav>';
+	}
+
+	/**
+	 * Prints the firewall log. Everything in these rows was sent by the client.
 	 */
 	private static function requests() {
 		$search = AdminPage::arg( 's' );
 		$show   = AdminPage::int_arg( 'show', self::ROWS );
-		$total  = Log::count_requests( $search );
-		$rows   = Log::requests( $show, $search );
+		$filter = AdminPage::arg( 'log' );
+		$filter = isset( Log::KINDS[ $filter ] ) ? $filter : '';
+		$total  = Log::count_requests( $search, $filter );
+		$rows   = Log::requests( $show, $search, $filter );
 		$any    = $total > 0 || '' !== $search;
 
-		echo '<section class="th-card th-card-list" id="th-requests"><div class="th-list-head"><h2 class="th-h3">' . esc_html__( 'Blocked requests', 'towerhound' ) . '</h2>';
+		echo '<section class="th-card th-card-list" id="th-requests"><div class="th-list-head"><h2 class="th-h3">' . esc_html__( 'Firewall log', 'towerhound' ) . '</h2>';
 		if ( $any ) {
-			Ui::search( 'th-search', __( 'Search by IP or address', 'towerhound' ), $search, array( 'tab' => 'firewall' ) );
+			$args = array(
+				'tab' => 'firewall',
+				'log' => $filter,
+			);
+			Ui::search( 'th-search', __( 'Search by IP or address', 'towerhound' ), $search, $args );
 		}
 		echo '</div>';
+		if ( '' !== $filter || Log::count_requests( '', 'log_only' ) > 0 ) {
+			self::filter( $filter, $search );
+		}
 
 		if ( empty( $rows ) ) {
 			if ( '' !== $search ) {
-				Ui::nothing( __( 'No blocked requests match', 'towerhound' ), __( 'Try part of an IP address or of a page address.', 'towerhound' ) );
+				Ui::nothing( __( 'No requests match', 'towerhound' ), __( 'Try part of an IP address or of a page address.', 'towerhound' ) );
+			} elseif ( '' !== $filter ) {
+				Ui::nothing( __( 'No requests of this kind', 'towerhound' ) );
+			} elseif ( Settings::firewall_log_only() ) {
+				Ui::nothing( __( 'Nothing recorded yet', 'towerhound' ), __( 'Requests that the firewall would stop are listed here with the time, the address and the reason.', 'towerhound' ) );
 			} elseif ( Settings::firewall_active() ) {
 				Ui::nothing( __( 'No blocked requests yet', 'towerhound' ), __( 'The firewall is on. Requests it stops are listed here with the time, the address and the reason.', 'towerhound' ) );
 			} else {
@@ -147,7 +206,8 @@ final class FirewallScreen {
 			return;
 		}
 
-		$allowed = (array) Settings::get( 'allowlist_ips' );
+		$allowed    = (array) Settings::get( 'allowlist_ips' );
+		$exceptions = Exceptions::all();
 		echo '<table class="th-table th-table-requests"><thead><tr><th scope="col">' . esc_html__( 'Time', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'IP address', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Reason', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Request', 'towerhound' ) . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__( 'Action', 'towerhound' ) . '</span></th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			$time = (int) $row['created_at'];
@@ -155,6 +215,7 @@ final class FirewallScreen {
 			echo '<td><span class="th-mono">' . esc_html( $row['ip'] ) . '</span></td><td>';
 			self::reason( $row );
 			echo '</td><td><span class="th-mono th-mono-muted">' . esc_html( trim( $row['method'] . ' ' . $row['uri'] ) ) . '</span></td><td class="th-end"><div class="th-row-actions">';
+			ExceptionsScreen::button( $row, $exceptions );
 			BlocksScreen::button( $row['ip'], '' );
 			if ( ! Ip::in_ranges( $row['ip'], $allowed ) && '' === Blocks::find( $row['ip'] ) ) {
 				Ui::form( 'allow_ip', 'towerhound_allow_' . $row['ip'], array( 'ip' => $row['ip'] ) );
@@ -173,12 +234,13 @@ final class FirewallScreen {
 		$text .= ' ' . __( 'A blocked address gets at most one entry per minute.', 'towerhound' );
 		echo '<div class="th-list-foot"><p>' . esc_html( $text ) . '</p><div class="th-actions">';
 		Ui::form( 'clear_log', 'towerhound_clear_log' );
-		echo '<button type="submit" class="th-btn th-btn-small th-btn-plain" data-th-confirm="' . esc_attr__( 'Delete all blocked requests?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'This empties the log and the chart. It cannot be undone.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Clear log', 'towerhound' ) . '">' . esc_html__( 'Clear log', 'towerhound' ) . '</button></form>';
+		echo '<button type="submit" class="th-btn th-btn-small th-btn-plain" data-th-confirm="' . esc_attr__( 'Clear the firewall log?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'This empties the log and the chart. Exceptions stay. It cannot be undone.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Clear log', 'towerhound' ) . '">' . esc_html__( 'Clear log', 'towerhound' ) . '</button></form>';
 		if ( $total > $show ) {
 			$url = AdminPage::url(
 				'firewall',
 				array(
 					's'    => $search,
+					'log'  => $filter,
 					'show' => $show + self::MORE,
 				)
 			);
@@ -188,7 +250,7 @@ final class FirewallScreen {
 	}
 
 	/**
-	 * Prints why a request was blocked. The details open on click.
+	 * Prints why a request was blocked or recorded. The details open on click.
 	 *
 	 * @param array $row Log entry.
 	 */
@@ -209,6 +271,9 @@ final class FirewallScreen {
 			echo '<dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( $value ) . '</dd>';
 		}
 		echo '</dl></details>';
+		if ( $row['log_only'] ) {
+			Ui::pill( 'info', __( 'Would have been blocked', 'towerhound' ) );
+		}
 	}
 
 	/**
@@ -256,6 +321,9 @@ final class FirewallScreen {
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Requests', 'towerhound' ) . '</h2>';
 		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ), false );
 		Ui::toggle( 'firewall_enabled', $s['firewall_enabled'] );
+		Ui::row_end();
+		Ui::row( 'firewall_log_only', __( 'Log only', 'towerhound' ), __( 'Lets these requests through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Blocked addresses and login lockouts stay in force.', 'towerhound' ), false );
+		Ui::toggle( 'firewall_log_only', $s['firewall_log_only'] );
 		Ui::row_end();
 		echo '</section>';
 

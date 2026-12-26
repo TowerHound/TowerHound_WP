@@ -36,6 +36,9 @@ function wp_send_json_error( $data, $status = 200 ) {
 function wp_die( $text, $status = 500 ) {
 	throw new TowerHound_Request_Ended( 'die ' . $status );
 }
+function sanitize_key( $key ) {
+	return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) );
+}
 function absint( $value ) {
 	return abs( (int) $value );
 }

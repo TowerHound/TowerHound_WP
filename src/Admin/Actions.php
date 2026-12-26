@@ -11,6 +11,7 @@ use TowerHound\Connect\Connection;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Sync;
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
@@ -36,7 +37,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'clear_log', 'unlock', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect' );
 
 	/**
 	 * Actions after which the panel shows something different.
@@ -64,33 +65,40 @@ final class Actions {
 	 */
 	public static function messages() {
 		return array(
-			'saved'            => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
-			'scan_started'     => array( 'ok', __( 'Scan started.', 'towerhound' ) ),
-			'scan_running'     => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
-			'scan_cancel'      => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
-			'scan_no_key'      => array( 'error', __( 'Scans need a free TowerHound key. Connect the site on the dashboard first.', 'towerhound' ) ),
-			'scan_over'        => array( 'ok', __( 'The scan had already ended.', 'towerhound' ) ),
-			'ignored'          => array( 'ok', __( 'Finding ignored. It comes back if the file changes.', 'towerhound' ) ),
-			'restored'         => array( 'ok', __( 'Finding restored to the open list.', 'towerhound' ) ),
-			'finding_missing'  => array( 'error', __( 'This finding no longer exists.', 'towerhound' ) ),
-			'recheck_open'     => array( 'ok', __( 'File checked again. The finding still applies.', 'towerhound' ) ),
-			'recheck_resolved' => array( 'ok', __( 'File checked again. The problem is gone, so the finding was closed.', 'towerhound' ) ),
-			'recheck_unknown'  => array( 'error', __( 'The file could not be checked completely, so the finding stays as it is. The web server cannot read the file, the WordPress.org checksums could not be loaded, or the signature that found it gave up or is not part of your current set.', 'towerhound' ) ),
-			'ip_allowed'       => array( 'ok', __( 'Address added to the always allowed addresses.', 'towerhound' ) ),
-			'ip_failed'        => array( 'error', __( 'The address could not be added. The list may be full.', 'towerhound' ) ),
-			'ip_blocked'       => array( 'ok', __( 'Address blocked. You can remove the block under Blocked addresses.', 'towerhound' ) ),
-			'ip_unblocked'     => array( 'ok', __( 'Block removed.', 'towerhound' ) ),
-			'block_failed'     => array( 'error', __( 'Nothing was changed, because the database did not accept it. Try again.', 'towerhound' ) ),
-			'block_missing'    => array( 'error', __( 'This block no longer exists.', 'towerhound' ) ),
+			'saved'             => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
+			'scan_started'      => array( 'ok', __( 'Scan started.', 'towerhound' ) ),
+			'scan_running'      => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
+			'scan_cancel'       => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
+			'scan_no_key'       => array( 'error', __( 'Scans need a free TowerHound key. Connect the site on the dashboard first.', 'towerhound' ) ),
+			'scan_over'         => array( 'ok', __( 'The scan had already ended.', 'towerhound' ) ),
+			'ignored'           => array( 'ok', __( 'Finding ignored. It comes back if the file changes.', 'towerhound' ) ),
+			'restored'          => array( 'ok', __( 'Finding restored to the open list.', 'towerhound' ) ),
+			'finding_missing'   => array( 'error', __( 'This finding no longer exists.', 'towerhound' ) ),
+			'recheck_open'      => array( 'ok', __( 'File checked again. The finding still applies.', 'towerhound' ) ),
+			'recheck_resolved'  => array( 'ok', __( 'File checked again. The problem is gone, so the finding was closed.', 'towerhound' ) ),
+			'recheck_unknown'   => array( 'error', __( 'The file could not be checked completely, so the finding stays as it is. The web server cannot read the file, the WordPress.org checksums could not be loaded, or the signature that found it gave up or is not part of your current set.', 'towerhound' ) ),
+			'ip_allowed'        => array( 'ok', __( 'Address added to the always allowed addresses.', 'towerhound' ) ),
+			'ip_failed'         => array( 'error', __( 'The address could not be added. The list may be full.', 'towerhound' ) ),
+			'ip_blocked'        => array( 'ok', __( 'Address blocked. You can remove the block under Blocked addresses.', 'towerhound' ) ),
+			'ip_unblocked'      => array( 'ok', __( 'Block removed.', 'towerhound' ) ),
+			'block_failed'      => array( 'error', __( 'Nothing was changed, because the database did not accept it. Try again.', 'towerhound' ) ),
+			'block_missing'     => array( 'error', __( 'This block no longer exists.', 'towerhound' ) ),
 			/* translators: 1: largest IPv4 range, 2: largest IPv6 range. */
-			'block_invalid'    => array( 'error', sprintf( __( 'Enter an IP address such as 203.0.113.7 or a range such as 203.0.113.0/24. The largest ranges are %1$s for IPv4 and %2$s for IPv6.', 'towerhound' ), '/' . Blocks::MIN_BITS_IPV4, '/' . Blocks::MIN_BITS_IPV6 ) ),
-			'block_self'       => array( 'error', __( 'Not blocked: this is your own address, or your address is in this range.', 'towerhound' ) ),
-			'block_server'     => array( 'error', __( 'Not blocked: this is the address of your site itself, or it is in this range. WordPress and TowerHound send requests from it.', 'towerhound' ) ),
-			'block_allowed'    => array( 'error', __( 'Not blocked: this is on the list of always allowed addresses. Remove it under Firewall settings first.', 'towerhound' ) ),
+			'block_invalid'     => array( 'error', sprintf( __( 'Enter an IP address such as 203.0.113.7 or a range such as 203.0.113.0/24. The largest ranges are %1$s for IPv4 and %2$s for IPv6.', 'towerhound' ), '/' . Blocks::MIN_BITS_IPV4, '/' . Blocks::MIN_BITS_IPV6 ) ),
+			'block_self'        => array( 'error', __( 'Not blocked: this is your own address, or your address is in this range.', 'towerhound' ) ),
+			'block_server'      => array( 'error', __( 'Not blocked: this is the address of your site itself, or it is in this range. WordPress and TowerHound send requests from it.', 'towerhound' ) ),
+			'block_allowed'     => array( 'error', __( 'Not blocked: this is on the list of always allowed addresses. Remove it under Firewall settings first.', 'towerhound' ) ),
 			/* translators: %s: number of addresses. */
-			'block_full'       => array( 'error', sprintf( __( 'Not blocked: the list is full (%s). Remove blocks you no longer need, or block a range instead of single addresses.', 'towerhound' ), Blocks::MAX ) ),
-			'log_cleared'      => array( 'ok', __( 'Blocked requests deleted.', 'towerhound' ) ),
-			'unlocked'         => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
+			'block_full'        => array( 'error', sprintf( __( 'Not blocked: the list is full (%s). Remove blocks you no longer need, or block a range instead of single addresses.', 'towerhound' ), Blocks::MAX ) ),
+			'exception_added'   => array( 'ok', __( 'Exception added. You can remove it under Exceptions.', 'towerhound' ) ),
+			'exception_removed' => array( 'ok', __( 'Exception removed.', 'towerhound' ) ),
+			'exception_failed'  => array( 'error', __( 'Nothing was changed, because the database did not accept it. Try again.', 'towerhound' ) ),
+			'exception_missing' => array( 'error', __( 'This exception no longer exists.', 'towerhound' ) ),
+			'exception_unclear' => array( 'error', __( 'No exception was added. The log entry no longer exists or does not hold the complete path and field name.', 'towerhound' ) ),
+			/* translators: %s: number of exceptions. */
+			'exception_full'    => array( 'error', sprintf( __( 'No exception was added: the list is full (%s). Remove exceptions you no longer need.', 'towerhound' ), Exceptions::MAX ) ),
+			'log_cleared'       => array( 'ok', __( 'Firewall log cleared.', 'towerhound' ) ),
+			'unlocked'          => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
 		) + self::repair_messages() + self::connect_messages();
 	}
 
@@ -251,6 +259,7 @@ final class Actions {
 			Settings::update(
 				array(
 					'firewall_enabled'      => $checked( 'firewall_enabled' ),
+					'firewall_log_only'     => $checked( 'firewall_log_only' ),
 					'login_guard_enabled'   => $checked( 'login_guard_enabled' ),
 					'login_max_attempts'    => $text( 'login_max_attempts' ),
 					'login_window_minutes'  => $text( 'login_window_minutes' ),
@@ -369,6 +378,30 @@ final class Actions {
 		$range = self::posted_ip();
 		self::guard( 'towerhound_unblock_' . $range );
 		return self::outcome( 'firewall', Blocks::remove( $range ), self::view_args() );
+	}
+
+	/**
+	 * Makes an exception from a log entry. Rule, path and field come from the log, not from the browser.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function add_exception() {
+		$id = self::posted_id();
+		self::guard( 'towerhound_add_exception_' . $id );
+		$row  = Log::get( $id );
+		$item = $row ? Exceptions::from_entry( $row ) : null;
+		return self::outcome( 'firewall', $item ? Exceptions::add( $item ) : 'exception_unclear' );
+	}
+
+	/**
+	 * Removes an exception.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function remove_exception() {
+		$key = isset( $_POST['key'] ) && is_string( $_POST['key'] ) ? sanitize_key( wp_unslash( $_POST['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- part of the nonce action that is verified next.
+		self::guard( 'towerhound_remove_exception_' . $key );
+		return self::outcome( 'firewall', Exceptions::remove( $key ), wp_doing_ajax() ? array() : array( 'view' => 'exceptions' ) );
 	}
 
 	/**
