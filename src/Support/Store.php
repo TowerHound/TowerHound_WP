@@ -29,7 +29,7 @@ final class Store {
 	 */
 	public static function get( $name ) {
 		global $wpdb;
-		$table = Schema::table( 'store' );
+		$table = esc_sql( Schema::table( 'store' ) );
 		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT value FROM {$table} WHERE name = %s AND (expires_at = 0 OR expires_at > %d)", $name, time() ) );
 	}
 
@@ -66,13 +66,13 @@ final class Store {
 		if ( $old === $new_value ) {
 			return self::get( $name ) === $old; // The database does not count a row that stays the same.
 		}
-		$table = Schema::table( 'store' );
+		$table = esc_sql( Schema::table( 'store' ) );
 		$sql   = '' === $old
 			? $wpdb->prepare( "INSERT IGNORE INTO {$table} (name, value, expires_at) VALUES (%s, %s, 0)", $name, $new_value )
 			: $wpdb->prepare( "UPDATE {$table} SET value = %s WHERE name = %s AND MD5(value) = %s", $new_value, $name, md5( $old ) ); // The column ignores upper and lower case, key pairs do not.
 		// When a query fails, WordPress writes all of it to the error log. This one can contain the private key of the site.
 		$was_quiet = $wpdb->suppress_errors( true );
-		$changed   = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
+		$changed   = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- prepared above.
 		$wpdb->suppress_errors( $was_quiet );
 		return 1 === (int) $changed;
 	}
@@ -98,7 +98,7 @@ final class Store {
 	 */
 	public static function count( $name, $limit, $expires_at ) {
 		global $wpdb;
-		$table = Schema::table( 'store' );
+		$table = esc_sql( Schema::table( 'store' ) );
 		self::prune();
 		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$table} (name, value, expires_at) VALUES (%s, '0', %d)", $name, $expires_at ) );
 		return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET value = value + 1, expires_at = %d WHERE name = %s AND value + 0 < %d", $expires_at, $name, $limit ) );
@@ -109,7 +109,7 @@ final class Store {
 	 */
 	private static function prune() {
 		global $wpdb;
-		$table = Schema::table( 'store' );
+		$table = esc_sql( Schema::table( 'store' ) );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE expires_at > 0 AND expires_at <= %d", time() ) );
 	}
 }

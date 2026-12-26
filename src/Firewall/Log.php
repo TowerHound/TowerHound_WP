@@ -145,7 +145,7 @@ final class Log {
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$which = self::KINDS[ $kind ];
 		$like  = '%' . $wpdb->esc_like( $search ) . '%';
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s) ORDER BY id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s) ORDER BY id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- KINDS is a constant.
 	}
 
 	/**
@@ -160,7 +160,7 @@ final class Log {
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$which = self::KINDS[ $kind ];
 		$like  = '%' . $wpdb->esc_like( $search ) . '%';
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s)", $like, $like ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s)", $like, $like ) ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- KINDS is a constant.
 	}
 
 	/**
