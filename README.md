@@ -251,10 +251,12 @@ instead. An inspection looks at the clock between the patterns and ends after 3 
 so `Trial` has to find the slow ones.
 
 The time a pattern takes has to grow in step with the text; `FirewallRulesTest` measures all of them. At most 2 MB of
-text, in all the forms in which it is compared, and 50,000 values of a request are looked at. The rest is let through and
+text, in all the forms in which it is compared, and 50,000 values of a request are looked at. `Rules::find()` raises
+`pcre.backtrack_limit` for a long text on which a pattern gave up, where the host allows `ini_set()`. The rest is let through and
 logged with the category `limit`.
 
-A rule with the action `log` never refuses. Its matches are logged with `log_only = 2`, once a minute for each address and rule.
+A rule with the action `log` never refuses. Its matches are logged with `log_only = 2`. Like requests of the category `limit` they are logged once a minute for each address, rule
+and target (path, `rest_route`, `action` and the like), and at most 10 times a minute for each address and rule.
 
 A top-level field with the name of a secret (`Rules::is_secret()`) is not looked at. Below another field such a value is compared, because
 whoever sends the request chooses the names, but what it holds is not logged.

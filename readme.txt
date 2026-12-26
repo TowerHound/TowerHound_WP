@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.10.0
+Stable tag: 0.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -188,6 +188,13 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.10.1 =
+* Security: a script in an HTML attribute can no longer hide behind a very long text in front of it.
+* Security: the short form of a PHP tag is found at the start of large encoded files as well.
+* The log shows every path to which an address sends requests that are too large to check completely, up to 10 a minute. Before, it showed one request a minute.
+* A visitor's address is recognized if the proxy adds the port to it.
+* A new firewall rule that is very slow on your server is refused sooner. It could keep the site from getting newer rules.
 
 = 0.10.0 =
 * New: connected sites get new firewall rules together with the signatures, without an update of the plugin. Each set is signed; if one is damaged, unsigned or older, or cannot be downloaded, the site goes on with the rules it has. Exceptions also apply to the new rules.
