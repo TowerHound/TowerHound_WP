@@ -208,6 +208,17 @@ final class RulesTest extends TestCase {
 		$this->assertFalse( get_option( RuleStore::OPTION ) );
 	}
 
+	public function test_the_license_text_has_to_be_plain_text() {
+		$this->assertSame( '', RuleStore::install( self::package(), self::keys() ) );
+		foreach ( array( "Some <?php license", "Some\0license", "Some \x1B[2J" ) as $license ) {
+			$this->assertSame( 'unreadable', RuleStore::install( self::package( array( 'version' => self::NEW_VERSION + 1, 'license' => $license ) ), self::keys() ) );
+			$this->assertSame( self::NEW_VERSION, self::version_in_use() );
+		}
+		$text = "Database license \u{a9} 2026\r\n\tTerms\f\n";
+		$this->assertSame( '', RuleStore::install( self::package( array( 'version' => self::NEW_VERSION + 1, 'license' => $text ) ), self::keys() ) );
+		$this->assertSame( $text, file_get_contents( self::dir() . '/license.txt' ) );
+	}
+
 	public function test_a_package_that_cannot_be_written_is_not_taken_over() {
 		RuleStore::install( self::package(), self::keys() );
 		$file = self::dir() . '/' . RuleStore::FILE;

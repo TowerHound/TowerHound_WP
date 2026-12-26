@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -182,6 +182,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.9.1 =
+* Data received from WordPress.org and TowerHound is validated before it is stored: file paths and checksums of WordPress, plugins and themes, error codes and dates of the connection, and the license text of a signature package. What is not valid is dropped.
 
 = 0.9.0 =
 * New: **Log only** under **Firewall > Firewall settings** lets requests that look like an attack through and lists them as "Would have been blocked". It is off by default. Blocked addresses and login lockouts stay in force.

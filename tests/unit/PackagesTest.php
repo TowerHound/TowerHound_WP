@@ -179,6 +179,67 @@ final class PackagesTest extends TestCase {
 		$this->assertSame( PackageChecksums::FAILED, PackageChecksums::parse( '{"files":[]}' ) );
 	}
 
+	/**
+	 * Paths and whether they can be in a package.
+	 *
+	 * @return array[]
+	 */
+	public function package_paths() {
+		return array(
+			array( 'sample.php', true ),
+			array( '0', true ),
+			array( '.htaccess', true ),
+			array( 'js/jquery..min.js', true ),
+			array( 'lib/v1./load.php', true ),
+			array( "templates/It's (new) & \u{e7}ay+100%25@2x~1,2.php", true ),
+			array( '', false ),
+			array( 'src/', false ),
+			array( 'src//two.php', false ),
+			array( './two.php', false ),
+			array( '../two.php', false ),
+			array( 'src/../../../wp-config.php', false ),
+			array( 'src/..', false ),
+			array( '/etc/passwd', false ),
+			array( 'C:/two.php', false ),
+			array( 'src\\two.php', false ),
+			array( 'phar://src/two.php', false ),
+			array( 'src/<script>alert(1)</script>.php', false ),
+			array( 'src/"onclick=.php', false ),
+			array( "src/two.php\n", false ),
+			array( "src/two.php\0.png", false ),
+			array( "src/\xFF.php", false ),
+			array( str_repeat( 'a', 1021 ) . '.php', false ),
+		);
+	}
+
+	/**
+	 * @dataProvider package_paths
+	 */
+	public function test_paths_that_a_package_may_have( $path, $is_valid ) {
+		$this->assertSame( $is_valid, PackageChecksums::is_path( $path ) );
+	}
+
+	public function test_only_valid_paths_of_a_checksum_list_are_stored() {
+		require_once dirname( __DIR__ ) . '/repair-stubs.php';
+		$sum   = str_repeat( 'a', 64 );
+		$files = array();
+		foreach ( $this->package_paths() as list( $path, $is_valid ) ) {
+			if ( preg_match( '//u', $path ) ) {
+				$files[ $path ] = array( 'sha256' => $sum );
+			}
+		}
+		$GLOBALS['th_site'] = array(
+			'asked'      => array(),
+			'downloads'  => array( PackageChecksums::PLUGIN_ENDPOINT . 'paths/1.0.json' => json_encode( array( 'files' => $files, 'plugin' => '<b>x</b>' ) ) ),
+			'transients' => array(),
+		);
+		PackageChecksums::fetch( Packages::PLUGIN, 'paths', '1.0', 5 );
+		$this->assertSame(
+			array( array( 'sample.php', '.htaccess', 'js/jquery..min.js', 'lib/v1./load.php', "templates/It's (new) & \u{e7}ay+100%25@2x~1,2.php" ) ),
+			array_map( 'array_keys', array_values( $GLOBALS['th_site']['transients'] ) )
+		);
+	}
+
 	public function test_theme_package() {
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			$this->markTestSkipped( 'The zip extension is not installed.' );
@@ -189,6 +250,8 @@ final class PackagesTest extends TestCase {
 		$zip->addFromString( 'sample/functions.php', '<?php' );
 		$zip->addFromString( 'sample/screenshot.png', 'png' );
 		$zip->addFromString( 'other/functions.php', '<?php' );
+		$zip->addFromString( 'sample/../../evil.php', '<?php' );
+		$zip->addFromString( 'sample/<b>.php', '<?php' );
 		$zip->close();
 
 		$this->assertSame( array( 'functions.php' => array( hash( 'sha256', '<?php' ) ) ), PackageChecksums::hash_zip( $file, 'sample' ) );
