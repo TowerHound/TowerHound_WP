@@ -260,6 +260,9 @@ final class Actions {
 				array(
 					'firewall_enabled'      => $checked( 'firewall_enabled' ),
 					'firewall_log_only'     => $checked( 'firewall_log_only' ),
+					'rate_limit_enabled'    => $checked( 'rate_limit_enabled' ),
+					'rate_limit_requests'   => $text( 'rate_limit_requests' ),
+					'rate_limit_minutes'    => $text( 'rate_limit_minutes' ),
 					'login_guard_enabled'   => $checked( 'login_guard_enabled' ),
 					'login_max_attempts'    => $text( 'login_max_attempts' ),
 					'login_window_minutes'  => $text( 'login_window_minutes' ),

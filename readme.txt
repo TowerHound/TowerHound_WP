@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.10.0
+Stable tag: 0.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported. This also covers other copies of WordPress below your site, such as a staging copy.
 * **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked before you let it block, and an exception takes one click. Connected sites get new firewall rules together with the signatures.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
+* **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. You choose how many and how long. Off by default.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
@@ -69,7 +70,7 @@ WordPress.org is run by the WordPress project: [privacy policy](https://wordpres
 
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page. For a change from the panel there is no login; `wp-admin/admin-ajax.php` is opened instead.
 
-The firewall log stays in the database of your site, and so does the live traffic you watch in WordPress. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
+The firewall log stays in the database of your site, and so do the live traffic you watch in WordPress and the addresses that the request limit counts. The daily cleanup deletes such an address when its time is over. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
 == Installation ==
 
@@ -87,7 +88,7 @@ If you lock yourself out, add one of these lines to `wp-config.php`:
 `define( 'TOWERHOUND_DISABLE_LOGIN_GUARD', true );`
 `define( 'TOWERHOUND_DISABLE_FIREWALL', true );`
 
-The second line also suspends blocked addresses.
+The second line also suspends blocked addresses and the request limit.
 
 = WP-CLI =
 
@@ -147,6 +148,16 @@ Open **Firewall > Activity**, find the request and press **Add exception**. From
 
 If you want to see first what the firewall would stop on your site, switch on **Log only** under **Firewall > Firewall settings**. Requests that look like an attack are then let through and listed as "Would have been blocked". Addresses you blocked and login lockouts stay in force. Remember to switch it off again: in this mode the firewall does not stop attacks.
 
+= How does the request limit work? =
+
+It is off until you switch it on under **Firewall > Firewall settings**. TowerHound then counts the requests of each address. An address that sends more than the number you set within a minute gets the answer "429 Too Many Requests" for the time you set, and **Firewall > Activity** lists it with the reason "Too many requests". In the **Log only** mode it is listed, but not refused. An IPv6 network (/64) counts as one address, because whoever has it can use any address in it.
+
+Logged-in administrators, always allowed addresses, the addresses of your server and those of internal networks are not limited. Behind Cloudflare or a proxy the address of the visitor counts, see below. Visitors in the same office share an address, so do not set the limit too low, and try it in the **Log only** mode first. If a service calls your site very often, for example a payment provider or a tool that fills your page cache from outside, add its address to the always allowed ones.
+
+Only requests that reach WordPress are counted. A page from a page cache or a CDN, an image or another file that the web server sends by itself is not. The limit relieves WordPress, but it does not replace the protection against large attacks at your host or CDN.
+
+With a persistent object cache (Redis, Memcached) the counts are kept there. Without one, each counted request writes one row to the database, which needs MySQL or MariaDB. An address that is refused causes no further writing.
+
 = What does the live traffic record? =
 
 The time, IP address, method, path, status and browser of each request that reaches WordPress. Query strings, form fields, cookies and referrers are never recorded, and parts of a path that look like an ID, a token or an e-mail address are replaced. Nothing is recorded unless an administrator has the **Live traffic** screen open, or someone in your account has it open in the panel (paid plan): the recording stops at most 2 minutes after the screen is closed or hidden, and the requests are deleted within 48 hours. The deletion relies on WP-Cron, which runs when your site gets visits. Requests recorded for the panel are also sent to TowerHound, see "External services".
@@ -188,6 +199,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.11.0 =
+* New: **Request limit** under **Firewall > Firewall settings** makes an address wait when it sends too many requests in a minute. The number of requests and the time are up to you. It is off by default. Logged-in administrators, always allowed addresses and the site itself are not limited, and the **Log only** mode applies to it as well.
 
 = 0.10.0 =
 * New: connected sites get new firewall rules together with the signatures, without an update of the plugin. Each set is signed; if one is damaged, unsigned or older, or cannot be downloaded, the site goes on with the rules it has. Exceptions also apply to the new rules.

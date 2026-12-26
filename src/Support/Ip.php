@@ -89,6 +89,17 @@ final class Ip {
 	}
 
 	/**
+	 * Writes an IPv4 address that a server names in its IPv6 form ("::ffff:192.0.2.7") the usual way.
+	 *
+	 * @param string $ip IP address or empty.
+	 * @return string Any other value as it is.
+	 */
+	public static function unmap( $ip ) {
+		$packed = (string) @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
+		return 16 === strlen( $packed ) && 0 === strpos( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ? inet_ntop( substr( $packed, 12 ) ) : $ip;
+	}
+
+	/**
 	 * Address that the first proxy of the site, or the server itself, was asked from.
 	 *
 	 * Every proxy adds the address that asked it to the right of the X-Forwarded-For header. What is left of the first

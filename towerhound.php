@@ -3,7 +3,7 @@
  * Plugin Name:       TowerHound
  * Plugin URI:        https://github.com/TowerHound/TowerHound_WP
  * Description:       Malware scanning, changed file detection and a basic firewall for WordPress.
- * Version:           0.10.0
+ * Version:           0.11.0
  * Requires at least: 4.7
  * Requires PHP:      7.3
  * Author:            TowerHound
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TOWERHOUND_VERSION', '0.10.0' );
+define( 'TOWERHOUND_VERSION', '0.11.0' );
 define( 'TOWERHOUND_FILE', __FILE__ );
 define( 'TOWERHOUND_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TOWERHOUND_MIN_PHP', '7.3' );

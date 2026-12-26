@@ -18,13 +18,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '11';
+	const VERSION        = '12';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
 	 * Short table names, without the WordPress prefix.
 	 */
-	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic', 'quarantine', 'commands', 'store' );
+	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic', 'quarantine', 'commands', 'store', 'rates' );
 
 	/**
 	 * Returns the full table name.
@@ -223,6 +223,14 @@ final class Schema {
   value text NOT NULL,
   expires_at bigint(20) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY  (name)
+) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['rates']} (
+  address varchar(45) NOT NULL,
+  hits int(10) unsigned NOT NULL DEFAULT 0,
+  ends_at bigint(20) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY  (address),
+  KEY ends_at (ends_at)
 ) $charset;";
 
 		dbDelta( $sql );

@@ -49,7 +49,7 @@ src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
-src/Firewall/         request rules, request inspection, exceptions, blocked addresses, log, live traffic
+src/Firewall/         request rules, request inspection, exceptions, blocked addresses, request limit, log, live traffic
 src/Login/            failed login counter and lockouts
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
@@ -259,7 +259,7 @@ A rule with the action `log` never refuses. Its matches are logged with `log_onl
 A top-level field with the name of a secret (`Rules::is_secret()`) is not looked at. Below another field such a value is compared, because
 whoever sends the request chooses the names, but what it holds is not logged.
 
-In log only mode (`firewall_log_only`) a match is logged with `log_only = 1` and let through. Blocked addresses are
+In log only mode (`firewall_log_only`) a match, or a request over the limit, is logged with `log_only = 1` and let through. Blocked addresses are
 checked before that and stay in force.
 
 An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
@@ -270,13 +270,28 @@ never hides another rule or the same attack in another field. The path is everyt
 server runs `xmlrpc.php` for `//xmlrpc.php/contact/`, while `parse_url()` calls that the path `/contact/`. Entries whose
 path, target or field name was cut cannot become an exception, and neither can entries from before schema 10.
 
+**Request limit** (`RateLimit`, off by default). The count of a request runs after the check for blocked addresses and before the
+inspection, so a flood does not reach the rules. `towerhound_boot` holds the limit, so nothing is read while it is off. An address
+over the limit gets 429 with `Retry-After` for the time that was set; more requests do not extend it. Who is exempt (administrators
+with `manage_options`, the allowlist, `Ip::own()`) is only looked up for addresses over the limit. Internal addresses are never
+counted: when a proxy next to the web server is not configured, they stand for every visitor. IPv6 is counted by /64.
+
+- With a persistent object cache (`wp_using_ext_object_cache()`) the counts are in the group `towerhound_rate`, and there is no query. When the cache
+  cannot count, the table is used. A drop-in that says it is persistent but lost its server counts from 1 on every request, so nobody is limited.
+- Without one, a request costs one `INSERT … ON DUPLICATE KEY UPDATE` on `th_rates`, and the count comes back through `LAST_INSERT_ID()`. The
+  count stops one above the first refused request, so the row of a refused address stays the same and InnoDB writes nothing.
+  The statement needs MySQL or MariaDB. When it fails, the request goes on.
+- One of 200 counted requests deletes up to 2,000 rows whose time is over, the daily event deletes the rest.
+
+A request that does not reach PHP, such as a page from a page cache, is not counted.
+
 ### Data
 
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
-`quarantine`, `commands`, `store` (connection: state, site ID, private key of the site, registered address, plan;
+`quarantine`, `commands`, `rates` (address, count and end of the request limit), `store` (connection: state, site ID, private key of the site, registered address, plan;
 password confirmations).
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
-login guard), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
+login guard, and the request limit), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
 `towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
 `towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),

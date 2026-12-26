@@ -13,15 +13,17 @@ use TowerHound\Support\Settings;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Refuses blocked addresses, inspects the other requests and blocks the ones that carry known attack patterns.
+ * Refuses blocked addresses and addresses that send too many requests, inspects the other requests and blocks the ones
+ * that carry known attack patterns.
  *
  * Runs at the very start of "plugins_loaded", before other plugins act on the request. Nothing is read from the
  * database for a clean request: the blocked addresses, the rules and the source of the visitor's address are autoloaded options,
- * and settings, exceptions, the allowlist and the current user are only looked up after a block or a rule matched.
+ * and settings, exceptions, the allowlist and the current user are only looked up after a block or a rule matched. The
+ * request limit is off by default. When it is on, a site without a persistent object cache counts in the database.
  * Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because their normal work
  * (custom HTML, code snippets) looks like the payloads these rules detect.
  *
- * In log only mode a request that matches a rule is logged and let through. Blocked addresses are refused all the same.
+ * In log only mode a request that matches a rule or is over the limit is logged and let through. Blocked addresses are refused all the same.
  * A rule can also be one that only records. That does not keep the others from blocking the same request.
  *
  * The rules have to see the request as it was sent: sanitizing removes the very payloads they look for. Raw values are
@@ -56,8 +58,9 @@ final class Firewall {
 	 * Registers the request hooks. Blocked addresses are refused even when the inspection is switched off.
 	 *
 	 * @param bool $inspect Whether to inspect requests for attack patterns.
+	 * @param bool $limit   Whether to limit the requests of an address.
 	 */
-	public static function register( $inspect ) {
+	public static function register( $inspect, $limit ) {
 		if ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL ) {
 			return;
 		}
@@ -65,8 +68,11 @@ final class Firewall {
 			return;
 		}
 		add_action( 'plugins_loaded', array( __CLASS__, 'check_address' ), -100000 );
+		if ( $limit ) {
+			add_action( 'plugins_loaded', array( __CLASS__, 'limit_rate' ), -99999 );
+		}
 		if ( $inspect ) {
-			add_action( 'plugins_loaded', array( __CLASS__, 'inspect' ), -99999 );
+			add_action( 'plugins_loaded', array( __CLASS__, 'inspect' ), -99998 );
 		}
 	}
 
@@ -83,7 +89,25 @@ final class Firewall {
 		}
 		// One entry per minute shows that the address is still trying. A flood must not push everything else out.
 		Log::add_once( self::entry( $ip, 'ip.blocked', 'address', '', $range ), MINUTE_IN_SECONDS );
-		self::block( false );
+		self::block( 'address' );
+	}
+
+	/**
+	 * Counts the request and ends it if there were too many from its address. The site itself, always allowed addresses and
+	 * logged-in administrators get through. Who that is costs queries, so it is only looked up when the limit is reached.
+	 */
+	public static function limit_rate() {
+		$boot    = Settings::boot();
+		$ip      = Ip::unmap( Ip::client( $boot['ip_source'] ) );
+		$seconds = $boot['rate_minutes'] * MINUTE_IN_SECONDS;
+		if ( ! RateLimit::is_exceeded( $ip, $boot['rate_limit'], $seconds ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, 'manage_options' ) ) {
+			return;
+		}
+		$log_only = (bool) Settings::get( 'firewall_log_only' );
+		Log::add_once( self::entry( $ip, 'rate.limit', 'rate', '', $boot['rate_limit'] . '/min' ), MINUTE_IN_SECONDS, $log_only ? Log::LOG_ONLY : Log::REFUSED );
+		if ( ! $log_only ) {
+			self::block( 'rate', $seconds );
+		}
 	}
 
 	/**
@@ -111,7 +135,7 @@ final class Firewall {
 			$log_only = (bool) Settings::get( 'firewall_log_only' );
 			Log::add( $entry, $log_only ? Log::LOG_ONLY : Log::REFUSED );
 			if ( ! $log_only ) {
-				self::block( true );
+				self::block( 'attack' );
 			}
 		}
 	}
@@ -281,9 +305,12 @@ final class Firewall {
 	/**
 	 * Sends the block response and ends the request.
 	 *
-	 * @param bool $is_attack Whether the request looked like an attack; otherwise its address is blocked.
+	 * @param string $why  "attack" when the request looks like one, "address" when its address is blocked, "rate" when there
+	 *                     were too many requests.
+	 * @param int    $wait Seconds after which to try again, 0 for never.
 	 */
-	private static function block( $is_attack ) {
+	private static function block( $why, $wait = 0 ) {
+		$status = 'rate' === $why ? 429 : 403;
 		Traffic::mark_blocked();
 		// A page cache must not keep this answer and show it to everyone else.
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
@@ -291,21 +318,28 @@ final class Firewall {
 		}
 		if ( ! headers_sent() ) {
 			nocache_headers();
-			status_header( 403 ); // wp_die() leaves the status alone for XML-RPC requests.
+			status_header( $status ); // wp_die() leaves the status alone for XML-RPC requests.
+			if ( $wait > 0 ) {
+				header( 'Retry-After: ' . $wait );
+			}
 		}
 		// The firewall runs before "init". Translating here would load the text domain too early (WordPress 6.7+
 		// reports that as a notice), so the response uses the translation only once WordPress allows it.
-		$title   = 'Request blocked';
-		$message = $is_attack
-			? 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.'
-			: 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.';
+		$title    = 'Request blocked';
+		$messages = array(
+			'attack'  => 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.',
+			'address' => 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.',
+			'rate'    => 'Too many requests came from your address. Please wait a few minutes and try again.',
+		);
 		if ( did_action( 'after_setup_theme' ) ) {
-			$title   = __( 'Request blocked', 'towerhound' );
-			$message = $is_attack
-				? __( 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.', 'towerhound' )
-				: __( 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.', 'towerhound' );
+			$title    = __( 'Request blocked', 'towerhound' );
+			$messages = array(
+				'attack'  => __( 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.', 'towerhound' ),
+				'address' => __( 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.', 'towerhound' ),
+				'rate'    => __( 'Too many requests came from your address. Please wait a few minutes and try again.', 'towerhound' ),
+			);
 		}
-		wp_die( esc_html( $message ), esc_html( $title ), array( 'response' => 403 ) );
+		wp_die( esc_html( $messages[ $why ] ), esc_html( $title ), array( 'response' => (int) $status ) );
 	}
 
 	/**
