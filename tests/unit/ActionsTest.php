@@ -46,6 +46,8 @@ final class ActionsTest extends TestCase {
 			'remove_exception' => array( 'remove_exception', 'towerhound_remove_exception_a7' ),
 			'clear_log'      => array( 'clear_log', 'towerhound_clear_log' ),
 			'unlock'         => array( 'unlock', 'towerhound_unlock_7' ),
+			'early_on'       => array( 'early_on', 'towerhound_early' ),
+			'early_off'      => array( 'early_off', 'towerhound_early' ),
 			'fix_file'       => array( 'fix_file', 'towerhound_fix_7' ),
 			'restore_file'   => array( 'restore_file', 'towerhound_restore_7' ),
 			'connect_email'  => array( 'connect_email', 'towerhound_connect' ),

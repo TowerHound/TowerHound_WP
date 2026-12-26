@@ -7,7 +7,7 @@
 
 namespace TowerHound\Support;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 
 /**
  * Resolves the client IP and matches IPs against ranges.
@@ -63,6 +63,44 @@ final class Ip {
 	const OWN_MAX    = 4;
 
 	/**
+	 * What is known about the network of the site while WordPress is not loaded: {cloudflare: whether it is behind it, proxies:
+	 * see proxies()}. Null when it can be looked up.
+	 *
+	 * @var array|null
+	 */
+	private static $network = null;
+
+	/**
+	 * Sets what client() goes by while WordPress is not loaded, see Early\Guard.
+	 *
+	 * @param array|null $network See $network.
+	 */
+	public static function use_network( $network ) {
+		self::$network = $network;
+	}
+
+	/**
+	 * What use_network() needs.
+	 *
+	 * @return array
+	 */
+	public static function network() {
+		return array(
+			'cloudflare' => self::is_behind_cloudflare(),
+			'proxies'    => array_values( self::proxies() ),
+		);
+	}
+
+	/**
+	 * Whether the site is behind Cloudflare.
+	 *
+	 * @return bool
+	 */
+	private static function is_behind_cloudflare() {
+		return null === self::$network ? Cloudflare::is_in_front() : ! empty( self::$network['cloudflare'] );
+	}
+
+	/**
 	 * Returns the client IP from the configured source.
 	 *
 	 * REMOTE_ADDR is the default. A proxy header is used only when the admin selected it, because a header that
@@ -85,7 +123,33 @@ final class Ip {
 			return '' !== $named ? $named : self::read( $server, 'REMOTE_ADDR' );
 		}
 		$sender = self::sender( $source, $server );
-		return '' !== $named && self::in_ranges( $sender, Cloudflare::RANGES ) && Cloudflare::is_in_front() ? $named : $sender;
+		return '' !== $named && self::in_ranges( $sender, Cloudflare::RANGES ) && self::is_behind_cloudflare() ? $named : $sender;
+	}
+
+	/**
+	 * Writes an IPv4 address that a server names in its IPv6 form ("::ffff:192.0.2.7") the usual way. Servers that listen
+	 * for IPv4 and IPv6 on one socket do that.
+	 *
+	 * @param string $ip IP address or empty.
+	 * @return string Any other value as it is.
+	 */
+	public static function unmap( $ip ) {
+		$packed = self::pack( $ip );
+		return 4 === strlen( $packed ) && false !== strpos( $ip, ':' ) ? inet_ntop( $packed ) : $ip;
+	}
+
+	/**
+	 * Packs an address. The IPv6 form of an IPv4 address gives the same as the IPv4 address.
+	 *
+	 * @param string $ip IP address.
+	 * @return string 4 or 16 bytes, empty when it is not an address.
+	 */
+	private static function pack( $ip ) {
+		if ( false !== strpos( $ip, "\0" ) ) {
+			return ''; // PHP 8 throws an error for it.
+		}
+		$packed = (string) @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
+		return 16 === strlen( $packed ) && 0 === strpos( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ? substr( $packed, 12 ) : $packed;
 	}
 
 	/**
@@ -125,6 +189,9 @@ final class Ip {
 	 * @return string[] IPs or CIDR ranges.
 	 */
 	private static function proxies() {
+		if ( null !== self::$network ) {
+			return (array) self::$network['proxies'];
+		}
 		$list = defined( 'TOWERHOUND_PROXIES' ) ? preg_split( '/[\s,]+/', (string) TOWERHOUND_PROXIES ) : array();
 		return array_filter( $list, array( __CLASS__, 'is_valid_range' ) );
 	}
@@ -151,7 +218,7 @@ final class Ip {
 	 */
 	private static function address( $entry, $flags = 0 ) {
 		$entry = preg_replace( '/^(?:([\d.]++)|\[([^\]:]*+:[^\]]*+)\])(?::\d{1,5})?$/D', '$1$2', trim( $entry ) );
-		return (string) filter_var( $entry, FILTER_VALIDATE_IP, $flags );
+		return (string) filter_var( self::unmap( $entry ), FILTER_VALIDATE_IP, $flags );
 	}
 
 	/**
@@ -203,19 +270,21 @@ final class Ip {
 
 	/**
 	 * Writes an address or range in its shortest form, so that the same range is always the same text:
-	 * "192.0.2.77/24" becomes "192.0.2.0/24" and "192.0.2.7/32" becomes "192.0.2.7".
+	 * "192.0.2.77/24" becomes "192.0.2.0/24" and "192.0.2.7/32" becomes "192.0.2.7". So does the IPv6 form of an IPv4
+	 * range: "::ffff:192.0.2.77/120" becomes "192.0.2.0/24".
 	 *
 	 * @param string $range IP or CIDR.
-	 * @return string Empty when it is neither.
+	 * @return string Empty when it is neither, or when it is more than all IPv4 addresses in their IPv6 form.
 	 */
 	public static function normalize_range( $range ) {
 		if ( ! self::is_valid_range( $range ) ) {
 			return '';
 		}
-		$parts = explode( '/', $range, 2 );
-		$net   = inet_pton( $parts[0] );
-		$size  = strlen( $net ) * 8;
-		$bits  = isset( $parts[1] ) ? (int) $parts[1] : $size;
+		list( $net, $bits ) = self::split( $range );
+		if ( $bits < 0 ) {
+			return '';
+		}
+		$size = strlen( $net ) * 8;
 		for ( $i = 0; $i < strlen( $net ); $i++ ) { // phpcs:ignore Generic.CodeAnalysis.ForLoopWithTestFunctionCall, Squiz.PHP.DisallowSizeFunctionsInLoops -- at most 16.
 			$keep      = max( 0, min( 8, $bits - 8 * $i ) );
 			$net[ $i ] = chr( ord( $net[ $i ] ) & ( 0xFF << ( 8 - $keep ) ) & 0xFF );
@@ -313,33 +382,46 @@ final class Ip {
 	 */
 	private static function server() {
 		$ip = isset( $_SERVER['SERVER_ADDR'] ) && is_string( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '';
-		return false === filter_var( $ip, FILTER_VALIDATE_IP ) ? '' : $ip;
+		return false === filter_var( $ip, FILTER_VALIDATE_IP ) ? '' : self::unmap( $ip );
 	}
 
 	/**
-	 * Whether the IP is inside any of the given IPs or CIDR ranges.
+	 * Whether the IP is inside any of the given IPs or CIDR ranges. It does not matter which of them are IPv4 addresses in
+	 * their IPv6 form.
 	 *
 	 * @param string   $ip     IP address.
 	 * @param string[] $ranges IPs or CIDR ranges.
 	 * @return bool
 	 */
 	public static function in_ranges( $ip, array $ranges ) {
-		$packed = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
-		if ( false === $packed ) {
+		$packed = self::pack( $ip );
+		if ( '' === $packed ) {
 			return false;
 		}
 		foreach ( $ranges as $range ) {
-			$parts = explode( '/', $range, 2 );
-			$net   = @inet_pton( $parts[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
-			if ( false === $net || strlen( $net ) !== strlen( $packed ) ) {
-				continue;
-			}
-			$bits = isset( $parts[1] ) ? (int) $parts[1] : strlen( $net ) * 8;
-			if ( self::prefix_equal( $packed, $net, $bits ) ) {
+			list( $net, $bits ) = self::split( $range );
+			if ( strlen( $net ) === strlen( $packed ) && $bits >= 0 && self::prefix_equal( $packed, $net, $bits ) ) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Packed address and prefix length of a range. Of "::ffff:192.0.2.0/120" the last 32 bits are the IPv4 address, so this is
+	 * the same as "192.0.2.0/24".
+	 *
+	 * @param string $range IP or CIDR.
+	 * @return array {address, see pack(); bits, negative when the range is more than all IPv4 addresses in that form}
+	 */
+	private static function split( $range ) {
+		$parts = explode( '/', $range, 2 );
+		$net   = self::pack( $parts[0] );
+		if ( ! isset( $parts[1] ) ) {
+			return array( $net, strlen( $net ) * 8 );
+		}
+		$is_mapped = 4 === strlen( $net ) && false !== strpos( $parts[0], ':' );
+		return array( $net, (int) $parts[1] - ( $is_mapped ? 96 : 0 ) );
 	}
 
 	/**

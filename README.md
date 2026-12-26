@@ -49,7 +49,8 @@ src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
-src/Firewall/         request rules, request inspection, exceptions, blocked addresses, log, live traffic
+src/Firewall/         request rules, request inspection, exceptions, blocked addresses, request limit, log, live traffic
+src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
 src/Login/            failed login counter and lockouts
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
@@ -195,7 +196,7 @@ with another server, change the constants in `src/Connect/Trust.php`; there is n
 
 Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
 `towerhound_boot` (switches and the source of the visitor's address), `towerhound_blocks` (at most 1,000 blocked
-addresses and ranges), `towerhound_firewall_rules` (rules of the last package, empty for the built-in ones), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
+addresses and ranges), `towerhound_firewall_rules` (rules of the last package, empty for the built-in ones), `towerhound_early` (whether the firewall runs before WordPress), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
 screen in WordPress and for the one in the panel). They always exist, because
 WordPress asks the database for options it does not know. A clean request therefore causes no additional query;
 `tests/unit/BlocksTest.php` checks this, also with a full list. Settings, the allowlist and the current user are looked
@@ -262,27 +263,84 @@ and target (path, `rest_route`, `action` and the like), and at most 10 times a m
 A top-level field with the name of a secret (`Rules::is_secret()`) is not looked at. Below another field such a value is compared, because
 whoever sends the request chooses the names, but what it holds is not logged.
 
-In log only mode (`firewall_log_only`) a match is logged with `log_only = 1` and let through. Blocked addresses are
+In log only mode (`firewall_log_only`) a match, or a request over the limit, is logged with `log_only = 1` and let through. Blocked addresses are
 checked before that and stay in force.
 
 An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
-request, such as `body:comment`. For a rule with several conditions that is where the last one was met. The target is what `Firewall::TARGETS` (`rest_route`, `action`, …) say in the query and
+request, such as `body:comment`. For a rule with several conditions that is where the last one was met. The target is what `Request::TARGETS` (`rest_route`, `action`, …) say in the query and
 in the form fields: WordPress takes `rest_route` on every path. Field names are escaped (`Inspection::name()`) so that two
 names never look the same in the log. `Inspection` passes over a rule that is excepted and goes on, so an exception
 never hides another rule or the same attack in another field. The path is everything before the first `?`, compared as a whole and not parsed as a URL: the
 server runs `xmlrpc.php` for `//xmlrpc.php/contact/`, while `parse_url()` calls that the path `/contact/`. Entries whose
 path, target or field name was cut cannot become an exception, and neither can entries from before schema 10.
 
+**Request limit** (`RateLimit`, off by default). The count of a request runs after the check for blocked addresses and before the
+inspection, so a flood does not reach the rules. `towerhound_boot` holds the limit, so nothing is read while it is off. An address
+over the limit gets 429 with `Retry-After` for the time that was set; more requests do not extend it. Who is exempt (administrators
+with `manage_options`, the allowlist, `Ip::own()`) is only looked up for addresses over the limit. Internal addresses are never
+counted: when a proxy next to the web server is not configured, they stand for every visitor. The settings say so when the
+administrator has such an address, and ask before the limit is switched on when visitors seem to share the address of a proxy.
+IPv6 is counted by /64, and the log names that network, so that it gets one entry per minute as well.
+
+- With a persistent object cache (`wp_using_ext_object_cache()`) the counts are in the group `towerhound_rate`, and there is no query. When the cache
+  cannot count, the table is used. A drop-in that says it is persistent but lost its server counts from 1 on every request, so nobody is limited.
+- Without one, a request costs one `INSERT … ON DUPLICATE KEY UPDATE` on `th_rates`, and the count comes back through `LAST_INSERT_ID()`. The
+  count stops one above the first refused request, so the row of a refused address stays the same and InnoDB writes nothing.
+  The statement needs MySQL or MariaDB. When it fails, the request goes on and
+  nothing is logged; the settings try it out (`RateLimit::works()`).
+- One of 200 counted requests deletes up to 2,000 rows whose time is over, the daily event deletes the rest.
+
+A request that does not reach PHP, such as a page from a page cache, is not counted.
+
+### PHP files that do not load WordPress
+
+Off by default. When an administrator switches it on, `auto_prepend_file` makes PHP run a small loader,
+`towerhound-firewall.php` in the WordPress folder, before every PHP file of the site. The loader includes `src/Early/run.php` and does
+nothing when the plugin or its data are gone. Nothing that goes wrong in there keeps the file that was asked for from running.
+
+`Guard` leaves requests to WordPress itself to `Firewall`, which knows the user. So nobody can be locked out of the screen that
+switches this off, and no request is checked twice: when a checked file loads WordPress later, `Firewall` skips the inspection. Files outside the
+WordPress folder and those of another WordPress below it are left alone. `ABSPATH` stays undefined, because plugins look at it to refuse
+direct requests, and no autoloader is registered. The classes `Rules`, `Inspection`, `Request`, `Blocks`, `Exceptions`, `Ip`, `Cloudflare`
+and `Settings` therefore have to work without WordPress, as far as `Guard` uses them.
+
+There is no database either:
+
+- `Snapshot` writes settings, blocks, exceptions, rules and passes to a JSON file in a private directory below uploads, at the end of
+  any request that changed one of them. The file has no code, and rules in it are used only by the version of the plugin that wrote them.
+- `Passes` are checksums of the login cookies of users who may post unfiltered HTML. They are noted when such a user opens an admin
+  page, hold for 12 hours at most and end with the login or when the user is changed.
+- `Spool` keeps log entries as lines of base64 in two files of at most 1 MB each. They are moved to the log every hour and when somebody opens the plugin.
+
+| Server | Setting |
+|---|---|
+| Apache, PHP as a module | `php_value` in `.htaccess` |
+| Apache, PHP-FPM or FastCGI | `.user.ini` |
+| Nginx, PHP-FPM | `fastcgi_param PHP_VALUE`, added by hand |
+| anything else (LiteSpeed, Caddy, IIS, Windows) | not offered |
+
+`Setup` changes the files. It tries the setting in a new folder, makes it for the site, runs a file in another new folder that loads
+WordPress, and opens the pages of the site (`Probe`). If anything is worse than before, or PHP stops half way, the lines are taken out
+again; the rest of the file stays as it is, byte for byte. If PHP was killed, the daily event does it. It is not offered when another file is set as `auto_prepend_file` already.
+
+The setting always goes before the loader. PHP remembers `.user.ini` for `user_ini.cache_ttl` seconds and ends every request with an error when
+the file it names is missing, so the loader stays for that long. When the plugin is deleted in the meantime, the request that deleted it waits
+in the background and deletes the loader (PHP-FPM only; elsewhere it stays and does nothing). PHP-FPM keeps a `PHP_VALUE` from Nginx until it is reloaded, so there the loader is never deleted by the plugin.
+
+`EarlyTest` sends requests to a real PHP server with the loader. Switching it on has to be tested on real web servers.
+
 ### Data
 
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
-`quarantine`, `commands`, `store` (connection: state, site ID, private key of the site, registered address, plan;
+`quarantine`, `commands`, `rates` (address, count and end of the request limit), `store` (connection: state, site ID, private key of the site, registered address, plan;
 password confirmations).
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
-login guard), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
+login guard, and the request limit), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
 `towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
 `towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),
-`towerhound_exceptions` (not autoloaded, read only after a rule matched). Firewall
+`towerhound_exceptions` (not autoloaded, read only after a rule matched),
+`towerhound_early` (autoloaded, state of the firewall that runs before WordPress), `towerhound_early_dir` (name of its directory),
+`towerhound_early_passes` (checksums of logins that it does not check), `towerhound_early_left` (when the loader may be deleted). Firewall
 log entries are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
 expire.

@@ -25,9 +25,6 @@ final class Log {
 	/** Entries that add_for_each_target() makes for one address and rule. */
 	const MAX_TARGETS = 10;
 
-	/** Characters of a request address that are kept. */
-	const MAX_URI = 1000;
-
 	/** What happened to a request: it was refused, let through because of the log only mode, or matched a rule that only records. */
 	const REFUSED  = 0;
 	const LOG_ONLY = 1;
@@ -46,13 +43,14 @@ final class Log {
 	 *
 	 * @param array $entry {ip, rule_id, category, method, uri, target, location, excerpt, user_agent}, target is optional.
 	 * @param int   $what  REFUSED, LOG_ONLY or RECORDED.
+	 * @param int   $time  When it happened, 0 for now.
 	 */
-	public static function add( array $entry, $what = self::REFUSED ) {
+	public static function add( array $entry, $what = self::REFUSED, $time = 0 ) {
 		global $wpdb;
 		$wpdb->insert(
 			Schema::table( 'firewall_log' ),
 			array(
-				'created_at' => time(),
+				'created_at' => $time > 0 ? $time : time(),
 				'log_only'   => $what,
 			) + self::sanitize( $entry ),
 			array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
@@ -65,48 +63,73 @@ final class Log {
 	 * @param array $entry   See add().
 	 * @param int   $seconds How far to look back.
 	 * @param int   $what    See add().
+	 * @param int   $time    See add().
 	 */
-	public static function add_once( array $entry, $seconds, $what = self::REFUSED ) {
+	public static function add_once( array $entry, $seconds, $what = self::REFUSED, $time = 0 ) {
 		global $wpdb;
+		$time  = $time > 0 ? $time : time();
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		$known = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT 1", $entry['ip'], $entry['rule_id'], time() - $seconds ) );
+		$known = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT 1", $entry['ip'], $entry['rule_id'], $time - $seconds ) );
 		if ( null === $known ) {
-			self::add( $entry, $what );
+			self::add( $entry, $what, $time );
 		}
 	}
 
 	/**
 	 * Adds an entry unless there is one for the same address, rule and target already, or there are many for the address and
-	 * rule. A harmless request must not keep the next one, to another path, out of the log.
+	 * rule. A harmless request must not keep the next one, to another path or with other parameters, out of the log.
 	 *
 	 * @param array $entry   See add().
 	 * @param int   $seconds How far to look back.
 	 * @param int   $what    See add().
+	 * @param int   $time    See add().
 	 */
-	public static function add_for_each_target( array $entry, $seconds, $what = self::REFUSED ) {
+	public static function add_for_each_target( array $entry, $seconds, $what = self::REFUSED, $time = 0 ) {
 		global $wpdb;
+		$time  = $time > 0 ? $time : time();
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
-		$known = $wpdb->get_results( $wpdb->prepare( "SELECT uri, target FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT %d", $entry['ip'], $entry['rule_id'], time() - $seconds, self::MAX_TARGETS ), ARRAY_A );
+		$known = $wpdb->get_results( $wpdb->prepare( "SELECT uri, target FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT %d", $entry['ip'], $entry['rule_id'], $time - $seconds, self::MAX_TARGETS ), ARRAY_A );
 		if ( count( $known ) >= self::MAX_TARGETS ) {
 			return;
 		}
 		$row = self::sanitize( $entry );
 		foreach ( $known as $other ) {
-			if ( self::path( $other['uri'] ) === self::path( $row['uri'] ) && (string) $other['target'] === $row['target'] ) {
+			if ( self::outline( $other['uri'] ) === self::outline( $row['uri'] ) && (string) $other['target'] === $row['target'] ) {
 				return;
 			}
 		}
-		self::add( $entry, $what );
+		self::add( $entry, $what, $time );
 	}
 
 	/**
-	 * Path of a stored request address.
+	 * What two stored addresses have in common when they lead to the same code: the path and the names of the parameters. A
+	 * plugin can act on a parameter of any name. An address that was cut is compared as a whole, see Request::cut().
 	 *
 	 * @param string $uri Address.
-	 * @return string
+	 * @return string[]
 	 */
-	private static function path( $uri ) {
-		return explode( '?', (string) $uri, 2 )[0];
+	private static function outline( $uri ) {
+		if ( self::is_cut( $uri ) ) {
+			return array( $uri );
+		}
+		$parts = explode( '?', $uri, 2 );
+		$names = array();
+		foreach ( explode( '&', isset( $parts[1] ) ? $parts[1] : '' ) as $field ) {
+			$names[] = explode( '[', urldecode( explode( '=', $field, 2 )[0] ), 2 )[0];
+		}
+		$names = array_unique( $names );
+		sort( $names, SORT_STRING );
+		return array_merge( array( $parts[0] ), $names );
+	}
+
+	/**
+	 * Whether a stored address was cut. Cutting can take an encoded character with it, so it is up to two bytes shorter.
+	 *
+	 * @param string $uri Address.
+	 * @return bool
+	 */
+	public static function is_cut( $uri ) {
+		return strlen( $uri ) >= Request::MAX_URI - 2;
 	}
 
 	/**
@@ -121,8 +144,8 @@ final class Log {
 			'rule_id'    => self::text( $entry['rule_id'], 64 ),
 			'category'   => self::text( $entry['category'], 20 ),
 			'method'     => self::text( $entry['method'], 10 ),
-			'uri'        => self::uri( $entry['uri'], self::MAX_URI ),
-			'target'     => isset( $entry['target'] ) ? substr( (string) preg_replace( '/[^\w.~%=&+\-]/', '', $entry['target'] ), 0, Firewall::MAX_TARGET ) : '', // URL-encoded.
+			'uri'        => Request::cut( self::uri( $entry['uri'], PHP_INT_MAX ), Request::MAX_URI ),
+			'target'     => isset( $entry['target'] ) ? substr( (string) preg_replace( '/[^\w.~%=&+\-]/', '', $entry['target'] ), 0, Request::MAX_TARGET ) : '', // URL-encoded.
 			'location'   => self::text( $entry['location'], 191 ),
 			'excerpt'    => self::text( $entry['excerpt'], 500 ),
 			'user_agent' => self::text( $entry['user_agent'], 255 ),
@@ -154,14 +177,7 @@ final class Log {
 	 * @return string
 	 */
 	public static function uri( $value, $length ) {
-		$encoded = preg_replace_callback(
-			'/[^\x21-\x7E]|["<>\\\\^`{}]/',
-			function ( $found ) {
-				return rawurlencode( $found[0] );
-			},
-			(string) $value
-		);
-		return substr( esc_url_raw( (string) $encoded ), 0, $length );
+		return substr( esc_url_raw( Request::drop_breaks( Request::encode( (string) $value ) ) ), 0, $length );
 	}
 
 	/**
@@ -189,7 +205,7 @@ final class Log {
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$which = self::KINDS[ $kind ];
 		$like  = '%' . $wpdb->esc_like( $search ) . '%';
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s) ORDER BY id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- KINDS is a constant.
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s) ORDER BY created_at DESC, id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- KINDS is a constant.
 	}
 
 	/**

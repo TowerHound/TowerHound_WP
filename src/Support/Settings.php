@@ -12,7 +12,7 @@
 
 namespace TowerHound\Support;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 
 /**
  * Reads, sanitizes and stores settings.
@@ -51,6 +51,9 @@ final class Settings {
 			'scan_max_file_mb'       => 2,
 			'firewall_enabled'       => true,
 			'firewall_log_only'      => false,
+			'rate_limit_enabled'     => false,
+			'rate_limit_requests'    => 240,
+			'rate_limit_minutes'     => 5,
 			'login_guard_enabled'    => true,
 			'login_max_attempts'     => 5,
 			'login_window_minutes'   => 15,
@@ -101,17 +104,17 @@ final class Settings {
 	}
 
 	/**
-	 * Adds one address to the allowlist.
+	 * Adds an address or range to the allowlist.
 	 *
-	 * @param string $ip IP address.
-	 * @return bool False when the value is not an IP address or the list is full.
+	 * @param string $ip IP or CIDR.
+	 * @return bool False when the value is neither or the list is full.
 	 */
 	public static function allow_ip( $ip ) {
-		if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+		if ( ! Ip::is_valid_range( $ip ) ) {
 			return false;
 		}
 		$list = (array) self::get( 'allowlist_ips' );
-		if ( Ip::in_ranges( $ip, $list ) ) {
+		if ( Ip::is_inside( $ip, $list ) ) {
 			return true;
 		}
 		$list[]   = $ip;
@@ -129,12 +132,21 @@ final class Settings {
 	}
 
 	/**
-	 * Whether the request firewall runs, but lets through what it would block.
+	 * Whether the request limit runs: switched on and not disabled in wp-config.php.
+	 *
+	 * @return bool
+	 */
+	public static function rate_limit_active() {
+		return self::get( 'rate_limit_enabled' ) && ! ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL );
+	}
+
+	/**
+	 * Whether the request firewall or the request limit runs, but lets through what it would block.
 	 *
 	 * @return bool
 	 */
 	public static function firewall_log_only() {
-		return self::firewall_active() && self::get( 'firewall_log_only' );
+		return ( self::firewall_active() || self::rate_limit_active() ) && self::get( 'firewall_log_only' );
 	}
 
 	/**
@@ -149,15 +161,17 @@ final class Settings {
 	/**
 	 * Flags read on every request (autoloaded).
 	 *
-	 * @return array {firewall, login, ip_source}
+	 * @return array {firewall, login, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes}
 	 */
 	public static function boot() {
 		$boot = get_option( self::BOOT_OPTION, array() );
 		return array_merge(
 			array(
-				'firewall'  => true,
-				'login'     => true,
-				'ip_source' => 'remote_addr',
+				'firewall'     => true,
+				'login'        => true,
+				'ip_source'    => 'remote_addr',
+				'rate_limit'   => 0,
+				'rate_minutes' => 0,
 			),
 			is_array( $boot ) ? $boot : array()
 		);
@@ -169,9 +183,11 @@ final class Settings {
 	public static function sync_boot() {
 		$all  = self::all();
 		$boot = array(
-			'firewall'  => (bool) $all['firewall_enabled'],
-			'login'     => (bool) $all['login_guard_enabled'],
-			'ip_source' => (string) $all['ip_source'],
+			'firewall'     => (bool) $all['firewall_enabled'],
+			'login'        => (bool) $all['login_guard_enabled'],
+			'ip_source'    => (string) $all['ip_source'],
+			'rate_limit'   => $all['rate_limit_enabled'] ? (int) $all['rate_limit_requests'] : 0,
+			'rate_minutes' => (int) $all['rate_limit_minutes'],
 		);
 		if ( get_option( self::BOOT_OPTION, null ) !== $boot ) {
 			update_option( self::BOOT_OPTION, $boot, true );
@@ -210,9 +226,18 @@ final class Settings {
 
 				case 'firewall_enabled':
 				case 'firewall_log_only':
+				case 'rate_limit_enabled':
 				case 'login_guard_enabled':
 				case 'keep_data_on_uninstall':
 					$clean[ $key ] = (bool) $value;
+					break;
+
+				case 'rate_limit_requests':
+					$clean[ $key ] = self::clamp_int( $value, 30, 100000 );
+					break;
+
+				case 'rate_limit_minutes':
+					$clean[ $key ] = self::clamp_int( $value, 1, 1440 );
 					break;
 
 				case 'login_max_attempts':

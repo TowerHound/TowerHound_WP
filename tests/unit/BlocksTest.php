@@ -137,6 +137,13 @@ final class BlocksTest extends TestCase {
 		$this->visit();
 	}
 
+	public function test_an_address_that_was_blocked_in_its_ipv6_form_stays_blocked() {
+		Blocks::add( '::ffff:198.51.100.20', 'hour' );
+		$this->assertSame( '::ffff:198.51.100.20', Blocks::find( '198.51.100.20' ) );
+		$this->assertSame( '', Blocks::find( '198.51.100.21' ) );
+		$this->assertSame( 'ip_unblocked', Blocks::remove( Blocks::find( '198.51.100.20' ) ) );
+	}
+
 	public function test_durations_and_end() {
 		$now = time();
 		foreach ( array(
@@ -208,6 +215,9 @@ final class BlocksTest extends TestCase {
 			'inside an allowed range'     => array( '10.1.2.0/24', 'block_allowed' ),
 			'range around an allowed one' => array( '203.0.114.0/24', '' ),
 			'too large'                   => array( '64.0.0.0/7', 'block_invalid' ),
+			'too large in IPv6 form'      => array( '::ffff:64.0.0.0/98', 'block_invalid' ),
+			'own address in IPv6 form'    => array( '::ffff:198.51.100.20', 'block_self' ),
+			'allowed in IPv6 form'        => array( '::ffff:10.1.2.0/120', 'block_allowed' ),
 			'too large IPv6'              => array( '2000::/3', 'block_invalid' ),
 			'no address'                  => array( 'example.org', 'block_invalid' ),
 			'empty'                       => array( '', 'block_invalid' ),

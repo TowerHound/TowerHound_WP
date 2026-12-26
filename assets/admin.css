@@ -1992,6 +1992,41 @@
 	background: #fff;
 }
 
+.towerhound-admin .th-early-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+
+.towerhound-admin .th-app .th-early :is(p, li) {
+	max-width: 86ch;
+}
+
+.towerhound-admin .th-app .th-early-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding-left: 20px;
+	list-style: disc;
+}
+
+.towerhound-admin .th-app .th-early-list li {
+	line-height: 1.55;
+}
+
+.towerhound-admin .th-early-servers {
+	gap: 8px;
+}
+
+.towerhound-admin .th-early-code {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+
 /* ---- Dialogs ---- */
 
 .towerhound-admin .th-dialog {

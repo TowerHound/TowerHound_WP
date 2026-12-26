@@ -7,6 +7,8 @@
 
 namespace TowerHound\Repair;
 
+use TowerHound\Early\Server;
+use TowerHound\Early\Setup;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Support\Lock;
@@ -65,7 +67,7 @@ final class Repairs {
 	 * @param callable $job Returns a notice code.
 	 * @return string Notice code.
 	 */
-	private static function alone( $job ) {
+	public static function alone( $job ) {
 		$lock = new Lock( 'files', self::TIMEOUT );
 		if ( ! $lock->take() ) {
 			return 'fix_busy';
@@ -103,6 +105,9 @@ final class Repairs {
 		}
 		if ( 'wp-config.php' === $path ) {
 			return 'file_config'; // Without it, WordPress offers its setup to every visitor.
+		}
+		if ( Server::LOADER === $path && Setup::needs_loader() ) {
+			return 'file_loader'; // Without it no PHP file of the site would run.
 		}
 		$abs = Paths::abs( $path );
 		foreach ( array_filter( array( wp_normalize_path( TOWERHOUND_DIR ), Vault::dir() ) ) as $own ) {
@@ -253,7 +258,7 @@ final class Repairs {
 		if ( ! Vault::extract( $row['vault_file'], $row['sha256'], $new ) ) {
 			return 'restore_damaged';
 		}
-		if ( ! @chmod( $new, (int) $row['mode'] ) || ! @touch( $new, (int) $row['mtime'] ) ) {
+		if ( ! Setup::allows( $row['path'], $new ) || ! @chmod( $new, (int) $row['mode'] ) || ! @touch( $new, (int) $row['mtime'] ) ) {
 			self::remove( $new );
 			return 'file_readonly';
 		}

@@ -14,6 +14,7 @@ use TowerHound\Admin\Ui;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\RateLimit;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Support\Cloudflare;
@@ -64,7 +65,7 @@ final class FirewallScreen {
 		if ( 'settings' !== $current && Settings::firewall_log_only() ) {
 			echo '<div class="th-note" id="th-log-only">';
 			Ui::icon( 'medium', 20 );
-			echo '<p>' . esc_html__( 'The request firewall is in log only mode. Attacks are recorded, but not stopped.', 'towerhound' ) . ' <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-firewall_log_only' ) . '">' . esc_html__( 'Change', 'towerhound' ) . '</a></p></div>';
+			echo '<p>' . esc_html__( 'The firewall is in log only mode. Attacks and requests over the limit are recorded, but not stopped.', 'towerhound' ) . ' <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-firewall_log_only' ) . '">' . esc_html__( 'Change', 'towerhound' ) . '</a></p></div>';
 		}
 		self::source_problem( 'settings' === $current );
 		if ( '' === $current || 'settings' === $current ) {
@@ -281,7 +282,7 @@ final class FirewallScreen {
 			echo '</td><td><span class="th-mono th-mono-muted">' . esc_html( trim( $row['method'] . ' ' . $row['uri'] ) ) . '</span></td><td class="th-end"><div class="th-row-actions">';
 			ExceptionsScreen::button( $row, $exceptions );
 			BlocksScreen::button( $row['ip'], '' );
-			if ( ! Ip::in_ranges( $row['ip'], $allowed ) && '' === Blocks::find( $row['ip'] ) ) {
+			if ( ! Ip::is_inside( $row['ip'], $allowed ) && '' === Blocks::find( $row['ip'] ) ) {
 				Ui::form( 'allow_ip', 'towerhound_allow_' . $row['ip'], array( 'ip' => $row['ip'] ) );
 				/* translators: %s: IP address. */
 				echo '<button type="submit" class="th-btn th-btn-small" data-th-confirm="' . esc_attr( sprintf( __( 'Allow %s?', 'towerhound' ), $row['ip'] ) ) . '" data-th-confirm-text="' . esc_attr__( 'TowerHound will never block or lock out this address again, whatever it sends. Only allow addresses you know. You can remove it under Firewall settings.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Allow this IP', 'towerhound' ) . '">' . esc_html__( 'Allow this IP', 'towerhound' ) . '</button></form>';
@@ -295,7 +296,7 @@ final class FirewallScreen {
 		$text = sprintf( __( 'Showing %1$s of %2$s.', 'towerhound' ), Format::number( count( $rows ) ), Format::number( $total ) );
 		/* translators: %s: number of days. */
 		$text .= ' ' . sprintf( _n( 'Entries are kept for %s day.', 'Entries are kept for %s days.', $days, 'towerhound' ), Format::number( $days ) );
-		$text .= ' ' . __( 'A blocked address gets at most one entry per minute.', 'towerhound' );
+		$text .= ' ' . __( 'A blocked or limited address gets at most one entry per minute.', 'towerhound' );
 		echo '<div class="th-list-foot"><p>' . esc_html( $text ) . '</p><div class="th-actions">';
 		Ui::form( 'clear_log', 'towerhound_clear_log' );
 		echo '<button type="submit" class="th-btn th-btn-small th-btn-plain" data-th-confirm="' . esc_attr__( 'Clear the firewall log?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'This empties the log and the chart. Exceptions stay. It cannot be undone.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Clear log', 'towerhound' ) . '">' . esc_html__( 'Clear log', 'towerhound' ) . '</button></form>';
@@ -380,17 +381,36 @@ final class FirewallScreen {
 	 * Prints the firewall settings.
 	 */
 	private static function settings() {
-		$s = Settings::all();
+		$s    = Settings::all();
+		$asks = self::confirm_rate_limit();
 		Ui::form( 'save_settings', 'towerhound_settings', array( 'section' => 'firewall' ), 'th-form' );
 		// The Enter key uses the first button of a form. Without this one it would be "Add my address".
-		echo '<button type="submit" hidden></button>';
+		echo '<button type="submit" hidden' . $asks . '></button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in confirm_rate_limit().
 
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Requests', 'towerhound' ) . '</h2>';
 		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ) . ' ' . self::rules_in_use(), false );
 		Ui::toggle( 'firewall_enabled', $s['firewall_enabled'] );
 		Ui::row_end();
-		Ui::row( 'firewall_log_only', __( 'Log only', 'towerhound' ), __( 'Lets these requests through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Blocked addresses and login lockouts stay in force.', 'towerhound' ), false );
+		Ui::row( 'firewall_log_only', __( 'Log only', 'towerhound' ), __( 'Lets requests that look like an attack or are over the request limit through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Blocked addresses and login lockouts stay in force.', 'towerhound' ), false );
 		Ui::toggle( 'firewall_log_only', $s['firewall_log_only'] );
+		Ui::row_end();
+		$help = __( 'Makes an address wait when it sends too many requests. Logged-in administrators, always allowed addresses and the site itself are not limited. Only requests that reach WordPress are counted, not pages that come from a page cache or a CDN and not files that the web server sends by itself.', 'towerhound' );
+		if ( ! wp_using_ext_object_cache() ) {
+			$help .= ' ' . __( 'Your site has no persistent object cache, so each counted request writes to the database once.', 'towerhound' );
+		}
+		Ui::row( 'rate_limit_enabled', __( 'Request limit', 'towerhound' ), $help, false );
+		Ui::toggle( 'rate_limit_enabled', $s['rate_limit_enabled'] );
+		self::rate_limit_problem();
+		Ui::row_end();
+		Ui::row( 'rate_limit_requests', __( 'Requests allowed per minute', 'towerhound' ), __( 'From one address. Opening one page can cause several requests, and visitors in the same office share an address.', 'towerhound' ) );
+		echo '<div class="th-inline">';
+		Ui::number( 'rate_limit_requests', $s['rate_limit_requests'], 30, 100000, __( 'Requests allowed per minute', 'towerhound' ) );
+		echo '<span>' . esc_html__( 'requests', 'towerhound' ) . '</span></div>';
+		Ui::row_end();
+		Ui::row( 'rate_limit_minutes', __( 'Waiting time', 'towerhound' ), __( 'How long an address over the limit is refused.', 'towerhound' ) );
+		echo '<div class="th-inline">';
+		Ui::number( 'rate_limit_minutes', $s['rate_limit_minutes'], 1, 1440, __( 'Waiting time in minutes', 'towerhound' ) );
+		echo '<span>' . esc_html__( 'minutes', 'towerhound' ) . '</span></div>';
 		Ui::row_end();
 		echo '</section>';
 
@@ -426,8 +446,38 @@ final class FirewallScreen {
 		Ui::row_end();
 		echo '</section>';
 
-		Ui::save_bar();
+		Ui::save_bar( $asks );
 		echo '</form>';
+		EarlyScreen::render();
+	}
+
+	/**
+	 * Attributes for the buttons of the form that make them ask before the request limit is switched on, if visitors
+	 * probably share the address of a proxy. One of them could then use up the limit for all.
+	 *
+	 * @return string Escaped, empty when there is nothing to ask.
+	 */
+	private static function confirm_rate_limit() {
+		if ( 'shared' !== Ip::source_problem( (string) Settings::get( 'ip_source' ), $_SERVER ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only valid IP addresses are used.
+			return '';
+		}
+		return ' data-th-confirm-on="th-rate_limit_enabled" data-th-confirm="' . esc_attr__( 'Switch on the request limit?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'Your site seems to be behind a proxy, and TowerHound reads the address of the proxy instead of the visitor’s. Many visitors then share one address, and a single one of them can use up the limit for all: your site would refuse everyone behind that address. Change “Where to read the visitor’s IP” first.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Switch on anyway', 'towerhound' ) . '"';
+	}
+
+	/**
+	 * Says why the request limit has no effect on this site, if that is so.
+	 */
+	private static function rate_limit_problem() {
+		$ip = Ip::client( (string) Settings::get( 'ip_source' ) );
+		if ( ! RateLimit::works() ) {
+			$text = __( 'The request limit does not work on this site: it needs MySQL, MariaDB or a persistent object cache.', 'towerhound' );
+		} elseif ( Ip::in_ranges( $ip, Ip::INTERNAL ) ) {
+			/* translators: %s: IP address. */
+			$text = sprintf( __( 'You reach this site from the internal address %s. Internal addresses are not limited. If you are not in the same network as the server, your site is behind a proxy that does not name the visitor, and nobody is limited.', 'towerhound' ), $ip );
+		} else {
+			return;
+		}
+		echo '<p class="th-muted" id="th-rate-limit-problem">' . esc_html( $text ) . '</p>';
 	}
 
 	/**

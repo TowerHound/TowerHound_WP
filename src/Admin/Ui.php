@@ -287,10 +287,12 @@ final class Ui {
 
 	/**
 	 * Prints the bar that saves a settings form. It stays at the bottom of the screen.
+	 *
+	 * @param string $attributes More attributes for the button, escaped.
 	 */
-	public static function save_bar() {
+	public static function save_bar( $attributes = '' ) {
 		echo '<div class="th-savebar"><p class="th-muted" role="status" data-th-dirty="' . esc_attr__( 'You have unsaved changes', 'towerhound' ) . '">' . esc_html__( 'No unsaved changes', 'towerhound' ) . '</p>';
-		echo '<button type="submit" class="th-btn th-btn-primary">' . esc_html__( 'Save settings', 'towerhound' ) . '</button></div>';
+		echo '<button type="submit" class="th-btn th-btn-primary"' . $attributes . '>' . esc_html__( 'Save settings', 'towerhound' ) . '</button></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the caller.
 	}
 
 	/**

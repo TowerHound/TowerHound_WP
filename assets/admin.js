@@ -284,6 +284,11 @@
 		if ( ! button ) {
 			return;
 		}
+		// Some buttons ask only when a switch that was off is saved as on.
+		var toggle = document.getElementById( button.getAttribute( 'data-th-confirm-on' ) );
+		if ( toggle && ( ! toggle.checked || toggle.defaultChecked ) ) {
+			return;
+		}
 		event.preventDefault();
 		var title = button.getAttribute( 'data-th-confirm' );
 		var text = button.getAttribute( 'data-th-confirm-text' );
@@ -479,6 +484,8 @@
 		towerhound_remove_exception: '#th-exceptions',
 		towerhound_clear_log: '#th-requests',
 		towerhound_unlock: '#th-lockouts',
+		towerhound_early_on: '#th-early',
+		towerhound_early_off: '#th-early',
 		towerhound_change_key: '#th-have-key summary'
 	};
 

@@ -9,6 +9,7 @@ namespace TowerHound\Admin;
 
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\Sync;
+use TowerHound\Early\Setup;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Progress;
@@ -298,6 +299,7 @@ final class AdminPage {
 		Traffic::skip();
 		ScanRunner::expire_stale();
 		Sync::maintain();
+		Setup::collect();
 
 		$tab     = self::current_tab();
 		$running = Scans::running();
