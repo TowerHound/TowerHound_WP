@@ -210,8 +210,6 @@ final class BlocksScreen {
 		switch ( Ip::source_problem( (string) Settings::get( 'ip_source' ), $_SERVER ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only valid IP addresses are used.
 			case 'shared':
 				return __( 'Your site seems to be behind a proxy, and TowerHound reads the address of the proxy instead of the visitor’s. Many visitors then share one address, and blocking it blocks all of them.', 'towerhound' );
-			case 'forged':
-				return __( 'Your site is behind Cloudflare, but TowerHound reads the visitor’s address from a header that visitors can fake. They can get around a block or make you block someone else.', 'towerhound' );
 			case 'missing':
 				return __( 'The header that TowerHound should read the visitor’s address from is not sent to your site. Visitors can add it themselves, get around a block or make you block someone else.', 'towerhound' );
 			default:

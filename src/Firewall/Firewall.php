@@ -26,16 +26,40 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Firewall {
 
-	const MAX_VALUES = 500;
-	const MAX_DEPTH  = 6;
-	const MAX_JSON   = 65536;
+	/**
+	 * How much of a request is looked at: bytes of text, not counting files that are encoded in it, and values that are
+	 * more than a plain word or number. The rest of a larger request is let through, because imports and other software
+	 * send such requests as well, but it is logged: an attack could hide behind the first part.
+	 */
+	const MAX_BYTES  = 2097152;
+	const MAX_VALUES = 50000;
+
+	/** Bytes of a JSON body that is decoded. */
+	const MAX_JSON = 2097152;
+
+	/** Bytes of the name of a field that are kept. */
+	const MAX_NAME = 191;
+
+	/**
+	 * Bytes inspected in the current request.
+	 *
+	 * @var int
+	 */
+	private static $bytes = 0;
 
 	/**
 	 * Number of values inspected in the current request.
 	 *
 	 * @var int
 	 */
-	private static $inspected = 0;
+	private static $values = 0;
+
+	/**
+	 * First part of the current request that was not checked completely.
+	 *
+	 * @var array|null {id, category, excerpt, location}
+	 */
+	private static $limit = null;
 
 	/**
 	 * Registers the request hooks. Blocked addresses are refused even when the inspection is switched off.
@@ -72,7 +96,8 @@ final class Firewall {
 	}
 
 	/**
-	 * Inspects the current request and blocks it on a match.
+	 * Inspects the current request and blocks it on a match. A request that is too large to be checked completely is only
+	 * logged.
 	 */
 	public static function inspect() {
 		$hit = self::evaluate();
@@ -85,7 +110,13 @@ final class Firewall {
 			return;
 		}
 
-		Log::add( self::entry( $ip, $hit['id'], $hit['category'], $hit['location'], $hit['excerpt'] ) );
+		$entry = self::entry( $ip, $hit['id'], $hit['category'], $hit['location'], $hit['excerpt'] );
+		if ( Rules::LIMIT === $hit['category'] ) {
+			Log::add_once( $entry, MINUTE_IN_SECONDS );
+			return;
+		}
+
+		Log::add( $entry );
 		self::block( true );
 	}
 
@@ -113,116 +144,138 @@ final class Firewall {
 	}
 
 	/**
-	 * Returns the first rule match of the current request, or null.
+	 * Returns the first rule match of the current request. Without one, returns what was not checked completely, or null.
 	 *
 	 * @return array|null {id, category, excerpt, location}
 	 */
 	public static function evaluate() {
-		self::$inspected = 0;
+		self::$bytes  = 0;
+		self::$values = 0;
+		self::$limit  = null;
 
-		$agent = self::raw_server( 'HTTP_USER_AGENT' );
-		$hit   = Rules::match( $agent, Rules::agent_rules() );
-		if ( $hit ) {
-			return $hit + array( 'location' => 'header:user-agent' );
-		}
-
-		$path = (string) wp_parse_url( self::raw_server( 'REQUEST_URI' ), PHP_URL_PATH );
-		$hit  = Rules::match( $path, Rules::path_rules() );
-		if ( $hit ) {
-			return $hit + array( 'location' => 'path' );
-		}
-
+		$path  = (string) wp_parse_url( self::raw_server( 'REQUEST_URI' ), PHP_URL_PATH );
 		$rules = Rules::parameter_rules();
 
+		$hit = self::judge( Rules::match( self::raw_server( 'HTTP_USER_AGENT' ), Rules::agent_rules() ), 'header:user-agent' );
+		$hit = $hit ? $hit : self::judge( Rules::match( $path, Rules::path_rules() ), 'path' );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared with the rules only, sanitized before it is logged.
-		$hit = self::walk( wp_unslash( $_GET ), 'query', $rules, 0 );
-		if ( $hit ) {
-			return $hit;
-		}
-
+		$hit = $hit ? $hit : self::walk( wp_unslash( $_GET ), 'query', $rules );
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared with the rules only, sanitized before it is logged.
-		$hit = self::walk( wp_unslash( $_POST ), 'body', $rules, 0 );
-		if ( $hit ) {
-			return $hit;
-		}
-
-		$json = self::json_body();
-		if ( is_array( $json ) ) {
-			$hit = self::walk( $json, 'json', $rules, 0 );
-			if ( $hit ) {
-				return $hit;
-			}
-		}
-		return null;
+		$hit = $hit ? $hit : self::walk( wp_unslash( $_POST ), 'body', $rules );
+		$hit = $hit ? $hit : self::walk( self::json_body(), 'json', $rules );
+		return $hit ? $hit : self::$limit;
 	}
 
 	/**
 	 * Recursively matches keys and values.
 	 *
-	 * @param mixed   $data   Data.
+	 * @param array   $data   Data.
 	 * @param string  $prefix Location prefix.
 	 * @param array[] $rules  Rules.
-	 * @param int     $depth  Depth.
 	 * @return array|null
 	 */
-	private static function walk( $data, $prefix, array $rules, $depth ) {
-		if ( ! is_array( $data ) || $depth > self::MAX_DEPTH ) {
-			return null;
-		}
+	private static function walk( array $data, $prefix, array $rules ) {
 		foreach ( $data as $key => $value ) {
-			if ( ++self::$inspected > self::MAX_VALUES ) {
-				return null;
-			}
-			$key      = (string) $key;
-			$location = $prefix . ':' . $key;
-
-			$hit = Rules::match( $key, $rules );
-			if ( $hit ) {
-				return $hit + array( 'location' => $location );
-			}
-			if ( self::is_secret_field( $key ) ) {
-				continue;
-			}
-			if ( is_array( $value ) ) {
-				$hit = self::walk( $value, $location, $rules, $depth + 1 );
-			} elseif ( is_scalar( $value ) ) {
-				$hit = Rules::match( (string) $value, $rules );
+			$location = substr( $prefix . ':' . $key, 0, self::MAX_NAME );
+			if ( is_string( $key ) ) {
+				$hit = self::inspect_value( $key, $location, $rules );
 				if ( $hit ) {
-					$hit += array( 'location' => $location );
+					return $hit;
 				}
+				if ( self::is_secret_field( substr( $key, 0, self::MAX_NAME ) ) ) {
+					continue;
+				}
+			}
+			$hit = null;
+			if ( is_array( $value ) ) {
+				$hit = self::walk( $value, $location, $rules );
+			} elseif ( is_string( $value ) ) {
+				$hit = self::inspect_value( $value, $location, $rules );
 			}
 			if ( $hit ) {
 				return $hit;
+			}
+			if ( self::is_exhausted() ) {
+				return null;
 			}
 		}
 		return null;
 	}
 
 	/**
-	 * Password fields are neither inspected nor logged: a password may legitimately contain any character.
+	 * Matches a key or value, as long as there was not too much before it.
+	 *
+	 * @param string  $value    Text.
+	 * @param string  $location Part of the request.
+	 * @param array[] $rules    Rules.
+	 * @return array|null
+	 */
+	private static function inspect_value( $value, $location, array $rules ) {
+		$text          = Rules::reduce( $value );
+		self::$bytes  += '' === $text ? strlen( $value ) >> 4 : strlen( $text ); // The check of a plain value takes little time.
+		self::$values += '' === $text ? 0 : 1;
+		if ( self::is_exhausted() ) {
+			return self::judge( Rules::limit( 'More than the firewall looks at' ), $location );
+		}
+		$hit = Rules::find_code( $value );
+		return self::judge( $hit ? $hit : Rules::match( $text, $rules ), $location );
+	}
+
+	/**
+	 * Whether the rest of the request is not looked at.
+	 *
+	 * @return bool
+	 */
+	private static function is_exhausted() {
+		return self::$bytes > self::MAX_BYTES || self::$values > self::MAX_VALUES;
+	}
+
+	/**
+	 * Adds the location to a match. What was not checked completely is set aside, because an attack may still follow.
+	 *
+	 * @param array|null $hit      Result of a check, see Rules::match().
+	 * @param string     $location Part of the request.
+	 * @return array|null
+	 */
+	private static function judge( $hit, $location ) {
+		if ( ! $hit ) {
+			return null;
+		}
+		$hit['location'] = $location;
+		if ( Rules::LIMIT !== $hit['category'] ) {
+			return $hit;
+		}
+		self::$limit = self::$limit ? self::$limit : $hit;
+		return null;
+	}
+
+	/**
+	 * Password fields are neither inspected nor logged: a password may legitimately contain any character. Words that only
+	 * contain "pass", such as "passenger", are not one.
 	 *
 	 * @param string $key Field name.
 	 * @return bool
 	 */
 	private static function is_secret_field( $key ) {
-		$key = strtolower( $key );
-		return 'pwd' === $key || false !== strpos( $key, 'pass' ) || false !== strpos( $key, 'secret' ) || false !== strpos( $key, 'token' );
+		$words = (string) preg_replace( '/(?<=[a-z0-9])(?=[A-Z])/', '_', $key ); // From newPass to new_Pass.
+		return 1 === preg_match( '/passw(?:or)?[dt]|passphrase|passcode|(?:^|[^a-z])(?:user|login|new|old|re)?(?:pass|pwd|secret|token)(?:$|[^a-z])|(?:csrf|xsrf|access|refresh|auth|api|client)(?:token|secret)$/i', $words );
 	}
 
 	/**
-	 * Decoded JSON request body, or null. Like the form fields it is only compared with the rules.
+	 * Decoded JSON request body. Like the form fields it is only compared with the rules.
 	 *
-	 * @return array|null
+	 * @return array
 	 */
 	private static function json_body() {
-		$type   = strtolower( self::raw_server( 'CONTENT_TYPE' ) );
-		$length = (int) self::raw_server( 'CONTENT_LENGTH' );
-		if ( false === strpos( $type, 'json' ) || $length <= 0 || $length > self::MAX_JSON ) {
-			return null;
+		if ( false === stripos( self::raw_server( 'CONTENT_TYPE' ), 'json' ) ) {
+			return array();
 		}
-		$body = file_get_contents( 'php://input' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- request body.
-		$data = is_string( $body ) ? json_decode( $body, true ) : null;
-		return is_array( $data ) ? $data : null;
+		$body = (string) file_get_contents( 'php://input', false, null, 0, self::MAX_JSON + 1 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- request body.
+		$data = strlen( $body ) > self::MAX_JSON ? null : json_decode( $body, true );
+		if ( strlen( $body ) > self::MAX_JSON || JSON_ERROR_DEPTH === json_last_error() ) {
+			self::judge( Rules::limit( 'More than the firewall looks at' ), 'json' );
+		}
+		return is_string( $data ) ? array( $data ) : ( is_array( $data ) ? $data : array() );
 	}
 
 	/**

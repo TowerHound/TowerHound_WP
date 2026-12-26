@@ -147,7 +147,13 @@ Always allowed addresses and logged-in administrators are let through even if th
 
 = My site is behind Cloudflare or a proxy. =
 
-Cloudflare is detected automatically. For another proxy, select the matching header under **Firewall > Firewall settings**, otherwise all visitors appear with the proxy's address and a lockout would affect all of them. The page shows which address it finds for you.
+Cloudflare is detected automatically: TowerHound looks up the DNS records of your site and uses the address that Cloudflare names only if they point to Cloudflare. This also works if you have selected the header of a proxy of your own behind Cloudflare. If your site is not recognized, or if you use a Cloudflare Tunnel, select **Cloudflare (CF-Connecting-IP header)** under **Firewall > Firewall settings**.
+
+For another proxy, select the matching header there, otherwise all visitors appear with the proxy's address and a lockout would affect all of them. The page shows which address it finds for you. If your site is behind more than one proxy with a public address, name their addresses in `wp-config.php`, for example `define( 'TOWERHOUND_PROXIES', '192.0.2.10, 198.51.100.0/24' );`.
+
+= Which protection does my server need behind Cloudflare? =
+
+Let nobody reach your server directly. Use a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), or [authenticated origin pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) with a certificate of your own. Allowing only Cloudflare's addresses in the server's firewall is not enough, because anyone with a Cloudflare account can send requests from them. Whoever reaches the server past Cloudflare can pretend to have any address, and so avoid blocks and lockouts or cause them for others.
 
 = What does "Fix this file" do? =
 
@@ -179,6 +185,11 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 * A file on which the check does not come to an end no longer stops the scan.
 * PHP files in the uploads directory are reported even if they are larger than the limit.
 * The signatures that come with the plugin are stored in a form that the malware scanner of a hosting company does not mistake for malware.
+* Security: the address that Cloudflare names is used only if your site is behind Cloudflare. Before, anyone with a Cloudflare account could send requests with a made-up address to any site, and so avoid a lockout or a block, or cause one for someone else.
+* Security: with a proxy header selected, the address that the visitor wrote into the header is no longer used. Behind Cloudflare and a proxy of your own, a lockout no longer affects other visitors.
+* Security: the firewall also looks at large requests, which could hide an attack behind the first 64 KB or 500 fields. Requests that are still too large to check completely are let through and listed in the log.
+* Security: a request could keep some firewall rules busy for seconds.
+* The firewall recognizes more ways to write a path and PHP code in encoded files. Fields such as "passenger" are no longer skipped as passwords.
 
 = 0.7.0 =
 * New: scans need a free TowerHound key. Enter your email address on the dashboard and confirm the email, or paste a key you have. The page notices the confirmation by itself.

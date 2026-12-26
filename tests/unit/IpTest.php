@@ -49,9 +49,10 @@ final class IpTest extends TestCase {
 			'proxy in an office'                  => array( 'remote_addr', array( 'REMOTE_ADDR' => $visitor, 'HTTP_X_FORWARDED_FOR' => '10.0.0.7' ), '' ),
 			'Cloudflare, then a local proxy'      => array( 'remote_addr', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_CF_CONNECTING_IP' => $visitor ), 'shared' ),
 			'other proxy'                         => array( 'remote_addr', array( 'REMOTE_ADDR' => '192.0.2.1', 'HTTP_X_FORWARDED_FOR' => $visitor ), 'shared' ),
-			'proxy header with the edge address'  => array( 'x_real_ip', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_REAL_IP' => $cloudflare, 'HTTP_CF_CONNECTING_IP' => $visitor ), 'shared' ),
+			'proxy header with the edge address'  => array( 'x_real_ip', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_REAL_IP' => $cloudflare, 'HTTP_CF_CONNECTING_IP' => $visitor ), '' ),
 			'Cloudflare, other header selected'   => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => $cloudflare, 'HTTP_X_FORWARDED_FOR' => "192.0.2.9, $visitor", 'HTTP_CF_CONNECTING_IP' => $visitor ), '' ),
-			'header that visitors can set'        => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, $cloudflare", 'HTTP_CF_CONNECTING_IP' => $visitor ), 'forged' ),
+			'Cloudflare, then a selected proxy'   => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, $cloudflare", 'HTTP_CF_CONNECTING_IP' => $visitor ), '' ),
+			'two public proxies'                  => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '10.0.0.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, 192.0.2.1" ), 'shared' ),
 			'header that is not sent'             => array( 'cf_connecting_ip', array( 'REMOTE_ADDR' => $visitor ), 'missing' ),
 			'header without an address'           => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => $visitor, 'HTTP_X_FORWARDED_FOR' => 'unknown' ), 'missing' ),
 			'Cloudflare header, selected'         => array( 'cf_connecting_ip', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_CF_CONNECTING_IP' => $visitor ), '' ),
@@ -63,6 +64,24 @@ final class IpTest extends TestCase {
 	 * @dataProvider sources
 	 */
 	public function test_source_problem( $source, $server, $problem ) {
+		$this->site_is_behind_cloudflare( true );
 		$this->assertSame( $problem, Ip::source_problem( $source, $server ) );
+	}
+
+	/**
+	 * @dataProvider sources
+	 */
+	public function test_source_problem_when_cloudflare_is_not_recognized( $source, $server, $problem ) {
+		$this->site_is_behind_cloudflare( false );
+		$is_lost = isset( $server['HTTP_CF_CONNECTING_IP'] ) && 'cf_connecting_ip' !== $source;
+		$this->assertSame( $is_lost ? 'shared' : $problem, Ip::source_problem( $source, $server ) );
+	}
+
+	private function site_is_behind_cloudflare( $is ) {
+		require_once dirname( __DIR__ ) . '/option-stubs.php';
+		$GLOBALS['wpdb']       = new \TowerHound_Counting_Database();
+		$GLOBALS['th_options'] = array();
+		update_option( 'siteurl', 'https://example.org', true );
+		$GLOBALS['th_dns'] = array( 'answer' => array( $is ? '104.21.5.6' : '192.0.2.80' ) );
 	}
 }

@@ -15,35 +15,6 @@ defined( 'ABSPATH' ) || exit;
 final class Ip {
 
 	/**
-	 * Published Cloudflare edge ranges (https://www.cloudflare.com/ips/). A request whose REMOTE_ADDR is in one
-	 * of them came through Cloudflare, so its CF-Connecting-IP header was set by Cloudflare and can be trusted.
-	 */
-	const CLOUDFLARE_RANGES = array(
-		'173.245.48.0/20',
-		'103.21.244.0/22',
-		'103.22.200.0/22',
-		'103.31.4.0/22',
-		'141.101.64.0/18',
-		'108.162.192.0/18',
-		'190.93.240.0/20',
-		'188.114.96.0/20',
-		'197.234.240.0/22',
-		'198.41.128.0/17',
-		'162.158.0.0/15',
-		'104.16.0.0/13',
-		'104.24.0.0/14',
-		'172.64.0.0/13',
-		'131.0.72.0/22',
-		'2400:cb00::/32',
-		'2606:4700::/32',
-		'2803:f800::/32',
-		'2405:b500::/32',
-		'2405:8100::/32',
-		'2a06:98c0::/29',
-		'2c0f:f248::/32',
-	);
-
-	/**
 	 * Addresses that do not belong to a single place on the internet: private networks, the own machine, documentation,
 	 * multicast and translation. Behind a proxy they stand for every visitor.
 	 */
@@ -69,6 +40,21 @@ final class Ip {
 		'3fff::/20',
 	);
 
+	/**
+	 * Networks that a proxy next to the web server is in. The internet does not lead there.
+	 */
+	const INTERNAL = array(
+		'10.0.0.0/8',
+		'100.64.0.0/10',
+		'127.0.0.0/8',
+		'169.254.0.0/16',
+		'172.16.0.0/12',
+		'192.168.0.0/16',
+		'::1',
+		'fc00::/7',
+		'fe80::/10',
+	);
+
 	/** The only IPv6 addresses in public use. */
 	const PUBLIC_IPV6 = '2000::/3';
 
@@ -81,54 +67,79 @@ final class Ip {
 	 *
 	 * REMOTE_ADDR is the default. A proxy header is used only when the admin selected it, because a header that
 	 * is not set by a trusted proxy can be forged by any client (which would let attackers dodge lockouts or lock
-	 * out other people). The one exception is Cloudflare: when REMOTE_ADDR is a Cloudflare edge address, the
-	 * CF-Connecting-IP header is used, because only Cloudflare can connect from those addresses. Without this,
-	 * every visitor of a site behind Cloudflare would appear as a handful of edge addresses, and one lockout
-	 * would block unrelated visitors. This also goes before a selected header: Cloudflare passes on what a visitor
-	 * writes into X-Forwarded-For.
+	 * out other people).
+	 *
+	 * When the site is behind Cloudflare, what the server and its proxies see is an address of Cloudflare, and the visitor
+	 * is in the CF-Connecting-IP header. Without it one lockout would hit everybody who comes through the same address.
+	 * On any other site such a request is sent by somebody who uses Cloudflare to send it. It counts as a visitor with
+	 * that address, and the header as made up.
 	 *
 	 * @param string $source One of Settings::IP_SOURCES keys.
 	 * @param array  $server Server variables (defaults to $_SERVER).
 	 * @return string Empty string when no valid IP is available.
 	 */
 	public static function client( $source = 'remote_addr', ?array $server = null ) {
-		$server  = null === $server ? $_SERVER : $server; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- validated below with filter_var.
-		$sources = Settings::IP_SOURCES;
-		$key     = isset( $sources[ $source ] ) ? $sources[ $source ] : 'REMOTE_ADDR';
-
-		if ( self::is_cloudflare( $server ) ) {
-			$key = 'HTTP_CF_CONNECTING_IP';
+		$server = null === $server ? $_SERVER : $server; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- validated in read().
+		$named  = self::read( $server, 'HTTP_CF_CONNECTING_IP' );
+		if ( 'cf_connecting_ip' === $source ) {
+			return '' !== $named ? $named : self::read( $server, 'REMOTE_ADDR' );
 		}
-
-		$candidates = array();
-		if ( isset( $server[ $key ] ) && is_string( $server[ $key ] ) ) {
-			// X-Forwarded-For is "client, proxy1, proxy2": the left-most entry is the original client.
-			$parts        = explode( ',', $server[ $key ] );
-			$candidates[] = trim( $parts[0] );
-		}
-		if ( 'REMOTE_ADDR' !== $key && isset( $server['REMOTE_ADDR'] ) && is_string( $server['REMOTE_ADDR'] ) ) {
-			$candidates[] = trim( $server['REMOTE_ADDR'] );
-		}
-
-		foreach ( $candidates as $candidate ) {
-			if ( false !== filter_var( $candidate, FILTER_VALIDATE_IP ) ) {
-				return $candidate;
-			}
-		}
-		return '';
+		$sender = self::sender( $source, $server );
+		return '' !== $named && self::in_ranges( $sender, Cloudflare::RANGES ) && Cloudflare::is_in_front() ? $named : $sender;
 	}
 
 	/**
-	 * Whether the request came from a Cloudflare edge address and carries a valid CF-Connecting-IP header.
+	 * Address that the first proxy of the site, or the server itself, was asked from.
 	 *
-	 * @param array $server Server variables.
-	 * @return bool
+	 * Every proxy adds the address that asked it to the right of the X-Forwarded-For header. What is left of the first
+	 * address that is not a proxy of the site was written by the visitor.
+	 *
+	 * @param string $source One of Settings::IP_SOURCES keys.
+	 * @param array  $server Server variables.
+	 * @return string Empty string when no valid IP is available.
 	 */
-	public static function is_cloudflare( array $server ) {
-		return isset( $server['REMOTE_ADDR'], $server['HTTP_CF_CONNECTING_IP'] )
-			&& is_string( $server['REMOTE_ADDR'] ) && is_string( $server['HTTP_CF_CONNECTING_IP'] )
-			&& false !== filter_var( trim( $server['HTTP_CF_CONNECTING_IP'] ), FILTER_VALIDATE_IP )
-			&& self::in_ranges( trim( $server['REMOTE_ADDR'] ), self::CLOUDFLARE_RANGES );
+	private static function sender( $source, array $server ) {
+		$found  = self::read( $server, 'REMOTE_ADDR' );
+		$header = isset( Settings::IP_SOURCES[ $source ] ) ? Settings::IP_SOURCES[ $source ] : 'REMOTE_ADDR';
+		// A request that comes straight from Cloudflare did not pass a proxy of the site that could have set the header.
+		if ( 'REMOTE_ADDR' === $header || ! isset( $server[ $header ] ) || ! is_string( $server[ $header ] ) || self::in_ranges( $found, Cloudflare::RANGES ) ) {
+			return $found;
+		}
+		$proxies = array_merge( self::INTERNAL, array( $found ), self::proxies() );
+		foreach ( array_reverse( explode( ',', $server[ $header ] ) ) as $entry ) {
+			$ip = (string) filter_var( trim( $entry ), FILTER_VALIDATE_IP );
+			if ( '' === $ip ) {
+				break;
+			}
+			$found = $ip;
+			if ( ! self::in_ranges( $ip, $proxies ) ) {
+				break;
+			}
+		}
+		return $found;
+	}
+
+	/**
+	 * Proxies with public addresses that wp-config.php names in TOWERHOUND_PROXIES, for sites behind more than one.
+	 *
+	 * @return string[] IPs or CIDR ranges.
+	 */
+	private static function proxies() {
+		$list = defined( 'TOWERHOUND_PROXIES' ) ? preg_split( '/[\s,]+/', (string) TOWERHOUND_PROXIES ) : array();
+		return array_filter( $list, array( __CLASS__, 'is_valid_range' ) );
+	}
+
+	/**
+	 * First address in a server variable.
+	 *
+	 * @param array  $server Server variables.
+	 * @param string $name   Key.
+	 * @param int    $flags  Flags for filter_var().
+	 * @return string Empty when there is none.
+	 */
+	private static function read( array $server, $name, $flags = 0 ) {
+		$parts = isset( $server[ $name ] ) && is_string( $server[ $name ] ) ? explode( ',', $server[ $name ], 2 ) : array( '' );
+		return (string) filter_var( trim( $parts[0] ), FILTER_VALIDATE_IP, $flags );
 	}
 
 	/**
@@ -155,41 +166,24 @@ final class Ip {
 	 *
 	 * @param string $source One of Settings::IP_SOURCES keys.
 	 * @param array  $server Server variables.
-	 * @return string "shared" when it is probably the address of a proxy, "forged" when the site is behind Cloudflare and
-	 *                another proxy, and the header is one that Cloudflare passes on from visitors, "missing" when the
-	 *                selected header is not sent; empty when all is well.
+	 * @return string "shared" when it is probably the address of a proxy, "missing" when the selected header is not sent;
+	 *                empty when all is well.
 	 */
 	public static function source_problem( $source, array $server ) {
-		$sources = Settings::IP_SOURCES;
-		$key     = isset( $sources[ $source ] ) ? $sources[ $source ] : 'REMOTE_ADDR';
-		$read    = function ( $name, $flags = 0 ) use ( $server ) {
-			$parts = isset( $server[ $name ] ) && is_string( $server[ $name ] ) ? explode( ',', $server[ $name ] ) : array( '' );
-			return (string) filter_var( trim( $parts[0] ), FILTER_VALIDATE_IP, $flags );
-		};
-		$found   = self::client( $source, $server );
+		$found = self::client( $source, $server );
+		$named = self::read( $server, 'HTTP_CF_CONNECTING_IP' );
+		if ( '' !== $named ) {
+			return $named === $found ? '' : 'shared';
+		}
 
-		if ( self::is_cloudflare( $server ) ) {
-			return '';
-		}
-		if ( 'REMOTE_ADDR' === $key ) {
-			foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' ) as $header ) {
-				$visitor = $read( $header, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
-				if ( '' !== $visitor && $visitor !== $found ) {
-					return 'shared';
-				}
-			}
-			return '';
-		}
-		if ( '' === $read( $key ) ) {
+		$is_direct = ! isset( Settings::IP_SOURCES[ $source ] ) || 'remote_addr' === $source;
+		if ( ! $is_direct && '' === self::read( $server, Settings::IP_SOURCES[ $source ] ) ) {
 			return 'missing';
 		}
-		if ( 'HTTP_CF_CONNECTING_IP' !== $key ) {
-			$visitor = $read( 'HTTP_CF_CONNECTING_IP' );
-			if ( '' !== $visitor && $visitor !== $found && self::in_ranges( $found, self::CLOUDFLARE_RANGES ) ) {
+		foreach ( $is_direct ? array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' ) : array( 'HTTP_X_FORWARDED_FOR' ) as $header ) {
+			$visitor = self::read( $server, $header, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+			if ( '' !== $visitor && $visitor !== $found ) {
 				return 'shared';
-			}
-			if ( '' !== $visitor && 'HTTP_X_FORWARDED_FOR' === $key ) {
-				return 'forged';
 			}
 		}
 		return '';

@@ -56,32 +56,4 @@ final class HelpersTest extends TestCase {
 		$server['HTTP_CF_CONNECTING_IP'] = 'not-an-ip';
 		$this->assertSame( '198.51.100.1', Ip::client( 'cf_connecting_ip', $server ) );
 	}
-
-	public function test_cloudflare_edge_is_resolved_with_the_default_source() {
-		$server = array(
-			'REMOTE_ADDR'           => '104.23.124.26',
-			'HTTP_CF_CONNECTING_IP' => '203.0.113.9',
-		);
-		$this->assertSame( '203.0.113.9', Ip::client( 'remote_addr', $server ) );
-
-		$server['REMOTE_ADDR'] = '2a06:98c1:3120::1';
-		$this->assertSame( '203.0.113.9', Ip::client( 'remote_addr', $server ) );
-
-		// Another selected header is not asked: a visitor can write into it, and Cloudflare passes that on.
-		$server['HTTP_X_FORWARDED_FOR'] = '192.0.2.66, 203.0.113.9';
-		$server['HTTP_X_REAL_IP']       = '192.0.2.66';
-		$this->assertSame( '203.0.113.9', Ip::client( 'x_forwarded_for', $server ) );
-		$this->assertSame( '203.0.113.9', Ip::client( 'x_real_ip', $server ) );
-
-		// Not a Cloudflare address: the header could be forged and is ignored.
-		$server['REMOTE_ADDR'] = '198.51.100.1';
-		$this->assertSame( '198.51.100.1', Ip::client( 'remote_addr', $server ) );
-
-		// Cloudflare address without a usable header: the edge address is all there is.
-		$server = array(
-			'REMOTE_ADDR'           => '172.68.192.170',
-			'HTTP_CF_CONNECTING_IP' => 'not-an-ip',
-		);
-		$this->assertSame( '172.68.192.170', Ip::client( 'remote_addr', $server ) );
-	}
 }

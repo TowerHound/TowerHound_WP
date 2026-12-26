@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '8';
+	const VERSION        = '9';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
@@ -226,6 +226,7 @@ final class Schema {
 		// Options that are read on every request. They must exist before the version is stored, see Blocks.
 		Blocks::install();
 		Traffic::install();
+		Cloudflare::install();
 		Settings::sync_boot();
 		update_option( self::VERSION_OPTION, self::VERSION, true );
 	}

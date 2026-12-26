@@ -224,6 +224,14 @@ The firewall runs at the start of `plugins_loaded` (before other plugins act on 
 no database query: settings, the allowlist and the current user are read only after a rule matched. Users who may
 post unfiltered HTML are exempt. The client IP comes from `REMOTE_ADDR` unless the admin selects a proxy header.
 
+A request from an address of Cloudflare does not prove that the site is behind it: with Workers, anybody can have one sent
+from there to any server. `Support\Cloudflare` therefore looks up the DNS records of the site, at most once an hour, and
+only then does `Ip::client()` use `CF-Connecting-IP`. What counts is the address that is left after the proxies of the
+site are taken off the right end of the selected header, not `REMOTE_ADDR`.
+
+The time a pattern takes has to grow in step with the text; `FirewallRulesTest` measures all of them. At most 2 MB of
+text and 50,000 values of a request are looked at. The rest is let through and logged with the category `limit`.
+
 ### Data
 
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
@@ -231,6 +239,7 @@ Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`
 password confirmations).
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
 login guard), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
-`towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them). Firewall
+`towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
+`towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare). Firewall
 log entries are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
 expire.
