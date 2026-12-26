@@ -36,7 +36,7 @@ final class ExceptionsScreen {
 		echo '<table class="th-table th-table-exceptions"><thead><tr><th scope="col">' . esc_html__( 'Rule', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Not checked', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Path', 'towerhound' ) . '</th><th scope="col">' . esc_html__( 'Added', 'towerhound' ) . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__( 'Action', 'towerhound' ) . '</span></th></tr></thead><tbody>';
 		foreach ( $list as $key => $item ) {
 			echo '<tr><td>' . esc_html( Labels::firewall_category( $item['category'] ) ) . '<br><span class="th-mono th-mono-muted">' . esc_html( $item['rule_id'] ) . '</span></td>';
-			echo '<td>' . esc_html( Labels::location( $item['location'] ) ) . '</td><td><span class="th-mono">' . esc_html( $item['path'] ) . '</span></td>';
+			echo '<td>' . esc_html( Labels::location( $item['location'] ) ) . '</td><td><span class="th-mono">' . esc_html( Labels::destination( $item['path'], $item['target'] ) ) . '</span></td>';
 			echo '<td class="th-date">' . esc_html( Format::when( (int) $item['created_at'] ) ) . '</td><td class="th-end">';
 			Ui::form( 'remove_exception', 'towerhound_remove_exception_' . $key, array( 'key' => $key ) );
 			echo '<button type="submit" class="th-btn th-btn-small">' . esc_html__( 'Remove', 'towerhound' ) . '<span class="screen-reader-text"> ' . esc_html( $item['rule_id'] . ', ' . $item['path'] ) . '</span></button></form></td></tr>';
@@ -62,7 +62,7 @@ final class ExceptionsScreen {
 			return;
 		}
 		/* translators: 1: rule ID, 2: part of a request, e.g. Form field “comment”, 3: path. */
-		$text = sprintf( __( 'The rule %1$s will no longer check this part of the requests to %3$s: %2$s. This applies to all visitors, so only do it if the request was harmless. Other rules, fields and paths are not affected.', 'towerhound' ), $item['rule_id'], Labels::location( $item['location'] ), $item['path'] );
+		$text = sprintf( __( 'The rule %1$s will no longer check this part of the requests to %3$s: %2$s. This applies to all visitors, so only do it if the request was harmless. Other rules, fields and paths are not affected. Pages and forms that share this path, for example /?page_id=1 and /?page_id=2, share the exception.', 'towerhound' ), $item['rule_id'], Labels::location( $item['location'] ), Labels::destination( $item['path'], $item['target'] ) );
 		Ui::form( 'add_exception', 'towerhound_add_exception_' . $row['id'], array( 'id' => $row['id'] ) );
 		echo '<button type="submit" class="th-btn th-btn-small" data-th-confirm="' . esc_attr__( 'Add an exception?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr( $text ) . '" data-th-confirm-ok="' . esc_attr__( 'Add exception', 'towerhound' ) . '">' . esc_html__( 'Add exception', 'towerhound' ) . '</button></form>';
 	}

@@ -35,7 +35,7 @@ final class Log {
 	/**
 	 * Adds an entry. Every value is sanitized here, whoever the caller is.
 	 *
-	 * @param array $entry    {ip, rule_id, category, method, uri, location, excerpt, user_agent}.
+	 * @param array $entry    {ip, rule_id, category, method, uri, target, location, excerpt, user_agent}, target is optional.
 	 * @param bool  $log_only Whether the request was let through only because of the log only mode.
 	 */
 	public static function add( array $entry, $log_only = false ) {
@@ -46,7 +46,7 @@ final class Log {
 				'created_at' => time(),
 				'log_only'   => $log_only ? 1 : 0,
 			) + self::sanitize( $entry ),
-			array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+			array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 	}
 
@@ -78,6 +78,7 @@ final class Log {
 			'category'   => self::text( $entry['category'], 20 ),
 			'method'     => self::text( $entry['method'], 10 ),
 			'uri'        => self::uri( $entry['uri'], self::MAX_URI ),
+			'target'     => isset( $entry['target'] ) ? substr( (string) preg_replace( '/[^\w.~%=&+\-]/', '', $entry['target'] ), 0, Firewall::MAX_TARGET ) : '', // URL-encoded.
 			'location'   => self::text( $entry['location'], 191 ),
 			'excerpt'    => self::text( $entry['excerpt'], 500 ),
 			'user_agent' => self::text( $entry['user_agent'], 255 ),

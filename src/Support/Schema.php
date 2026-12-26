@@ -152,6 +152,7 @@ final class Schema {
   excerpt text NULL,
   user_agent varchar(255) NOT NULL DEFAULT '',
   log_only tinyint(1) NOT NULL DEFAULT 0,
+  target varchar(255) NULL,
   PRIMARY KEY  (id),
   KEY created_at (created_at),
   KEY ip (ip)

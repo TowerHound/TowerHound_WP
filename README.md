@@ -235,11 +235,13 @@ text and 50,000 values of a request are looked at. The rest is let through and l
 In log only mode (`firewall_log_only`) a match is logged with `log_only = 1` and let through. Blocked addresses are
 checked before that and stay in force.
 
-An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path and one part of the request, such
-as `body:comment`. `Rules::match()` passes over a rule that is excepted and goes on with the next one, so an exception
+An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
+request, such as `body:comment`. The target is what `Firewall::TARGETS` (`rest_route`, `action`, …) say in the query and
+in the form fields: WordPress takes `rest_route` on every path. Field names are escaped (`Firewall::name()`) so that two
+names never look the same in the log. `Rules::match()` passes over a rule that is excepted and goes on with the next one, so an exception
 never hides another rule. The path is everything before the first `?`, compared as a whole and not parsed as a URL: the
 server runs `xmlrpc.php` for `//xmlrpc.php/contact/`, while `parse_url()` calls that the path `/contact/`. Entries whose
-path or field name was cut cannot become an exception.
+path, target or field name was cut cannot become an exception, and neither can entries from before schema 10.
 
 ### Data
 

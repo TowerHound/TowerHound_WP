@@ -137,7 +137,7 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 
 = The firewall stops a harmless request. What can I do? =
 
-Open **Firewall > Activity**, find the request and press **Add exception**. From then on this one rule no longer checks this one field of the requests to this one path. The rule stays on everywhere else, and all other rules still check the field. You can remove exceptions under **Firewall > Exceptions**.
+Open **Firewall > Activity**, find the request and press **Add exception**. From then on this one rule no longer checks this one field of the requests to this one path. For AJAX and REST requests the exception also covers only this one action or route. The rule stays on everywhere else, and all other rules still check the field. You can remove exceptions under **Firewall > Exceptions**. Entries from before version 0.9.0 have no such button.
 
 If you want to see first what the firewall would stop on your site, switch on **Log only** under **Firewall > Firewall settings**. Requests that look like an attack are then let through and listed as "Would have been blocked". Addresses you blocked and login lockouts stay in force. Remember to switch it off again: in this mode the firewall does not stop attacks.
 

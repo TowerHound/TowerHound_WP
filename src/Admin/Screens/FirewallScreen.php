@@ -259,6 +259,7 @@ final class FirewallScreen {
 			array(
 				__( 'Rule', 'towerhound' )     => (string) $row['rule_id'],
 				__( 'Found in', 'towerhound' ) => (string) $row['location'],
+				__( 'Target', 'towerhound' )   => Labels::target( (string) $row['target'] ),
 				__( 'Match', 'towerhound' )    => (string) $row['excerpt'],
 				__( 'Browser', 'towerhound' )  => (string) $row['user_agent'],
 			),

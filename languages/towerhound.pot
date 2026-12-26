@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T04:27:24+00:00\n"
+"POT-Creation-Date: 2026-12-26T04:54:21+00:00\n"
 "Project-Id-Version: TowerHound 0.9.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -868,7 +868,7 @@ msgstr ""
 
 #: src/Admin/Finder.php:108
 #: src/Admin/Screens/DashboardScreen.php:270
-#: src/Admin/Screens/FirewallScreen.php:331
+#: src/Admin/Screens/FirewallScreen.php:332
 msgid "Login protection"
 msgstr ""
 
@@ -885,7 +885,7 @@ msgid "limit password tries"
 msgstr ""
 
 #: src/Admin/Finder.php:110
-#: src/Admin/Screens/FirewallScreen.php:341
+#: src/Admin/Screens/FirewallScreen.php:342
 msgid "Lockout duration"
 msgstr ""
 
@@ -895,7 +895,7 @@ msgstr ""
 
 #: src/Admin/Finder.php:111
 #: src/Admin/Screens/DashboardScreen.php:263
-#: src/Admin/Screens/FirewallScreen.php:322
+#: src/Admin/Screens/FirewallScreen.php:323
 msgid "Request firewall"
 msgstr ""
 
@@ -904,7 +904,7 @@ msgid "block attack sql injection xss"
 msgstr ""
 
 #: src/Admin/Finder.php:112
-#: src/Admin/Screens/FirewallScreen.php:325
+#: src/Admin/Screens/FirewallScreen.php:326
 msgid "Log only"
 msgstr ""
 
@@ -913,7 +913,7 @@ msgid "test mode learning monitor observe firewall"
 msgstr ""
 
 #: src/Admin/Finder.php:113
-#: src/Admin/Screens/FirewallScreen.php:383
+#: src/Admin/Screens/FirewallScreen.php:384
 msgid "Where to read the visitor’s IP"
 msgstr ""
 
@@ -922,7 +922,7 @@ msgid "proxy cloudflare header address"
 msgstr ""
 
 #: src/Admin/Finder.php:114
-#: src/Admin/Screens/FirewallScreen.php:350
+#: src/Admin/Screens/FirewallScreen.php:351
 msgid "Always allowed addresses"
 msgstr ""
 
@@ -931,7 +931,7 @@ msgid "allowlist whitelist ip cidr"
 msgstr ""
 
 #: src/Admin/Finder.php:115
-#: src/Admin/Screens/FirewallScreen.php:355
+#: src/Admin/Screens/FirewallScreen.php:356
 msgid "Keep log entries for"
 msgstr ""
 
@@ -1183,143 +1183,143 @@ msgstr ""
 msgid "the scan on %s"
 msgstr ""
 
-#: src/Admin/Labels.php:29
 #: src/Admin/Labels.php:30
+#: src/Admin/Labels.php:31
 msgid "High"
 msgstr ""
 
-#: src/Admin/Labels.php:31
+#: src/Admin/Labels.php:32
 msgid "Medium"
 msgstr ""
 
-#: src/Admin/Labels.php:32
+#: src/Admin/Labels.php:33
 msgid "Low"
 msgstr ""
 
-#: src/Admin/Labels.php:33
+#: src/Admin/Labels.php:34
 msgid "Info"
 msgstr ""
 
 #. translators: %s: name of a malware family.
-#: src/Admin/Labels.php:53
+#: src/Admin/Labels.php:54
 #, php-format
 msgid "Known malware (%s)"
 msgstr ""
 
-#: src/Admin/Labels.php:92
+#: src/Admin/Labels.php:93
 msgid "WordPress core file was modified"
 msgstr ""
 
-#: src/Admin/Labels.php:93
+#: src/Admin/Labels.php:94
 msgid "WordPress core file is missing"
 msgstr ""
 
-#: src/Admin/Labels.php:94
+#: src/Admin/Labels.php:95
 msgid "WordPress core file could not be read for verification"
 msgstr ""
 
-#: src/Admin/Labels.php:95
+#: src/Admin/Labels.php:96
 msgid "Unknown file in a WordPress core directory"
 msgstr ""
 
-#: src/Admin/Labels.php:96
+#: src/Admin/Labels.php:97
 msgid "Unknown PHP file in the site root"
 msgstr ""
 
-#: src/Admin/Labels.php:97
+#: src/Admin/Labels.php:98
 msgid "PHP file in the uploads directory"
 msgstr ""
 
-#: src/Admin/Labels.php:98
+#: src/Admin/Labels.php:99
 msgid "PHP code hidden in an uploaded file"
 msgstr ""
 
-#: src/Admin/Labels.php:99
+#: src/Admin/Labels.php:100
 msgid "File is larger than the scan limit and was not checked"
 msgstr ""
 
-#: src/Admin/Labels.php:100
+#: src/Admin/Labels.php:101
 msgid "File could not be read, so it was not checked"
 msgstr ""
 
-#: src/Admin/Labels.php:101
+#: src/Admin/Labels.php:102
 msgid "File could not be checked completely"
 msgstr ""
 
-#: src/Admin/Labels.php:113
+#: src/Admin/Labels.php:114
 #: src/Admin/Screens/ExceptionsScreen.php:36
 msgid "Added"
 msgstr ""
 
-#: src/Admin/Labels.php:114
+#: src/Admin/Labels.php:115
 #: src/Admin/Screens/ChangesScreen.php:198
 #: src/Admin/Screens/FindingsScreen.php:364
 msgid "Modified"
 msgstr ""
 
-#: src/Admin/Labels.php:115
+#: src/Admin/Labels.php:116
 msgid "Deleted"
 msgstr ""
 
-#: src/Admin/Labels.php:128
+#: src/Admin/Labels.php:150
 msgid "Path of the request"
 msgstr ""
 
-#: src/Admin/Labels.php:131
+#: src/Admin/Labels.php:153
 msgid "Name of the browser (User-Agent)"
 msgstr ""
 
 #. translators: %s: name of a parameter.
-#: src/Admin/Labels.php:136
+#: src/Admin/Labels.php:158
 #, php-format
 msgid "Address parameter “%s”"
 msgstr ""
 
 #. translators: %s: name of a form field.
-#: src/Admin/Labels.php:138
+#: src/Admin/Labels.php:160
 #, php-format
 msgid "Form field “%s”"
 msgstr ""
 
 #. translators: %s: name of a field.
-#: src/Admin/Labels.php:140
+#: src/Admin/Labels.php:162
 #, php-format
 msgid "JSON field “%s”"
 msgstr ""
 
-#: src/Admin/Labels.php:153
+#: src/Admin/Labels.php:175
 msgid "SQL injection"
 msgstr ""
 
-#: src/Admin/Labels.php:154
+#: src/Admin/Labels.php:176
 msgid "Cross-site scripting"
 msgstr ""
 
-#: src/Admin/Labels.php:155
+#: src/Admin/Labels.php:177
 msgid "Path traversal"
 msgstr ""
 
-#: src/Admin/Labels.php:156
+#: src/Admin/Labels.php:178
 msgid "Code injection"
 msgstr ""
 
-#: src/Admin/Labels.php:157
+#: src/Admin/Labels.php:179
 msgid "Attack tool"
 msgstr ""
 
-#: src/Admin/Labels.php:158
+#: src/Admin/Labels.php:180
 msgid "Sensitive file probe"
 msgstr ""
 
-#: src/Admin/Labels.php:159
+#: src/Admin/Labels.php:181
 msgid "Blocked address"
 msgstr ""
 
-#: src/Admin/Labels.php:160
+#: src/Admin/Labels.php:182
 msgid "Login lockout"
 msgstr ""
 
-#: src/Admin/Labels.php:161
+#: src/Admin/Labels.php:183
 msgid "Too large to check completely, let through"
 msgstr ""
 
@@ -1401,7 +1401,7 @@ msgstr ""
 #: src/Admin/Screens/BlocksScreen.php:100
 #: src/Admin/Screens/ExceptionsScreen.php:36
 #: src/Admin/Screens/FirewallScreen.php:211
-#: src/Admin/Screens/FirewallScreen.php:303
+#: src/Admin/Screens/FirewallScreen.php:304
 #: src/Admin/Screens/QuarantineScreen.php:47
 #: src/Admin/Screens/TrafficScreen.php:39
 msgid "Action"
@@ -2341,7 +2341,7 @@ msgstr ""
 #. translators: 1: rule ID, 2: part of a request, e.g. Form field “comment”, 3: path.
 #: src/Admin/Screens/ExceptionsScreen.php:65
 #, php-format
-msgid "The rule %1$s will no longer check this part of the requests to %3$s: %2$s. This applies to all visitors, so only do it if the request was harmless. Other rules, fields and paths are not affected."
+msgid "The rule %1$s will no longer check this part of the requests to %3$s: %2$s. This applies to all visitors, so only do it if the request was harmless. Other rules, fields and paths are not affected. Pages and forms that share this path, for example /?page_id=1 and /?page_id=2, share the exception."
 msgstr ""
 
 #: src/Admin/Screens/ExceptionsScreen.php:67
@@ -2625,7 +2625,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/FirewallScreen.php:155
-#: src/Admin/Screens/FirewallScreen.php:275
+#: src/Admin/Screens/FirewallScreen.php:276
 msgid "Would have been blocked"
 msgstr ""
 
@@ -2679,7 +2679,7 @@ msgid "Time"
 msgstr ""
 
 #: src/Admin/Screens/FirewallScreen.php:211
-#: src/Admin/Screens/FirewallScreen.php:303
+#: src/Admin/Screens/FirewallScreen.php:304
 #: src/Admin/Screens/TrafficScreen.php:39
 msgid "IP address"
 msgstr ""
@@ -2736,153 +2736,157 @@ msgid "Found in"
 msgstr ""
 
 #: src/Admin/Screens/FirewallScreen.php:262
-msgid "Match"
+msgid "Target"
 msgstr ""
 
 #: src/Admin/Screens/FirewallScreen.php:263
+msgid "Match"
+msgstr ""
+
+#: src/Admin/Screens/FirewallScreen.php:264
 #: src/Admin/Screens/TrafficScreen.php:92
 msgid "Browser"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:289
+#: src/Admin/Screens/FirewallScreen.php:290
 msgid "No one is locked out"
 msgstr ""
 
 #. translators: 1: number of failed logins, 2: minutes in which they happen, 3: minutes of the lockout.
-#: src/Admin/Screens/FirewallScreen.php:291
+#: src/Admin/Screens/FirewallScreen.php:292
 #, php-format
 msgid "After %1$s failed logins in %2$s minutes an address is locked out for %3$s minutes and listed here."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:293
+#: src/Admin/Screens/FirewallScreen.php:294
 msgid "Login protection is off"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:294
+#: src/Admin/Screens/FirewallScreen.php:295
 msgid "Failed logins are not limited. Switch it on under Firewall settings."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:298
-#: src/Admin/Screens/FirewallScreen.php:302
+#: src/Admin/Screens/FirewallScreen.php:299
+#: src/Admin/Screens/FirewallScreen.php:303
 msgid "Change limits"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:302
+#: src/Admin/Screens/FirewallScreen.php:303
 msgid "Locked out addresses"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:303
+#: src/Admin/Screens/FirewallScreen.php:304
 msgid "Failed logins"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:303
+#: src/Admin/Screens/FirewallScreen.php:304
 msgid "Locked until"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:307
+#: src/Admin/Screens/FirewallScreen.php:308
 msgid "Unlock"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:321
+#: src/Admin/Screens/FirewallScreen.php:322
 msgid "Requests"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:322
+#: src/Admin/Screens/FirewallScreen.php:323
 msgid "Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:325
+#: src/Admin/Screens/FirewallScreen.php:326
 msgid "Lets these requests through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Blocked addresses and login lockouts stay in force."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:330
+#: src/Admin/Screens/FirewallScreen.php:331
 msgid "Logins"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:331
+#: src/Admin/Screens/FirewallScreen.php:332
 msgid "Covers the login form, XML-RPC and application passwords."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:334
-#: src/Admin/Screens/FirewallScreen.php:336
+#: src/Admin/Screens/FirewallScreen.php:335
+#: src/Admin/Screens/FirewallScreen.php:337
 msgid "Failed attempts allowed"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:334
+#: src/Admin/Screens/FirewallScreen.php:335
 msgid "Count of wrong passwords from one address before it is locked out."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:337
+#: src/Admin/Screens/FirewallScreen.php:338
 msgctxt "attempts in minutes"
 msgid "in"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:338
+#: src/Admin/Screens/FirewallScreen.php:339
 msgid "Minutes in which the attempts are counted"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:339
-#: src/Admin/Screens/FirewallScreen.php:344
+#: src/Admin/Screens/FirewallScreen.php:340
+#: src/Admin/Screens/FirewallScreen.php:345
 msgid "minutes"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:341
+#: src/Admin/Screens/FirewallScreen.php:342
 msgid "How long the address has to wait."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:343
+#: src/Admin/Screens/FirewallScreen.php:344
 msgid "Lockout duration in minutes"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:348
+#: src/Admin/Screens/FirewallScreen.php:349
 msgid "Visitor addresses"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:350
+#: src/Admin/Screens/FirewallScreen.php:351
 msgid "One IP address or CIDR range per line. These are never blocked or locked out."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:353
+#: src/Admin/Screens/FirewallScreen.php:354
 msgid "Add my address"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:355
+#: src/Admin/Screens/FirewallScreen.php:356
 msgid "Older entries are deleted automatically."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:357
+#: src/Admin/Screens/FirewallScreen.php:358
 msgid "Keep log entries for this many days"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:358
+#: src/Admin/Screens/FirewallScreen.php:359
 msgid "days"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:373
+#: src/Admin/Screens/FirewallScreen.php:374
 msgid "Direct connection, Cloudflare detected automatically (recommended)"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:374
+#: src/Admin/Screens/FirewallScreen.php:375
 msgid "Cloudflare (CF-Connecting-IP header)"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:375
+#: src/Admin/Screens/FirewallScreen.php:376
 msgid "Proxy (X-Forwarded-For header)"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:376
+#: src/Admin/Screens/FirewallScreen.php:377
 msgid "Proxy (X-Real-IP header)"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:383
+#: src/Admin/Screens/FirewallScreen.php:384
 msgid "Pick a proxy header only if your site is behind that proxy. Otherwise visitors can fake their address."
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:392
+#: src/Admin/Screens/FirewallScreen.php:393
 msgid "Your address right now:"
 msgstr ""
 
-#: src/Admin/Screens/FirewallScreen.php:394
+#: src/Admin/Screens/FirewallScreen.php:395
 msgid "Your site is behind Cloudflare. Let nobody reach your server directly: use a Cloudflare Tunnel, or authenticated origin pulls with a certificate of your own. Otherwise visitors can go around Cloudflare and fake their address. Allowing only Cloudflare’s addresses is not enough, because anyone with an account can send requests from them."
 msgstr ""
 
@@ -3336,15 +3340,15 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: src/Firewall/Firewall.php:364
+#: src/Firewall/Firewall.php:414
 msgid "Request blocked"
 msgstr ""
 
-#: src/Firewall/Firewall.php:366
+#: src/Firewall/Firewall.php:416
 msgid "This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator."
 msgstr ""
 
-#: src/Firewall/Firewall.php:367
+#: src/Firewall/Firewall.php:417
 msgid "Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator."
 msgstr ""
 

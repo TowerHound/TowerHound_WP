@@ -3,6 +3,7 @@
 namespace TowerHound\Tests;
 
 use PHPUnit\Framework\TestCase;
+use TowerHound\Admin\Labels;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Firewall;
@@ -149,6 +150,83 @@ final class ExceptionsTest extends TestCase {
 		$this->assertTrue( $this->send( $uri, array( 'message' => self::SCRIPT ) )[0] );
 	}
 
+	public function targets() {
+		return array(
+			'REST route in the query'    => array( '/contact/?rest_route=/other/v1/save', array() ),
+			'REST route in the form'     => array( '/contact/', array( 'rest_route' => '/other/v1/save' ) ),
+			'REST route as an array'     => array( '/contact/?rest_route[]=/other/v1/save', array() ),
+			'REST route, other spelling' => array( '/contact/?rest.route=/other/v1/save', array() ),
+			'action in the query'        => array( '/contact/?action=other', array() ),
+			'action in the form'         => array( '/contact/', array( 'action' => 'other' ) ),
+			'shop endpoint'              => array( '/contact/?wc-ajax=other', array() ),
+		);
+	}
+
+	/**
+	 * @dataProvider targets
+	 */
+	public function test_an_exception_does_not_follow_the_path_to_another_target( $uri, $fields ) {
+		$post = array( 'message' => self::SCRIPT );
+		$this->except( '/contact/', $post );
+		$this->assertTrue( $this->send( $uri, $fields + $post )[0] );
+
+		// The other way round: an exception for this target covers neither the plain path nor a third one.
+		update_option( Exceptions::OPTION, array(), false );
+		$this->except( $uri, $fields + $post );
+		$this->assertFalse( $this->send( $uri, $fields + $post )[0] );
+		$this->assertTrue( $this->send( '/contact/', $post )[0] );
+		$this->assertTrue( $this->send( '/contact/?rest_route=/third', $post )[0] );
+	}
+
+	public function test_ajax_actions_are_kept_apart() {
+		$uri  = '/wp-admin/admin-ajax.php';
+		$post = array( 'message' => self::SCRIPT );
+		$this->except( $uri, array( 'action' => 'one' ) + $post );
+		$this->assertFalse( $this->send( $uri, array( 'action' => 'one' ) + $post )[0] );
+		$this->assertTrue( $this->send( $uri, array( 'action' => 'two' ) + $post )[0] );
+		$this->assertTrue( $this->send( $uri . '?action=two', array( 'action' => 'one' ) + $post )[0], 'both are sent' );
+		$this->assertTrue( $this->send( $uri . '?action=one', $post )[0], 'query instead of form' );
+	}
+
+	public function test_a_target_that_was_cut_does_not_stand_for_others() {
+		$uri = '/?rest_route=/' . str_repeat( 'a', 300 );
+		$this->assertNull( Exceptions::from_entry( $this->send( $uri, array( 'q' => self::SCRIPT ) )[1][0] ) );
+	}
+
+	public function test_an_entry_of_an_older_version_does_not_know_its_target() {
+		$entry = $this->send( '/', array( 'q' => self::SCRIPT ) )[1][0];
+		$this->assertNotNull( Exceptions::from_entry( $entry ) );
+		$this->assertNull( Exceptions::from_entry( array( 'target' => null ) + $entry ) );
+	}
+
+	public function names() {
+		$message = array( 'message' => self::SCRIPT );
+		return array(
+			'octet at the end'  => array( $message, array( 'message%41' => self::SCRIPT ) ),
+			'script in octets'  => array( $message, array( 'message' . '%3C%73%63%72%69%70%74%3E' => '1' ) ),
+			'tab at the end'    => array( $message, array( "message\t" => self::SCRIPT ) ),
+			'space at the end'  => array( $message, array( 'message ' => self::SCRIPT ) ),
+			'two spaces'        => array( array( 'a b' => self::SCRIPT ), array( 'a  b' => self::SCRIPT ) ),
+			'line break'        => array( array( 'a b' => self::SCRIPT ), array( "a\nb" => self::SCRIPT ) ),
+			'invalid UTF-8'     => array( $message, array( "message\xff" => self::SCRIPT ) ),
+			'colon in the name' => array( array( 'a' => array( 'b' => self::SCRIPT ) ), array( 'a:b' => self::SCRIPT ) ),
+			'escaped colon'     => array( array( 'a:b' => self::SCRIPT ), array( 'a\\3Ab' => self::SCRIPT ) ),
+			'brackets'          => array( array( 'a<b>' => self::SCRIPT ), array( 'a[b]' => self::SCRIPT ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider names
+	 */
+	public function test_names_that_look_alike_are_kept_apart( $one, $other ) {
+		foreach ( array( array( $one, $other ), array( $other, $one ) ) as $pair ) {
+			update_option( Exceptions::OPTION, array(), false );
+			$this->except( '/', $pair[0] );
+			$this->assertFalse( $this->send( '/', $pair[0] )[0] );
+			$this->assertTrue( $this->send( '/', $pair[1] )[0] );
+		}
+	}
+
 	public function test_paths_and_fields_that_the_log_shows_in_another_form() {
 		$name = "a<b> \xc3\xa9";
 		$this->except( '/caf%C3%A9/', array( $name => self::SCRIPT ) );
@@ -185,13 +263,12 @@ final class ExceptionsTest extends TestCase {
 		$this->assertNull( Exceptions::from_entry( $this->send( '/' . str_repeat( 'a', 1100 ), array( 'q' => self::SCRIPT ) )[1][0] ) );
 		$this->assertNotNull( Exceptions::from_entry( $this->send( '/?' . str_repeat( 'a', 1100 ), array( 'q' => self::SCRIPT ) )[1][0] ) );
 
-		// Sanitizing shortens this name to "message" after it was cut.
 		$this->except( '/', array( 'message' => self::SCRIPT ) );
 		$this->assertTrue( $this->send( '/', array( 'message' . str_repeat( '%41', 100 ) => array( 'x' => self::SCRIPT ) ) )[0] );
 	}
 
 	public function test_entries_that_are_not_about_a_rule() {
-		$entry = array( 'rule_id' => 'x', 'uri' => '/', 'location' => 'body:q' );
+		$entry = array( 'rule_id' => 'x', 'uri' => '/', 'target' => '', 'location' => 'body:q' );
 		foreach ( array( 'address', 'login', 'limit' ) as $category ) {
 			$this->assertNull( Exceptions::from_entry( $entry + array( 'category' => $category ) ) );
 		}
@@ -207,7 +284,7 @@ final class ExceptionsTest extends TestCase {
 	}
 
 	public function test_list() {
-		$item = array( 'rule_id' => 'xss.script_tag', 'category' => 'xss', 'path' => '/a', 'location' => 'body:q' );
+		$item = array( 'rule_id' => 'xss.script_tag', 'category' => 'xss', 'path' => '/a', 'target' => '', 'location' => 'body:q' );
 		$this->assertSame( 'exception_added', Exceptions::add( $item ) );
 		$this->assertSame( 'exception_added', Exceptions::add( $item ), 'the same again' );
 		$this->assertSame( 'exception_added', Exceptions::add( array( 'path' => '/b' ) + $item ) );
@@ -234,6 +311,12 @@ final class ExceptionsTest extends TestCase {
 			$this->assertSame( array(), Exceptions::all() );
 			$this->assertTrue( $this->send( '/', array( 'q' => self::SQL ) )[0] );
 		}
+	}
+
+	public function test_how_a_destination_is_shown() {
+		$entry = $this->send( '/x.php?rest_route=/a/v1/b', array( 'action' => '<i>save', 'q' => self::SCRIPT ) )[1][0];
+		$this->assertSame( '/x.php (rest_route=/a/v1/b&action=[i]save)', Labels::destination( '/x.php', $entry['target'] ) );
+		$this->assertSame( '/x.php', Labels::destination( '/x.php', '' ) );
 	}
 
 	public function test_every_kind_of_entry_can_be_listed() {

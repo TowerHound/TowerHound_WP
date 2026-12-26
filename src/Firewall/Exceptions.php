@@ -12,15 +12,15 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Keeps what an administrator allowed after the firewall stopped, or would have stopped, a harmless request.
  *
- * An exception covers one rule in one part of the requests to one path. The rule goes on everywhere else, and all other
- * rules still look at this part. Paths and parts are compared in the form in which the log shows them, because
+ * An exception covers one rule in one part of the requests to one path and target, see Firewall::TARGETS. The rule goes
+ * on everywhere else, and all other rules still look at this part. Paths and parts are compared in the form in which the log shows them, because
  * exceptions are made from log entries.
  *
  * The option is not autoloaded: it is only read after a rule matched, so a clean request costs nothing.
  */
 final class Exceptions {
 
-	const OPTION = 'towerhound_exceptions'; // Key => {rule_id, category, path, location, created_at}.
+	const OPTION = 'towerhound_exceptions'; // Key => {rule_id, category, path, target, location, created_at}.
 	const MAX    = 200;
 
 	/**
@@ -32,7 +32,7 @@ final class Exceptions {
 		$stored = get_option( self::OPTION, array() );
 		$list   = array();
 		foreach ( is_array( $stored ) ? $stored : array() as $key => $item ) {
-			if ( is_array( $item ) && isset( $item['rule_id'], $item['category'], $item['path'], $item['location'], $item['created_at'] ) ) {
+			if ( is_array( $item ) && isset( $item['rule_id'], $item['category'], $item['path'], $item['target'], $item['location'], $item['created_at'] ) ) {
 				$list[ $key ] = $item;
 			}
 		}
@@ -42,18 +42,19 @@ final class Exceptions {
 	/**
 	 * Exceptions for a request, sorted for a quick look at each match.
 	 *
-	 * @param string $uri Address as it was sent.
+	 * @param string $uri    Address as it was sent.
+	 * @param string $target Target of the request.
 	 * @return array[] Rule => {location => true}.
 	 */
-	public static function for_request( $uri ) {
+	public static function for_request( $uri, $target ) {
 		$path = self::path( $uri );
 		$list = array();
 		// Sanitizing removes encoded line breaks. "/a%0Db" is not "/ab".
-		if ( preg_match( '/^[^?]*%0[ad]/i', $uri ) ) {
+		if ( preg_match( '/^[^?]*%0[ad]/i', $uri ) || strlen( $target ) >= Firewall::MAX_TARGET ) {
 			return $list;
 		}
 		foreach ( self::all() as $item ) {
-			if ( $item['path'] === $path ) {
+			if ( $item['path'] === $path && $item['target'] === $target ) {
 				$list[ $item['rule_id'] ][ $item['location'] ] = true;
 			}
 		}
@@ -76,13 +77,13 @@ final class Exceptions {
 	 * Exception that a log entry stands for.
 	 *
 	 * @param array $entry Log entry.
-	 * @return array|null Null when there is nothing to except, or when the entry was cut and does not name one path and
-	 *                    one part of the request.
+	 * @return array|null Null when there is nothing to except, or when the entry does not name one path, target and part
+	 *                    of the request: it was cut, or it is from a version that did not record the target.
 	 */
 	public static function from_entry( array $entry ) {
 		$is_rule = ! in_array( $entry['category'], array( 'address', 'login', Rules::LIMIT ), true );
 		// A name that was cut inside a character is up to three bytes shorter.
-		$is_cut = strlen( $entry['location'] ) >= Firewall::MAX_NAME - 3 || ( strlen( $entry['uri'] ) >= Log::MAX_URI && false === strpos( $entry['uri'], '?' ) );
+		$is_cut = ! isset( $entry['target'] ) || strlen( $entry['target'] ) >= Firewall::MAX_TARGET || strlen( $entry['location'] ) >= Firewall::MAX_NAME - 3 || ( strlen( $entry['uri'] ) >= Log::MAX_URI && false === strpos( $entry['uri'], '?' ) );
 		$path   = self::path( $entry['uri'] );
 		if ( ! $is_rule || $is_cut || '' === $path || '' === $entry['location'] ) {
 			return null;
@@ -91,6 +92,7 @@ final class Exceptions {
 			'rule_id'  => $entry['rule_id'],
 			'category' => $entry['category'],
 			'path'     => $path,
+			'target'   => $entry['target'],
 			'location' => $entry['location'],
 		);
 	}
@@ -102,7 +104,7 @@ final class Exceptions {
 	 * @return string
 	 */
 	public static function key( array $item ) {
-		return md5( $item['rule_id'] . "\n" . $item['path'] . "\n" . $item['location'] );
+		return md5( $item['rule_id'] . "\n" . $item['path'] . "\n" . $item['target'] . "\n" . $item['location'] );
 	}
 
 	/**

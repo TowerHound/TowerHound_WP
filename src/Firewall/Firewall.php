@@ -43,6 +43,15 @@ final class Firewall {
 	/** Bytes of the name of a field that are kept. */
 	const MAX_NAME = 191;
 
+	/** Bytes of the target of a request that are kept. */
+	const MAX_TARGET = 255;
+
+	/**
+	 * Parameters that choose the code that gets a request, whatever its path is: WordPress takes "rest_route" on every
+	 * page, and admin-ajax.php has one path for the actions of all plugins.
+	 */
+	const TARGETS = array( 'rest_route', 'action', 'wc-ajax', 'wc-api' );
+
 	/**
 	 * Bytes inspected in the current request.
 	 *
@@ -150,10 +159,32 @@ final class Firewall {
 			'category'   => $category,
 			'method'     => self::raw_server( 'REQUEST_METHOD' ),
 			'uri'        => self::raw_server( 'REQUEST_URI' ),
+			'target'     => self::target(),
 			'location'   => $location,
 			'excerpt'    => $excerpt,
 			'user_agent' => self::raw_server( 'HTTP_USER_AGENT' ),
 		);
+	}
+
+	/**
+	 * What the parameters in TARGETS say about the current request, URL-encoded. Query and form fields are kept apart,
+	 * because plugins do not agree on which one counts when both are sent.
+	 *
+	 * @return string Empty when there are none.
+	 */
+	private static function target() {
+		$names  = array_flip( self::TARGETS );
+		$target = http_build_query(
+			array(
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared and logged only, encoded here.
+				'query' => array_intersect_key( $_GET, $names ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- compared and logged only, encoded here.
+				'body'  => array_intersect_key( $_POST, $names ),
+			),
+			'',
+			'&'
+		);
+		return substr( $target, 0, self::MAX_TARGET );
 	}
 
 	/**
@@ -191,7 +222,7 @@ final class Firewall {
 	 */
 	private static function walk( array $data, $prefix, array $rules ) {
 		foreach ( $data as $key => $value ) {
-			$location = substr( $prefix . ':' . $key, 0, self::MAX_NAME );
+			$location = substr( $prefix . ':' . self::name( $key ), 0, self::MAX_NAME );
 			if ( is_string( $key ) ) {
 				$hit = self::inspect_value( $key, $location, $rules );
 				if ( $hit ) {
@@ -215,6 +246,25 @@ final class Firewall {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Name of a field for the log. No two fields may look the same there, because exceptions are made from it: what the
+	 * log would remove or change, and the ":" between the parts, is written as a backslash and two hexadecimal digits.
+	 *
+	 * @param int|string $key Name.
+	 * @return string
+	 */
+	private static function name( $key ) {
+		$key  = substr( (string) $key, 0, self::MAX_NAME );
+		$text = preg_match( '//u', $key ) ? '' : '\x80-\xFF';
+		return (string) preg_replace_callback(
+			'/[\x00-\x1F\x7F%:\\\\\[\]' . $text . ']|^ | $|(?<= ) /D',
+			function ( $found ) {
+				return sprintf( '\\%02X', ord( $found[0] ) );
+			},
+			$key
+		);
 	}
 
 	/**
@@ -263,7 +313,7 @@ final class Firewall {
 	 */
 	private static function is_excepted( $rule, $location ) {
 		if ( null === self::$exceptions ) {
-			self::$exceptions = Exceptions::for_request( self::raw_server( 'REQUEST_URI' ) );
+			self::$exceptions = Exceptions::for_request( self::raw_server( 'REQUEST_URI' ), self::target() );
 		}
 		return Exceptions::cover( self::$exceptions, $rule, $location );
 	}
