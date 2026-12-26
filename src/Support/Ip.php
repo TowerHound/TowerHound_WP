@@ -107,6 +107,9 @@ final class Ip {
 	 * @return string 4 or 16 bytes, empty when it is not an address.
 	 */
 	private static function pack( $ip ) {
+		if ( false !== strpos( $ip, "\0" ) ) {
+			return ''; // PHP 8 throws an error for it.
+		}
 		$packed = (string) @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
 		return 16 === strlen( $packed ) && 0 === strpos( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ? substr( $packed, 12 ) : $packed;
 	}
@@ -226,19 +229,21 @@ final class Ip {
 
 	/**
 	 * Writes an address or range in its shortest form, so that the same range is always the same text:
-	 * "192.0.2.77/24" becomes "192.0.2.0/24" and "192.0.2.7/32" becomes "192.0.2.7".
+	 * "192.0.2.77/24" becomes "192.0.2.0/24" and "192.0.2.7/32" becomes "192.0.2.7". So does the IPv6 form of an IPv4
+	 * range: "::ffff:192.0.2.77/120" becomes "192.0.2.0/24".
 	 *
 	 * @param string $range IP or CIDR.
-	 * @return string Empty when it is neither.
+	 * @return string Empty when it is neither, or when it is more than all IPv4 addresses in their IPv6 form.
 	 */
 	public static function normalize_range( $range ) {
 		if ( ! self::is_valid_range( $range ) ) {
 			return '';
 		}
-		$parts = explode( '/', $range, 2 );
-		$net   = inet_pton( $parts[0] );
-		$size  = strlen( $net ) * 8;
-		$bits  = isset( $parts[1] ) ? (int) $parts[1] : $size;
+		list( $net, $bits ) = self::split( $range );
+		if ( $bits < 0 ) {
+			return '';
+		}
+		$size = strlen( $net ) * 8;
 		for ( $i = 0; $i < strlen( $net ); $i++ ) { // phpcs:ignore Generic.CodeAnalysis.ForLoopWithTestFunctionCall, Squiz.PHP.DisallowSizeFunctionsInLoops -- at most 16.
 			$keep      = max( 0, min( 8, $bits - 8 * $i ) );
 			$net[ $i ] = chr( ord( $net[ $i ] ) & ( 0xFF << ( 8 - $keep ) ) & 0xFF );
@@ -353,20 +358,29 @@ final class Ip {
 			return false;
 		}
 		foreach ( $ranges as $range ) {
-			$parts = explode( '/', $range, 2 );
-			$net   = self::pack( $parts[0] );
-			if ( strlen( $net ) !== strlen( $packed ) ) {
-				continue;
-			}
-			$bits = isset( $parts[1] ) ? (int) $parts[1] : strlen( $net ) * 8;
-			if ( isset( $parts[1] ) && 4 === strlen( $net ) && false !== strpos( $parts[0], ':' ) ) {
-				$bits -= 96; // Of "::ffff:192.0.2.0/120" the last 32 bits are the IPv4 address.
-			}
-			if ( $bits >= 0 && self::prefix_equal( $packed, $net, $bits ) ) {
+			list( $net, $bits ) = self::split( $range );
+			if ( strlen( $net ) === strlen( $packed ) && $bits >= 0 && self::prefix_equal( $packed, $net, $bits ) ) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Packed address and prefix length of a range. Of "::ffff:192.0.2.0/120" the last 32 bits are the IPv4 address, so this is
+	 * the same as "192.0.2.0/24".
+	 *
+	 * @param string $range IP or CIDR.
+	 * @return array {address, see pack(); bits, negative when the range is more than all IPv4 addresses in that form}
+	 */
+	private static function split( $range ) {
+		$parts = explode( '/', $range, 2 );
+		$net   = self::pack( $parts[0] );
+		if ( ! isset( $parts[1] ) ) {
+			return array( $net, strlen( $net ) * 8 );
+		}
+		$is_mapped = 4 === strlen( $net ) && false !== strpos( $parts[0], ':' );
+		return array( $net, (int) $parts[1] - ( $is_mapped ? 96 : 0 ) );
 	}
 
 	/**

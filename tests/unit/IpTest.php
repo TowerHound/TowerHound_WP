@@ -20,6 +20,11 @@ final class IpTest extends TestCase {
 			'2001:DB8:0:0::1'      => '2001:db8::1',
 			'2001:db8:1:2::3/48'   => '2001:db8:1::/48',
 			'2001:db8::1/128'      => '2001:db8::1',
+			'::ffff:192.0.2.7'     => '192.0.2.7',
+			'::FFFF:c000:24d/120'  => '192.0.2.0/24',
+			'::ffff:192.0.2.7/128' => '192.0.2.7',
+			'::ffff:20.0.0.0/98'   => '0.0.0.0/2',
+			'::ffff:192.0.2.7/90'  => '',
 			'192.0.2.0/33'         => '',
 			'192.0.2.0/'           => '',
 			'192.0.2.0/2 4'        => '',
@@ -55,6 +60,11 @@ final class IpTest extends TestCase {
 			array( '', '0.0.0.0/0', false ),
 		) as list( $ip, $range, $is_in ) ) {
 			$this->assertSame( $is_in, Ip::in_ranges( $ip, array( $range ) ), "$ip in $range" );
+		}
+		foreach ( array( "192.0.2.7\0x", "::ffff:192.0.2.7\0x", "x\0" . "192.0.2.7" ) as $broken ) {
+			$this->assertSame( '', Ip::client( 'remote_addr', array( 'REMOTE_ADDR' => $broken ) ) );
+			$this->assertSame( '', Ip::client( 'x_forwarded_for', array( 'REMOTE_ADDR' => '', 'HTTP_X_FORWARDED_FOR' => '192.0.2.1' . $broken ) ) );
+			$this->assertFalse( Ip::in_ranges( $broken, array( '0.0.0.0/0', $broken ) ) );
 		}
 		$this->site_is_behind_cloudflare( true );
 		$edge = array( 'REMOTE_ADDR' => '::ffff:104.16.9.9', 'HTTP_CF_CONNECTING_IP' => '198.51.100.20' );
