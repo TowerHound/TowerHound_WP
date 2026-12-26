@@ -17,8 +17,12 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Trial {
 
-	/** Bytes of the texts. A pattern that is slow with a short one is not tried with the next. */
-	const SIZES = array( 1024, 8192, 65536 );
+	/**
+	 * Bytes of the texts. A pattern that is slow with a short one is not tried with the next. Each is only twice as long as
+	 * the one before, because PHP cannot stop a pattern: with a much longer text a very slow one would run for so long that
+	 * the event which gets new rules ends with it, every day again.
+	 */
+	const SIZES = array( 1024, 2048, 4096, 8192, 16384, 32768, 65536 );
 
 	/** Milliseconds that a pattern may take for one text. Ordinary ones take less than two. */
 	const MAX_MS = 100;
