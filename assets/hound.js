@@ -3,7 +3,11 @@
  * the dashboard cards, nose down. No dependencies, no network requests.
  *
  * It is decoration: it shows the state that the page already has (a running scan, a finding that needs a review) and
- * reads or sends nothing. Under "reduce motion" it stands still.
+ * reads or sends nothing. Nothing in it can be clicked, and it never takes a click away from the page.
+ *
+ * It must not cost much: the tower is a picture that is painted once, its light is turned by the compositor, the hound
+ * is drawn at most 30 times a second, and while it sleeps or points nothing runs at all. Under "reduce motion" it
+ * stands still.
  */
 (function (global) {
   'use strict';
@@ -16,8 +20,7 @@
   };
   var DEFAULTS = {
     root: '#th-main', hero: '.th-hero', targets: '.th-col-4 > .th-stack', alertTarget: '.th-col-4 > .th-stack', // the first one: Findings
-    state: 'idle', scale: 0.86, storageKey: 'towerhound-mascot-rest',
-    labels: { rest: 'Call the hound in', wake: 'Send the hound out' },
+    state: 'idle', scale: 0.86,
     manual: false // tests: advance time yourself with step(seconds)
   };
 
@@ -93,7 +96,6 @@
     trot: pose({ headX: 37, headY: -44, pitch: 5, tail: 35, wag: 7, wagHz: 2.6, pant: 0.6 }),
     sniff: pose({ shoY: -26.5, headX: 34, headY: -11.5, pitch: 27, tail: 62, curl: 11, wag: 13, wagHz: 2.6, sniff: 1 }),
     sit: pose({ hipX: -12, hipY: -12.5, shoX: 11, shoY: -31, headX: 25, headY: -49, pitch: 2, tail: -12, curl: 7, wag: 9, wagHz: 1.8, hindX: -1, hockX: -10, hockY: -2, foreX: 14 }),
-    happy: pose({ hipX: -12, hipY: -12.5, shoX: 11, shoY: -31, headX: 24, headY: -50, pitch: -12, tail: 8, curl: 9, wag: 26, wagHz: 5, hindX: -1, hockX: -10, hockY: -2, foreX: 14, pant: 1 }),
     lie: pose({ hipX: -18, hipY: -11, shoX: 13, shoY: -12, headX: 31, headY: -9.5, pitch: 5, tail: -22, curl: 5, wag: 1.5, wagHz: 0.4, hindX: -7, hockX: -10, hockY: -2, foreX: 27, wristX: -8, wristY: -1, lids: 0 }),
     point: pose({ hipX: -20, shoX: 17, shoY: -29, headX: 37, headY: -33, pitch: 20, tail: 6, curl: 0, wag: 0.6, wagHz: 7, hindX: -25, lift: 1 }),
     air: pose({ headX: 36, headY: -44, pitch: 2, tail: 22, curl: 5, wag: 3 })
@@ -151,8 +153,6 @@
     this.ears = [1, -1].map(function (z) { return { z: z, back: z < 0, e: el('path', { d: ear, stroke: C.navy, 'stroke-width': 0.7 }, z < 0 ? this.earsBack : this.earsFront) }; }, this);
 
     this.scent = [0, 1, 2, 3].map(function () { return el('circle', { r: 1.3, fill: '#1f9d68' }, b); });
-    this.zz = [0, 1, 2].map(function () { return el('path', { d: 'M0 0h5l-5 6h5', fill: 'none', stroke: '#5f7a94', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg); });
-    this.hit = el('rect', { 'class': 'th-m-hit', x: -34, y: -58, width: 88, height: 58, fill: 'transparent' }, svg);
 
     this.p = pose({}); this.phase = 0; this.gait = 0; this.run = 0; this.t = 0; this.wagT = 0;
     this.earA = 0; this.earV = 0; this.lastPitch = 0; this.blink = 2; this.noseX = 40; this.step = 0; this.jump = null;
@@ -323,28 +323,34 @@
     var sorted = P.slice().sort(function (m, n) { return m.depth - n.depth; }), key = sorted.map(function (o) { return P.indexOf(o); }).join();
     if (key !== this.order) { this.order = key; var first = this.scent[0]; sorted.forEach(function (o) { self.body.insertBefore(o.g, first); }); }
   };
-  Dog.prototype.place = function (x, y, turn, scale, height, asleep) {
+  Dog.prototype.place = function (x, y, turn, scale, height) {
     this.svg.style.transform = 'translate3d(' + f(x) + 'px,' + f(y) + 'px,0)';
     this.body.setAttribute('transform', 'translate(0 ' + f(-height) + ') scale(' + f(scale) + ')');
     this.shadow.setAttribute('rx', f(36 * scale * (0.6 + 0.4 * Math.abs(turn)) * (1 - clamp(height / 70, 0, 0.5))));
     this.shadow.setAttribute('opacity', f(1 - clamp(height / 40, 0, 0.7)));
-    this.hit.setAttribute('transform', 'scale(' + f((turn < 0 ? -1 : 1) * scale) + ' ' + f(scale) + ')');
-    var self = this, dir = turn < 0 ? -1 : 1;
-    this.zz.forEach(function (z, i) {
-      var u = (self.t * 0.28 + i / 3) % 1;
-      z.setAttribute('transform', 'translate(' + f((dir * 40 + Math.sin(u * 6) * 3 + u * 8) * scale) + ' ' + f((-24 - u * 24) * scale) + ') scale(' + f(0.45 + u * 0.55) + ')');
-      z.setAttribute('opacity', asleep ? f(Math.sin(u * Math.PI) * 0.9) : 0);
-    });
   };
 
   /* ---------- the tower ---------- */
   // Box 200 x 232, base line at y = 212, doorway x 81..119.
-  var DOOR_L = 81, DOOR_R = 119, BASE = 212, LAMP_Y = 60;
+  var DOOR_R = 119, BASE = 212, LAMP_Y = 60, TURN = 20000; // ms for one turn of the light
   function Tower(stage) {
     var id = 'tw' + Math.random().toString(36).slice(2, 7), rail = '', leds = '';
     for (var x = 66; x <= 134; x += 8.5) rail += 'M' + x + ' 70V85';
-    [[98, 18], [138, 14]].forEach(function (b, i) {
-      for (var j = 0; j < 2; j++) leds += '<rect x="86" y="' + (b[0] + 4 + j * 6) + '" width="17" height="2" rx="1" fill="#3a4c70"/><circle class="led" cx="' + (109 + j * 0) + '" cy="' + (b[0] + 5 + j * 6) + '" r="1.5" fill="' + C.green + '"/>';
+    [98, 138].forEach(function (y) {
+      for (var j = 0; j < 2; j++) leds += '<rect x="86" y="' + (y + 4 + j * 6) + '" width="17" height="2" rx="1" fill="#3a4c70"/><circle class="led" cx="109" cy="' + (y + 5 + j * 6) + '" r="1.5" fill="' + C.green + '"/>';
+    });
+    // The light turns about a vertical axis: seen from the side it stretches, shrinks and flares. Both beams run through
+    // the same frames, half a turn apart, and only their transform and opacity change: no script and no painting. It moves
+    // in 15 steps a second (30 during a scan), which looks the same for a soft light and halves the work.
+    var frames = [];
+    for (var i = 0; i <= 48; i++) {
+      var a = i / 48 * 2 * Math.PI, c = Math.cos(a), w = Math.abs(c);
+      frames.push({ transform: 'scale(' + c.toFixed(4) + ',' + ((8 + 34 * w) / 42).toFixed(4) + ')', opacity: (Math.sqrt(w) * (Math.sin(a) > 0 ? 0.95 : 0.55)).toFixed(3) });
+    }
+    this.beams = [0, 0.5].map(function (offset) {
+      var beam = div('th-m-beam', stage); beam.setAttribute('aria-hidden', 'true');
+      beam.turn = beam.animate(frames, { duration: TURN, easing: 'steps(300)', iterations: Infinity, iterationStart: offset }); beam.turn.pause();
+      return beam;
     });
     var svg = this.svg = el('svg', { 'class': 'th-m-tower', viewBox: '0 0 200 232', 'aria-hidden': 'true', focusable: 'false' }, stage);
     svg.innerHTML =
@@ -353,9 +359,7 @@
       '<linearGradient id="' + id + 'n"><stop offset="0" stop-color="#2a3a5c"/><stop offset=".45" stop-color="#141f36"/><stop offset="1" stop-color="#0b1220"/></linearGradient>' +
       '<linearGradient id="' + id + 'd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a22"/><stop offset="1" stop-color="#ffe3a3"/></linearGradient>' +
       '<radialGradient id="' + id + 'g"><stop class="lampc" offset="0" stop-color="#ffd673" stop-opacity=".95"/><stop class="lampc" offset="1" stop-color="#ffd673" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="' + id + 'b" gradientUnits="userSpaceOnUse" cx="100" cy="' + LAMP_Y + '" r="330"><stop class="lampc" offset="0" stop-color="#ffd673" stop-opacity=".85"/><stop class="lampc" offset=".45" stop-color="#ffd673" stop-opacity=".28"/><stop class="lampc" offset="1" stop-color="#ffd673" stop-opacity="0"/></radialGradient>' +
       '<clipPath id="' + id + 's"><path d="M64 212L77 88H123L136 212Z"/></clipPath></defs>' +
-      '<path class="beam" fill="url(#' + id + 'b)"/><path class="beam" fill="url(#' + id + 'b)"/>' +
       '<path d="M-110 236C-80 236-72 213-36 213H196C226 213 236 236 270 236Z" fill="#c4e9d9"/>' +
       '<path d="M-110 236C-60 236-40 221 0 222 60 224 150 222 196 224 230 226 240 236 270 236Z" fill="#a9dcc6"/>' +
       '<path d="M138 213c1-9 8-13 14-10 3-7 15-7 17 1 7-2 12 3 12 9Z" fill="#5fbf98"/><path d="M160 213c0-6 5-9 10-7 3-4 11-3 12 7Z" fill="#48a983"/>' +
@@ -372,35 +376,32 @@
       '<path d="M65 70H135" stroke="#0b1220" stroke-width="2" stroke-linecap="round"/><path d="' + rail + '" stroke="#0b1220" stroke-width="1.200"/>' +
       '<path d="M77 48C80 33 90 26 100 25 110 26 120 33 123 48Z" fill="url(#' + id + 'n)"/><rect x="75" y="45.500" width="50" height="4.500" rx="2.200" fill="' + C.amber + '"/>' +
       '<path d="M100 26V13" stroke="#0b1220" stroke-width="2"/><circle cx="100" cy="13" r="3" fill="' + C.amber + '"/>';
-    this.beams = svg.querySelectorAll('.beam'); this.fade = svg.querySelector('#' + id + 'b'); this.halo = svg.querySelector('.halo');
-    this.lamp = svg.querySelectorAll('.lampc'); this.leds = svg.querySelectorAll('.led');
-    this.a = 0.5; this.speed = 0.5; this.mode = '';
+    this.lamp = svg.querySelectorAll('.lampc'); this.leds = svg.querySelectorAll('.led'); this.mode = '';
   }
-  Tower.prototype.update = function (dt, mode) {
-    var self = this;
-    if (mode !== this.mode) {
-      this.mode = mode;
-      var c = mode === 'alert' ? '#ff6b63' : '#ffd673';
-      this.lamp.forEach(function (s) { s.setAttribute('stop-color', c); });
-      this.leds.forEach(function (s, i) { s.setAttribute('fill', mode === 'alert' && i % 2 ? C.red : C.green); });
-    }
-    this.speed += ({ scanning: 1.9, alert: 1.5, rest: 0.25 }[mode] || 0.5) * dt - this.speed * dt;
-    this.a += this.speed * dt;
-    // The light turns about a vertical axis: seen from the side it stretches, shrinks and flares.
-    this.fade.setAttribute('r', f(Math.max(30, 330 * Math.abs(Math.cos(this.a))))); // the light always fades out before its end
-    this.beams.forEach(function (b, i) {
-      var c = Math.cos(self.a + i * Math.PI), s = Math.sin(self.a + i * Math.PI), len = 330 * c, w = 8 + 34 * Math.abs(c);
-      b.setAttribute('d', 'M100 ' + (LAMP_Y - 4) + 'L' + f(100 + len) + ' ' + f(LAMP_Y - w) + 'L' + f(100 + len) + ' ' + f(LAMP_Y + w) + 'L100 ' + (LAMP_Y + 4) + 'Z');
-      b.setAttribute('opacity', f(Math.pow(Math.abs(c), 0.5) * (s > 0 ? 0.95 : 0.55)));
-    });
-    this.halo.setAttribute('r', f(24 + 16 * Math.pow(Math.abs(Math.sin(this.a)), 6)));
-    this.leds.forEach(function (s, i) { s.setAttribute('opacity', Math.sin(self.a * 5 + i * 1.9) > -0.5 ? 1 : 0.25); });
+  Tower.prototype.show = function (mode) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    var alert = mode === 'alert';
+    this.lamp.forEach(function (s) { s.setAttribute('stop-color', alert ? '#ff6b63' : '#ffd673'); });
+    this.leds.forEach(function (s, i) { s.setAttribute('fill', alert && i % 2 ? C.red : C.green); });
+    this.beams.forEach(function (b) { b.classList.toggle('alert', alert); b.turn.updatePlaybackRate(mode === 'scanning' ? 2 : alert ? 1.6 : 1); });
+  };
+  Tower.prototype.turn = function (on, now) {
+    var self = this, half = TURN / 2, t = this.beams[0].turn.currentTime % half;
+    function set() { self.beams.forEach(function (b) { if (on) b.turn.play(); else b.turn.pause(); }); }
+    clearTimeout(this.timer);
+    // Seen from its edge the light is invisible, so it first turns on to where it is wide, and stays there.
+    if (on || now || t < half * 0.1 || t > half * 0.9) set(); else this.timer = setTimeout(set, (half * 0.93 - t) / this.beams[0].turn.playbackRate);
+  };
+  Tower.prototype.at = function (ms) { this.beams.forEach(function (b) { b.turn.currentTime = ms; }); };
+  Tower.prototype.place = function (left, k) {
+    this.svg.style.cssText = 'width:' + 200 * k + 'px;height:' + 232 * k + 'px;left:' + left + 'px';
+    this.beams.forEach(function (b) { b.style.cssText = 'left:' + (left + 100 * k) + 'px;bottom:' + (190 - LAMP_Y) * k + 'px;width:' + 330 * k + 'px;height:' + 84 * k + 'px'; });
   };
 
   /* ---------- the world: surfaces, moves, behaviour ---------- */
   function Mascot(options) {
     var o = this.o = Object.assign({}, DEFAULTS, options || {});
-    o.labels = Object.assign({}, DEFAULTS.labels, (options || {}).labels);
     function find(v, base) { return typeof v === 'string' ? (base || document).querySelector(v) : v; }
     this.root = find(o.root); this.hero = find(o.hero, this.root);
     this.cards = typeof o.targets === 'string' ? Array.from(this.root.querySelectorAll(o.targets)) : Array.from(o.targets || []);
@@ -408,7 +409,6 @@
 
     this.root.classList.add('th-m-root'); this.hero.classList.add('th-m-hero');
     this.stage = div('th-m-stage', this.hero); this.tower = new Tower(this.stage);
-    var btn = this.btn = div('th-m-tower-btn', this.stage, 'button'); btn.type = 'button';
     this.layer = div('th-m-layer', this.root);
     this.scans = this.cards.map(function (c) {
       var s = div('th-m-scan', this.layer); s.setAttribute('aria-hidden', 'true');
@@ -416,30 +416,20 @@
     }, this);
     this.dogSvg = el('svg', { 'class': 'th-m-dog', 'aria-hidden': 'true', focusable: 'false' }, this.layer);
     this.dog = new Dog(this.dogSvg);
+    this.zzz = div('th-m-zzz', this.layer); this.zzz.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 3; i++) el('path', { d: 'M1 1h5l-5 6h5' }, el('svg', { viewBox: '0 0 7 8' }, this.zzz));
 
     this.hill = { hill: true }; this.pos = { s: this.hill, x: 0, h: 0, y: null }; this.dir = -1; this.turning = 0; this.dog.heading(0, -1, true);
-    this.v = 0; this.pose = 'walk'; this.leaping = null; this.inside = true; this.sniffing = null; this.petT = 0;
-    var saved = null; try { saved = localStorage.getItem(o.storageKey); } catch (e) { /* storage blocked */ }
-    this.wish = o.state; this.state = saved === '1' ? 'rest' : o.state;
+    this.v = 0; this.pose = 'walk'; this.leaping = null; this.inside = true; this.sniffing = null; this.pause = 0; this.tired = false;
+    this.state = o.state;
     this.motion = global.matchMedia('(prefers-reduced-motion: reduce)');
     this.measure(); this.pos.x = this.doorX; this.brain = this.think();
-    this.label();
 
     var self = this;
-    btn.addEventListener('click', function () {
-      var rest = self.state !== 'rest';
-      try { localStorage.setItem(o.storageKey, rest ? '1' : '0'); } catch (e) { /* storage blocked */ }
-      self.apply(rest ? 'rest' : self.wish);
+    this.ro = new ResizeObserver(function () {
+      self.measure();
+      if (self.motion.matches) self.still(); else if (self.restart) self.wake(); else if (self.timer) self.render(0, self.pose, 0);
     });
-    // The hound never takes a click away from the page: what is under it keeps working, and only a click on nothing else pets it.
-    this.onPet = function (e) {
-      var r = self.dog.hit.getBoundingClientRect();
-      if (self.dogSvg.style.display === 'none' || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
-      if (e.target.closest('a, button, input, select, textarea, label, summary')) return;
-      self.petT = 2.4; if (self.motion.matches) self.still();
-    };
-    this.root.addEventListener('click', this.onPet);
-    this.ro = new ResizeObserver(function () { self.measure(); if (self.motion.matches) self.still(); });
     [this.root, this.hero].concat(this.cards).forEach(function (e) { self.ro.observe(e); });
     this.seen = true;
     this.io = new IntersectionObserver(function (es) { self.seen = es[es.length - 1].isIntersecting; self.play(); });
@@ -452,25 +442,13 @@
   var P = Mascot.prototype;
 
   P.setState = function (s) {
-    if (!/^(idle|scanning|alert|rest)$/.test(s)) throw new Error('TowerHoundMascot: unknown state ' + s);
-    if (s !== 'rest') this.wish = s;
-    if (this.state === 'rest' && s !== 'rest' && this.saved()) return; // the person called the hound in: respect it
-    this.apply(s);
-  };
-  P.saved = function () { try { return localStorage.getItem(this.o.storageKey) === '1'; } catch (e) { return false; } };
-  P.apply = function (s) {
+    if (!/^(idle|scanning|alert)$/.test(s)) throw new Error('TowerHoundMascot: unknown state ' + s);
     if (s === this.state) return;
-    this.state = s; this.restart = true; this.label();
-    if (this.motion.matches) this.still();
-  };
-  P.label = function () {
-    var t = this.state === 'rest' ? this.o.labels.wake : this.o.labels.rest;
-    this.btn.setAttribute('aria-label', t); this.btn.title = t;
+    this.state = s; this.restart = true; this.tired = false; this.wake();
   };
   P.destroy = function () {
-    cancelAnimationFrame(this.raf); this.raf = 0; this.dead = true; this.ro.disconnect(); this.io.disconnect();
+    this.dead = true; this.wake(); this.tower.turn(false, true); this.ro.disconnect(); this.io.disconnect();
     document.removeEventListener('visibilitychange', this.onVis); this.motion.removeEventListener('change', this.onVis);
-    this.root.removeEventListener('click', this.onPet);
     this.stage.remove(); this.layer.remove(); this.root.classList.remove('th-m-root'); this.hero.classList.remove('th-m-hero', 'th-m-side', 'th-m-below', 'th-m-floor');
   };
 
@@ -481,9 +459,8 @@
     function box(e) { var r = e.getBoundingClientRect(); return { x: r.left - R.left - bl, y: r.top - R.top - bt, w: r.width, h: r.height }; }
     var h = box(this.hero), k = side ? clamp((h.h - 6) / 232, 0.7, 0.98) : 0.78;
     this.scale = side ? this.o.scale : this.o.scale * 0.85;
-    var tw = 200 * k, th = 232 * k, left = h.w - tw - (side ? 22 : -14);
-    var svg = this.tower.svg.style; svg.width = tw + 'px'; svg.height = th + 'px'; svg.left = left + 'px';
-    var b = this.btn.style; b.left = left + 58 * k + 'px'; b.width = 84 * k + 'px'; b.height = 204 * k + 'px'; b.bottom = 18 * k + 'px';
+    var left = h.w - 200 * k - (side ? 22 : -14);
+    this.tower.place(left, k);
     var bl2 = this.hero.clientLeft, floor = h.y + h.h - this.hero.clientTop;
     this.doorX = h.x + bl2 + left + 100 * k; this.doorR = h.x + bl2 + left + DOOR_R * k;
     this.hill.y = floor - (232 - BASE) * k; this.hill.x0 = h.x + bl2 + left - 40 * k; this.hill.x1 = this.doorX;
@@ -510,6 +487,7 @@
 
   /* moves: generators that yield once per frame and receive dt */
   P.wait = function* (sec, name) { this.pose = name; this.v = 0; while (sec > 0) sec -= yield; };
+  P.hold = function* (sec, name) { yield* this.wait(2.2, name); this.dog.blink = 2; this.pause = sec; yield; }; // takes the pose, then everything stops
   P.face = function* (dir) {
     if (this.dir === dir) return;
     this.dir = dir; this.v = 0; this.turning = Math.PI;
@@ -642,54 +620,57 @@
   };
   P.think = function* () {
     this.sniffing = null; this.warn = false;
-    if (this.inside && this.state !== 'rest') { this.pos = { s: this.hill, x: this.doorR + 48 * this.scale, h: 0 }; this.dir = -1; this.dog.heading(0, -1, true); yield* this.leave(); }
+    if (this.inside) { this.pos = { s: this.hill, x: this.doorR + 48 * this.scale, h: 0 }; this.dir = -1; this.dog.heading(0, -1, true); yield* this.leave(); }
     var r = this.row, i, b;
-    if (this.state === 'rest') {
-      if (!this.inside) { yield* this.go(this.hill, this.doorX - 40, 'trot'); yield* this.enter(); }
-      for (;;) yield;
-    }
     if (this.state === 'alert') {
       var k = this.cards.indexOf(this.alertCard), s = r.filter(function (c) { return c.i === k; })[0] || r[0];
       yield* this.go(s, lerp(s.x0, s.x1, 0.6), 'trot'); yield* this.face(-1);
       this.warn = true; this.sniffing = { s: s, from: null };
       yield* this.walk(lerp(s.x0, s.x1, 0.42), 'sniff'); yield* this.wait(1, 'sniff');
-      for (;;) { yield* this.wait(rand(7, 10), 'point'); yield* this.wait(1.4, 'sniff'); }
+      for (;;) { yield* this.hold(rand(12, 20), 'point'); yield* this.wait(1.6, 'sniff'); }
     }
     if (this.state === 'scanning') for (;;) {
       for (i = 0; i < r.length; i++) yield* this.search(r[i], true, 1);
       for (i = r.length - 1; i >= 0; i--) yield* this.search(r[i], true, -1);
     }
-    for (;;) { // idle: a slow round, then a nap by the tower
-      b = this.below();
-      for (i = b; i >= 0; i--) yield* this.search(r[i], false, -1);
-      yield* this.face(1); yield* this.wait(rand(3, 5), 'sit');
-      if (r.length > 1) {
-        yield* this.go(r[Math.min(b + 1, r.length - 1)], r[Math.min(b + 1, r.length - 1)].x0 + 40, 'trot');
-        for (i = b + 1; i < r.length; i++) yield* this.search(r[i], false, 1);
+    for (;;) { // idle: a slow round along some of the cards, then a nap by the tower
+      if (!this.tired) {
+        b = this.below();
+        var way = b < r.length - 1 ? Math.random() : 0.5, left = way < 0.75, right = way < 0.4 || !left;
+        if (left) {
+          for (i = b; i >= 0; i--) yield* this.search(r[i], false, -1);
+          yield* this.face(1); yield* this.wait(rand(3, 5), 'sit');
+        }
+        if (right) {
+          yield* this.go(r[b + 1], r[b + 1].x0 + 40, 'trot');
+          for (i = b + 1; i < r.length; i++) yield* this.search(r[i], false, 1);
+        }
       }
       yield* this.go(this.hill, this.hill.x0 + 74 * this.scale, 'trot'); yield* this.face(-1);
-      yield* this.wait(3, 'sit'); this.nap = true; yield* this.wait(rand(14, 20), 'lie'); this.nap = false; yield* this.wait(1.2, 'stand');
+      if (!this.tired) yield* this.wait(3, 'sit');
+      this.tired = true; yield* this.hold(rand(40, 80), 'lie'); this.tired = false; yield* this.wait(1.2, 'stand');
     }
   };
   // Through the doorway: the right jamb hides whatever part is still inside.
-  P.leave = function* () { this.door = true; this.hidden = false; var x1 = this.hill.x1; this.hill.x1 = 1e6; this.inside = false; yield* this.walk(this.doorX - 58 * this.scale, 'walk'); this.hill.x1 = x1; this.door = false; };
-  P.enter = function* () { this.door = true; var x1 = this.hill.x1; this.hill.x1 = 1e6; yield* this.walk(this.doorR + 48 * this.scale, 'walk'); this.hill.x1 = x1; this.door = false; this.hidden = true; this.inside = true; };
+  P.leave = function* () { this.door = true; var x1 = this.hill.x1; this.hill.x1 = 1e6; this.inside = false; yield* this.walk(this.doorX - 58 * this.scale, 'walk'); this.hill.x1 = x1; this.door = false; };
 
   P.step = function (dt) {
-    var before = this.pos.x, petting = this.petT > 0 && !this.airborne;
-    if (this.restart && !this.airborne && !this.door) { this.restart = false; this.nap = false; this.brain = this.think(); this.brain.next(); }
-    if (petting) { this.petT -= dt; this.v = 0; } else this.brain.next(dt);
+    var before = this.pos.x;
+    if (this.restart && !this.airborne && !this.door) { this.restart = false; this.brain = this.think(); this.brain.next(); }
+    this.brain.next(dt);
     this.turning = this.dog.heading(dt, this.dir);
-    this.render(dt, petting ? 'happy' : this.pose, Math.abs(this.pos.x - before) / this.scale);
+    this.render(dt, this.pose, Math.abs(this.pos.x - before) / this.scale);
   };
   P.render = function (dt, name, moved, snap) {
     var pos = this.pos, y = pos.y != null ? pos.y + (pos.h || 0) : pos.s.y, on = this.sniffing, self = this;
     this.dog.update(dt, name, this.airborne ? 0 : moved, this.leaping, snap);
     var turn = Math.cos(this.dog.yaw.sho[0]);
-    this.dog.place(pos.x, y, turn, this.scale, pos.h || 0, name === 'lie');
-    this.dogSvg.style.display = this.hidden || (this.inside && !this.door) ? 'none' : '';
+    this.dog.place(pos.x, y, turn, this.scale, pos.h || 0);
+    this.dogSvg.style.display = this.inside && !this.door ? 'none' : '';
+    this.zzz.classList.toggle('on', name === 'lie'); // it always sleeps facing left
+    this.zzz.style.transform = 'translate(' + f(pos.x) + 'px,' + f(y) + 'px) scale(' + f(this.scale) + ')';
     this.layer.style.clipPath = this.door ? 'inset(-100px ' + f(this.rootW - this.doorR) + 'px -100px -100px)' : '';
-    this.tower.update(dt, this.state);
+    this.tower.show(this.state);
     this.scans.forEach(function (s, i) {
       var active = on && on.s.i === i;
       s.classList.toggle('on', !!active); if (!active) return;
@@ -703,31 +684,38 @@
   };
   // Reduced motion: one calm still picture per state.
   P.still = function () {
-    this.brain = this.think(); this.restart = false; this.sniffing = null; this.leaping = null; this.airborne = false; this.door = false; this.nap = false;
-    this.inside = this.hidden = this.state === 'rest'; this.dir = -1; this.dog.heading(0, -1, true);
-    this.pos = { s: this.hill, x: this.hill.x0 + 46 * this.scale, h: 0 }; this.tower.a = 0.5;
-    this.render(0, this.petT > 0 ? 'happy' : this.state === 'alert' ? 'point' : this.state === 'scanning' ? 'sniff' : 'sit', 0, true); this.petT = 0;
+    this.brain = this.think(); this.restart = false; this.sniffing = null; this.leaping = null; this.airborne = false; this.door = false;
+    this.inside = false; this.tired = false; this.dir = -1; this.dog.heading(0, -1, true);
+    this.pos = { s: this.hill, x: this.hill.x0 + 46 * this.scale, h: 0 }; this.tower.turn(false, true); this.tower.at(TURN / 12);
+    this.render(0, this.state === 'alert' ? 'point' : this.state === 'scanning' ? 'sniff' : 'sit', 0, true);
   };
+  P.wake = function () { clearTimeout(this.timer); this.timer = 0; this.pause = 0; this.play(); };
   P.play = function () {
     var self = this; cancelAnimationFrame(this.raf); this.raf = 0;
     if (this.dead || this.o.manual) return;
-    if (this.motion.matches) { this.still(); return; }
-    if (document.hidden || !this.seen) return;
+    if (this.motion.matches) { clearTimeout(this.timer); this.timer = 0; this.pause = 0; this.still(); return; }
+    var on = !document.hidden && this.seen && !this.timer;
+    this.tower.turn(on);
+    if (!on) return;
     var last = null;
     this.raf = requestAnimationFrame(function tick(now) {
+      self.raf = requestAnimationFrame(tick);
+      if (last != null && now - last < 30) return; // 30 pictures a second are enough
       if (last != null) self.step(Math.min((now - last) / 1000, 0.05));
-      last = now; self.raf = requestAnimationFrame(tick);
+      last = now;
+      if (self.pause) { self.timer = setTimeout(function () { self.wake(); }, self.pause * 1000); self.play(); }
     });
   };
 
   // Where the hound is, so that a new copy of the content can go on from there.
   P.where = function () {
-    return { on: this.pos.s.hill ? 'hill' : this.row.indexOf(this.pos.s), x: this.pos.x, dir: this.dir, a: this.tower.a, inside: this.inside || !!this.door };
+    return { on: this.pos.s.hill ? 'hill' : this.row.indexOf(this.pos.s), x: this.pos.x, dir: this.dir, tired: this.tired, light: this.tower.beams[0].turn.currentTime, inside: this.inside || !!this.door };
   };
   P.resume = function (at) {
-    this.tower.a = at.a;
+    this.tower.at(at.light || 0);
     var s = at.on === 'hill' ? this.hill : this.row[at.on];
-    if (at.inside || !s || this.state === 'rest') return;
+    if (at.inside || !s) return;
+    this.tired = at.tired && this.state === 'idle';
     this.pos = { s: s, x: clamp(at.x, s.x0, s.x1), h: 0, y: null }; this.dir = at.dir; this.dog.heading(0, at.dir, true); this.inside = false;
     if (this.motion.matches) this.still();
   };
@@ -737,7 +725,7 @@
   /* ---------- the plugin's dashboard ---------- */
   // admin.js replaces .th-main after every action, on each tab, and marks a running scan on .th-app.
   var app = document.querySelector('.th-app');
-  if (!global.towerhoundHound || !app || !global.ResizeObserver || !global.IntersectionObserver) return;
+  if (!app || !global.ResizeObserver || !global.IntersectionObserver || !global.Animation || !global.Animation.prototype.updatePlaybackRate) return;
   var hound = null, last = null;
   function sync() {
     var main = app.querySelector('.th-main'), hero = main && main.querySelector('.th-hero[data-th-verdict]');
@@ -745,7 +733,7 @@
     if (!hero || !main.querySelector(DEFAULTS.targets)) return;
     var state = app.hasAttribute('data-th-running') ? 'scanning' : 'high' === hero.getAttribute('data-th-verdict') ? 'alert' : 'idle';
     if (hound) { hound.setState(state); return; }
-    hound = new Mascot({ root: main, state: state, labels: global.towerhoundHound });
+    hound = new Mascot({ root: main, state: state });
     if (last) hound.resume(last);
   }
   new MutationObserver(sync).observe(app, { childList: true, attributes: true, attributeFilter: ['data-th-running'] });

@@ -227,14 +227,6 @@ final class AdminPage {
 		wp_enqueue_style( 'towerhound-hound', $base . 'hound.css', array( 'towerhound-admin' ), TOWERHOUND_VERSION );
 		wp_enqueue_script( 'towerhound-hound', $base . 'hound.js', array( 'towerhound-admin' ), TOWERHOUND_VERSION, true );
 		wp_localize_script(
-			'towerhound-hound',
-			'towerhoundHound',
-			array(
-				'rest' => __( 'Call the hound in', 'towerhound' ),
-				'wake' => __( 'Send the hound out', 'towerhound' ),
-			)
-		);
-		wp_localize_script(
 			'towerhound-admin',
 			'towerhoundAdmin',
 			array(
