@@ -205,7 +205,7 @@ final class Log {
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$which = self::KINDS[ $kind ];
 		$like  = '%' . $wpdb->esc_like( $search ) . '%';
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s) ORDER BY id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- KINDS is a constant.
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$which} AND (ip LIKE %s OR uri LIKE %s) ORDER BY created_at DESC, id DESC LIMIT %d", $like, $like, $limit ), ARRAY_A ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- KINDS is a constant.
 	}
 
 	/**

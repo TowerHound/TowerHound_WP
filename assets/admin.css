@@ -2012,6 +2012,14 @@
 	list-style: disc;
 }
 
+.towerhound-admin .th-app .th-early-list li {
+	line-height: 1.55;
+}
+
+.towerhound-admin .th-early-servers {
+	gap: 8px;
+}
+
 .towerhound-admin .th-early-code {
 	display: flex;
 	flex-direction: column;

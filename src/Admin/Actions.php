@@ -115,9 +115,9 @@ final class Actions {
 			'early_manual'      => array( 'ok', __( 'Prepared. Now add the line to the configuration of Nginx.', 'towerhound' ) ),
 			'early_off'         => array( 'ok', __( 'Switched off. The setting is gone. The file in the WordPress folder that it named is deleted in a few minutes, when PHP has forgotten the setting.', 'towerhound' ) ),
 			/* translators: %s: name of a file. */
-			'early_off_manual'  => array( 'ok', sprintf( __( 'Switched off. Nginx still names the file %s in the WordPress folder, which does nothing now. Remove the line from the configuration of Nginx, reload it, and delete the file only after that.', 'towerhound' ), Server::LOADER ) ),
+			'early_off_manual'  => array( 'ok', sprintf( __( 'Switched off. PHP still runs the file %s in the WordPress folder, which does nothing now. Remove the line from the configuration of Nginx, reload Nginx and then PHP-FPM, and delete the file only after that.', 'towerhound' ), Server::LOADER ) ),
 			/* translators: %s: name of a file. */
-			'early_off_file'    => array( 'ok', sprintf( __( 'Switched off. If the line is no longer in the configuration of Nginx, you can delete the file %s in the WordPress folder.', 'towerhound' ), Server::LOADER ) ),
+			'early_off_file'    => array( 'ok', sprintf( __( 'Switched off. If the line is no longer in the configuration of Nginx and PHP-FPM was reloaded since then, you can delete the file %s in the WordPress folder.', 'towerhound' ), Server::LOADER ) ),
 			'early_off_left'    => array( 'error', __( 'These requests are not checked any more, but the web server is not allowed to change .htaccess or .user.ini in the WordPress folder. Remove the lines between “BEGIN TowerHound” and “END TowerHound” there yourself.', 'towerhound' ) ),
 			'early_unsupported' => array( 'error', __( 'This cannot be switched on here, because TowerHound does not support it on the software of this server.', 'towerhound' ) ),
 			'early_disabled'    => array( 'error', __( 'This cannot be switched on while the TOWERHOUND_DISABLE_FIREWALL constant in wp-config.php disables the firewall.', 'towerhound' ) ),

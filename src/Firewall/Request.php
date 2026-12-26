@@ -90,19 +90,11 @@ final class Request {
 	 * @return string
 	 */
 	public function path() {
-		$path = explode( '?', $this->server( 'REQUEST_URI' ), 2 )[0];
-		return substr(
-			strtr(
-				self::encode( $path ),
-				array(
-					';//' => '://',
-					'['   => '%5B',
-					']'   => '%5D',
-				)
-			),
-			0,
-			self::MAX_URI
-		);
+		$path = strtr( self::encode( explode( '?', $this->server( 'REQUEST_URI' ), 2 )[0] ), array( ';//' => '://' ) );
+		// With "//" in the middle, esc_url_raw() does not find the part in which it encodes brackets.
+		$part = str_replace( '//', '', $path );
+		$path = str_replace( $part, str_replace( array( '[', ']' ), array( '%5B', '%5D' ), $part ), $path );
+		return substr( $path, 0, self::MAX_URI );
 	}
 
 	/**

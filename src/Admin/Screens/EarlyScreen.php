@@ -50,7 +50,11 @@ final class EarlyScreen {
 	private static function off() {
 		if ( Setup::is_running() || Setup::is_called() ) {
 			/* translators: %s: name of a file. */
-			Ui::note( 'medium', sprintf( __( 'This is off, but the server still runs the file %s in the WordPress folder. It does nothing now. Do not delete it before the setting auto_prepend_file is gone from the configuration of the server and, if there is one, from .htaccess and .user.ini. Otherwise no PHP file of the site runs any more. A setting that TowerHound made itself is forgotten after a few minutes.', 'towerhound' ), Server::LOADER ) );
+			Ui::note( 'medium', sprintf( __( 'This is off, but the server still runs the file %s in the WordPress folder. It does nothing now. Do not delete it before the setting auto_prepend_file is gone from the configuration of the server and, if there is one, from .htaccess and .user.ini. Otherwise no PHP file of the site runs any more. A setting in .user.ini is forgotten after a few minutes, one from Nginx when PHP-FPM is reloaded.', 'towerhound' ), Server::LOADER ) );
+		}
+		if ( Setup::is_called() ) {
+			Ui::form( 'early_off', 'towerhound_early' );
+			echo '<button type="submit" class="th-btn">' . esc_html__( 'Remove the setting from .htaccess and .user.ini', 'towerhound' ) . '</button></form>';
 		}
 		$problem = Setup::problem();
 		if ( '' !== $problem ) {
@@ -121,7 +125,7 @@ final class EarlyScreen {
 			return;
 		}
 		/* translators: %s: name of a file. */
-		Ui::note( 'info', sprintf( __( 'Before you switch this off or delete the plugin, remove the line with auto_prepend_file from the configuration of Nginx and reload it. The file %s in the WordPress folder has to stay for as long as the line is there. After that you can delete it.', 'towerhound' ), Server::LOADER ) );
+		Ui::note( 'info', sprintf( __( 'Before you switch this off or delete the plugin, remove the line with auto_prepend_file from the configuration of Nginx. Reload Nginx and then PHP-FPM, which remembers the setting. Only after that you can delete the file %s in the WordPress folder. Without it no PHP file of the site runs while the setting is in force.', 'towerhound' ), Server::LOADER ) );
 	}
 
 	/**
@@ -135,9 +139,9 @@ final class EarlyScreen {
 			Server::INI      => __( 'Apache with PHP-FPM or FastCGI (setting in .user.ini)', 'towerhound' ),
 			Server::MANUAL   => __( 'Nginx with PHP-FPM (you add one line to the configuration)', 'towerhound' ),
 		);
-		echo '<div><h3 class="th-h3">' . esc_html__( 'Supported servers', 'towerhound' ) . '</h3><ul class="th-early-list">';
+		echo '<div class="th-stack th-early-servers"><h3 class="th-h3">' . esc_html__( 'Supported servers', 'towerhound' ) . '</h3><ul class="th-early-list">';
 		foreach ( $list as $key => $text ) {
-			echo '<li>' . esc_html( $text ) . ( $key === $kind ? ' <strong>' . esc_html__( 'Your server', 'towerhound' ) . '</strong>' : '' ) . '</li>';
+			echo '<li>' . esc_html( $text ) . ( $key === $kind ? ' <strong>– ' . esc_html__( 'your server', 'towerhound' ) . '</strong>' : '' ) . '</li>';
 		}
 		echo '</ul></div>';
 	}

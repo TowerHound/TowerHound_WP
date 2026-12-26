@@ -113,7 +113,7 @@ final class Guard {
 		$range   = Blocks::match( $data['blocks'], $ip );
 		if ( '' !== $range && Snapshot::ADMIN !== $pass ) {
 			Spool::add( dirname( $file ), Spool::ONCE, $request->entry( $ip, 'ip.blocked', 'address', '', $range ) );
-			self::refuse( $data, 'address' );
+			self::refuse( 'address' );
 		}
 		if ( ! $data['inspect'] || '' !== $pass ) {
 			return;
@@ -139,18 +139,18 @@ final class Guard {
 			}
 			Spool::add( dirname( $file ), $data['log_only'] ? Spool::LOG_ONLY : Spool::REFUSED, $entry );
 			if ( ! $data['log_only'] ) {
-				self::refuse( $data, 'attack' );
+				self::refuse( 'attack' );
 			}
 		}
 	}
 
 	/**
-	 * Sends the block response and ends the request.
+	 * Sends the block response and ends the request. The texts are those of Firewall\Firewall, which cannot be translated at the
+	 * time when it blocks a request either.
 	 *
-	 * @param array  $data Result of Snapshot::read().
-	 * @param string $why  "attack" or "address".
+	 * @param string $why "attack" or "address".
 	 */
-	private static function refuse( array $data, $why ) {
+	private static function refuse( $why ) {
 		if ( ! headers_sent() ) {
 			http_response_code( 403 );
 			header( 'Content-Type: text/html; charset=UTF-8' );
@@ -158,13 +158,9 @@ final class Guard {
 			header( 'Expires: Wed, 11 Jan 1984 05:00:00 GMT' );
 			header( 'X-Robots-Tag: noindex' );
 		}
-		$text = function ( $name ) use ( $data ) {
-			return htmlspecialchars( $data['texts'][ $name ], ENT_QUOTES, 'UTF-8' );
-		};
-		// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above; WordPress is not there.
-		echo '<!DOCTYPE html><html lang="' . $text( 'lang' ) . '" dir="' . $text( 'dir' ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $text( 'title' ) . '</title>'
-			. '<style>body{max-width:700px;margin:50px auto;padding:1em 2em;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#3c434a;background:#fff}h1{font-size:24px;color:#1d2327}</style></head><body><main><h1>' . $text( 'title' ) . '</h1><p>' . $text( $why ) . '</p></main></body></html>';
-		// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+		$text = 'address' === $why ? 'Your address was blocked by the administrator of this site.' : 'This request was blocked by the site firewall because it looks like an attack.';
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- constant text.
+		echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Request blocked</title><style>body{max-width:700px;margin:50px auto;padding:1em 2em;font:14px/1.5 sans-serif;color:#3c434a;background:#fff}h1{font-size:24px;color:#1d2327}</style></head><body><main><h1>Request blocked</h1><p>' . $text . ' If you believe this is a mistake, contact the site administrator.</p></main></body></html>';
 		exit;
 	}
 }

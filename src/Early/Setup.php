@@ -61,6 +61,13 @@ final class Setup {
 	private static $undo = 0;
 
 	/**
+	 * Folder in which the setting is being tried, empty when there is none.
+	 *
+	 * @var string
+	 */
+	private static $trial = '';
+
+	/**
 	 * Creates the option when it does not exist, see Blocks::install().
 	 */
 	public static function install() {
@@ -127,12 +134,12 @@ final class Setup {
 	}
 
 	/**
-	 * Whether the current request ran the loader.
+	 * Whether the current request ran the loader of this site. PHP-FPM can run that of another site that it works for.
 	 *
 	 * @return bool
 	 */
 	public static function is_running() {
-		return defined( 'TOWERHOUND_EARLY' );
+		return defined( 'TOWERHOUND_EARLY' ) && realpath( self::loader() ) === TOWERHOUND_EARLY;
 	}
 
 	/**
@@ -284,12 +291,15 @@ final class Setup {
 			. ( $with_wordpress ? "require dirname( __DIR__ ) . '/wp-load.php';\n" : '' ) . "echo '{$token} ', \$towerhound;\n";
 		$body  = '';
 		$error = 0;
+
+		self::$trial = $dir;
 		if ( @mkdir( $dir ) && @chmod( $dir, 0755 ) && ( '' === $kind || self::put( $dir . '/' . basename( self::file_of( $kind ) ), Server::lines( $kind, self::loader() ) ) ) && self::put( $dir . '/check.php', $code ) ) {
 			$response = Probe::fetch( site_url( '/' . $name . '/check.php' ) );
 			$error    = (int) wp_remote_retrieve_response_code( $response );
 			$body     = (string) wp_remote_retrieve_body( $response );
 		}
 		self::remove_trial( $dir );
+		self::$trial = '';
 		return array(
 			'status' => $error,
 			'answer' => preg_match( '/' . $token . ' (on|off)/', $body, $found ) ? $found[1] : '',
@@ -316,6 +326,10 @@ final class Setup {
 	public static function undo() {
 		$level      = self::$undo;
 		self::$undo = 0;
+		if ( '' !== self::$trial ) {
+			self::remove_trial( self::$trial );
+			self::$trial = '';
+		}
 		if ( $level > 0 ) {
 			self::take_out( 2 === $level );
 		}
@@ -399,12 +413,13 @@ final class Setup {
 	/**
 	 * Deletes the loader unless something still calls it.
 	 *
+	 * @param bool $is_tried Whether another request showed that the server does not run it. Otherwise the current one counts.
 	 * @return bool Whether it is gone.
 	 */
-	private static function remove_loader() {
+	private static function remove_loader( $is_tried = false ) {
 		$loader = self::loader();
 		clearstatcache();
-		if ( self::is_running() || self::is_called() ) {
+		if ( ( ! $is_tried && self::is_running() ) || self::is_called() ) {
 			return false;
 		}
 		return ! file_exists( $loader ) || ( self::is_ours( $loader ) && @unlink( $loader ) );
@@ -473,10 +488,12 @@ final class Setup {
 		if ( '' !== self::state()['mode'] || self::is_called() ) {
 			$is_quick = Server::HTACCESS === self::state()['mode'];
 			self::take_out( true );
-			if ( $is_quick && ! self::is_called() && ! self::is_running() ) {
+			if ( $is_quick ) {
 				sleep( 2 ); // For requests that have read .htaccess but not the loader.
-				update_option( self::LEFT, 1, false );
-				self::clean();
+				// This request ran the loader itself, so a new one has to tell whether anything still calls it.
+				if ( 'off' === self::trial( '', false )['answer'] && self::remove_loader( true ) ) {
+					delete_option( self::LEFT );
+				}
 			}
 		}
 		wp_clear_scheduled_hook( self::CLEAN_HOOK );

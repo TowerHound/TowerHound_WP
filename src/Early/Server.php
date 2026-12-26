@@ -145,7 +145,7 @@ final class Server {
 			. " * auto_prepend_file names it: no PHP file would run any more. Switch it off in WordPress instead, under\n"
 			. " * TowerHound > Firewall > Firewall settings.\n */\n\n"
 			. "if ( PHP_VERSION_ID >= 70300 && ! defined( 'TOWERHOUND_EARLY' ) && is_file( {$paths[0]} ) ) {\n"
-			. "\tdefine( 'TOWERHOUND_EARLY', true );\n"
+			. "\tdefine( 'TOWERHOUND_EARLY', __FILE__ );\n"
 			. "\tcall_user_func(\n\t\tfunction ( \$towerhound_root, \$towerhound_data, \$towerhound_run ) {\n"
 			. "\t\t\ttry {\n\t\t\t\tinclude \$towerhound_run;\n"
 			. "\t\t\t} catch ( \\Exception \$towerhound_error ) {\n\t\t\t\terror_log( 'TowerHound: ' . \$towerhound_error->getMessage() );\n"
