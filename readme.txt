@@ -152,11 +152,11 @@ If you want to see first what the firewall would stop on your site, switch on **
 
 It is off until you switch it on under **Firewall > Firewall settings**. TowerHound then counts the requests of each address. An address that sends more than the number you set within a minute gets the answer "429 Too Many Requests" for the time you set, and **Firewall > Activity** lists it with the reason "Too many requests". In the **Log only** mode it is listed, but not refused. An IPv6 network (/64) counts as one address, because whoever has it can use any address in it.
 
-Logged-in administrators, always allowed addresses, the addresses of your server and those of internal networks are not limited. Behind Cloudflare or a proxy the address of the visitor counts, see below. Visitors in the same office share an address, so do not set the limit too low, and try it in the **Log only** mode first. If a service calls your site very often, for example a payment provider or a tool that fills your page cache from outside, add its address to the always allowed ones.
+Logged-in administrators, always allowed addresses, the addresses of your server and those of internal networks are not limited. Behind Cloudflare or a proxy the address of the visitor counts, see below. Visitors in the same office share an address, so do not set the limit too low, and try it in the **Log only** mode first. If a service calls your site very often, for example a payment provider or a tool that fills your page cache from outside, add its address to the always allowed ones. If your server is behind NAT, TowerHound does not know its public address: add that one as well when a plugin fills your page cache.
 
 Only requests that reach WordPress are counted. A page from a page cache or a CDN, an image or another file that the web server sends by itself is not. The limit relieves WordPress, but it does not replace the protection against large attacks at your host or CDN.
 
-With a persistent object cache (Redis, Memcached) the counts are kept there. Without one, each counted request writes one row to the database, which needs MySQL or MariaDB. An address that is refused causes no further writing.
+With a persistent object cache (Redis, Memcached) the counts are kept there. Without one, each counted request writes one row to the database, which needs MySQL or MariaDB. Where neither is available, for example on a site with SQLite, the limit does not work, and the settings say so. An address that is refused causes no further writing.
 
 = What does the live traffic record? =
 

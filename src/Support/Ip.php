@@ -89,14 +89,26 @@ final class Ip {
 	}
 
 	/**
-	 * Writes an IPv4 address that a server names in its IPv6 form ("::ffff:192.0.2.7") the usual way.
+	 * Writes an IPv4 address that a server names in its IPv6 form ("::ffff:192.0.2.7") the usual way. Servers that listen
+	 * for IPv4 and IPv6 on one socket do that.
 	 *
 	 * @param string $ip IP address or empty.
 	 * @return string Any other value as it is.
 	 */
 	public static function unmap( $ip ) {
+		$packed = self::pack( $ip );
+		return 4 === strlen( $packed ) && false !== strpos( $ip, ':' ) ? inet_ntop( $packed ) : $ip;
+	}
+
+	/**
+	 * Packs an address. The IPv6 form of an IPv4 address gives the same as the IPv4 address.
+	 *
+	 * @param string $ip IP address.
+	 * @return string 4 or 16 bytes, empty when it is not an address.
+	 */
+	private static function pack( $ip ) {
 		$packed = (string) @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
-		return 16 === strlen( $packed ) && 0 === strpos( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ? inet_ntop( substr( $packed, 12 ) ) : $ip;
+		return 16 === strlen( $packed ) && 0 === strpos( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ? substr( $packed, 12 ) : $packed;
 	}
 
 	/**
@@ -118,7 +130,7 @@ final class Ip {
 		}
 		$proxies = array_merge( self::INTERNAL, array( $found ), self::proxies() );
 		foreach ( array_reverse( explode( ',', $server[ $header ] ) ) as $entry ) {
-			$ip = (string) filter_var( trim( $entry ), FILTER_VALIDATE_IP );
+			$ip = (string) filter_var( self::unmap( trim( $entry ) ), FILTER_VALIDATE_IP );
 			if ( '' === $ip ) {
 				break;
 			}
@@ -150,7 +162,7 @@ final class Ip {
 	 */
 	private static function read( array $server, $name, $flags = 0 ) {
 		$parts = isset( $server[ $name ] ) && is_string( $server[ $name ] ) ? explode( ',', $server[ $name ], 2 ) : array( '' );
-		return (string) filter_var( trim( $parts[0] ), FILTER_VALIDATE_IP, $flags );
+		return (string) filter_var( self::unmap( trim( $parts[0] ) ), FILTER_VALIDATE_IP, $flags );
 	}
 
 	/**
@@ -312,29 +324,33 @@ final class Ip {
 	 */
 	private static function server() {
 		$ip = isset( $_SERVER['SERVER_ADDR'] ) && is_string( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '';
-		return false === filter_var( $ip, FILTER_VALIDATE_IP ) ? '' : $ip;
+		return false === filter_var( $ip, FILTER_VALIDATE_IP ) ? '' : self::unmap( $ip );
 	}
 
 	/**
-	 * Whether the IP is inside any of the given IPs or CIDR ranges.
+	 * Whether the IP is inside any of the given IPs or CIDR ranges. It does not matter which of them are IPv4 addresses in
+	 * their IPv6 form.
 	 *
 	 * @param string   $ip     IP address.
 	 * @param string[] $ranges IPs or CIDR ranges.
 	 * @return bool
 	 */
 	public static function in_ranges( $ip, array $ranges ) {
-		$packed = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
-		if ( false === $packed ) {
+		$packed = self::pack( $ip );
+		if ( '' === $packed ) {
 			return false;
 		}
 		foreach ( $ranges as $range ) {
 			$parts = explode( '/', $range, 2 );
-			$net   = @inet_pton( $parts[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- invalid input returns false.
-			if ( false === $net || strlen( $net ) !== strlen( $packed ) ) {
+			$net   = self::pack( $parts[0] );
+			if ( strlen( $net ) !== strlen( $packed ) ) {
 				continue;
 			}
 			$bits = isset( $parts[1] ) ? (int) $parts[1] : strlen( $net ) * 8;
-			if ( self::prefix_equal( $packed, $net, $bits ) ) {
+			if ( isset( $parts[1] ) && 4 === strlen( $net ) && false !== strpos( $parts[0], ':' ) ) {
+				$bits -= 96; // Of "::ffff:192.0.2.0/120" the last 32 bits are the IPv4 address.
+			}
+			if ( $bits >= 0 && self::prefix_equal( $packed, $net, $bits ) ) {
 				return true;
 			}
 		}

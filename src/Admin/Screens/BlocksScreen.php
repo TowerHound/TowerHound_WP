@@ -138,7 +138,7 @@ final class BlocksScreen {
 	/**
 	 * Prints what can be done about the address of a request: block it, or remove its block.
 	 *
-	 * @param string $ip   IP address.
+	 * @param string $ip   IP address or range.
 	 * @param string $view View of the firewall tab that shows the button.
 	 */
 	public static function button( $ip, $view ) {
@@ -146,9 +146,9 @@ final class BlocksScreen {
 			return;
 		}
 		$range = Blocks::find( $ip );
-		if ( Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) ) ) {
+		if ( Ip::is_inside( $ip, (array) Settings::get( 'allowlist_ips' ) ) ) {
 			echo '<span class="th-muted">' . esc_html__( 'Allowed', 'towerhound' ) . '</span>';
-		} elseif ( Ip::client( (string) Settings::get( 'ip_source' ) ) === $ip ) {
+		} elseif ( Ip::in_ranges( Ip::client( (string) Settings::get( 'ip_source' ) ), array( $ip ) ) ) {
 			echo '<span class="th-muted">' . esc_html__( 'Your address', 'towerhound' ) . '</span>';
 		} elseif ( '' === $range ) {
 			$args = array(

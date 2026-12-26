@@ -137,6 +137,13 @@ final class BlocksTest extends TestCase {
 		$this->visit();
 	}
 
+	public function test_an_address_that_was_blocked_in_its_ipv6_form_stays_blocked() {
+		Blocks::add( '::ffff:198.51.100.20', 'hour' );
+		$this->assertSame( '::ffff:198.51.100.20', Blocks::find( '198.51.100.20' ) );
+		$this->assertSame( '', Blocks::find( '198.51.100.21' ) );
+		$this->assertSame( 'ip_unblocked', Blocks::remove( Blocks::find( '198.51.100.20' ) ) );
+	}
+
 	public function test_durations_and_end() {
 		$now = time();
 		foreach ( array(

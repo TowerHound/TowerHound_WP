@@ -98,13 +98,16 @@ final class Firewall {
 	 */
 	public static function limit_rate() {
 		$boot    = Settings::boot();
-		$ip      = Ip::unmap( Ip::client( $boot['ip_source'] ) );
+		$ip      = Ip::client( $boot['ip_source'] );
 		$seconds = $boot['rate_minutes'] * MINUTE_IN_SECONDS;
 		if ( ! RateLimit::is_exceeded( $ip, $boot['rate_limit'], $seconds ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, 'manage_options' ) ) {
 			return;
 		}
 		$log_only = (bool) Settings::get( 'firewall_log_only' );
-		Log::add_once( self::entry( $ip, 'rate.limit', 'rate', '', $boot['rate_limit'] . '/min' ), MINUTE_IN_SECONDS, $log_only ? Log::LOG_ONLY : Log::REFUSED );
+		// The log names what was counted. With the address itself, a network could add an entry for each address it has.
+		$counted = RateLimit::counted_as( $ip );
+		$excerpt = $boot['rate_limit'] . '/min' . ( $counted === $ip ? '' : ', ' . $ip );
+		Log::add_once( self::entry( $counted, 'rate.limit', 'rate', '', $excerpt ), MINUTE_IN_SECONDS, $log_only ? Log::LOG_ONLY : Log::REFUSED );
 		if ( ! $log_only ) {
 			self::block( 'rate', $seconds );
 		}

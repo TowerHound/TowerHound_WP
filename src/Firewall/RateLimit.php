@@ -61,13 +61,23 @@ final class RateLimit {
 	}
 
 	/**
+	 * Whether requests can be counted on this site. Without an object cache that takes a database that knows the statement;
+	 * SQLite, for example, does not.
+	 *
+	 * @return bool
+	 */
+	public static function works() {
+		return wp_using_ext_object_cache() || self::count_in_table( 'test', 1, self::WINDOW ) > 0;
+	}
+
+	/**
 	 * What an address is counted as. An IPv6 connection has a network of at least 64 bits to itself and can send every
 	 * request from another address of it, so the network is what counts.
 	 *
 	 * @param string $ip IP address.
 	 * @return string
 	 */
-	private static function counted_as( $ip ) {
+	public static function counted_as( $ip ) {
 		return Ip::normalize_range( Ip::in_ranges( $ip, array( Ip::PUBLIC_IPV6 ) ) ? $ip . '/64' : $ip );
 	}
 
@@ -115,7 +125,9 @@ final class RateLimit {
 		}
 		$table = esc_sql( Schema::table( 'rates' ) );
 		$now   = time();
-		$done  = $wpdb->query(
+		// Where the statement does not work, each request would add an entry to the error log. The settings say it instead.
+		$was_quiet = $wpdb->suppress_errors( true );
+		$done      = $wpdb->query(
 			$wpdb->prepare(
 				"INSERT INTO {$table} (address, hits, ends_at) VALUES (%s, LAST_INSERT_ID(1), %d) ON DUPLICATE KEY UPDATE hits = LAST_INSERT_ID(IF(ends_at <= %d, 1, LEAST(hits + 1, %d))), ends_at = CASE hits WHEN 1 THEN %d WHEN %d THEN %d ELSE ends_at END",
 				$address,
@@ -127,6 +139,7 @@ final class RateLimit {
 				$now + $seconds
 			)
 		);
+		$wpdb->suppress_errors( $was_quiet );
 		return false === $done ? 0 : (int) $wpdb->insert_id;
 	}
 

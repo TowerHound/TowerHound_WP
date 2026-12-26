@@ -104,17 +104,17 @@ final class Settings {
 	}
 
 	/**
-	 * Adds one address to the allowlist.
+	 * Adds an address or range to the allowlist.
 	 *
-	 * @param string $ip IP address.
-	 * @return bool False when the value is not an IP address or the list is full.
+	 * @param string $ip IP or CIDR.
+	 * @return bool False when the value is neither or the list is full.
 	 */
 	public static function allow_ip( $ip ) {
-		if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+		if ( ! Ip::is_valid_range( $ip ) ) {
 			return false;
 		}
 		$list = (array) self::get( 'allowlist_ips' );
-		if ( Ip::in_ranges( $ip, $list ) ) {
+		if ( Ip::is_inside( $ip, $list ) ) {
 			return true;
 		}
 		$list[]   = $ip;

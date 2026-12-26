@@ -81,8 +81,10 @@ final class Blocks {
 		}
 		$now   = time();
 		$exact = Ip::normalize_range( $ip );
-		if ( isset( $blocks[ $exact ] ) && self::is_active( $blocks[ $exact ], $now ) ) {
-			return $exact;
+		foreach ( array( $exact, '::ffff:' . $exact ) as $key ) { // An IPv4 address may have been blocked in its IPv6 form.
+			if ( isset( $blocks[ $key ] ) && self::is_active( $blocks[ $key ], $now ) ) {
+				return $key;
+			}
 		}
 		foreach ( $blocks as $range => $block ) {
 			if ( false !== strpos( $range, '/' ) && self::is_active( $block, $now ) && Ip::in_ranges( $ip, array( $range ) ) ) {

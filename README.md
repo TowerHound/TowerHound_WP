@@ -274,13 +274,16 @@ path, target or field name was cut cannot become an exception, and neither can e
 inspection, so a flood does not reach the rules. `towerhound_boot` holds the limit, so nothing is read while it is off. An address
 over the limit gets 429 with `Retry-After` for the time that was set; more requests do not extend it. Who is exempt (administrators
 with `manage_options`, the allowlist, `Ip::own()`) is only looked up for addresses over the limit. Internal addresses are never
-counted: when a proxy next to the web server is not configured, they stand for every visitor. IPv6 is counted by /64.
+counted: when a proxy next to the web server is not configured, they stand for every visitor. The settings say so when the
+administrator has such an address, and ask before the limit is switched on when visitors seem to share the address of a proxy.
+IPv6 is counted by /64, and the log names that network, so that it gets one entry per minute as well.
 
 - With a persistent object cache (`wp_using_ext_object_cache()`) the counts are in the group `towerhound_rate`, and there is no query. When the cache
   cannot count, the table is used. A drop-in that says it is persistent but lost its server counts from 1 on every request, so nobody is limited.
 - Without one, a request costs one `INSERT … ON DUPLICATE KEY UPDATE` on `th_rates`, and the count comes back through `LAST_INSERT_ID()`. The
   count stops one above the first refused request, so the row of a refused address stays the same and InnoDB writes nothing.
-  The statement needs MySQL or MariaDB. When it fails, the request goes on.
+  The statement needs MySQL or MariaDB. When it fails, the request goes on and
+  nothing is logged; the settings try it out (`RateLimit::works()`).
 - One of 200 counted requests deletes up to 2,000 rows whose time is over, the daily event deletes the rest.
 
 A request that does not reach PHP, such as a page from a page cache, is not counted.

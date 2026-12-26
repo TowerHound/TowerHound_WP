@@ -230,6 +230,44 @@ final class RateLimitTest extends TestCase {
 		$this->assertSame( array( '', '::1', '198.51.100.20', 'x' ), array_map( array( Ip::class, 'unmap' ), array( '', '::1', '198.51.100.20', 'x' ) ) );
 	}
 
+	/**
+	 * @testWith ["104.16.9.9"]
+	 *           ["::ffff:104.16.9.9"]
+	 */
+	public function test_visitors_behind_cloudflare_are_counted_one_by_one( $edge ) {
+		$this->switch_on();
+		update_option( 'siteurl', 'https://example.org', true );
+		$GLOBALS['th_dns'] = array( 'answer' => array( '104.21.5.6' ) );
+		$this->assertSame( 5, $this->send( self::LIMIT + 5, $edge, array( 'HTTP_CF_CONNECTING_IP' => '198.51.100.66' ) ) );
+		$this->assertSame( 0, $this->send( 1, $edge, array( 'HTTP_CF_CONNECTING_IP' => '198.51.100.67' ) ) );
+	}
+
+	/**
+	 * With the address itself in the log, a network could add an entry for each address it has.
+	 */
+	public function test_the_log_names_the_ipv6_network() {
+		$this->switch_on();
+		$this->send( self::LIMIT, '2a01:4f8:1:2::1' );
+		foreach ( array( '2a01:4f8:1:2::5', '2a01:4f8:1:2::6' ) as $ip ) {
+			$this->assertSame( 1, $this->send( 1, $ip ) );
+			$entry = $this->log_entries()[0];
+			$this->assertSame( array( '2a01:4f8:1:2::/64', '30/min, ' . $ip ), array( $entry['ip'], $entry['excerpt'] ) );
+			$this->assertCount( 1, preg_grep( "/SELECT id .* ip = '2a01:4f8:1:2::\/64'/", $GLOBALS['wpdb']->queries ) );
+		}
+		$this->assertTrue( Settings::allow_ip( $entry['ip'] ) );
+		$this->assertSame( 0, $this->send( 5, '2a01:4f8:1:2::7' ) );
+		$this->assertFalse( Settings::allow_ip( '2a01:4f8:1:2::/640' ) );
+	}
+
+	public function test_the_settings_find_out_whether_it_works() {
+		$this->assertTrue( RateLimit::works() );
+		$GLOBALS['wpdb']->is_down = true; // For example SQLite, which does not know the statement.
+		$this->assertFalse( RateLimit::works() );
+		$this->assertFalse( $GLOBALS['wpdb']->is_quiet, 'other errors are logged as before' );
+		$GLOBALS['th_cache'] = array();
+		$this->assertTrue( RateLimit::works() );
+	}
+
 	public function test_an_object_cache_replaces_the_table() {
 		$GLOBALS['th_cache'] = array();
 		$this->switch_on();

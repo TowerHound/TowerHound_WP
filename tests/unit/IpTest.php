@@ -38,6 +38,35 @@ final class IpTest extends TestCase {
 		$this->assertFalse( Ip::is_inside( '2001:db8::/48', array( '10.0.0.0/8' ) ) );
 	}
 
+	/**
+	 * A server that listens for IPv4 and IPv6 on one socket names IPv4 visitors in their IPv6 form.
+	 */
+	public function test_ipv4_addresses_in_their_ipv6_form() {
+		foreach ( array(
+			array( '::ffff:192.0.2.7', '192.0.2.7', true ),
+			array( '192.0.2.7', '::ffff:192.0.2.7', true ),
+			array( '::ffff:c000:207', '192.0.2.0/24', true ),
+			array( '192.0.2.7', '::ffff:192.0.2.0/120', true ),
+			array( '192.0.3.7', '::ffff:192.0.2.0/120', false ),
+			array( '192.0.2.7', '::ffff:192.0.2.0/64', false ),
+			array( '192.0.2.7', '::/0', false ),
+			array( '2001:db8::1', '::ffff:192.0.2.0/0', false ),
+			array( '2001:db8::1', '2001:db8::/32', true ),
+			array( '', '0.0.0.0/0', false ),
+		) as list( $ip, $range, $is_in ) ) {
+			$this->assertSame( $is_in, Ip::in_ranges( $ip, array( $range ) ), "$ip in $range" );
+		}
+		$this->site_is_behind_cloudflare( true );
+		$edge = array( 'REMOTE_ADDR' => '::ffff:104.16.9.9', 'HTTP_CF_CONNECTING_IP' => '198.51.100.20' );
+		$this->assertSame( '198.51.100.20', Ip::client( 'remote_addr', $edge ) );
+		$this->assertSame( '', Ip::source_problem( 'remote_addr', $edge ) );
+		$this->assertSame( '198.51.100.20', Ip::client( 'remote_addr', array( 'REMOTE_ADDR' => '::ffff:198.51.100.20' ) ) );
+		$proxy = array( 'REMOTE_ADDR' => '::ffff:10.0.0.1', 'HTTP_X_FORWARDED_FOR' => '192.0.2.99, ::ffff:198.51.100.20, ::ffff:10.0.0.2' );
+		$this->assertSame( '198.51.100.20', Ip::client( 'x_forwarded_for', $proxy ) );
+		$this->site_is_behind_cloudflare( false );
+		$this->assertSame( '104.16.9.9', Ip::client( 'remote_addr', $edge ), 'anybody can send this from there' );
+	}
+
 	public function sources() {
 		$visitor    = '198.51.100.20';
 		$cloudflare = '104.16.0.1';
