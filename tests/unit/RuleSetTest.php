@@ -159,6 +159,7 @@ final class RuleSetTest extends TestCase {
 		$text = str_replace( ' ' . TOWERHOUND_VERSION . ' ', ' 0.0.1 ', substr( self::stored(), 33 ), $count );
 		$this->assertSame( 1, $count );
 		update_option( RuleSet::OPTION, md5( $text ) . "\n" . $text, true );
+		$this->assertCount( 24, self::ids(), 'The key of the package may not be trusted any more' );
 		$GLOBALS['wpdb']->queries = array();
 		RuleSet::take( $package );
 		$this->assertSame( array( 'UPDATE option ' . RuleSet::OPTION ), $GLOBALS['wpdb']->queries );
@@ -203,6 +204,7 @@ final class RuleSetTest extends TestCase {
 			'UTF-8 mode inside'    => array( $condition( array( 'pattern' => base64_encode( '/(*UTF8)evil/' ) ) ) ),
 			'does not compile'     => array( $condition( array( 'pattern' => base64_encode( '/(evil/' ) ) ) ),
 			'slow'                 => array( $condition( array( 'pattern' => base64_encode( '/\s+\s+[xy]/' ) ) ) ),
+			'slow behind a word'   => array( $condition( array( 'pattern' => base64_encode( '/\bcb\[(?:[^\]]+\]\[)?[^\]]*\]=eval/i' ) ) ) ),
 			'very slow'            => array( $condition( array( 'pattern' => base64_encode( '/(a+)+$/' ) ) ) ),
 		);
 	}
@@ -235,9 +237,17 @@ final class RuleSetTest extends TestCase {
 		RuleSet::forget();
 		$weakened = RuleSet::weakened();
 		ksort( $weakened );
-		$expected = array( $off => 'off', $rules[0]['id'] => 'log', $rules[1]['id'] => 'unusable' );
+		$expected = array( $off => 'off', $rules[0]['id'] => 'log' );
 		ksort( $expected );
 		$this->assertSame( $expected, $weakened );
+
+		// The third one cannot be read here, so the plugin uses its own conditions.
+		$used = array_column( RuleSet::active()['rules'], null, 'id' )[ $rules[1]['id'] ];
+		$this->assertSame( Rules::built_in()[2]['conditions'], $used['conditions'] );
+		$this->assertSame( 'block', $used['action'] );
+		$rules[1]['action'] = 'log';
+		RuleSet::take( self::package( $rules, self::VERSION + 2 ) );
+		$this->assertSame( 'log', RuleSet::weakened()[ $rules[1]['id'] ] );
 	}
 
 	/* ---- Requests ---- */

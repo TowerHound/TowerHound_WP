@@ -241,12 +241,14 @@ package that contains them. `Inspection` compares one request with the rules and
 `RuleSet` keeps the rules of the last signed package ([above](#where-signatures-come-from)) in one autoloaded option, because reading and
 checking the package on every request would take too long. The option has a checksum. It is only written when a package
 arrives and by the daily event, and again after an update of the plugin or of PHP. The built-in rules are used when it
-is empty, damaged, older than `Trust::RULES_LOWEST` or without a single usable rule, and when its package is gone or signed with a
-key that the plugin does not trust any more. A package replaces the whole set, so a rule can also be turned off;
+is empty, damaged, made by another version of the plugin, older than `Trust::RULES_LOWEST` or without a single usable rule, and when
+its package is gone or signed with a key that the plugin does not trust any more. A package replaces the whole set, so a rule can also be turned off;
 `RuleSet::weakened()` is what the screens show about that.
 
 `Trial` runs every new pattern on texts of up to 64 KB that are made to keep it busy. A rule is left out if this PHP cannot read a
-pattern or if it takes more than 100 ms for one of them. If one is slow all the same, an inspection ends after 3 seconds.
+pattern or if it takes more than 100 ms for one of them. When the plugin has a rule with the same ID, its conditions are used
+instead. An inspection looks at the clock between the patterns and ends after 3 seconds. It cannot stop a pattern that is running,
+so `Trial` has to find the slow ones.
 
 The time a pattern takes has to grow in step with the text; `FirewallRulesTest` measures all of them. At most 2 MB of
 text, in all the forms in which it is compared, and 50,000 values of a request are looked at. The rest is let through and

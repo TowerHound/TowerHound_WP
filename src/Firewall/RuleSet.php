@@ -153,8 +153,8 @@ final class RuleSet {
 	}
 
 	/**
-	 * Leaves out the rules with a pattern that PHP on this server cannot read or that is slow. The patterns of the plugin
-	 * itself were tried before its release.
+	 * Leaves out the rules with a pattern that PHP on this server cannot read or that is slow. When the plugin has a rule
+	 * with the same ID, its conditions are used instead. They were tried before the release of the plugin.
 	 *
 	 * @param array $set Result of Package::firewall().
 	 * @return array The same without these rules.
@@ -162,15 +162,21 @@ final class RuleSet {
 	private static function try_out( array $set ) {
 		$ends_at = hrtime( true ) + 1000000000 * self::TRIAL_SECONDS;
 		$known   = array();
+		$own     = array();
 		foreach ( Rules::built_in() as $rule ) {
 			$known[ $rule['conditions'][0]['pattern'] ] = true;
+			$own[ $rule['id'] ]                         = $rule['conditions'];
 		}
 		$rules = array();
 		foreach ( $set['rules'] as $rule ) {
 			foreach ( $rule['conditions'] as $condition ) {
 				if ( ! Trial::passes( $condition['pattern'], isset( $known[ $condition['pattern'] ] ) ? 0 : $ends_at ) ) {
-					$set['left_out'][ $rule['id'] ] = $rule['title'];
-					continue 2;
+					if ( ! isset( $own[ $rule['id'] ] ) ) {
+						$set['left_out'][ $rule['id'] ] = $rule['title'];
+						continue 2;
+					}
+					$rule['conditions'] = $own[ $rule['id'] ];
+					break;
 				}
 			}
 			$rules[] = $rule;
@@ -186,8 +192,9 @@ final class RuleSet {
 	 */
 	private static function read() {
 		$copy = self::decode( get_option( self::OPTION, '' ) );
-		// After an update of the plugin its own rules can be newer than the copy.
-		if ( ! $copy || $copy['version'] < Trust::RULES_LOWEST ) {
+		// After an update of the plugin its own rules can be newer than the copy, or it may no longer trust the key of the
+		// package. Only take() can tell, so the copy that another version of the plugin made is not used.
+		if ( ! $copy || $copy['version'] < Trust::RULES_LOWEST || TOWERHOUND_VERSION !== explode( ' ', $copy['source'] )[2] ) {
 			return null;
 		}
 		foreach ( $copy['rules'] as &$rule ) {

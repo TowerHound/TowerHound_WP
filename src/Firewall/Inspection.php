@@ -141,6 +141,13 @@ final class Inspection {
 	private $values = 0;
 
 	/**
+	 * Plain values that were looked at.
+	 *
+	 * @var int
+	 */
+	private $plain = 0;
+
+	/**
 	 * Time in nanoseconds at which the inspection ends.
 	 *
 	 * @var int|float
@@ -265,7 +272,7 @@ final class Inspection {
 			}
 			if ( is_array( $value ) ) {
 				$this->walk( $value, $target, $inside, $depth + 1, $hidden );
-			} elseif ( is_scalar( $value ) ) {
+			} elseif ( is_string( $value ) || ( $inside && is_scalar( $value ) ) ) { // A number or a truth value is plain, see look().
 				$this->look( (string) $value, $target, $inside, $depth, $hidden );
 			}
 			if ( $this->is_over ) {
@@ -286,7 +293,10 @@ final class Inspection {
 	private function look( $value, $target, array $within, $depth, $secret ) {
 		$text = Rules::reduce( $value );
 		if ( '' === $text ) {
-			$this->bytes += strlen( $value ) >> 4; // The check of a plain value takes little time.
+			$this->bytes += strlen( $value ) >> 4; // The check of a plain value takes little time, but there can be a million of them.
+			if ( 0 === ( ++$this->plain & 1023 ) && ! $this->count( 0, $depth, $secret ) ) {
+				return;
+			}
 		} else {
 			++$this->values;
 			$this->compare( $text, $this->general[ $target ], $depth, $secret );

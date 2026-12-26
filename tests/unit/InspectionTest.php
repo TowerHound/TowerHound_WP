@@ -216,6 +216,18 @@ final class InspectionTest extends TestCase {
 		$this->assertSame( array( 'limit' ), array_column( $hits, 'category' ) );
 	}
 
+	public function test_a_million_plain_values_do_not_take_long() {
+		$began = microtime( true );
+		$this->assertSame( array(), self::run_rules( array( 'json' => array_fill( 0, 1000000, 1 ) ) ) );
+		$this->assertLessThan( 1, microtime( true ) - $began );
+		$began = microtime( true );
+		self::run_rules( array( 'json' => array_fill( 0, 700000, 'a' ) ) );
+		$this->assertLessThan( Inspection::MAX_SECONDS + 1, microtime( true ) - $began );
+		// A condition with a name also looks at numbers.
+		$rule = self::rule( 'x.n', 'block', array( array( 'body' ), 'n', '/^7$/' ) );
+		$this->assertCount( 1, self::run_rules( array( 'json' => array( 'n' => array( 1, 7 ) ) ), array( $rule ) ) );
+	}
+
 	public function test_a_block_ends_the_inspection() {
 		$hits = self::run_rules( array( 'agent' => 'sqlmap', 'path' => '/.env', 'query' => array( 'q' => self::SQL ) ) );
 		$this->assertSame( array( 'scanner.attack_tool' ), array_column( $hits, 'id' ) );
