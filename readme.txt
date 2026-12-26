@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.11.0
+Stable tag: 0.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported. This also covers other copies of WordPress below your site, such as a staging copy.
 * **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked before you let it block, and an exception takes one click. Connected sites get new firewall rules together with the signatures.
+* **PHP files that do not load WordPress.** An option lets the server run the firewall before every PHP file of the site, so that requests straight to a file of a plugin are checked as well. It is off by default.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. You choose how many and how long. Off by default.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
@@ -88,7 +89,9 @@ If you lock yourself out, add one of these lines to `wp-config.php`:
 `define( 'TOWERHOUND_DISABLE_LOGIN_GUARD', true );`
 `define( 'TOWERHOUND_DISABLE_FIREWALL', true );`
 
-The second line also suspends blocked addresses and the request limit.
+The second line also suspends blocked addresses and the request limit. If you use the option for PHP files that do not load WordPress, open any page of your site once after you added it.
+
+If no page of the site opens after you moved it to another folder or server, remove the lines between "BEGIN TowerHound" and "END TowerHound" from `.htaccess` and `.user.ini` in the WordPress folder. On Nginx, remove the line with `auto_prepend_file` from its configuration, and reload Nginx and PHP-FPM.
 
 = WP-CLI =
 
@@ -148,6 +151,20 @@ Open **Firewall > Activity**, find the request and press **Add exception**. From
 
 If you want to see first what the firewall would stop on your site, switch on **Log only** under **Firewall > Firewall settings**. Requests that look like an attack are then let through and listed as "Would have been blocked". Addresses you blocked and login lockouts stay in force. Remember to switch it off again: in this mode the firewall does not stop attacks.
 
+= Does the firewall see requests to PHP files that do not load WordPress? =
+
+Only if you switch that on under **Firewall > Firewall settings**, "PHP files that do not load WordPress". The server then runs TowerHound before every PHP file of the site. Blocked and always allowed addresses, your exceptions, the rules and the **Log only** mode apply there too; the request limit does not. Requests to WordPress itself are checked where they always were, so this cannot lock you out of WordPress.
+
+It works on these servers. On others, such as LiteSpeed or Windows, TowerHound does not offer it.
+
+* Apache with PHP as a module: TowerHound adds the setting `auto_prepend_file` to `.htaccess`.
+* Apache with PHP-FPM or FastCGI: the setting goes to `.user.ini`. PHP reads this file every five minutes, so it takes that long until the setting applies everywhere.
+* Nginx with PHP-FPM: TowerHound shows you one line for the configuration of Nginx, which you or your host have to add.
+
+TowerHound tries the setting in a new folder first. After it is made for the site, TowerHound opens your pages, and if one of them does not work as before, the setting is removed at once. It also goes when you switch it off, or deactivate or delete the plugin. The file `towerhound-firewall.php` in the WordPress folder stays a few minutes longer, because PHP remembers the setting. If it is still there after you deleted the plugin, it does nothing and you can delete it. On Nginx, first remove the line from the configuration, and reload Nginx and PHP-FPM: without the file no PHP file of the site runs while the setting is in force.
+
+Other PHP software in or below the WordPress folder is checked as well. If you have any, use the **Log only** mode first. Another WordPress in a folder of this one is left alone. A plugin folder outside the WordPress folder is not covered. Switch the option off before you move the site to another folder or server.
+
 = How does the request limit work? =
 
 It is off until you switch it on under **Firewall > Firewall settings**. TowerHound then counts the requests of each address. An address that sends more than the number you set within a minute gets the answer "429 Too Many Requests" for the time you set, and **Firewall > Activity** lists it with the reason "Too many requests". In the **Log only** mode it is listed, but not refused. An IPv6 network (/64) counts as one address, because whoever has it can use any address in it.
@@ -199,6 +216,12 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.12.0 =
+* New: the firewall can check requests to PHP files that do not load WordPress. Switch it on under **Firewall > Firewall settings**. It is off by default and works on Apache and, with one line that you add yourself, on Nginx.
+* A picture is no longer taken for PHP code because the characters `<?=` happen to be in it.
+* The log tells long requests apart by every parameter, and requests to the same path by the names of their parameters. One long request could keep the next one out of the log.
+* The log is sorted by the time of the request.
 
 = 0.11.0 =
 * New: **Request limit** under **Firewall > Firewall settings** makes an address wait when it sends too many requests in a minute. The number of requests and the time are up to you. It is off by default. Logged-in administrators, always allowed addresses and the site itself are not limited, and the **Log only** mode applies to it as well.

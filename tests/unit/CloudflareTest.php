@@ -343,13 +343,36 @@ final class CloudflareTest extends TestCase {
 
 	public function test_a_harmless_large_request_does_not_keep_the_next_one_out_of_the_log() {
 		$this->elsewhere();
-		$this->send_too_large( '/contact/' );
-		$this->assertCount( 1, $this->send_too_large( '/contact/?again' ), 'the same path' );
+		$this->send_too_large( '/contact/?x=1' );
+		$this->assertCount( 1, $this->send_too_large( '/contact/?x=2' ), 'the same path and names' );
 		$this->assertCount( 2, $this->send_too_large( '/wp-json/shop/v1/order?x=1' ) );
 		// These all have the same path.
 		$this->assertCount( 3, $this->send_too_large( '/wp-admin/admin-ajax.php', array( 'action' => 'one' ) ) );
 		$this->assertCount( 4, $this->send_too_large( '/wp-admin/admin-ajax.php', array( 'action' => 'two' ) ) );
 		$this->assertCount( 4, $this->send_too_large( '/wp-admin/admin-ajax.php', array( 'action' => 'one' ) ) );
+	}
+
+	public function test_a_long_request_does_not_keep_the_next_one_out_of_the_log() {
+		$this->elsewhere();
+		$this->send_too_large( '/' );
+		$this->assertCount( 2, $this->send_too_large( '/?plugin-api=x' ), 'a parameter of any name can choose the code' );
+		$this->assertCount( 2, $this->send_too_large( '/?plugin-api=y' ) );
+		$this->assertCount( 3, $this->send_too_large( '/?plugin-api[a]=1&b' ) );
+		$this->assertCount( 3, $this->send_too_large( '/?b=2&plugin-api[b]=1&b=3' ) );
+		$long = '/?a=' . str_repeat( 'x', 2000 );
+		$this->assertCount( 4, $this->send_too_large( $long ) );
+		$this->assertCount( 5, $this->send_too_large( $long . '&plugin-api=x' ), 'behind what is kept of the address' );
+		$this->assertCount( 5, $this->send_too_large( $long ) );
+	}
+
+	public function test_a_long_action_in_the_query_does_not_hide_the_one_in_the_form() {
+		$this->elsewhere();
+		$_GET = array( 'action' => str_repeat( 'x', 300 ) );
+		$uri  = '/wp-admin/admin-ajax.php?action=' . $_GET['action'];
+		$this->send_too_large( $uri, array( 'action' => 'one' ) );
+		$this->assertCount( 2, $this->send_too_large( $uri, array( 'action' => 'two' ) ) );
+		$this->assertCount( 2, $this->send_too_large( $uri, array( 'action' => 'one' ) ) );
+		$this->assertStringEndsWith( '&body%5Baction%5D=two', Log::requests( 1 )[0]['target'] );
 	}
 
 	public function test_one_address_cannot_fill_the_log_with_large_requests() {

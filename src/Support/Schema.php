@@ -7,6 +7,7 @@
 
 namespace TowerHound\Support;
 
+use TowerHound\Early\Setup;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Firewall\Traffic;
@@ -18,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '12';
+	const VERSION        = '13';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
@@ -239,6 +240,7 @@ final class Schema {
 		RuleSet::install();
 		Traffic::install();
 		Cloudflare::install();
+		Setup::install();
 		Settings::sync_boot();
 		update_option( self::VERSION_OPTION, self::VERSION, true );
 	}

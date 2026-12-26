@@ -9,12 +9,12 @@ namespace TowerHound\Firewall;
 
 use TowerHound\Rules\Package;
 
-defined( 'ABSPATH' ) || exit;
+defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 
 /**
  * Keeps what an administrator allowed after the firewall stopped, or would have stopped, a harmless request.
  *
- * An exception covers one rule in one part of the requests to one path and target, see Firewall::TARGETS. The rule goes
+ * An exception covers one rule in one part of the requests to one path and target, see Request::TARGETS. The rule goes
  * on everywhere else, and all other rules still look at this part. Paths and parts are compared in the form in which the log shows them, because
  * exceptions are made from log entries.
  *
@@ -49,13 +49,25 @@ final class Exceptions {
 	 * @return array[] Rule => {location => true}.
 	 */
 	public static function for_request( $uri, $target ) {
-		$path = self::path( $uri );
+		return self::select( self::all(), self::path( $uri ), $uri, $target );
+	}
+
+	/**
+	 * Exceptions of a list that are for a request. This has no WordPress dependency.
+	 *
+	 * @param array[] $items  Exceptions.
+	 * @param string  $path   Path of the request in the form of the log.
+	 * @param string  $uri    Address as it was sent.
+	 * @param string  $target Target of the request.
+	 * @return array[] See for_request().
+	 */
+	public static function select( array $items, $path, $uri, $target ) {
 		$list = array();
 		// Sanitizing removes encoded line breaks. "/a%0Db" is not "/ab".
-		if ( preg_match( '/^[^?]*%0[ad]/i', $uri ) || strlen( $target ) >= Firewall::MAX_TARGET ) {
+		if ( preg_match( '/^[^?]*%0[ad]/i', $uri ) || Request::is_cut( $target ) ) {
 			return $list;
 		}
-		foreach ( self::all() as $item ) {
+		foreach ( $items as $item ) {
 			if ( $item['path'] === $path && $item['target'] === $target ) {
 				$list[ $item['rule_id'] ][ $item['location'] ] = true;
 			}
@@ -64,7 +76,8 @@ final class Exceptions {
 	}
 
 	/**
-	 * Whether an exception covers a match.
+	 * Whether an exception covers a match. The name of the part has nothing left that the log would remove, see
+	 * Inspection::name(). Only angle brackets look different there, see Log::text().
 	 *
 	 * @param array[] $exceptions Result of for_request().
 	 * @param string  $rule       Rule ID.
@@ -72,7 +85,7 @@ final class Exceptions {
 	 * @return bool
 	 */
 	public static function cover( array $exceptions, $rule, $location ) {
-		return isset( $exceptions[ $rule ] ) && strlen( $location ) < Inspection::MAX_NAME && isset( $exceptions[ $rule ][ Log::text( $location, Inspection::MAX_NAME ) ] );
+		return isset( $exceptions[ $rule ] ) && strlen( $location ) < Inspection::MAX_NAME && isset( $exceptions[ $rule ][ strtr( $location, '<>', '[]' ) ] );
 	}
 
 	/**
@@ -85,7 +98,7 @@ final class Exceptions {
 	public static function from_entry( array $entry ) {
 		$is_rule = ! in_array( $entry['category'], Package::RESERVED, true );
 		// A name that was cut inside a character is up to three bytes shorter.
-		$is_cut = ! isset( $entry['target'] ) || strlen( $entry['target'] ) >= Firewall::MAX_TARGET || strlen( $entry['location'] ) >= Inspection::MAX_NAME - 3 || ( strlen( $entry['uri'] ) >= Log::MAX_URI && false === strpos( $entry['uri'], '?' ) );
+		$is_cut = ! isset( $entry['target'] ) || Request::is_cut( $entry['target'] ) || strlen( $entry['location'] ) >= Inspection::MAX_NAME - 3 || ( Log::is_cut( $entry['uri'] ) && false === strpos( $entry['uri'], '?' ) );
 		$path   = self::path( $entry['uri'] );
 		if ( ! $is_rule || $is_cut || '' === $path || '' === $entry['location'] ) {
 			return null;
@@ -152,6 +165,6 @@ final class Exceptions {
 	 */
 	private static function path( $uri ) {
 		$path = explode( '?', $uri, 2 )[0];
-		return Log::uri( $path, Log::MAX_URI );
+		return Log::uri( $path, Request::MAX_URI );
 	}
 }

@@ -64,7 +64,7 @@ TowerHound panel and get threat data in real time.
 | **Panel reporting** for paid sites (site in panel, history, alerts) | ✅ | | | Paid value is delivered as a service (§3, §7). |
 | **Remote actions from the panel** (start scan, quarantine, restore) | | ✅ | | Needs the site command channel (§6.5); in v1 paid sites only report. |
 | **WAF, plugin mode**: request rules evaluated as early as WordPress allows (must-use plugin loader) | | | ✅ | A real WAF needs a rule language, a rule feed, a false-positive workflow and a learning mode. Shipping a weak one is worse than shipping none. |
-| **WAF, extended mode** (`auto_prepend_file`, runs before WordPress) | | | ✅ | Host-specific setup (`.user.ini`, `.htaccess`, Nginx); highest risk of taking a site down. Opt-in only, after plugin mode is stable. |
+| **WAF, extended mode** (`auto_prepend_file`, runs before WordPress) | ✅ (0.12) | | | Host-specific setup (`.user.ini`, `.htaccess`, Nginx); highest risk of taking a site down. Opt-in only, tried out before it is made for the site and taken back when a page fails. |
 | **IP reputation / real-time blocklist** | | | ✅ | Needs opt-in attack telemetry from many sites first (§6.4). |
 | **Manual IP blocking, live traffic view** | ✅ (0.5) | | | Owner decision of December 2026. Both work inside WordPress and do not see cached responses; the screens say so. |
 | **Country blocking** | | | later | Nice to have; not a reason to choose a security plugin. |

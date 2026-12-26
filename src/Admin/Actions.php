@@ -10,6 +10,8 @@ namespace TowerHound\Admin;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Sync;
+use TowerHound\Early\Server;
+use TowerHound\Early\Setup;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
@@ -37,7 +39,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect' );
 
 	/**
 	 * Actions after which the panel shows something different.
@@ -99,7 +101,37 @@ final class Actions {
 			'exception_full'    => array( 'error', sprintf( __( 'No exception was added: the list is full (%s). Remove exceptions you no longer need.', 'towerhound' ), Exceptions::MAX ) ),
 			'log_cleared'       => array( 'ok', __( 'Firewall log cleared.', 'towerhound' ) ),
 			'unlocked'          => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
-		) + self::repair_messages() + self::connect_messages();
+		) + self::early_messages() + self::repair_messages() + self::connect_messages();
+	}
+
+	/**
+	 * Messages about the firewall for PHP files that do not load WordPress.
+	 *
+	 * @return array[]
+	 */
+	private static function early_messages() {
+		return array(
+			'early_on'          => array( 'ok', __( 'Switched on. Your pages work as before. On some servers it takes up to five minutes until all folders are covered.', 'towerhound' ) ),
+			'early_already'     => array( 'ok', __( 'This is switched on already. Nothing was changed.', 'towerhound' ) ),
+			'early_manual'      => array( 'ok', __( 'Prepared. Now add the line to the configuration of Nginx.', 'towerhound' ) ),
+			'early_off'         => array( 'ok', __( 'Switched off. The setting is gone. The file in the WordPress folder that it named is deleted in a few minutes, when PHP has forgotten the setting.', 'towerhound' ) ),
+			/* translators: %s: name of a file. */
+			'early_off_manual'  => array( 'ok', sprintf( __( 'Switched off. PHP still runs the file %s in the WordPress folder, which does nothing now. Remove the line from the configuration of Nginx, reload Nginx and then PHP-FPM, and delete the file only after that.', 'towerhound' ), Server::LOADER ) ),
+			/* translators: %s: name of a file. */
+			'early_off_file'    => array( 'ok', sprintf( __( 'Switched off. If the line is no longer in the configuration of Nginx and PHP-FPM was reloaded since then, you can delete the file %s in the WordPress folder.', 'towerhound' ), Server::LOADER ) ),
+			'early_off_left'    => array( 'error', __( 'These requests are not checked any more, but the web server is not allowed to change .htaccess or .user.ini in the WordPress folder. Remove the lines between “BEGIN TowerHound” and “END TowerHound” there yourself.', 'towerhound' ) ),
+			'early_unsupported' => array( 'error', __( 'This cannot be switched on here, because TowerHound does not support it on the software of this server.', 'towerhound' ) ),
+			'early_disabled'    => array( 'error', __( 'This cannot be switched on while the TOWERHOUND_DISABLE_FIREWALL constant in wp-config.php disables the firewall.', 'towerhound' ) ),
+			'early_path'        => array( 'error', __( 'This cannot be switched on, because the path of the WordPress folder has characters that cannot be written into the configuration of the server.', 'towerhound' ) ),
+			'early_taken'       => array( 'error', __( 'This cannot be switched on, because PHP already runs another file first (auto_prepend_file). It may belong to another security plugin or to your host, and PHP allows only one.', 'towerhound' ) ),
+			/* translators: %s: name of a file. */
+			'early_name'        => array( 'error', sprintf( __( 'This cannot be switched on, because there is a file %s in the WordPress folder that is not from TowerHound. Look at it and remove it.', 'towerhound' ), Server::LOADER ) ),
+			'early_files'       => array( 'error', __( 'This cannot be switched on, because the web server is not allowed to write the files that are needed: .htaccess or .user.ini and a new file in the WordPress folder, and a folder in uploads. Correct the permissions or ask your host.', 'towerhound' ) ),
+			'early_refused'     => array( 'error', __( 'Nothing was changed. The server does not accept the setting: a test in a new folder ended with an error. Your host may not allow PHP settings in .htaccess.', 'towerhound' ) ),
+			'early_ignored'     => array( 'error', __( 'Nothing was changed. A test in a new folder showed that the server ignores the setting. Your host may have turned off .htaccess or .user.ini files.', 'towerhound' ) ),
+			'early_unchecked'   => array( 'error', __( 'Nothing was changed. TowerHound tries the setting in a new folder in the WordPress folder first, but the server did not run the PHP file there. A rule of the server or of another security plugin may forbid it.', 'towerhound' ) ),
+			'early_undone'      => array( 'error', __( 'Your site did not work as before with this setting, so TowerHound removed it at once. Everything is as it was.', 'towerhound' ) ),
+		);
 	}
 
 	/**
@@ -125,6 +157,7 @@ final class Actions {
 			'file_mods'          => array( 'error', __( 'File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that.', 'towerhound' ) ),
 			'file_config'        => array( 'error', __( 'wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there.', 'towerhound' ) ),
 			'file_own'           => array( 'error', __( 'This file belongs to TowerHound itself. To repair it, delete the plugin and install it again.', 'towerhound' ) ),
+			'file_loader'        => array( 'error', __( 'PHP may still run this file before every PHP file of the site, and no page would open without it. To get a clean copy, open Firewall settings and switch on the check of PHP files that do not load WordPress. If it is on, switch it off first.', 'towerhound' ) ),
 			'file_unsafe'        => array( 'error', __( 'TowerHound does not change this file, because its path does not lead to a regular file of your site.', 'towerhound' ) ),
 			'file_link'          => array( 'error', __( 'TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else.', 'towerhound' ) ),
 			'file_missing'       => array( 'error', __( 'The file is not there any more. Check it again to close this finding.', 'towerhound' ) ),
@@ -405,6 +438,27 @@ final class Actions {
 		$key = isset( $_POST['key'] ) && is_string( $_POST['key'] ) ? sanitize_key( wp_unslash( $_POST['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- part of the nonce action that is verified next.
 		self::guard( 'towerhound_remove_exception_' . $key );
 		return self::outcome( 'firewall', Exceptions::remove( $key ), wp_doing_ajax() ? array() : array( 'view' => 'exceptions' ) );
+	}
+
+	/**
+	 * Switches the firewall on for PHP files that do not load WordPress.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function early_on() {
+		self::guard( 'towerhound_early' );
+		$code = Confirm::check();
+		return self::outcome( 'firewall', '' === $code ? Setup::switch_on() : $code, array( 'view' => 'settings' ) );
+	}
+
+	/**
+	 * Switches it off.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function early_off() {
+		self::guard( 'towerhound_early' );
+		return self::outcome( 'firewall', Setup::switch_off(), array( 'view' => 'settings' ) );
 	}
 
 	/**
