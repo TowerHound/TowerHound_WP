@@ -22,6 +22,9 @@ final class Log {
 
 	const MAX_ROWS = 20000;
 
+	/** Entries that add_for_each_target() makes for one address and rule. */
+	const MAX_TARGETS = 10;
+
 	/** Characters of a request address that are kept. */
 	const MAX_URI = 1000;
 
@@ -70,6 +73,40 @@ final class Log {
 		if ( null === $known ) {
 			self::add( $entry, $what );
 		}
+	}
+
+	/**
+	 * Adds an entry unless there is one for the same address, rule and target already, or there are many for the address and
+	 * rule. A harmless request must not keep the next one, to another path, out of the log.
+	 *
+	 * @param array $entry   See add().
+	 * @param int   $seconds How far to look back.
+	 * @param int   $what    See add().
+	 */
+	public static function add_for_each_target( array $entry, $seconds, $what = self::REFUSED ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'firewall_log' ) );
+		$known = $wpdb->get_results( $wpdb->prepare( "SELECT uri, target FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT %d", $entry['ip'], $entry['rule_id'], time() - $seconds, self::MAX_TARGETS ), ARRAY_A );
+		if ( count( $known ) >= self::MAX_TARGETS ) {
+			return;
+		}
+		$row = self::sanitize( $entry );
+		foreach ( $known as $other ) {
+			if ( self::path( $other['uri'] ) === self::path( $row['uri'] ) && (string) $other['target'] === $row['target'] ) {
+				return;
+			}
+		}
+		self::add( $entry, $what );
+	}
+
+	/**
+	 * Path of a stored request address.
+	 *
+	 * @param string $uri Address.
+	 * @return string
+	 */
+	private static function path( $uri ) {
+		return explode( '?', (string) $uri, 2 )[0];
 	}
 
 	/**

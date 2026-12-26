@@ -107,7 +107,7 @@ final class Ip {
 		}
 		$proxies = array_merge( self::INTERNAL, array( $found ), self::proxies() );
 		foreach ( array_reverse( explode( ',', $server[ $header ] ) ) as $entry ) {
-			$ip = (string) filter_var( trim( $entry ), FILTER_VALIDATE_IP );
+			$ip = self::address( $entry );
 			if ( '' === $ip ) {
 				break;
 			}
@@ -139,7 +139,19 @@ final class Ip {
 	 */
 	private static function read( array $server, $name, $flags = 0 ) {
 		$parts = isset( $server[ $name ] ) && is_string( $server[ $name ] ) ? explode( ',', $server[ $name ], 2 ) : array( '' );
-		return (string) filter_var( trim( $parts[0] ), FILTER_VALIDATE_IP, $flags );
+		return self::address( $parts[0], $flags );
+	}
+
+	/**
+	 * Address in an entry of a header. Some proxies add the port: "192.0.2.1:4711" or "[2001:db8::1]:4711".
+	 *
+	 * @param string $entry Entry.
+	 * @param int    $flags Flags for filter_var().
+	 * @return string Empty when there is none.
+	 */
+	private static function address( $entry, $flags = 0 ) {
+		$entry = preg_replace( '/^(?:([\d.]++)|\[([^\]:]*+:[^\]]*+)\])(?::\d{1,5})?$/D', '$1$2', trim( $entry ) );
+		return (string) filter_var( $entry, FILTER_VALIDATE_IP, $flags );
 	}
 
 	/**

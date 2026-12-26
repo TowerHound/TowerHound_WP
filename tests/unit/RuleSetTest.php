@@ -217,6 +217,12 @@ final class RuleSetTest extends TestCase {
 		$this->assertSame( 'Title of x.bad', RuleSet::title( 'x.bad' ) );
 	}
 
+	public function test_a_very_slow_pattern_does_not_hold_up_the_trial() {
+		$began = microtime( true );
+		$this->assertFalse( Trial::passes( '/"role":(?:\s|[^}])*?"administrator"/i', hrtime( true ) + 1e10 ) );
+		$this->assertLessThan( 10, microtime( true ) - $began );
+	}
+
 	public function test_the_built_in_patterns_are_quick() {
 		foreach ( Rules::built_in() as $rule ) {
 			$this->assertTrue( Trial::passes( $rule['conditions'][0]['pattern'], hrtime( true ) + 1e9 ), $rule['id'] );

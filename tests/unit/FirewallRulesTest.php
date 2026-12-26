@@ -198,6 +198,38 @@ final class FirewallRulesTest extends TestCase {
 		return $best;
 	}
 
+	/** Settings of PHP for patterns: the compiler of PCRE and the number of steps. */
+	public function limits() {
+		return array(
+			'default'            => array( '1', '1000000' ),
+			'without a compiler' => array( '0', '1000000' ),
+			'low limit'          => array( '0', '1000' ),
+			'high limit'         => array( '1', '100000000' ),
+		);
+	}
+
+	/**
+	 * @dataProvider limits
+	 */
+	public function test_an_event_handler_cannot_hide_behind_padding( $jit, $steps ) {
+		$old = array( ini_get( 'pcre.jit' ), ini_get( 'pcre.backtrack_limit' ) );
+		ini_set( 'pcre.jit', $jit );
+		ini_set( 'pcre.backtrack_limit', $steps );
+		try {
+			foreach ( array( 'x ', '<a', ' on', ' onload ', '"onload', ' onpageshow ', "' " ) as $unit ) {
+				// Almost the 2 MB that are looked at.
+				$text = '<a ' . substr( str_repeat( $unit, 1048576 ), 0, Inspection::MAX_BYTES - 100 );
+				$hit  = $this->match( array( 'body' => array( 'q' => $text . '><img src=x onerror=alert(1)>' ) ) );
+				$this->assertSame( 'xss.event_handler', $hit['id'], $unit );
+				$this->assertNull( $this->match( array( 'body' => array( 'q' => $text . '>' ) ) ), $unit );
+				$this->assertSame( $steps, ini_get( 'pcre.backtrack_limit' ) );
+			}
+		} finally {
+			ini_set( 'pcre.jit', $old[0] );
+			ini_set( 'pcre.backtrack_limit', $old[1] );
+		}
+	}
+
 	public function test_a_pattern_that_gives_up_has_not_found_nothing() {
 		$old = (string) ini_get( 'pcre.backtrack_limit' );
 		ini_set( 'pcre.backtrack_limit', '10' );

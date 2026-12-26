@@ -8,6 +8,7 @@
 use PHPUnit\Framework\TestCase;
 use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
+use TowerHound\Firewall\Rules;
 
 /**
  * Attacks in every part of the request are detected and stored in a harmless form.
@@ -152,6 +153,20 @@ final class FirewallLogTest extends TestCase {
 			$this->assertNotNull( $this->inspect( array( 'page' => $value ) ), $value );
 		}
 		$this->assertNull( $this->inspect( array( 'a' => 'data:image/svg+xml;base64,' . base64_encode( '<?xml version="1.0"?><svg/>' ) ) ) );
+	}
+
+	public function test_code_in_a_large_encoded_file() {
+		$send = function ( $file ) {
+			$hit = $this->inspect( array( 'page' => 'data:image/png;base64,' . base64_encode( $file ) ) );
+			return $hit ? $hit['id'] : null;
+		};
+		$pad  = str_repeat( "\x89PNG", 5000 );
+		$this->assertSame( 'rce.php_code', $send( '<?=`id`;?>' . $pad ) );
+		$this->assertSame( 'rce.php_code', $send( substr( $pad, 0, Rules::CODE_START - 3 ) . '<?=`id`;?>' . $pad ), 'the last place' );
+		$this->assertSame( 'rce.php_code', $send( $pad . '<?php echo 1;' ), 'the long form anywhere' );
+		// Every other picture of some megabytes has these three bytes somewhere.
+		$this->assertNull( $send( $pad . '<?=' . $pad ) );
+		$this->assertNull( $send( '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>' . $pad ) );
 	}
 
 	public function test_which_fields_hold_a_secret() {

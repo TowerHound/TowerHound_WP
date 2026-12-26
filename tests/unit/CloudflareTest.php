@@ -5,6 +5,7 @@ namespace TowerHound\Tests;
 use PHPUnit\Framework\TestCase;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Firewall;
+use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
@@ -215,6 +216,29 @@ final class CloudflareTest extends TestCase {
 		$this->assertSame( '10.0.0.2', $read( self::VISITOR . ', unknown' ), 'nothing is known about what is left of it' );
 	}
 
+	public function test_a_proxy_can_add_the_port_to_an_address() {
+		$this->elsewhere();
+		$read = function ( $header, $source = 'x_forwarded_for' ) {
+			return Ip::client(
+				$source,
+				array(
+					'REMOTE_ADDR'          => '10.0.0.2',
+					'HTTP_X_FORWARDED_FOR' => $header,
+					'HTTP_X_REAL_IP'       => $header,
+				)
+			);
+		};
+		$this->assertSame( self::VISITOR, $read( self::VISITOR . ':4711' ) );
+		$this->assertSame( self::VISITOR, $read( self::VISITOR . ':4711', 'x_real_ip' ) );
+		$this->assertSame( self::VISITOR, $read( '192.0.2.66:1, ' . self::VISITOR . ':4711, 10.0.0.3:80' ), 'read from the right' );
+		$this->assertSame( '2001:db8::7', $read( '192.0.2.66, [2001:db8::7]:4711, [fd00::1]:80' ) );
+		$this->assertSame( '2001:db8::7', $read( '[2001:db8::7]' ) );
+		$this->assertSame( '2001:db8::7:4711', $read( '2001:db8::7:4711' ), 'an address without a port' );
+		foreach ( array( self::VISITOR . ':', self::VISITOR . ':port', self::VISITOR . ':4711:1', ':4711', '[' . self::VISITOR . ']:4711', '[2001:db8::7', '[2001:db8::7]4711', '[x:y]:1', 'example.org:80' ) as $wrong ) {
+			$this->assertSame( '10.0.0.2', $read( $wrong ), $wrong );
+		}
+	}
+
 	/**
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
@@ -307,5 +331,33 @@ final class CloudflareTest extends TestCase {
 		$rows = \TowerHound\Firewall\Log::requests( 10 );
 		$this->assertSame( array( array( 'limit', 'body:a' ) ), array_map( function ( $row ) { return array( $row['category'], $row['location'] ); }, $rows ), 'one entry per minute' );
 		$this->assertSame( array(), \TowerHound\Firewall\Log::by_category( 0 ), 'not counted as blocked' );
+	}
+
+	/** Sends a request that is too large to check and returns the addresses in the log, the latest first. */
+	private function send_too_large( $uri, array $fields = array(), $visitor = self::VISITOR ) {
+		$_SERVER = array( 'REMOTE_ADDR' => $visitor, 'REQUEST_URI' => $uri );
+		$_POST   = $fields + array( 'z' => str_repeat( 'two words ', 210000 ) );
+		Firewall::inspect();
+		return array_column( Log::requests( 100 ), 'uri' );
+	}
+
+	public function test_a_harmless_large_request_does_not_keep_the_next_one_out_of_the_log() {
+		$this->elsewhere();
+		$this->send_too_large( '/contact/' );
+		$this->assertCount( 1, $this->send_too_large( '/contact/?again' ), 'the same path' );
+		$this->assertCount( 2, $this->send_too_large( '/wp-json/shop/v1/order?x=1' ) );
+		// These all have the same path.
+		$this->assertCount( 3, $this->send_too_large( '/wp-admin/admin-ajax.php', array( 'action' => 'one' ) ) );
+		$this->assertCount( 4, $this->send_too_large( '/wp-admin/admin-ajax.php', array( 'action' => 'two' ) ) );
+		$this->assertCount( 4, $this->send_too_large( '/wp-admin/admin-ajax.php', array( 'action' => 'one' ) ) );
+	}
+
+	public function test_one_address_cannot_fill_the_log_with_large_requests() {
+		$this->elsewhere();
+		for ( $i = 0; $i < Log::MAX_TARGETS + 5; $i++ ) {
+			$uris = $this->send_too_large( "/page-$i/" );
+		}
+		$this->assertCount( Log::MAX_TARGETS, $uris );
+		$this->assertCount( Log::MAX_TARGETS + 1, $this->send_too_large( '/', array(), self::OTHER ), 'another address' );
 	}
 }
