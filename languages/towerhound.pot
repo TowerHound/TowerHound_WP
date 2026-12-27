@@ -1988,7 +1988,7 @@ msgid "TowerHound key"
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:146
-msgid "It starts with th_lic_ and is in the email that came with it. One key works for all your sites. This site does not store it."
+msgid "It starts with th_lic_ and is in the email that came with it. A free key works for all your sites, a paid key for the number of sites in its plan. This site does not store it."
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:171
