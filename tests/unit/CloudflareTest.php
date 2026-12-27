@@ -77,10 +77,9 @@ final class CloudflareTest extends TestCase {
 	public function chains() {
 		$edge = self::EDGE;
 		return array(
-			'X-Real-IP'                     => array( 'x_real_ip', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_REAL_IP' => $edge ) ),
-			'X-Forwarded-For'               => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '10.0.0.2', 'HTTP_X_FORWARDED_FOR' => "192.0.2.66, %s, $edge" ) ),
-			'X-Forwarded-For, two proxies'  => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '10.0.0.2', 'HTTP_X_FORWARDED_FOR' => "192.0.2.66, %s, $edge, 10.0.0.3" ) ),
-			'X-Forwarded-For, public proxy' => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '203.0.113.5', 'HTTP_X_FORWARDED_FOR' => "%s, $edge, 203.0.113.5" ) ),
+			'X-Real-IP'                    => array( 'x_real_ip', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_REAL_IP' => $edge ) ),
+			'X-Forwarded-For'              => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '10.0.0.2', 'HTTP_X_FORWARDED_FOR' => "192.0.2.66, %s, $edge" ) ),
+			'X-Forwarded-For, two proxies' => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '10.0.0.2', 'HTTP_X_FORWARDED_FOR' => "192.0.2.66, %s, $edge, 10.0.0.3" ) ),
 		);
 	}
 
@@ -210,7 +209,7 @@ final class CloudflareTest extends TestCase {
 		};
 		$this->assertSame( self::VISITOR, $read( self::VISITOR ) );
 		$this->assertSame( self::VISITOR, $read( '192.0.2.66, ' . self::VISITOR ) );
-		$this->assertSame( self::VISITOR, $read( '192.0.2.66,' . self::VISITOR . ', 10.0.0.3 , 203.0.113.5', '203.0.113.5' ) );
+		$this->assertSame( self::VISITOR, $read( '192.0.2.66,' . self::VISITOR . ', 10.0.0.3 , 192.168.0.5', '192.168.0.5' ) );
 		$this->assertSame( '2001:db8::7', $read( '192.0.2.66, 2001:db8::7, fd00::1' ) );
 		$this->assertSame( '10.0.0.7', $read( '10.0.0.7' ), 'a visitor in the same network' );
 		$this->assertSame( '10.0.0.2', $read( self::VISITOR . ', unknown' ), 'nothing is known about what is left of it' );

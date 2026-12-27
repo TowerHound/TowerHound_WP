@@ -131,8 +131,9 @@ final class BlocksTest extends TestCase {
 	public function test_the_address_comes_from_the_selected_source() {
 		Settings::update( array( 'ip_source' => 'x_real_ip' ) );
 		Blocks::add( '203.0.113.9', 'hour' );
-		$this->visit();
 		$_SERVER['HTTP_X_REAL_IP'] = '203.0.113.9';
+		$this->visit(); // Not sent by a proxy.
+		$_SERVER['REMOTE_ADDR'] = '10.0.0.2';
 		$this->expectException( \TowerHound_Request_Ended::class );
 		$this->visit();
 	}

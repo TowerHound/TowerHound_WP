@@ -446,6 +446,30 @@ final class EarlyTest extends TestCase {
 		$this->assertSame( array( 'ip.blocked' ), array_unique( array_column( $this->entries(), 'rule_id' ) ) );
 	}
 
+	public function test_a_proxy_header_counts_only_from_a_proxy() {
+		$blocks = array( '192.0.2.7' => array( 1, 0 ), '198.51.100.20' => array( 1, 0 ) );
+		$this->start( array( 'blocks' => $blocks, 'allowed' => array( '192.0.2.99' ), 'network' => array( 'cloudflare' => false, 'proxies' => array( '203.0.113.0/24' ) ) ) );
+		file_put_contents( Setup::loader(), preg_replace( '/^<\?php/', '<?php $_SERVER["REMOTE_ADDR"] = $_SERVER["HTTP_X_TEST_REMOTE"];', file_get_contents( Setup::loader() ), 1 ) );
+		foreach ( array(
+			'x_forwarded_for'  => 'X-Forwarded-For: ',
+			'x_real_ip'        => 'X-Real-IP: ',
+			'cf_connecting_ip' => 'CF-Connecting-IP: ',
+		) as $source => $header ) {
+			$this->change( array( 'ip_source' => $source ) );
+			$ask = function ( $path, $remote, $named ) use ( $header ) {
+				return $this->ask( $path, array( 'X-Test-Remote: ' . $remote, $header . $named ) )[0];
+			};
+			$this->assertSame( 403, $ask( '/file.php', '198.51.100.20', '192.0.2.8' ), "$source: does not get around the block" );
+			$this->assertSame( 200, $ask( '/file.php', '198.51.100.21', '192.0.2.7' ), "$source: does not pass for somebody else" );
+			$this->assertSame( 403, $ask( self::ATTACK, '198.51.100.21', '192.0.2.99' ), "$source: does not get onto the allowlist" );
+			foreach ( array( '10.0.0.2', '203.0.113.5' ) as $proxy ) {
+				$this->assertSame( 403, $ask( '/file.php', $proxy, '192.0.2.7' ), "$source: $proxy" );
+				$this->assertSame( 200, $ask( '/file.php', $proxy, '192.0.2.8' ), "$source: $proxy" );
+				$this->assertSame( 200, $ask( self::ATTACK, $proxy, '192.0.2.99' ), "$source: $proxy" );
+			}
+		}
+	}
+
 	public function test_known_logins_are_not_checked() {
 		$pass = function ( $cookie, $ends_at, $is_admin ) {
 			return array( hash( 'sha256', $cookie ) => array( $ends_at, $is_admin ) );

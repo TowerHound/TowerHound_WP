@@ -95,6 +95,10 @@ final class IpTest extends TestCase {
 			'header that is not sent'             => array( 'cf_connecting_ip', array( 'REMOTE_ADDR' => $visitor ), 'missing' ),
 			'header without an address'           => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => $visitor, 'HTTP_X_FORWARDED_FOR' => 'unknown' ), 'missing' ),
 			'Cloudflare header, selected'         => array( 'cf_connecting_ip', array( 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_CF_CONNECTING_IP' => $visitor ), '' ),
+			'proxy that is not known'             => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '192.0.2.1', 'HTTP_X_FORWARDED_FOR' => $visitor ), 'unknown' ),
+			'same with the other header'          => array( 'x_real_ip', array( 'REMOTE_ADDR' => '192.0.2.1', 'HTTP_X_REAL_IP' => $visitor ), 'unknown' ),
+			'same with Cloudflare in front of it' => array( 'cf_connecting_ip', array( 'REMOTE_ADDR' => '192.0.2.1', 'HTTP_X_FORWARDED_FOR' => "$visitor, $cloudflare", 'HTTP_CF_CONNECTING_IP' => $visitor ), 'unknown' ),
+			'selected, undone by the server'      => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => $visitor, 'HTTP_X_FORWARDED_FOR' => "$visitor, 10.0.0.1" ), '' ),
 			'proxy header, selected'              => array( 'x_forwarded_for', array( 'REMOTE_ADDR' => '10.0.0.1', 'HTTP_X_FORWARDED_FOR' => $visitor ), '' ),
 		);
 	}
