@@ -228,7 +228,9 @@ header, the menu counter and the content. Both ways end in `Actions::handle()`. 
 
 The firewall runs at the start of `plugins_loaded` (before other plugins act on the request). A clean request costs
 no database query: settings, exceptions, the allowlist and the current user are read only after a rule matched. Users who may
-post unfiltered HTML are exempt. The client IP comes from `REMOTE_ADDR` unless the admin selects a proxy header.
+post unfiltered HTML are exempt. The client IP comes from `REMOTE_ADDR` unless the admin selects a proxy header
+and the request was sent by a known proxy: `REMOTE_ADDR` is in `Ip::INTERNAL` or in `TOWERHOUND_PROXIES`, or, for `CF-Connecting-IP`, belongs
+to Cloudflare. Behind a proxy of the site, `CF-Connecting-IP` must also agree with the headers that the proxy sets itself.
 
 A request from an address of Cloudflare does not prove that the site is behind it: with Workers, anybody can have one sent
 from there to any server. `Support\Cloudflare` therefore looks up the DNS records of the site, at most once an hour, and

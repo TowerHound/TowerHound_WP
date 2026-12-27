@@ -103,9 +103,9 @@ final class Ip {
 	/**
 	 * Returns the client IP from the configured source.
 	 *
-	 * REMOTE_ADDR is the default. A proxy header is used only when the admin selected it, because a header that
-	 * is not set by a trusted proxy can be forged by any client (which would let attackers dodge lockouts or lock
-	 * out other people).
+	 * REMOTE_ADDR is the default. A proxy header is used only when the admin selected it and the request was sent by a
+	 * proxy that is known, see is_proxy(). Anybody else can write what they like into the header, and so dodge lockouts,
+	 * lock out other people or pass for an address on the allowlist. Such a request counts for REMOTE_ADDR.
 	 *
 	 * When the site is behind Cloudflare, what the server and its proxies see is an address of Cloudflare, and the visitor
 	 * is in the CF-Connecting-IP header. Without it one lockout would hit everybody who comes through the same address.
@@ -120,7 +120,7 @@ final class Ip {
 		$server = null === $server ? $_SERVER : $server; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- validated in read().
 		$named  = self::read( $server, 'HTTP_CF_CONNECTING_IP' );
 		if ( 'cf_connecting_ip' === $source ) {
-			return '' !== $named ? $named : self::read( $server, 'REMOTE_ADDR' );
+			return '' !== $named && self::is_set_by_cloudflare( $named, $server ) ? $named : self::read( $server, 'REMOTE_ADDR' );
 		}
 		$sender = self::sender( $source, $server );
 		return '' !== $named && self::in_ranges( $sender, Cloudflare::RANGES ) && self::is_behind_cloudflare() ? $named : $sender;
@@ -153,30 +153,78 @@ final class Ip {
 	}
 
 	/**
-	 * Address that the first proxy of the site, or the server itself, was asked from.
+	 * Whether an address belongs to a proxy of the site: it is in a network that the internet does not lead to, or
+	 * wp-config.php names it. Nobody else can send a request from there.
 	 *
-	 * Every proxy adds the address that asked it to the right of the X-Forwarded-For header. What is left of the first
-	 * address that is not a proxy of the site was written by the visitor.
+	 * @param string $ip IP address.
+	 * @return bool
+	 */
+	private static function is_proxy( $ip ) {
+		return self::in_ranges( $ip, self::INTERNAL ) || self::in_ranges( $ip, self::proxies() );
+	}
+
+	/**
+	 * Whether a CF-Connecting-IP header can be believed when the admin selected it. It is when Cloudflare sent the request to
+	 * the server, or to a proxy of the site.
+	 *
+	 * A proxy hands the header on, whoever sent it. The one that asked the proxy is in the headers that the proxy sets
+	 * itself: an address of Cloudflare, or the visitor when the proxy or a Cloudflare Tunnel already put it there. Which of
+	 * the two headers a proxy sets is not known, and the visitor can write the other one, so none may say something else.
+	 *
+	 * @param string $named  Address in the header.
+	 * @param array  $server Server variables.
+	 * @return bool
+	 */
+	private static function is_set_by_cloudflare( $named, array $server ) {
+		$remote = self::read( $server, 'REMOTE_ADDR' );
+		if ( self::in_ranges( $remote, Cloudflare::RANGES ) ) {
+			return true;
+		}
+		if ( ! self::is_proxy( $remote ) ) {
+			return false;
+		}
+		foreach ( array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' ) as $header ) {
+			$sender = self::last_sender( $server, $header );
+			if ( ! self::is_proxy( $sender ) && ! self::in_ranges( $sender, array_merge( Cloudflare::RANGES, array( $named ) ) ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Address that the first proxy of the site, or the server itself, was asked from.
 	 *
 	 * @param string $source One of Settings::IP_SOURCES keys.
 	 * @param array  $server Server variables.
 	 * @return string Empty string when no valid IP is available.
 	 */
 	private static function sender( $source, array $server ) {
-		$found  = self::read( $server, 'REMOTE_ADDR' );
+		$remote = self::read( $server, 'REMOTE_ADDR' );
 		$header = isset( Settings::IP_SOURCES[ $source ] ) ? Settings::IP_SOURCES[ $source ] : 'REMOTE_ADDR';
-		// A request that comes straight from Cloudflare did not pass a proxy of the site that could have set the header.
-		if ( 'REMOTE_ADDR' === $header || ! isset( $server[ $header ] ) || ! is_string( $server[ $header ] ) || self::in_ranges( $found, Cloudflare::RANGES ) ) {
-			return $found;
-		}
-		$proxies = array_merge( self::INTERNAL, array( $found ), self::proxies() );
-		foreach ( array_reverse( explode( ',', $server[ $header ] ) ) as $entry ) {
+		return 'REMOTE_ADDR' !== $header && self::is_proxy( $remote ) ? self::last_sender( $server, $header ) : $remote;
+	}
+
+	/**
+	 * Address that asked the first proxy of the site, according to a header. Only for requests that a proxy sent.
+	 *
+	 * Every proxy adds the address that asked it to the right of the X-Forwarded-For header. What is left of the first
+	 * address that is not a proxy of the site was written by the visitor.
+	 *
+	 * @param array  $server Server variables.
+	 * @param string $header Key of the header.
+	 * @return string REMOTE_ADDR when the header does not name an address.
+	 */
+	private static function last_sender( array $server, $header ) {
+		$found   = self::read( $server, 'REMOTE_ADDR' );
+		$entries = isset( $server[ $header ] ) && is_string( $server[ $header ] ) ? explode( ',', $server[ $header ] ) : array();
+		foreach ( array_reverse( $entries ) as $entry ) {
 			$ip = self::address( $entry );
 			if ( '' === $ip ) {
 				break;
 			}
 			$found = $ip;
-			if ( ! self::in_ranges( $ip, $proxies ) ) {
+			if ( ! self::is_proxy( $ip ) ) {
 				break;
 			}
 		}
@@ -184,7 +232,28 @@ final class Ip {
 	}
 
 	/**
-	 * Proxies with public addresses that wp-config.php names in TOWERHOUND_PROXIES, for sites behind more than one.
+	 * Address that sent the request, if it could be a proxy that is not known: the request has a proxy header with another
+	 * public address, which is not used. It can just as well be a visitor who made the header up.
+	 *
+	 * @param array $server Server variables.
+	 * @return string Empty when there is nothing to ask the administrator about.
+	 */
+	public static function unknown_proxy( array $server ) {
+		$remote = self::read( $server, 'REMOTE_ADDR' );
+		if ( '' === $remote || self::is_proxy( $remote ) || self::in_ranges( $remote, Cloudflare::RANGES ) ) {
+			return '';
+		}
+		foreach ( array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP' ) as $header ) {
+			$sender = self::last_sender( $server, $header );
+			if ( $sender !== $remote && ! self::in_ranges( $sender, self::INTERNAL ) ) {
+				return $remote;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Proxies with public addresses that wp-config.php names in TOWERHOUND_PROXIES.
 	 *
 	 * @return string[] IPs or CIDR ranges.
 	 */
@@ -245,18 +314,21 @@ final class Ip {
 	 *
 	 * @param string $source One of Settings::IP_SOURCES keys.
 	 * @param array  $server Server variables.
-	 * @return string "shared" when it is probably the address of a proxy, "missing" when the selected header is not sent;
-	 *                empty when all is well.
+	 * @return string "shared" when it is probably the address of a proxy, "unknown" when the selected header is not used
+	 *                because the proxy is not known, "missing" when the header is not sent; empty when all is well.
 	 */
 	public static function source_problem( $source, array $server ) {
-		$found = self::client( $source, $server );
-		$named = self::read( $server, 'HTTP_CF_CONNECTING_IP' );
+		$found     = self::client( $source, $server );
+		$named     = self::read( $server, 'HTTP_CF_CONNECTING_IP' );
+		$is_direct = ! isset( Settings::IP_SOURCES[ $source ] ) || 'remote_addr' === $source;
+		$is_sent   = $is_direct || '' !== self::read( $server, Settings::IP_SOURCES[ $source ] );
+		if ( ! $is_direct && $is_sent && '' !== self::unknown_proxy( $server ) ) {
+			return 'unknown';
+		}
 		if ( '' !== $named ) {
 			return $named === $found ? '' : 'shared';
 		}
-
-		$is_direct = ! isset( Settings::IP_SOURCES[ $source ] ) || 'remote_addr' === $source;
-		if ( ! $is_direct && '' === self::read( $server, Settings::IP_SOURCES[ $source ] ) ) {
+		if ( ! $is_sent ) {
 			return 'missing';
 		}
 		foreach ( $is_direct ? array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' ) : array( 'HTTP_X_FORWARDED_FOR' ) as $header ) {

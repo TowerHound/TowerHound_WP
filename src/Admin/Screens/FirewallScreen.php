@@ -458,7 +458,7 @@ final class FirewallScreen {
 	 * @return string Escaped, empty when there is nothing to ask.
 	 */
 	private static function confirm_rate_limit() {
-		if ( 'shared' !== Ip::source_problem( (string) Settings::get( 'ip_source' ), $_SERVER ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only valid IP addresses are used.
+		if ( ! in_array( Ip::source_problem( (string) Settings::get( 'ip_source' ), $_SERVER ), array( 'shared', 'unknown' ), true ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only valid IP addresses are used.
 			return '';
 		}
 		return ' data-th-confirm-on="th-rate_limit_enabled" data-th-confirm="' . esc_attr__( 'Switch on the request limit?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'Your site seems to be behind a proxy, and TowerHound reads the address of the proxy instead of the visitor’s. Many visitors then share one address, and a single one of them can use up the limit for all: your site would refuse everyone behind that address. Change “Where to read the visitor’s IP” first.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Switch on anyway', 'towerhound' ) . '"';
@@ -497,7 +497,7 @@ final class FirewallScreen {
 			$ips[ $source ] = Ip::client( $source );
 		}
 
-		Ui::row( 'ip_source', __( 'Where to read the visitor’s IP', 'towerhound' ), __( 'Pick a proxy header only if your site is behind that proxy. Otherwise visitors can fake their address.', 'towerhound' ) );
+		Ui::row( 'ip_source', __( 'Where to read the visitor’s IP', 'towerhound' ), __( 'Pick a proxy header only if your site is behind that proxy. The header counts only if the request comes from a private network, from Cloudflare or from a proxy that you name in wp-config.php. Otherwise visitors could fake their address.', 'towerhound' ) );
 		echo '<span class="th-select"><select id="th-ip_source" name="ip_source" aria-describedby="th-ip_source-help" data-th-ips="' . esc_attr( (string) wp_json_encode( $ips ) ) . '">';
 		foreach ( $sources as $key => $label ) {
 			echo '<option value="' . esc_attr( $key ) . '"' . selected( $key, $current, false ) . '>' . esc_html( $label ) . '</option>';
@@ -507,9 +507,22 @@ final class FirewallScreen {
 		echo '</span><div class="th-your-ip" role="status">';
 		Ui::icon( 'ok', 18 );
 		echo '<span>' . esc_html__( 'Your address right now:', 'towerhound' ) . ' <span class="th-mono" data-th-my-ip>' . esc_html( $ips[ $current ] ) . '</span></span></div>';
+		self::unknown_proxy();
 		if ( 'cf_connecting_ip' === $current || Cloudflare::is_in_front() ) {
 			echo '<p class="th-muted">' . esc_html__( 'Your site is behind Cloudflare. Let nobody reach your server directly: use a Cloudflare Tunnel, or authenticated origin pulls with a certificate of your own. Otherwise visitors can go around Cloudflare and fake their address. Allowing only Cloudflare’s addresses is not enough, because anyone with an account can send requests from them.', 'towerhound' ) . '</p>';
 		}
 		Ui::row_end();
+	}
+
+	/**
+	 * Tells how to name a proxy with a public address, if this request could have come through one.
+	 */
+	private static function unknown_proxy() {
+		$ip = Ip::unknown_proxy( $_SERVER ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only valid IP addresses are used.
+		if ( '' === $ip ) {
+			return;
+		}
+		/* translators: %s: IP address. */
+		echo '<p class="th-muted" id="th-unknown-proxy">' . esc_html( sprintf( __( 'This request reached your server from %s and carries a proxy header that is not used. If this is the address of your proxy and not your own, select the header that the proxy sets and add this line to wp-config.php:', 'towerhound' ), $ip ) ) . ' <code>' . esc_html( "define( 'TOWERHOUND_PROXIES', '" . $ip . "' );" ) . '</code> ' . esc_html__( 'Separate several addresses or CIDR ranges with commas.', 'towerhound' ) . '</p>';
 	}
 }
