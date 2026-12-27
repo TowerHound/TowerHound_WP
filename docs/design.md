@@ -22,7 +22,7 @@ both answer and return MD5 + SHA-256 per file.
 **Product goal.** A WordPress security plugin that competes with Wordfence: it scans the site on its own,
 reports what it finds, and blocks attacks. The plugin is free; every site is registered with a license key, either
 a free key issued against an e-mail address (like Wordfence) or a paid key. Paid sites are reported to the
-TowerHound panel and get threat data in real time.
+TowerHound panel and get new signatures at once.
 
 **Design goals**
 
@@ -56,12 +56,12 @@ TowerHound panel and get threat data in real time.
 | **Vulnerable software check**: core, plugins, themes against a vulnerability database | ✅ | | | Cheap (one lookup per installed component) and very high value: most WordPress compromises start from a known vulnerable plugin. Data source: Wordfence Intelligence (decision Q3). |
 | **Basic hardening checks** (file editor enabled, `WP_DEBUG_DISPLAY` on, default `admin` user, outdated PHP, directory listing in uploads, …) | ✅ (≈10 checks) | more | | Read-only checks, cheap, good onboarding value. No automatic changes. |
 | **Login protection**: failed-login rate limit and lockout, XML-RPC auth limiting/disable, user enumeration blocking, generic login errors | ✅ | | | Brute force is the most common attack seen in logs; this code runs only on login/XML-RPC/REST-users requests, so it costs nothing on normal page views. |
-| **Reporting**: dashboard, scan history, findings list with ignore/resolve, email alert on new critical finding, weekly summary email | ✅ | | | Without reporting nothing above is visible. |
+| **Reporting**: dashboard, scan history, findings list with ignore/resolve. E-mail about new critical and high findings comes from TowerHound, not from the plugin; there is no weekly summary | ✅ | | | Without reporting nothing above is visible. |
 | **Quarantine and restore** of a flagged file, on explicit user action | ✅ | | | Required for a scanner to be actionable; kept manual by design goal 3. |
 | **Repair**: replace a modified core / WordPress.org plugin file with the original | | ✅ | | Needs a safe download-verify-replace path and a backup of the replaced file; built on top of v1 quarantine. |
 | **Two-factor authentication** (TOTP + recovery codes, per-role enforcement) | | ✅ | | Important, but recovery flows that go wrong lock admins out of their own site. It gets its own release and test cycle instead of being rushed into v1. |
 | **License key registration** (free e-mail key or paid key) | ✅ | | | Owner decision Q9: every site is bound to a key (§6). |
-| **Panel reporting** for paid sites (site in panel, history, alerts) | ✅ | | | Paid value is delivered as a service (§3, §7). |
+| **Panel reporting** for paid sites (site in panel, findings, history) | ✅ | | | Paid value is delivered as a service (§3, §7). |
 | **Remote actions from the panel** (start scan, quarantine, restore) | | ✅ | | Needs the site command channel (§6.5); in v1 paid sites only report. |
 | **WAF, plugin mode**: request rules evaluated as early as WordPress allows (must-use plugin loader) | | | ✅ | A real WAF needs a rule language, a rule feed, a false-positive workflow and a learning mode. Shipping a weak one is worse than shipping none. |
 | **WAF, extended mode** (`auto_prepend_file`, runs before WordPress) | ✅ (0.12) | | | Host-specific setup (`.user.ini`, `.htaccess`, Nginx); highest risk of taking a site down. Opt-in only, tried out before it is made for the site and taken back when a page fails. |
@@ -74,7 +74,7 @@ TowerHound panel and get threat data in real time.
 Activate → login attacks are throttled from the first minute → register with an e-mail address (free key) or paste
 a key → baseline scan runs in the background → dashboard shows integrity issues, malware findings, vulnerable
 components and hardening warnings → user can ignore, quarantine or restore → paid sites also send their report to
-the panel. Free sites get threat data with a delay; paid sites get it in real time (§5.3).
+the panel. Free sites get new signatures and firewall rules with a delay; paid sites get them at once (§5.3).
 
 ## 3. Plans and licensing
 
@@ -88,20 +88,24 @@ Decisions of 12 Dec 2026 (Q1, Q2, Q9):
 Principles that make this work:
 
 - **All plugin code is free and identical for every user.** Paid value is delivered as a *service*: real-time rule
-  feed, panel, history, alerts, remote actions. This is also required by WordPress.org guideline 5
+  feed, findings and history in the panel, remote actions. This is also required by WordPress.org guideline 5
   ("no trialware": code in the directory may not be locked behind a payment), see §7.
 - **Entitlements live on the API, not in the plugin.** A registered site receives an `entitlements` object
-  (rule channel, scan frequency, reporting, features) derived from its key. Changing a plan never needs a plugin
+  (plan, rule channel, reporting, remote actions) derived from its key. Changing a plan never needs a plugin
   release.
+
+The table shows what is built. The first version of this document also planned hourly scans and Slack alerts for paid
+sites and delayed vulnerability data for free ones; none of the three exists.
 
 | | Free key | Paid key (1 / 5 / 10+ site pack) |
 |---|---|---|
 | Integrity, signature scan, vulnerability check, hardening checks, login protection, quarantine | ✅ | ✅ |
-| Malware signatures | delayed 30 days | real time |
-| Vulnerability data | delayed (period set by the feed's terms, §5.1) | real time |
-| Scan frequency | daily | up to hourly |
-| TowerHound panel: key and site list | ✅ | ✅ |
-| TowerHound panel: findings, history, e-mail/Slack alerts, multi-site view | — | ✅ |
+| New malware signatures and firewall rules | 30 days after release | at once |
+| Vulnerability data | same list (§5.1) | same list |
+| Scan frequency | daily, and on demand | daily, and on demand |
+| TowerHound panel: key, site list, number of findings | ✅ | ✅ |
+| E-mail about new critical and high findings | number only | number only |
+| TowerHound panel: findings and their history | — | ✅ |
 | Remote actions (v1.1) | — | ✅ |
 | Sites per key | unlimited (N1) | seats of the pack |
 
@@ -439,7 +443,7 @@ work the same way as for servers.
 | `POST /site/v1/register` | register with e-mail (free key) or with an existing key | all | once |
 | `GET /site/v1/status` | registration state, entitlements, rules hint | all | hourly; 30 s during registration |
 | `POST /site/v1/license` | change the key of a registered site | all | on demand |
-| `GET /site/v1/rules` | manifest + short-lived CDN URL for the site's channel (§5.2) | all | daily (free) / hourly (paid) |
+| `GET /site/v1/rules` | manifest + short-lived CDN URL for the site's channel (§5.2) | all | daily |
 | `POST /site/v1/report` | inventory + scan summary + new/changed findings (idempotent by `scan_id`) | paid | after each scan; heartbeat every 6 h |
 | `GET /site/v1/commands/next` (v1.1) | pull signed commands | paid | every 5 min via WP-Cron |
 | `POST /site/v1/commands/{id}/result` (v1.1) | command result | paid | per command |

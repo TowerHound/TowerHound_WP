@@ -143,7 +143,7 @@ final class ConnectScreen {
 		Ui::form( $action, 'towerhound_connect', array(), 'th-connect-form' );
 		echo '<div class="th-field"><label for="th-connect-key">' . esc_html__( 'TowerHound key', 'towerhound' ) . '</label>';
 		echo '<input type="text" class="th-input th-input-text" id="th-connect-key" name="key" maxlength="64" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="th-connect-key-help"></div>';
-		echo '<p class="th-muted" id="th-connect-key-help">' . esc_html__( 'It starts with th_lic_ and is in the email that came with it. One key works for all your sites. This site does not store it.', 'towerhound' ) . '</p>';
+		echo '<p class="th-muted" id="th-connect-key-help">' . esc_html__( 'It starts with th_lic_ and is in the email that came with it. A free key works for all your sites, a paid key for the number of sites in its plan. This site does not store it.', 'towerhound' ) . '</p>';
 		if ( 'connect_key' === $action ) {
 			Confirm::field( 'th-connect-key-password' );
 		}
