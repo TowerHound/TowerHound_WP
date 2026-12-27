@@ -18,6 +18,7 @@ use TowerHound\Scanner\Origin;
 use TowerHound\Scanner\Preview;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Paths;
+use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -179,6 +180,8 @@ final class FindingsScreen {
 		echo '<a class="th-link" data-th-nav href="' . esc_url( $url ) . '">' . esc_html( $text ) . '</a>';
 		/* translators: %s: number of files. */
 		echo '<a class="th-link" data-th-nav href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'quarantine' ) ) ) . '">' . esc_html( sprintf( __( 'Quarantine (%s)', 'towerhound' ), Format::number( Repairs::count() ) ) ) . '</a>';
+		/* translators: %s: number of plugins, themes and WordPress itself. */
+		echo '<a class="th-link" data-th-nav href="' . esc_url( VulnerabilitiesScreen::url() ) . '">' . esc_html( sprintf( __( 'Known vulnerabilities (%s)', 'towerhound' ), Format::number( count( Warnings::all() ) ) ) ) . '</a>';
 		Ui::search(
 			'th-search',
 			__( 'Search findings', 'towerhound' ),

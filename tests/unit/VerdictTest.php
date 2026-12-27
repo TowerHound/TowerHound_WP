@@ -31,6 +31,12 @@ final class VerdictTest extends TestCase {
 		);
 	}
 
+	public function test_a_vulnerable_version_comes_right_after_high_findings() {
+		$this->assertSame( Verdict::HIGH, Verdict::decide( 1, 0, true, 'completed', false, 1 ) );
+		$this->assertSame( Verdict::VULNERABLE, Verdict::decide( 0, 0, true, 'completed', false, 1 ) );
+		$this->assertSame( Verdict::VULNERABLE, Verdict::decide( 0, 3, false, 'failed', true, 2 ) );
+	}
+
 	public function test_all_clear_needs_a_completed_last_scan() {
 		foreach ( array( '', 'failed', 'cancelled' ) as $status ) {
 			foreach ( array( true, false ) as $completed ) {

@@ -316,6 +316,11 @@ trigger problem.
 **Vulnerability data (decision Q3): start with the Wordfence Intelligence feed.** It is the easiest option: an API
 key already exists and the feed has broad WordPress coverage.
 
+> Built in 0.13.0, with these differences from the plan below: the list is a download of its own (`GET /site/v1/vulnerabilities`,
+> `docs/site-protocol.md` §15 of the API) and not part of the signed rule bundle; free and paid sites get the same list at
+> the same time; every site compares it locally, so no site sends its plugins and themes. The terms are settled: each record
+> carries a license that allows redistribution with a link to the record, the copyright notice and the license text.
+
 - The API key stays on the API server (`.env`); it never reaches the plugin or the repository. The API pulls the
   feed on a schedule and normalizes it into our own schema (`slug`, `type`, `affected` version ranges, `fixed_in`,
   `severity`, `cvss`, `references`, `source`), so the source can be swapped or combined (Patchstack, WPScan,

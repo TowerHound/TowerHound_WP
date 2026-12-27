@@ -19,6 +19,7 @@ use TowerHound\Login\LoginGuard;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Settings;
+use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -40,7 +41,7 @@ final class DashboardScreen {
 		ConnectScreen::elsewhere();
 		echo '<div class="th-grid"><div class="th-col-8">';
 		$high    = $counts['critical'] + $counts['high'];
-		$verdict = Verdict::decide( $high, array_sum( $counts ) - $high, null !== $last, $latest ? $latest['status'] : '', null !== $running );
+		$verdict = Verdict::decide( $high, array_sum( $counts ) - $high, null !== $last, $latest ? $latest['status'] : '', null !== $running, count( Warnings::all() ) );
 		if ( Connection::can_scan() ) {
 			self::hero( $verdict, $counts, $last, $latest, $running );
 		} else {
@@ -68,7 +69,7 @@ final class DashboardScreen {
 		self::firewall();
 		echo '</div></div>';
 
-		self::later( $counts, $last );
+		self::later( $counts, $last, $verdict );
 	}
 
 	/**
@@ -107,6 +108,15 @@ final class DashboardScreen {
 				/* translators: %s: number of findings. */
 				$all = sprintf( _n( 'See %s finding', 'See all %s findings', $open, 'towerhound' ), Format::number( $open ) );
 				echo $open > 1 ? '<a class="th-btn" href="' . esc_url( $list ) . '">' . esc_html( $all ) . '</a>' : '';
+				break;
+			case Verdict::VULNERABLE:
+				echo '<a class="th-btn th-btn-primary" href="' . esc_url( VulnerabilitiesScreen::url() ) . '">' . esc_html__( 'See what to do', 'towerhound' ) . '</a>';
+				if ( $open > 0 ) {
+					/* translators: %s: number of findings. */
+					echo '<a class="th-btn" href="' . esc_url( $list ) . '">' . esc_html( sprintf( _n( 'See %s open finding', 'See %s open findings', $open, 'towerhound' ), Format::number( $open ) ) ) . '</a>';
+				} elseif ( ! $last && ! $running ) {
+					Ui::scan_button( __( 'Run the first scan', 'towerhound' ) );
+				}
 				break;
 			case Verdict::CHECK:
 				echo '<a class="th-btn th-btn-primary" href="' . esc_url( $list ) . '">' . esc_html__( 'Review', 'towerhound' ) . '</a>';
@@ -153,6 +163,24 @@ final class DashboardScreen {
 						? __( 'One file needs your review', 'towerhound' )
 						/* translators: %s: number of files. */
 						: sprintf( _n( '%s file needs your review', '%s files need your review', $files, 'towerhound' ), Format::number( $files ) ),
+					$text,
+				);
+
+			case Verdict::VULNERABLE:
+				$items = Warnings::all();
+				$first = reset( $items );
+				$text  = 1 === count( $items )
+					? __( 'Attackers look for sites with such versions. Open the warning to see what to do.', 'towerhound' )
+					: __( 'Attackers look for sites with such versions. Open the list to see what to do about each one.', 'towerhound' );
+				if ( $latest && 'failed' === $latest['status'] ) {
+					$text .= ' ' . __( 'The last scan did not finish either.', 'towerhound' );
+				}
+				return array(
+					1 === count( $items )
+						/* translators: 1: name of a plugin or theme, or WordPress, 2: version number. */
+						? sprintf( __( '%1$s %2$s has a known vulnerability', 'towerhound' ), $first['name'], $first['version'] )
+						/* translators: %s: number of plugins and themes. */
+						: sprintf( _n( '%s installed version has a known vulnerability', '%s installed versions have known vulnerabilities', count( $items ), 'towerhound' ), Format::number( count( $items ) ) ),
 					$text,
 				);
 
@@ -387,11 +415,24 @@ final class DashboardScreen {
 	/**
 	 * Prints the tasks that can wait.
 	 *
-	 * @param int[]      $counts Open findings by severity.
-	 * @param array|null $last   Last completed scan.
+	 * @param int[]      $counts  Open findings by severity.
+	 * @param array|null $last    Last completed scan.
+	 * @param string     $verdict One of the Verdict constants.
 	 */
-	private static function later( array $counts, $last ) {
-		$tasks = array();
+	private static function later( array $counts, $last, $verdict ) {
+		$tasks      = array();
+		$vulnerable = Warnings::all();
+		if ( $vulnerable && Verdict::VULNERABLE !== $verdict ) {
+			$tasks[] = array(
+				'medium',
+				__( 'Vulnerable', 'towerhound' ),
+				/* translators: %s: number of plugins and themes. */
+				sprintf( _n( '%s installed version has a known vulnerability', '%s installed versions have known vulnerabilities', count( $vulnerable ), 'towerhound' ), Format::number( count( $vulnerable ) ) ),
+				implode( ', ', array_slice( array_column( $vulnerable, 'name' ), 0, 3 ) ) . ( count( $vulnerable ) > 3 ? ', …' : '' ),
+				__( 'See what to do', 'towerhound' ),
+				VulnerabilitiesScreen::url(),
+			);
+		}
 		if ( $counts['medium'] > 0 ) {
 			$files = Findings::open_files( array( 'medium' ) );
 			$parts = array();

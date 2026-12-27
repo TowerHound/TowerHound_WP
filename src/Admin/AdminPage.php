@@ -15,6 +15,7 @@ use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Progress;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
+use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -66,13 +67,14 @@ final class AdminPage {
 	}
 
 	/**
-	 * Adds the menu entry with one submenu entry per tab. The number in the menu counts high findings only.
+	 * Adds the menu entry with one submenu entry per tab. The number in the menu counts high findings and vulnerable versions.
 	 */
 	public static function menu() {
 		$title = esc_html__( 'TowerHound', 'towerhound' );
 		if ( current_user_can( self::CAP ) ) {
 			$counts = Findings::by_severity();
-			$urgent = $counts['critical'] + $counts['high'];
+			Warnings::catch_up();
+			$urgent = $counts['critical'] + $counts['high'] + count( Warnings::all() );
 			if ( $urgent > 0 ) {
 				/* translators: %s: number of findings. */
 				$text   = sprintf( _n( '%s urgent finding', '%s urgent findings', $urgent, 'towerhound' ), Format::number( $urgent ) );
@@ -300,6 +302,7 @@ final class AdminPage {
 		ScanRunner::expire_stale();
 		Sync::maintain();
 		Setup::collect();
+		Warnings::refresh();
 
 		$tab     = self::current_tab();
 		$running = Scans::running();
@@ -319,6 +322,8 @@ final class AdminPage {
 			case 'findings':
 				if ( 'quarantine' === self::arg( 'view' ) ) {
 					Screens\QuarantineScreen::render();
+				} elseif ( Screens\VulnerabilitiesScreen::VIEW === self::arg( 'view' ) ) {
+					Screens\VulnerabilitiesScreen::render();
 				} elseif ( $running && 'list' !== self::arg( 'view' ) ) {
 					Screens\ScanScreen::render( $running );
 				} else {
