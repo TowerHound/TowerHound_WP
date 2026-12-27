@@ -20,6 +20,10 @@ final class Trust {
 	/** Panel with all sites of an account. */
 	const PANEL = 'https://app.towerhound.com/app';
 
+	/** Page about the plugin, and the part of it that compares the plans. It also says whether paid plans can be bought. */
+	const PLUGIN = 'https://towerhound.com/wordpress-plugin';
+	const PLANS  = 'https://towerhound.com/wordpress-plugin#plans';
+
 	const TERMS   = 'https://towerhound.com/terms';
 	const PRIVACY = 'https://towerhound.com/privacy';
 

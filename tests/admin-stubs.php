@@ -43,5 +43,5 @@ function absint( $value ) {
 	return abs( (int) $value );
 }
 function esc_html( $text ) {
-	return $text;
+	return htmlspecialchars( (string) $text, ENT_QUOTES );
 }

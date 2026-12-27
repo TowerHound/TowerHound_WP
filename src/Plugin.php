@@ -29,6 +29,7 @@ use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
+use TowerHound\Update\Updater;
 use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
@@ -70,6 +71,9 @@ final class Plugin {
 		Wake::register();
 		PanelTraffic::register();
 		Warnings::register();
+		if ( class_exists( Updater::class ) ) { // Not in the build for the WordPress.org directory.
+			Updater::register();
+		}
 
 		if ( is_admin() ) {
 			AdminPage::register();
