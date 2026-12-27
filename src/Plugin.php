@@ -10,6 +10,7 @@ namespace TowerHound;
 use TowerHound\Admin\AdminPage;
 use TowerHound\Cli\Command;
 use TowerHound\Connect\Commands;
+use TowerHound\Connect\KnownUpdates;
 use TowerHound\Connect\PanelTraffic;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Connect\Sync;
@@ -28,6 +29,7 @@ use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
+use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,6 +69,7 @@ final class Plugin {
 		add_action( Sync::HOOK, array( Sync::class, 'cron' ) );
 		Wake::register();
 		PanelTraffic::register();
+		Warnings::register();
 
 		if ( is_admin() ) {
 			AdminPage::register();
@@ -125,6 +128,8 @@ final class Plugin {
 		Sync::maintain();
 
 		RuleUpdates::run();
+		KnownUpdates::run();
+		Warnings::refresh();
 		if ( 'daily' === Settings::get( 'scan_schedule' ) ) {
 			ScanRunner::start( 'scheduled' );
 		}

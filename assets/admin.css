@@ -1055,6 +1055,35 @@
 .towerhound-admin .th-later-text b { font-size: 15px; }
 .towerhound-admin .th-later-text span { color: var(--th-slate); }
 
+/* ---- Known vulnerabilities ---- */
+
+.towerhound-admin .th-vulnerable { margin-bottom: 16px; }
+
+.towerhound-admin .th-app .th-records {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.towerhound-admin .th-app .th-records li {
+	margin: 0;
+	padding-top: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	border-top: 1px solid var(--th-line-soft);
+	overflow-wrap: anywhere;
+}
+
+.towerhound-admin .th-vulnerable summary,
+.towerhound-admin .th-source summary {
+	cursor: pointer;
+	width: fit-content;
+}
+
+.towerhound-admin .th-vulnerable details .th-records { margin-top: 12px; }
+
 /* ---- Tables ---- */
 
 .towerhound-admin .th-table {

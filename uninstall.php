@@ -36,6 +36,8 @@ $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LI
 // Signatures and firewall rules can be downloaded again.
 delete_option( 'towerhound_firewall_rules' );
 \TowerHound\Rules\RuleStore::destroy();
+delete_option( 'towerhound_vulnerabilities' );
+\TowerHound\Vulnerabilities\KnownList::destroy();
 
 if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {
 	return;
@@ -47,6 +49,7 @@ delete_option( 'towerhound_settings' );
 delete_option( 'towerhound_boot' );
 delete_option( 'towerhound_blocks' );
 delete_option( 'towerhound_exceptions' );
+delete_option( 'towerhound_vulnerabilities_ignored' );
 
 // Cached checksums (transients named towerhound_*).
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_towerhound_' ) . '%', $wpdb->esc_like( '_transient_timeout_towerhound_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

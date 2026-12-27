@@ -8,6 +8,7 @@
 namespace TowerHound\Cli;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Connect\KnownUpdates;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Early\Setup;
 use TowerHound\Firewall\Log;
@@ -15,6 +16,8 @@ use TowerHound\Firewall\RuleSet;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
+use TowerHound\Vulnerabilities\KnownList;
+use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -94,6 +97,16 @@ final class Command {
 		);
 		foreach ( RuleSet::weakened() as $id => $state ) {
 			\WP_CLI::log( sprintf( '  %s: %s', $id, $weakened[ $state ] ) );
+		}
+		Warnings::refresh();
+		$head    = KnownList::head();
+		$problem = KnownUpdates::state()['problem'];
+		\WP_CLI::log( sprintf( 'Known vulnerabilities: %s%s.', $head ? 'list ' . $head['version'] . ', ' . $head['copyright'] : 'no list yet', '' === $problem ? '' : ' Last update failed (' . $problem . ')' ) );
+		foreach ( Warnings::all() as $item ) {
+			\WP_CLI::log( sprintf( '  %s %s: %d known, %s', $item['name'], $item['version'], count( $item['records'] ), '' === $item['fix'] ? 'not all of them fixed' : 'fixed in ' . $item['fix'] ) );
+			foreach ( $item['records'] as $record ) {
+				\WP_CLI::log( sprintf( '    %s %s', $record['title'], $head['record_url'] . $record['id'] ) );
+			}
 		}
 		$last = Scans::latest();
 		if ( $last ) {

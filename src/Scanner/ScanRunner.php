@@ -16,6 +16,7 @@ use TowerHound\Rules\RuleStore;
 use TowerHound\Support\Paths;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
+use TowerHound\Vulnerabilities\KnownList;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -502,7 +503,7 @@ final class ScanRunner {
 
 		$entries  = array_values( array_diff( $entries, array( '.', '..' ) ) );
 		$excluded = (array) Settings::get( 'scan_exclude' );
-		$own      = array_merge( RuleStore::paths(), Setup::paths() );
+		$own      = array_merge( RuleStore::paths(), KnownList::paths(), Setup::paths() );
 		$files    = array();
 
 		// When a directory is resumed, subdirectories before "queued_upto" are already in the queue.
