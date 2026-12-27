@@ -7,6 +7,7 @@
 
 namespace TowerHound\Early;
 
+use TowerHound\Firewall\BlockPage;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Inspection;
@@ -145,8 +146,8 @@ final class Guard {
 	}
 
 	/**
-	 * Sends the block response and ends the request. The texts are those of Firewall\Firewall, which cannot be translated at the
-	 * time when it blocks a request either.
+	 * Sends the block response and ends the request. The page is that of Firewall\Firewall, without the name of the site,
+	 * which only the database has.
 	 *
 	 * @param string $why "attack" or "address".
 	 */
@@ -158,9 +159,9 @@ final class Guard {
 			header( 'Expires: Wed, 11 Jan 1984 05:00:00 GMT' );
 			header( 'X-Robots-Tag: noindex' );
 		}
-		$text = 'address' === $why ? 'Your address was blocked by the administrator of this site.' : 'This request was blocked by the site firewall because it looks like an attack.';
+		require_once dirname( __DIR__ ) . '/Firewall/BlockPage.php'; // Not needed for the requests that may go on.
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- constant text.
-		echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Request blocked</title><style>body{max-width:700px;margin:50px auto;padding:1em 2em;font:14px/1.5 sans-serif;color:#3c434a;background:#fff}h1{font-size:24px;color:#1d2327}</style></head><body><main><h1>Request blocked</h1><p>' . $text . ' If you believe this is a mistake, contact the site administrator.</p></main></body></html>';
+		echo BlockPage::html( $why, 403, BlockPage::texts( $why ) );
 		exit;
 	}
 }

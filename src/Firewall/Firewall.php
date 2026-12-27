@@ -194,20 +194,24 @@ final class Firewall {
 		}
 		// The firewall runs before "init". Translating here would load the text domain too early (WordPress 6.7+
 		// reports that as a notice), so the response uses the translation only once WordPress allows it.
-		$title    = 'Request blocked';
-		$messages = array(
-			'attack'  => 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.',
-			'address' => 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.',
-			'rate'    => 'Too many requests came from your address. Please wait a few minutes and try again.',
+		$translate = (bool) did_action( 'after_setup_theme' );
+		$texts     = $translate ? BlockPage::translated( $why ) : BlockPage::texts( $why );
+		// Only the answer for browsers is a page. wp_die() answers AJAX, JSON and XML-RPC requests in their own format.
+		add_filter(
+			'wp_die_handler',
+			static function () use ( $why, $status, $texts, $translate ) {
+				return static function () use ( $why, $status, $texts, $translate ) {
+					if ( ! headers_sent() ) {
+						header( 'Content-Type: text/html; charset=UTF-8' );
+					}
+					$site = wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES ); // Stored with entities.
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- BlockPage escapes what it is given.
+					echo BlockPage::html( $why, $status, $texts, $site, $translate ? get_bloginfo( 'language' ) : 'en', $translate && is_rtl() );
+					exit;
+				};
+			},
+			PHP_INT_MAX
 		);
-		if ( did_action( 'after_setup_theme' ) ) {
-			$title    = __( 'Request blocked', 'towerhound' );
-			$messages = array(
-				'attack'  => __( 'This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator.', 'towerhound' ),
-				'address' => __( 'Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator.', 'towerhound' ),
-				'rate'    => __( 'Too many requests came from your address. Please wait a few minutes and try again.', 'towerhound' ),
-			);
-		}
-		wp_die( esc_html( $messages[ $why ] ), esc_html( $title ), array( 'response' => (int) $status ) );
+		wp_die( esc_html( $texts['reason'] . ' ' . $texts['advice'] ), esc_html( $texts['title'] ), array( 'response' => (int) $status ) );
 	}
 }

@@ -71,7 +71,9 @@ function wp_clear_scheduled_hook( $hook ) {
 function is_email( $email ) {
 	return filter_var( $email, FILTER_VALIDATE_EMAIL );
 }
-function add_filter( $hook, $callback, $priority = 10, $args = 1 ) {}
+if ( ! function_exists( 'add_filter' ) ) { // Some tests load both files.
+	function add_filter( $hook, $callback, $priority = 10, $args = 1 ) {}
+}
 function remove_filter( $hook, $callback, $priority = 10 ) {}
 function wp_remote_retrieve_header( $response, $name ) {
 	return isset( $GLOBALS['th_site']['retry_after'] ) ? $GLOBALS['th_site']['retry_after'] : '';

@@ -9,6 +9,7 @@ use TowerHound\Early\Server;
 use TowerHound\Early\Setup;
 use TowerHound\Early\Snapshot;
 use TowerHound\Early\Spool;
+use TowerHound\Firewall\BlockPage;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Request;
@@ -679,11 +680,15 @@ final class EarlyTest extends TestCase {
 	}
 
 	public function test_the_answers_are_those_of_the_other_firewall() {
-		$other = file_get_contents( dirname( dirname( __DIR__ ) ) . '/src/Firewall/Firewall.php' );
 		$this->start( array( 'ip_source' => 'x_forwarded_for', 'blocks' => array( '192.0.2.7' => array( 1, 0 ) ) ) );
-		foreach ( array( $this->ask( self::ATTACK )[1], $this->ask( '/file.php', array( 'X-Forwarded-For: 192.0.2.7' ) )[1] ) as $page ) {
-			$this->assertSame( 1, preg_match( '~<p>(.+)</p>~', $page, $found ) );
-			$this->assertStringContainsString( "'" . $found[1] . "'", $other );
+		$pages = array(
+			'attack'  => $this->ask( self::ATTACK ),
+			'address' => $this->ask( '/file.php', array( 'X-Forwarded-For: 192.0.2.7' ) ),
+		);
+		foreach ( $pages as $why => $answer ) {
+			$expected = BlockPage::html( $why, 403, BlockPage::texts( $why ) );
+			$this->assertSame( 403, $answer[0] );
+			$this->assertSame( preg_replace( '~<time.+</time>~', '', $expected ), preg_replace( '~<time.+</time>~', '', $answer[1] ) );
 		}
 	}
 

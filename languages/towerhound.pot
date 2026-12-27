@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T13:32:01+00:00\n"
-"Project-Id-Version: TowerHound 0.14.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/towerhound\n"
+"POT-Creation-Date: 2026-12-27T18:54:22+00:00\n"
+"Project-Id-Version: TowerHound 0.14.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -1544,6 +1544,7 @@ msgid "Blocked address"
 msgstr ""
 
 #: src/Admin/Labels.php:247
+#: src/Firewall/BlockPage.php:96
 msgid "Too many requests"
 msgstr ""
 
@@ -3120,6 +3121,7 @@ msgstr ""
 
 #: src/Admin/Screens/FirewallScreen.php:276
 #: src/Admin/Screens/TrafficScreen.php:39
+#: src/Firewall/BlockPage.php:107
 msgid "Time"
 msgstr ""
 
@@ -3997,20 +3999,44 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: src/Firewall/Firewall.php:204
+#: src/Firewall/BlockPage.php:88
 msgid "Request blocked"
 msgstr ""
 
-#: src/Firewall/Firewall.php:206
-msgid "This request was blocked by the site firewall because it looks like an attack. If you believe this is a mistake, contact the site administrator."
+#: src/Firewall/BlockPage.php:89
+msgid "This request was blocked by the site firewall because it looks like an attack."
 msgstr ""
 
-#: src/Firewall/Firewall.php:207
-msgid "Your address was blocked by the administrator of this site. If you believe this is a mistake, contact the site administrator."
+#: src/Firewall/BlockPage.php:92
+msgid "Access blocked"
 msgstr ""
 
-#: src/Firewall/Firewall.php:208
-msgid "Too many requests came from your address. Please wait a few minutes and try again."
+#: src/Firewall/BlockPage.php:93
+msgid "Your address was blocked by the administrator of this site."
+msgstr ""
+
+#: src/Firewall/BlockPage.php:97
+msgid "Too many requests came from your address."
+msgstr ""
+
+#: src/Firewall/BlockPage.php:98
+msgid "Please wait a few minutes and try again."
+msgstr ""
+
+#: src/Firewall/BlockPage.php:103
+msgid "If you believe this is a mistake, contact the site administrator."
+msgstr ""
+
+#: src/Firewall/BlockPage.php:104
+msgid "Mention the time shown below, so that the administrator can find your request."
+msgstr ""
+
+#: src/Firewall/BlockPage.php:105
+msgid "What you can do"
+msgstr ""
+
+#: src/Firewall/BlockPage.php:106
+msgid "Error"
 msgstr ""
 
 #. translators: %s: human readable time span, e.g. "15 mins".
@@ -4063,7 +4089,7 @@ msgstr ""
 msgid "TowerHound was not updated, because the new version needs WordPress %1$s and PHP %2$s or newer."
 msgstr ""
 
-#: src/Update/Updater.php:157
+#: src/Update/Updater.php:173
 msgid "TowerHound was not updated, because the downloaded package is not the one that TowerHound signed. Nothing was changed. Try again later."
 msgstr ""
 
