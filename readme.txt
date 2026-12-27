@@ -31,7 +31,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
 * **Quick search.** Press `/` on any TowerHound page to find a file, a finding, an IP address or a setting.
-* **Panel.** Connected sites are listed in your account at TowerHound. With a paid plan you also see the findings of all your sites there and can start scans, quarantine or repair files and block addresses from it. Paid plans are not on sale yet.
+* **Panel.** Connected sites are listed in your account at TowerHound. With a paid plan you also see the findings of all your sites there and can start scans, quarantine or repair files and block addresses from it.
 
 TowerHound never changes your files on its own. It does so only when an administrator asks for it and confirms it with the password, or when you ask for it in the panel of a paid plan. `define( 'TOWERHOUND_MONITOR_ONLY', true );` in `wp-config.php` turns off all changes from the panel.
 
