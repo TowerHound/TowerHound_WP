@@ -148,15 +148,29 @@ final class Updater {
 			/* translators: 1: WordPress version, 2: PHP version. */
 			return new \WP_Error( 'towerhound_requirements', sprintf( __( 'TowerHound was not updated, because the new version needs WordPress %1$s and PHP %2$s or newer.', 'towerhound' ), $release['requires'], $release['requires_php'] ) );
 		}
-		$file = download_url( $release['url'], self::DOWNLOAD_TIMEOUT );
-		if ( is_wp_error( $file ) ) {
+		// Not download_url(): it stores as much as the server sends, under a name that the server can choose.
+		$file     = wp_tempnam( 'towerhound' );
+		$response = wp_safe_remote_get(
+			$release['url'],
+			array(
+				'timeout'             => self::DOWNLOAD_TIMEOUT,
+				'redirection'         => 0,
+				'stream'              => true,
+				'filename'            => $file,
+				'limit_response_size' => $release['size'] + 1, // One more, so that a longer file is not cut to the right size.
+				'user-agent'          => self::user_agent(),
+			)
+		);
+		if ( 200 === (int) wp_remote_retrieve_response_code( $response ) && Release::is_package( $release, $file ) ) {
 			return $file;
 		}
-		if ( ! Release::is_package( $release, $file ) ) {
+		if ( is_file( $file ) ) {
 			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- temporary file; wp_delete_file() lets other plugins keep it.
-			return new \WP_Error( 'towerhound_bad_package', __( 'TowerHound was not updated, because the downloaded package is not the one that TowerHound signed. Nothing was changed. Try again later.', 'towerhound' ) );
 		}
-		return $file;
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		return new \WP_Error( 'towerhound_bad_package', __( 'TowerHound was not updated, because the downloaded package is not the one that TowerHound signed. Nothing was changed. Try again later.', 'towerhound' ) );
 	}
 
 	/**
@@ -192,10 +206,19 @@ final class Updater {
 				'timeout'             => 10,
 				'redirection'         => 0,
 				'limit_response_size' => Release::MAX_ANSWER,
-				'user-agent'          => 'TowerHound-WP/' . TOWERHOUND_VERSION, // The default names the site.
+				'user-agent'          => self::user_agent(),
 			)
 		);
 		return 200 === (int) wp_remote_retrieve_response_code( $response ) ? json_decode( (string) wp_remote_retrieve_body( $response ), true ) : null;
+	}
+
+	/**
+	 * What requests say about themselves. The default of WordPress names the site.
+	 *
+	 * @return string
+	 */
+	private static function user_agent() {
+		return 'TowerHound-WP/' . TOWERHOUND_VERSION;
 	}
 
 	/**

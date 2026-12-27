@@ -24,9 +24,13 @@ function plugins_url( $path, $file ) {
 function esc_html__( $text, $domain ) {
 	return esc_html( $text );
 }
-function download_url( $url, $timeout ) {
-	$file = wp_tempnam( 'th' );
-	return 200 === wp_remote_get( $url, array( 'stream' => true, 'filename' => $file ) )[0] ? $file : null;
+// Stores no more than the limit, like the original.
+function wp_safe_remote_get( $url, $args ) {
+	$GLOBALS['th_site']['limit'] = $args['limit_response_size'];
+
+	$response = wp_remote_get( $url, $args );
+	file_put_contents( $args['filename'], substr( file_get_contents( $args['filename'] ), 0, $args['limit_response_size'] ) );
+	return $response;
 }
 
 define( 'TOWERHOUND_TEST_SEED', base64_encode( str_repeat( 'r', 32 ) ) );

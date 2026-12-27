@@ -224,13 +224,16 @@ final class UpdateTest extends TestCase {
 	}
 
 	public function test_another_package_is_refused_and_deleted() {
-		$before = glob( sys_get_temp_dir() . '/th*' );
+		$before = glob( sys_get_temp_dir() . '/*' );
 		foreach ( array( 'b zip file', self::PACKAGE . ' and more', '' ) as $package ) {
 			$this->publish( self::sign( self::manifest() ), $package );
 			$this->offer();
 			$this->assertSame( 'towerhound_bad_package', $this->download()->code );
+			$this->assertSame( strlen( self::PACKAGE ) + 1, $GLOBALS['th_site']['limit'] );
 		}
-		$this->assertSame( $before, glob( sys_get_temp_dir() . '/th*' ) );
+		$GLOBALS['th_site']['downloads'] = array();
+		$this->assertSame( 'towerhound_bad_package', $this->download()->code );
+		$this->assertSame( $before, glob( sys_get_temp_dir() . '/*' ) );
 	}
 
 	public function test_an_update_from_another_address_is_refused() {

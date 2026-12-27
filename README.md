@@ -133,8 +133,8 @@ Without a key in `Trust::RULE_KEYS` the plugin asks for nothing and uses the bun
 `Update\Updater` hooks into the update screens of WordPress. Whenever WordPress looks for updates, it reads
 `https://get.towerhound.com/wordpress/stable.json` (at most every 5 minutes, without anything about the site) and adds the
 release to the list. `upgrader_pre_download` then downloads the package and hands it to WordPress only if size and SHA-256
-are the signed ones. An update of this plugin from any other address is refused, also one that the WordPress.org
-directory offers.
+are the signed ones. What a server sends beyond the signed size is not stored. An update of this plugin from any other
+address is refused, also one that the WordPress.org directory offers.
 
 - `Update\Release` checks the Ed25519 signature over `towerhound-wordpress-release-v1\n` + manifest with the keys in
   `Release::KEYS`. The private key is kept offline. The address of the package follows from the version and is not part of the
