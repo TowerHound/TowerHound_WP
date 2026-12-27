@@ -11,6 +11,9 @@ class TowerHound_Request_Ended extends Exception {}
 function add_action( $hook, $callback ) {
 	$GLOBALS['th_test']['hooks'][] = $hook;
 }
+if ( ! function_exists( 'add_filter' ) ) { // Some tests load both files.
+	function add_filter( $hook, $callback, $priority = 10, $args = 1 ) {}
+}
 function current_action() {
 	return $GLOBALS['th_test']['hook'];
 }

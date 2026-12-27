@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.14.0
+Stable tag: 0.14.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -238,6 +238,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.14.1 =
+* The page that a visitor sees when the firewall refuses a request has a new design. It shows the name of the site, the reason, what the visitor can do and the time of the request in UTC, which helps you to find it under **Firewall > Activity**. The page loads nothing and does not mention TowerHound.
 
 = 0.14.0 =
 <!-- updates -->
