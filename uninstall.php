@@ -16,6 +16,7 @@ $towerhound_settings = get_option( 'towerhound_settings', array() );
 wp_clear_scheduled_hook( 'towerhound_daily' );
 wp_clear_scheduled_hook( 'towerhound_scan_tick' );
 delete_option( 'towerhound_scan_lock' );
+delete_option( 'towerhound_cloudflare' );
 
 if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {
 	return;

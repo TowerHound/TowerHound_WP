@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.2.2
+Stable tag: 0.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,13 +66,27 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 
 = My site is behind Cloudflare or a proxy. =
 
-Cloudflare is detected automatically. For another proxy, select the matching header under **Firewall > Firewall settings**, otherwise all visitors appear with the proxy's address and a lockout would affect all of them. The page shows which address it finds for you.
+Cloudflare is detected automatically: TowerHound looks up the DNS records of your site and uses the address that Cloudflare names only if they point to Cloudflare. This also works if you have selected the header of a proxy of your own behind Cloudflare. If your site is not recognized, or if you use a Cloudflare Tunnel, select **Cloudflare (CF-Connecting-IP header)** under **Firewall > Firewall settings**.
+
+For another proxy, select the matching header there, otherwise all visitors appear with the proxy's address and a lockout would affect all of them. The page shows which address it finds for you. Make sure that the proxy sets this header itself and does not hand on what the visitor sent.
+
+A header counts only if the request was sent by a proxy that TowerHound knows. Otherwise anybody could make one up to avoid a lockout or to pass for an always allowed address. Known are proxies with an address in a private network, such as `127.0.0.1` or `10.0.0.2`, and Cloudflare. If your proxy has a public address, name it in `wp-config.php`, for example `define( 'TOWERHOUND_PROXIES', '192.0.2.10, 198.51.100.0/24' );`. The settings page shows the line for your site when it sees such a proxy. Without it, all visitors count as one address: that of the proxy.
+
+= Which protection does my server need behind Cloudflare? =
+
+Let nobody reach your server directly. Use a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), or [authenticated origin pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/) with a certificate of your own. Allowing only Cloudflare's addresses in the server's firewall is not enough, because anyone with a Cloudflare account can send requests from them. Whoever reaches the server past Cloudflare can pretend to have any address, and so avoid blocks and lockouts or cause them for others.
 
 = What happens to a finding that I ignore? =
 
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.2.3 =
+* A proxy header (X-Forwarded-For, X-Real-IP or CF-Connecting-IP) is used only if the request was sent by a known proxy: one in a private network, Cloudflare, or one that `TOWERHOUND_PROXIES` names in `wp-config.php`. With such a header selected, visitors who reached the server directly could make up their address, and so avoid lockouts or match an always allowed address.
+* X-Forwarded-For is read from the right, so that entries written by the visitor do not count.
+* Cloudflare is detected from the DNS records of the site. A request from one of Cloudflare's addresses alone does not prove that the site is behind it.
+* If you selected a proxy header and your proxy has a public address, add that address to `wp-config.php`. **Firewall > Firewall settings** shows the line to add.
 
 = 0.2.2 =
 * The core file checksums received from WordPress.org are sanitized and validated before they are cached, including the file paths. Entries that are not valid are dropped.
