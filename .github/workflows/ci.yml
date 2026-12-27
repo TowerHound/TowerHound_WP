@@ -36,7 +36,10 @@ jobs:
           ! grep -rnE '\b(eval|assert|create_function|shell_exec|passthru|proc_open|popen|unserialize)\s*\(' --include='*.php' src towerhound.php uninstall.php
       - name: Build zip
         if: matrix.php == '8.4'
-        run: ./bin/build-zip.sh
+        run: |
+          ./bin/build-zip.sh directory
+          ./bin/build-zip.sh
+          php bin/release.php manifest dist/towerhound-$(sed -n 's/^ \* Version: *//p' towerhound.php).zip
       - uses: actions/upload-artifact@v4
         if: matrix.php == '8.4'
         with:

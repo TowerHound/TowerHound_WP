@@ -491,6 +491,9 @@ de-duplicates by path + SHA-256. In v1 the two scan independently.
 
 **Distribution decision (proposal): WordPress.org directory as the only channel for the plugin code.**
 
+> Changed in 0.14.0: the full version is distributed from towerhound.com and updates itself from there (README, "How the
+> plugin is updated"). The directory build is a separate, smaller one without that code.
+
 - Reach and trust: most users install security plugins from the directory; automatic updates come for free.
 - A plugin hosted on WordPress.org may not update itself from another server, so a parallel own update channel for
   the same plugin is not possible. Betas are published as GitHub release zips for testers.

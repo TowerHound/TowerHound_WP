@@ -8,9 +8,9 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T10:02:28+00:00\n"
-"Project-Id-Version: TowerHound 0.13.1\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
+"POT-Creation-Date: 2026-12-27T13:32:01+00:00\n"
+"Project-Id-Version: TowerHound 0.14.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/towerhound\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
@@ -32,6 +32,7 @@ msgstr ""
 
 #. Description of the plugin
 #: towerhound.php:5
+#: src/Update/Updater.php:123
 msgid "Malware scanning, changed file detection and a basic firewall for WordPress."
 msgstr ""
 
@@ -622,7 +623,7 @@ msgstr ""
 #: src/Admin/Screens/ConnectScreen.php:75
 #: src/Admin/Screens/ConnectScreen.php:106
 #: src/Admin/Screens/ConnectScreen.php:251
-#: src/Admin/Screens/ConnectScreen.php:322
+#: src/Admin/Screens/ConnectScreen.php:325
 msgid "Connect this site"
 msgstr ""
 
@@ -2129,7 +2130,7 @@ msgid "Scans start once the site is connected. The firewall and login protection
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:251
-#: src/Admin/Screens/ConnectScreen.php:338
+#: src/Admin/Screens/ConnectScreen.php:341
 msgid "See the registration"
 msgstr ""
 
@@ -2178,66 +2179,70 @@ msgid "Changes from the panel"
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:280
-msgid "Use another key"
-msgstr ""
-
-#: src/Admin/Screens/ConnectScreen.php:280
-msgid "Change the key"
-msgstr ""
-
-#: src/Admin/Screens/ConnectScreen.php:281
-msgid "Disconnect this site"
+msgid "See what a paid plan adds"
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:283
+msgid "Use another key"
+msgstr ""
+
+#: src/Admin/Screens/ConnectScreen.php:283
+msgid "Change the key"
+msgstr ""
+
+#: src/Admin/Screens/ConnectScreen.php:284
+msgid "Disconnect this site"
+msgstr ""
+
+#: src/Admin/Screens/ConnectScreen.php:286
 msgid "Scans stop until you connect the site again, and it is removed from your TowerHound panel. The firewall, login protection, settings and earlier results stay."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:285
+#: src/Admin/Screens/ConnectScreen.php:288
 msgid "Disconnect"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:299
+#: src/Admin/Screens/ConnectScreen.php:302
 msgid "The TowerHound account of this site is closed. Scans and protection go on, but the site does not show up in the panel."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:301
-msgid "TowerHound does not accept the requests of this site because the clock of the server is wrong. Ask your host to correct it. Scans and protection go on."
-msgstr ""
-
-#. translators: %s: day and time.
 #: src/Admin/Screens/ConnectScreen.php:304
-#, php-format
-msgid "TowerHound has not recognized this site since %s. If this does not change within a day, the connection ends and you can connect the site again. Scans and protection go on."
+msgid "TowerHound does not accept the requests of this site because the clock of the server is wrong. Ask your host to correct it. Scans and protection go on."
 msgstr ""
 
 #. translators: %s: day and time.
 #: src/Admin/Screens/ConnectScreen.php:307
 #, php-format
+msgid "TowerHound has not recognized this site since %s. If this does not change within a day, the connection ends and you can connect the site again. Scans and protection go on."
+msgstr ""
+
+#. translators: %s: day and time.
+#: src/Admin/Screens/ConnectScreen.php:310
+#, php-format
 msgid "TowerHound could not be reached since %s. It is tried again every few minutes. Scans and protection go on."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:322
+#: src/Admin/Screens/ConnectScreen.php:325
 msgid "These are earlier results. New scans start once the site is connected to TowerHound."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:336
+#: src/Admin/Screens/ConnectScreen.php:339
 msgid "TowerHound is waiting for you to confirm the email it sent. Scans start after that."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:337
+#: src/Admin/Screens/ConnectScreen.php:340
 msgid "TowerHound protects your logins and blocks attacks, but it does not scan your site yet. It needs a free key for that."
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:338
+#: src/Admin/Screens/ConnectScreen.php:341
 msgid "Get a key"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:347
+#: src/Admin/Screens/ConnectScreen.php:350
 msgid "Open the TowerHound panel"
 msgstr ""
 
-#: src/Admin/Screens/ConnectScreen.php:347
+#: src/Admin/Screens/ConnectScreen.php:361
 #: src/Admin/Screens/VulnerabilitiesScreen.php:172
 msgid "(opens in a new tab)"
 msgstr ""
@@ -4048,22 +4053,36 @@ msgstr ""
 msgid "Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files."
 msgstr ""
 
+#: src/Update/Updater.php:145
+msgid "TowerHound was not updated, because this package is not the current release. Look for updates again and repeat the update."
+msgstr ""
+
+#. translators: 1: WordPress version, 2: PHP version.
+#: src/Update/Updater.php:149
+#, php-format
+msgid "TowerHound was not updated, because the new version needs WordPress %1$s and PHP %2$s or newer."
+msgstr ""
+
+#: src/Update/Updater.php:157
+msgid "TowerHound was not updated, because the downloaded package is not the one that TowerHound signed. Nothing was changed. Try again later."
+msgstr ""
+
 #. translators: 1: required PHP version, 2: current PHP version.
-#: towerhound.php:41
+#: towerhound.php:42
 #, php-format
 msgid "TowerHound requires PHP %1$s or newer. This site runs PHP %2$s."
 msgstr ""
 
 #. translators: 1: required WordPress version, 2: current WordPress version.
-#: towerhound.php:45
+#: towerhound.php:46
 #, php-format
 msgid "TowerHound requires WordPress %1$s or newer. This site runs WordPress %2$s."
 msgstr ""
 
-#: towerhound.php:48
+#: towerhound.php:49
 msgid "TowerHound 0.1 does not support WordPress multisite yet."
 msgstr ""
 
-#: towerhound.php:60
+#: towerhound.php:61
 msgid "Plugin could not be activated"
 msgstr ""

@@ -33,6 +33,7 @@ vendor/bin/phpcs          # WordPress coding standard + PHP 7.3 compatibility
 vendor/bin/phpunit        # unit tests (rules, signature engine, helpers)
 php bin/pack-signatures.php  # after a change of resources/signatures.json: writes data/signatures.json
 ./bin/build-zip.sh        # dist/towerhound-<version>.zip, files listed in .distignore are left out
+./bin/build-zip.sh directory  # the same for the WordPress.org directory: without src/Update and everything about it
 ```
 
 Malware samples in `tests/fixtures/malware/` are stored base64-encoded and decoded only in memory by the tests.
@@ -51,6 +52,7 @@ src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
 src/Firewall/         request rules, request inspection, exceptions, blocked addresses, request limit, log, live traffic
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
+src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
 src/Login/            failed login counter and lockouts
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
@@ -125,6 +127,34 @@ a signature can also be withdrawn. The same package has the rules of the firewal
   checksums (`SignatureEngine::code_version()`).
 
 Without a key in `Trust::RULE_KEYS` the plugin asks for nothing and uses the bundled set.
+
+### How the plugin is updated
+
+`Update\Updater` hooks into the update screens of WordPress. Whenever WordPress looks for updates, it reads
+`https://get.towerhound.com/wordpress/stable.json` (at most every 5 minutes, without anything about the site) and adds the
+release to the list. `upgrader_pre_download` then downloads the package and hands it to WordPress only if size and SHA-256
+are the signed ones. What a server sends beyond the signed size is not stored. An update of this plugin from any other
+address is refused, also one that the WordPress.org directory offers.
+
+- `Update\Release` checks the Ed25519 signature over `towerhound-wordpress-release-v1\n` + manifest with the keys in
+  `Release::KEYS`. The private key is kept offline. The address of the package follows from the version and is not part of the
+  manifest.
+- A release that is not newer than the installed version is never offered, so an old signed manifest cannot bring back an old
+  version. It can hide a new one for as long as someone controls the server.
+- Directory rules forbid a plugin to update itself from elsewhere. `bin/build-zip.sh directory` leaves out `src/Update/`, the
+  header `Update URI` and the parts of `readme.txt` between `<!-- updates -->` marks, and fails if anything is left. The
+  normal build only leaves out the marks.
+
+To release a version:
+
+1. Raise the version in `towerhound.php` (twice) and `readme.txt`, describe it under `== Changelog ==`, merge.
+2. `./bin/build-zip.sh`, then `php bin/release.php manifest dist/towerhound-<version>.zip > dist/manifest.json`.
+3. Sign it where the key is:
+   `{ printf 'towerhound-wordpress-release-v1\n'; cat manifest.json; } > msg.bin`, then
+   `openssl pkeyutl -sign -inkey rel-2026-a.pem -rawin -in msg.bin | base64 | tr -d '\n'`.
+4. `php bin/release.php seal dist/towerhound-<version>.zip dist/manifest.json <signature> > dist/stable.json` checks the
+   signature and the package with the code of the plugin.
+5. Upload the zip to `/wordpress/<version>/` first and `stable.json` to `/wordpress/` last. A published zip never changes.
 
 ### How a file is changed
 

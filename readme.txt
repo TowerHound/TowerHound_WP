@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.13.1
+Stable tag: 0.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,10 @@ Nothing is sent before you send the form with your email address or your key. Th
 The contents of your files, the code that was found, data from your database or `wp-config.php`, the users of your site, passwords and what visitors enter in forms are never sent, and the addresses of visitors only as described above. As with every web request, TowerHound sees the IP address of your server.
 
 When something is started in the panel, or the live traffic is opened there, TowerHound calls your site (`/?towerhound-wake=1`) so that it asks for it right away. This call contains no data and no command.
+
+<!-- updates -->
+To find new versions of the plugin, the site reads `https://get.towerhound.com/wordpress/stable.json` whenever WordPress looks for updates, usually twice a day, with or without a key. The request names only the installed version of TowerHound. When you update, the package is downloaded from the same server.
+<!-- /updates -->
 
 TowerHound is run by the makers of this plugin: [terms of service](https://towerhound.com/terms), [privacy policy](https://towerhound.com/privacy).
 
@@ -122,6 +126,14 @@ The copy keeps scanning, but does nothing that is started in the panel and repor
 = Can someone take over my site through the panel? =
 
 The panel can only ask for a fixed list of actions: start or stop a scan, check, ignore, quarantine, restore or replace the file of a finding, block, unblock or allow an address, and remove a lockout. It cannot run code, send files or change other settings. Every command is signed, is meant for one site, expires after a few hours at most and works once. A file is only touched if it still has the content you saw. Add `define( 'TOWERHOUND_MONITOR_ONLY', true );` to `wp-config.php` to allow only scans and checks.
+
+<!-- updates -->
+= How is the plugin updated? =
+
+Like any other plugin: WordPress shows a new version on **Dashboard > Updates** and **Plugins**, and you can switch on automatic updates there. The versions come from TowerHound, not from WordPress.org. Your site installs a package only if it is the one that TowerHound signed; the key for that is not on the download server. This needs WordPress 5.2 or newer, or PHP with the sodium extension.
+
+Versions before 0.14.0 do not look for updates. Install 0.14.0 once by hand: download it from [towerhound.com/wordpress-plugin](https://towerhound.com/wordpress-plugin), upload it under **Plugins > Add New > Upload Plugin** and choose to replace the current version. Settings and results stay.
+<!-- /updates -->
 
 = How are new signatures installed? =
 
@@ -226,6 +238,12 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.14.0 =
+<!-- updates -->
+* New: updates come from TowerHound. WordPress shows new versions on its update screens, and the package is installed only if TowerHound signed it. Install this version by hand; the next ones arrive as updates.
+<!-- /updates -->
+* **Settings** links to a comparison of the free and the paid plan.
 
 = 0.13.1 =
 * A proxy header (X-Forwarded-For, X-Real-IP or CF-Connecting-IP) is used only if the request was sent by a known proxy: one in a private network, Cloudflare, or one that `TOWERHOUND_PROXIES` names in `wp-config.php`. With such a header selected, visitors who reached the server directly could make up their address, and so avoid lockouts and blocks or match an always allowed address.

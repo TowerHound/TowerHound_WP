@@ -276,6 +276,9 @@ final class ConnectScreen {
 		}
 		echo '</dl><div class="th-actions">';
 		self::panel_link( 'th-btn' );
+		if ( 'paid' !== $state['plan'] ) {
+			self::link( 'th-btn th-btn-plain', Trust::PLANS, __( 'See what a paid plan adds', 'towerhound' ) );
+		}
 		echo '</div>';
 		self::key_form( 'change_key', __( 'Use another key', 'towerhound' ), __( 'Change the key', 'towerhound' ) );
 		self::details( 'th-disconnect', __( 'Disconnect this site', 'towerhound' ) );
@@ -344,6 +347,17 @@ final class ConnectScreen {
 	 * @param string $css CSS class.
 	 */
 	private static function panel_link( $css ) {
-		echo '<a class="' . esc_attr( $css ) . '" href="' . esc_url( Trust::PANEL ) . '" target="_blank" rel="noopener">' . esc_html__( 'Open the TowerHound panel', 'towerhound' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'towerhound' ) . '</span></a>';
+		self::link( $css, Trust::PANEL, __( 'Open the TowerHound panel', 'towerhound' ) );
+	}
+
+	/**
+	 * Prints a link that opens in a new tab.
+	 *
+	 * @param string $css  CSS class.
+	 * @param string $url  Address.
+	 * @param string $text Text.
+	 */
+	private static function link( $css, $url, $text ) {
+		echo '<a class="' . esc_attr( $css ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $text ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'towerhound' ) . '</span></a>';
 	}
 }
