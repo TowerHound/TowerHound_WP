@@ -21,6 +21,12 @@ final class UploadsTest extends TestCase {
 	/** @var string How the server treats the folder: follows, ignores or breaks, see answer(). */
 	private $server = 'follows';
 
+	/** @var string[] Endings that a rule of the host refuses. */
+	private $refused = array();
+
+	/** @var callable|null Happens during the next request. */
+	private $meanwhile = null;
+
 	protected function setUp(): void {
 		require_once dirname( __DIR__ ) . '/repair-stubs.php';
 		if ( ! function_exists( 'site_url' ) ) {
@@ -51,11 +57,17 @@ final class UploadsTest extends TestCase {
 		$file = ABSPATH . substr( $url, strlen( 'http://site.test/' ) );
 		$this->assertFileExists( $file );
 		$has_rules = false !== strpos( $this->rules(), '<FilesMatch' );
-		$is_php    = '.php' === substr( $file, -4 );
+		$ending    = pathinfo( $file, PATHINFO_EXTENSION );
+		$is_php    = 'txt' !== $ending;
+		if ( $this->meanwhile ) {
+			$meanwhile       = $this->meanwhile;
+			$this->meanwhile = null;
+			$meanwhile();
+		}
 		if ( 'down' === $this->server ) {
 			return null;
 		}
-		if ( 'breaks' === $this->server && $has_rules ) {
+		if ( 'fails' === $this->server || ( 'breaks' === $this->server && $has_rules ) ) {
 			return array( 500, 'Internal Server Error' );
 		}
 		if ( 'hides' === $this->server && ! $is_php ) {
@@ -63,6 +75,9 @@ final class UploadsTest extends TestCase {
 		}
 		if ( 'page' === $this->server && $is_php ) {
 			return array( 200, '<html>Please wait</html>' );
+		}
+		if ( in_array( $ending, $this->refused, true ) ) {
+			return array( 403, 'Forbidden' );
 		}
 		if ( $is_php && ( 'refuses' === $this->server || ( $has_rules && 'ignores' !== $this->server ) ) ) {
 			return array( 403, 'Forbidden' );
@@ -178,7 +193,100 @@ final class UploadsTest extends TestCase {
 		$this->server = 'refuses';
 		$this->assertSame( 'uploads_safe', Uploads::check() );
 		$this->assertTrue( Uploads::is_on() );
-		$this->assertSame( 'location ~* ^/wp-content/uploads/.*\.(?:php[0-9]*|phtml|phar|pht)(?:/|$) { deny all; }', Uploads::nginx_line() );
+		$this->assertSame( 'location ~* ^/wp-content/uploads/(?s:.*)\.(?:php[0-9]*|phtml|phar|pht)(?:/|$) { deny all; }', Uploads::nginx_line() );
+	}
+
+	public function addresses() {
+		return array(
+			array( 'shell.php', true ),
+			array( '2026/12/shell.PHTML', true ),
+			array( 'shell.php/more', true ),
+			array( "photo.jpg/\n.php", true ),
+			array( "a\nb/shell.phar", true ),
+			array( '2026/12/photo.jpg', false ),
+			array( 'php-manual.pdf', false ),
+		);
+	}
+
+	/**
+	 * @dataProvider addresses
+	 */
+	public function test_the_line_for_nginx( $path, $is_refused ) {
+		$this->assertSame( 1, preg_match( '/^location ~\* (\S+) \{ deny all; \}$/D', Uploads::nginx_line(), $found ) );
+		$this->assertSame( (int) $is_refused, preg_match( '#' . $found[1] . '#i', '/wp-content/uploads/' . $path ) );
+	}
+
+	/**
+	 * Rules of a host often name only .php, while the server runs the other endings too.
+	 */
+	public function test_every_ending_has_to_be_refused() {
+		foreach ( Uploads::ENDINGS as $ending ) {
+			$this->refused = array_diff( Uploads::ENDINGS, array( $ending ) );
+			$this->assertSame( 'uploads_runs', Uploads::check(), $ending );
+			$this->assertFalse( Uploads::is_on() );
+			$this->assertSame( 'uploads_on', Uploads::switch_on(), $ending );
+			$this->assertSame( Uploads::rules(), $this->rules() );
+			$this->assertSame( 'uploads_off', Uploads::switch_off(), $ending );
+			$this->assert_nothing_is_left();
+		}
+		$this->refused = Uploads::ENDINGS;
+		$this->assertSame( 'uploads_already', Uploads::switch_on() );
+		$this->assertSame( '', $this->rules() );
+	}
+
+	public function test_a_change_during_the_test_makes_it_worthless() {
+		Uploads::switch_on();
+		$this->meanwhile = function () {
+			unlink( $this->uploads . '/.htaccess' );
+		};
+		$this->server    = 'refuses';
+		$this->assertSame( 'uploads_unchecked', Uploads::check() );
+		$this->assertFalse( Uploads::is_on() );
+		$this->assertSame( Uploads::UNKNOWN, Uploads::state()['result'] );
+	}
+
+	public function test_nobody_switches_it_off_during_a_test() {
+		Uploads::switch_on();
+		$code            = '';
+		$this->meanwhile = function () use ( &$code ) {
+			$code = Uploads::switch_off();
+		};
+		$this->assertSame( 'uploads_safe', Uploads::check() );
+		$this->assertSame( 'fix_busy', $code );
+		$this->assertTrue( Uploads::is_on() );
+	}
+
+	public function test_rules_that_break_the_folder_later_are_removed() {
+		file_put_contents( $this->uploads . '/.htaccess', self::OTHERS );
+		Uploads::switch_on();
+		$this->server = 'breaks';
+		Uploads::maintain();
+		$this->assertSame( self::OTHERS, $this->rules() );
+		$this->assertSame( Uploads::RUNS, Uploads::state()['result'] );
+
+		$this->server = 'follows';
+		Uploads::switch_on();
+		$this->server = 'breaks';
+		$this->assertSame( 'uploads_removed', Uploads::check() );
+		$this->assertSame( self::OTHERS, $this->rules() );
+		$this->assert_nothing_is_left();
+	}
+
+	public function test_rules_stay_when_they_are_not_the_reason() {
+		file_put_contents( $this->uploads . '/.htaccess', self::OTHERS );
+		Uploads::switch_on();
+		foreach ( array( 'fails', 'down', 'page', 'hides' ) as $server ) {
+			$this->server = $server;
+			Uploads::maintain();
+			$this->assertSame( Uploads::rules() . self::OTHERS, $this->rules(), $server );
+			$this->assertSame( Uploads::UNKNOWN, Uploads::state()['result'], $server );
+			$this->assertGreaterThan( 0, Uploads::state()['time'] );
+			$this->assertSame( 'uploads_unchecked', Uploads::check(), $server );
+		}
+		$this->server = 'follows';
+		Uploads::maintain();
+		$this->assertTrue( Uploads::is_on() );
+		$this->assert_nothing_is_left();
 	}
 
 	public function test_an_old_result_does_not_count_after_a_change() {

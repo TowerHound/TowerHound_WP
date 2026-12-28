@@ -202,11 +202,13 @@ Everything is off until an administrator switches it on; an update never adds on
   shows the state without a switch.
 - `Tweaks\Uploads` keeps the web server from running PHP files in uploads. Apache and LiteSpeed get a block in
   `uploads/.htaccess`. For Nginx the page shows a line for its configuration. There is no setting that says "on": the page
-  shows what a test found out. It puts a PHP file and a text file into a new folder in uploads and opens both through the web
-  server. Blocked means that the PHP file was refused or sent as text **and** the text file opened. Any other answer counts as
-  unknown.
+  shows what a test found out. It puts a text file and PHP files with the usual endings (`Uploads::ENDINGS`) into a new folder
+  in uploads and opens them through the web server. Blocked means that every PHP file was refused or sent as text **and** the
+  text file opened. Any other answer counts as unknown, and so does a `.htaccess` that changed during the test.
 - The result counts only for the server software, the folder and the content of `.htaccess` that it was made with. It is
-  repeated daily. If the rules do not work or other files no longer open, they are removed in the same request.
+  repeated daily. If the rules do not work or other files no longer open when they are switched on, they are removed in the
+  same request. If the server answers with error 500 later, a test removes them, and puts them back if that did not help.
+  Without an answer they stay.
 - Rules are refused where WordPress, plugins or themes are inside the uploads folder. Deactivating the plugin removes them.
 
 Not included on purpose: closing the whole REST API (breaks forms and the block editor), hiding the WordPress version (stops

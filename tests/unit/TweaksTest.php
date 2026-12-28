@@ -130,6 +130,13 @@ final class TweaksTest extends TestCase {
 		$this->assertSame( array( 'title' => 'Post', 'author_name' => 'Site', 'author_url' => 'http://site.test/' ), $data );
 	}
 
+	public function test_comments_do_not_name_the_user() {
+		$classes = array( 'comment', 'byuser', 'comment-author-jane', 'bypostauthor' );
+		$this->assertSame( array( 'comment', 'byuser', 'bypostauthor' ), Tweaks::without_comment_author( $classes ) );
+		$GLOBALS['th_logged_in'] = true;
+		$this->assertSame( $classes, Tweaks::without_comment_author( $classes ) );
+	}
+
 	public function test_a_failed_login_gives_no_hint() {
 		$answers = array();
 		foreach ( Tweaks::TELLING_ERRORS as $code ) {

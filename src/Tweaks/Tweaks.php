@@ -48,6 +48,7 @@ final class Tweaks {
 					add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'without_user_list' ), 99, 3 );
 					add_filter( 'wp_sitemaps_add_provider', array( __CLASS__, 'without_user_sitemap' ), 99, 2 );
 					add_filter( 'oembed_response_data', array( __CLASS__, 'without_embed_author' ), 99 );
+					add_filter( 'comment_class', array( __CLASS__, 'without_comment_author' ), 99 );
 					break;
 
 				case 'login_errors':
@@ -165,6 +166,16 @@ final class Tweaks {
 		$data['author_name'] = get_bloginfo( 'name' );
 		$data['author_url']  = home_url( '/' );
 		return $data;
+	}
+
+	/**
+	 * Removes the class with the user name that WordPress gives to comments of users.
+	 *
+	 * @param string[] $classes Classes of a comment.
+	 * @return string[]
+	 */
+	public static function without_comment_author( $classes ) {
+		return is_user_logged_in() ? $classes : array_values( preg_grep( '/^comment-author-/', (array) $classes, PREG_GREP_INVERT ) );
 	}
 
 	/**

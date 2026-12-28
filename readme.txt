@@ -76,7 +76,7 @@ Plugins and themes are asked for one by one, and only when they have files that 
 
 WordPress.org is run by the WordPress project: [privacy policy](https://wordpress.org/about/privacy/).
 
-When you switch on the block for PHP files in the uploads folder or test it, and once a day after that, the site puts two small files into a new folder in uploads, opens them at its own address and deletes them.
+When you switch on the block for PHP files in the uploads folder or test it, and once a day after that, the site puts a few small files into a new folder in uploads, opens them at its own address and deletes them.
 
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page. For a change from the panel there is no login; `wp-admin/admin-ajax.php` is opened instead.
 

@@ -22,8 +22,8 @@ defined( 'ABSPATH' ) || exit;
  * The only tweak that depends on the web server. Apache and LiteSpeed read rules from a .htaccess file in the folder, which
  * TowerHound writes. Nginx needs lines in its own configuration, which only the administrator or the host can add.
  *
- * What counts is what the server does, not what is written somewhere: TowerHound puts a PHP file and a text file into the folder
- * for a moment and opens both. The tweak is shown as on only if the text file opened and the PHP file did not run.
+ * What counts is what the server does, not what is written somewhere: TowerHound puts PHP files and a text file into the folder
+ * for a moment and opens them. The tweak is shown as on only if the text file opened and none of the PHP files ran.
  *
  * The rules are in force if the .htaccess file has them, so there is no setting that could say something else. The option only
  * remembers the last test.
@@ -46,6 +46,9 @@ final class Uploads {
 	/** There was no test, or it did not work. */
 	const UNKNOWN = 'unknown';
 
+	/** Only between methods, the option says UNKNOWN: the server fails with every file, as it does with rules it does not allow. */
+	const BROKEN = 'broken';
+
 	/** Start of the name of a folder for the test. */
 	const CHECK = 'towerhound-check-';
 
@@ -54,6 +57,9 @@ final class Uploads {
 
 	/** File names that servers run as PHP, also with another ending behind it (image.php.jpg). */
 	const PATTERN = '\.(?:php[0-9]*|phtml|phar|pht)';
+
+	/** Endings that a test tries. Rules of the host often name only one of them, while the server runs all. */
+	const ENDINGS = array( 'php', 'php5', 'phtml', 'phar', 'pht' );
 
 	/**
 	 * Folder of a test that is going on, empty when there is none.
@@ -273,7 +279,7 @@ final class Uploads {
 	}
 
 	/**
-	 * Line for the configuration of Nginx.
+	 * Line for the configuration of Nginx. The dot has to match line breaks too: an address may have one in it (%0a).
 	 *
 	 * @return string Empty when the address of the folder has characters that mean something there.
 	 */
@@ -282,7 +288,7 @@ final class Uploads {
 		if ( ! preg_match( '#^/[a-z0-9._~/-]+$#iD', $path ) ) {
 			return '';
 		}
-		return 'location ~* ^' . str_replace( '.', '\.', $path ) . '/.*' . self::PATTERN . '(?:/|$) { deny all; }';
+		return 'location ~* ^' . str_replace( '.', '\.', $path ) . '/(?s:.*)' . self::PATTERN . '(?:/|$) { deny all; }';
 	}
 
 	/**
@@ -314,12 +320,12 @@ final class Uploads {
 	 * @return string Notice code.
 	 */
 	private static function switch_on_now() {
-		$before = self::test();
-		if ( self::UNKNOWN === $before ) {
-			return 'uploads_unchecked';
-		}
+		$before = self::review( $is_removed );
 		if ( self::BLOCKED === $before ) {
 			return self::is_ours() ? 'uploads_on' : 'uploads_already';
+		}
+		if ( self::RUNS !== $before ) {
+			return $is_removed ? 'uploads_removed' : 'uploads_unchecked';
 		}
 		$file = self::file();
 		$old  = is_file( $file ) ? @file_get_contents( $file ) : '';
@@ -396,48 +402,114 @@ final class Uploads {
 	 */
 	public static function check() {
 		register_shutdown_function( array( __CLASS__, 'undo' ) );
-		$codes = array(
-			self::RUNS    => 'uploads_runs',
-			self::BLOCKED => 'uploads_safe',
-			self::UNKNOWN => 'uploads_unchecked',
+		return Repairs::alone(
+			function () {
+				ignore_user_abort( true );
+				$result = self::review( $is_removed );
+				if ( $is_removed ) {
+					return 'uploads_removed';
+				}
+				$codes = array(
+					self::RUNS    => 'uploads_runs',
+					self::BLOCKED => 'uploads_safe',
+				);
+				return isset( $codes[ $result ] ) ? $codes[ $result ] : 'uploads_unchecked';
+			}
 		);
-		return $codes[ self::test() ];
 	}
 
 	/**
-	 * Opens a PHP file and a text file in a new folder below uploads, and remembers the result.
+	 * Tests, and removes the rules if the server fails because of them: it may have stopped to allow them since they were
+	 * written, and then no image opens. If it fails without them too, they are not the reason and come back.
 	 *
-	 * @return string RUNS, BLOCKED or UNKNOWN.
+	 * @param bool $is_removed Tells whether the rules were removed.
+	 * @return string See test().
+	 */
+	private static function review( &$is_removed = false ) {
+		$is_removed = false;
+		$result     = self::test();
+		if ( self::BROKEN !== $result || ! self::is_ours() ) {
+			return $result;
+		}
+		$last  = self::last();
+		$rules = self::content();
+		if ( ! self::take_out() ) {
+			return $result;
+		}
+		$result = self::test();
+		if ( self::BROKEN === $result && SafeFile::put( self::file(), $rules ) ) {
+			update_option( self::OPTION, $last, false );
+			return $result;
+		}
+		$is_removed = true;
+		return $result;
+	}
+
+	/**
+	 * Opens a text file and PHP files in a new folder below uploads, and remembers the result.
+	 *
+	 * @return string RUNS, BLOCKED, UNKNOWN or BROKEN.
 	 */
 	private static function test() {
-		$name   = self::CHECK . bin2hex( random_bytes( 8 ) );
-		$first  = bin2hex( random_bytes( 8 ) );
-		$second = bin2hex( random_bytes( 8 ) );
-		$result = self::UNKNOWN;
-
 		wp_mkdir_p( self::dir() );
+		$before      = self::circumstances();
+		$name        = self::CHECK . bin2hex( random_bytes( 8 ) );
 		self::$trial = self::dir() . '/' . $name;
-		// Only PHP puts the two halves together. A server that sends the file as it is does not run it.
-		if ( @mkdir( self::$trial ) && @chmod( self::$trial, 0755 ) && SafeFile::put( self::$trial . '/check.txt', $first ) && SafeFile::put( self::$trial . '/check.php', "<?php echo '{$first}', '{$second}';\n" ) ) {
-			$php = self::open( $name . '/check.php' );
-			if ( false !== strpos( $php['body'], $first . $second ) ) {
-				$result = self::RUNS;
-			} elseif ( self::is_refusal( $php, $first . "', '" . $second ) && trim( self::open( $name . '/check.txt' )['body'] ) === $first ) {
-				$result = self::BLOCKED;
-			}
-		}
+		$result      = @mkdir( self::$trial ) && @chmod( self::$trial, 0755 ) ? self::outcome( $name ) : self::UNKNOWN;
 		self::remove_trial( self::$trial );
 		self::$trial = '';
 
+		$now = self::circumstances();
+		if ( $now !== $before ) {
+			$result = self::UNKNOWN; // Somebody changed the rules meanwhile, so nobody knows which ones the server followed.
+		}
 		update_option(
 			self::OPTION,
 			array(
-				'result' => $result,
+				'result' => self::BROKEN === $result ? self::UNKNOWN : $result,
 				'time'   => time(),
-			) + self::circumstances(),
+			) + $now,
 			false
 		);
 		return $result;
+	}
+
+	/**
+	 * What the server does with files in the folder of a test.
+	 *
+	 * @param string $name Name of the folder.
+	 * @return string See test().
+	 */
+	private static function outcome( $name ) {
+		$first  = bin2hex( random_bytes( 8 ) );
+		$second = bin2hex( random_bytes( 8 ) );
+		if ( ! SafeFile::put( self::$trial . '/check.txt', $first ) ) {
+			return self::UNKNOWN;
+		}
+		$text = self::open( $name . '/check.txt' );
+		if ( 0 === $text['status'] ) {
+			return self::UNKNOWN;
+		}
+		$is_refused = true;
+		foreach ( self::ENDINGS as $ending ) {
+			$file = '/check.' . $ending;
+			// Only PHP puts the two halves together. A server that sends the file as it is does not run it.
+			if ( ! SafeFile::put( self::$trial . $file, "<?php echo '{$first}', '{$second}';\n" ) ) {
+				return self::UNKNOWN;
+			}
+			$answer = self::open( $name . $file );
+			if ( false !== strpos( $answer['body'], $first . $second ) ) {
+				return self::RUNS;
+			}
+			if ( 0 === $answer['status'] ) {
+				return self::UNKNOWN; // The others would take as long.
+			}
+			$is_refused = $is_refused && self::is_refusal( $answer, $first . "', '" . $second );
+		}
+		if ( 500 === $text['status'] ) {
+			return self::BROKEN;
+		}
+		return $is_refused && trim( $text['body'] ) === $first ? self::BLOCKED : self::UNKNOWN;
 	}
 
 	/**
@@ -472,9 +544,9 @@ final class Uploads {
 	 * @param string $dir Absolute path.
 	 */
 	private static function remove_trial( $dir ) {
-		foreach ( array( 'check.php', 'check.txt' ) as $name ) {
-			if ( is_file( $dir . '/' . $name ) ) {
-				@unlink( $dir . '/' . $name );
+		foreach ( array_merge( array( 'txt' ), self::ENDINGS ) as $ending ) {
+			if ( is_file( $dir . '/check.' . $ending ) ) {
+				@unlink( $dir . '/check.' . $ending );
 			}
 		}
 		if ( is_dir( $dir ) ) {
@@ -493,7 +565,7 @@ final class Uploads {
 		}
 		$last = self::last();
 		if ( self::is_ours() || ( $last['time'] > 0 && self::RUNS !== $last['result'] ) ) {
-			self::test();
+			self::check();
 		}
 	}
 

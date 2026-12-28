@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-28T16:19:39+00:00\n"
+"POT-Creation-Date: 2026-12-28T16:37:38+00:00\n"
 "Project-Id-Version: TowerHound 0.16.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -283,249 +283,253 @@ msgid "Checked. The server runs PHP files in the uploads folder."
 msgstr ""
 
 #: src/Admin/Actions.php:158
-msgid "TowerHound could not find out whether the server runs PHP files in the uploads folder, so nothing was changed. For the test it puts two small files there and opens them. Either the folder is not writable, or your site cannot open its own addresses."
+msgid "TowerHound could not find out whether the server runs PHP files in the uploads folder, so nothing was changed. For the test it puts a few small files there and opens them. Either the folder is not writable, or your site cannot open its own addresses."
 msgstr ""
 
 #: src/Admin/Actions.php:159
-msgid "Nothing was changed. TowerHound tried the rules, but the server ignores them and still runs PHP files. Your host may have turned off .htaccess files, or Nginx in front of the server runs the PHP files. Ask your host to refuse PHP files in the uploads folder."
+msgid "Checked. With the rules of TowerHound the server no longer sent files from the uploads folder, so TowerHound removed the rules. Your host may have changed what is allowed in .htaccess."
 msgstr ""
 
 #: src/Admin/Actions.php:160
-msgid "Nothing was changed. With the rules the server no longer sent files from the uploads folder as it should, so TowerHound removed them at once. Your host may not allow them in .htaccess."
+msgid "Nothing was changed. TowerHound tried the rules, but the server ignores them and still runs PHP files. Your host may have turned off .htaccess files, or Nginx in front of the server runs the PHP files. Ask your host to refuse PHP files in the uploads folder."
 msgstr ""
 
 #: src/Admin/Actions.php:161
-msgid "TowerHound cannot switch this on, because your server does not read .htaccess files."
+msgid "Nothing was changed. With the rules the server no longer sent files from the uploads folder as it should, so TowerHound removed them at once. Your host may not allow them in .htaccess."
 msgstr ""
 
 #: src/Admin/Actions.php:162
-msgid "TowerHound cannot switch this on, because WordPress, plugins or themes are inside the uploads folder of this site and would stop working."
+msgid "TowerHound cannot switch this on, because your server does not read .htaccess files."
 msgstr ""
 
 #: src/Admin/Actions.php:163
+msgid "TowerHound cannot switch this on, because WordPress, plugins or themes are inside the uploads folder of this site and would stop working."
+msgstr ""
+
+#: src/Admin/Actions.php:164
 msgid "TowerHound cannot switch this on, because the web server is not allowed to write the .htaccess file in the uploads folder, or the folder is a link."
 msgstr ""
 
-#: src/Admin/Actions.php:174
+#: src/Admin/Actions.php:175
 msgid "File moved to quarantine. You can put it back under Quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:175
+#: src/Admin/Actions.php:176
 msgid "File replaced with the original from WordPress.org. The earlier version is kept under Quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:176
+#: src/Admin/Actions.php:177
 msgid "File put back as it was."
 msgstr ""
 
-#: src/Admin/Actions.php:177
+#: src/Admin/Actions.php:178
 msgid "File put back as it was. TowerHound could not check whether your site still works, so open it now."
 msgstr ""
 
-#: src/Admin/Actions.php:178
+#: src/Admin/Actions.php:179
 msgid "Your site stopped working after this change, so TowerHound took it back at once. Everything is as it was before."
 msgstr ""
 
-#: src/Admin/Actions.php:179
+#: src/Admin/Actions.php:180
 msgid "Your site stopped working after this change, and the file could not be put back. Try to put it back under Quarantine, or upload a clean copy over SFTP."
 msgstr ""
 
-#: src/Admin/Actions.php:180
+#: src/Admin/Actions.php:181
 msgid "Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself."
 msgstr ""
 
-#: src/Admin/Actions.php:181
+#: src/Admin/Actions.php:182
 msgid "Nothing was changed, because TowerHound is still busy with another file change. Try again in a few minutes."
 msgstr ""
 
-#: src/Admin/Actions.php:182
+#: src/Admin/Actions.php:183
 msgid "Nothing was changed. This server keeps old versions of PHP files in memory (OPcache) and does not let TowerHound clear them, so the change would have no effect and could not be checked. Ask your host to allow opcache_invalidate() for your site."
 msgstr ""
 
-#: src/Admin/Actions.php:183
+#: src/Admin/Actions.php:184
 msgid "Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space."
 msgstr ""
 
-#: src/Admin/Actions.php:184
+#: src/Admin/Actions.php:185
 msgid "Nothing was changed. TowerHound found no original of this file on WordPress.org."
 msgstr ""
 
-#: src/Admin/Actions.php:185
+#: src/Admin/Actions.php:186
 msgid "Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later."
 msgstr ""
 
-#: src/Admin/Actions.php:186
+#: src/Admin/Actions.php:187
 msgid "Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again."
 msgstr ""
 
-#: src/Admin/Actions.php:187
+#: src/Admin/Actions.php:188
 msgid "File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that."
 msgstr ""
 
-#: src/Admin/Actions.php:188
+#: src/Admin/Actions.php:189
 msgid "wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there."
 msgstr ""
 
-#: src/Admin/Actions.php:189
+#: src/Admin/Actions.php:190
 msgid "This file belongs to TowerHound itself. To repair it, delete the plugin and install it again."
 msgstr ""
 
-#: src/Admin/Actions.php:190
+#: src/Admin/Actions.php:191
 msgid "PHP may still run this file before every PHP file of the site, and no page would open without it. To get a clean copy, open Firewall settings and switch on the check of PHP files that do not load WordPress. If it is on, switch it off first."
 msgstr ""
 
-#: src/Admin/Actions.php:191
+#: src/Admin/Actions.php:192
 msgid "TowerHound does not change this file, because its path does not lead to a regular file of your site."
 msgstr ""
 
-#: src/Admin/Actions.php:192
+#: src/Admin/Actions.php:193
 msgid "TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else."
 msgstr ""
 
-#: src/Admin/Actions.php:193
+#: src/Admin/Actions.php:194
 #: src/Admin/Screens/FindingsScreen.php:303
 msgid "The file is not there any more. Check it again to close this finding."
 msgstr ""
 
-#: src/Admin/Actions.php:194
+#: src/Admin/Actions.php:195
 msgid "The web server is not allowed to read this file, so no copy of it can be saved."
 msgstr ""
 
-#: src/Admin/Actions.php:195
+#: src/Admin/Actions.php:196
 msgid "Nothing was changed, because the web server is not allowed to change files in this folder. Correct the permissions of the folder or ask your host."
 msgstr ""
 
-#: src/Admin/Actions.php:196
+#: src/Admin/Actions.php:197
 msgid "This file is no longer in quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:197
+#: src/Admin/Actions.php:198
 msgid "The folder of this file does not exist any more, so the file cannot be put back."
 msgstr ""
 
-#: src/Admin/Actions.php:198
+#: src/Admin/Actions.php:199
 msgid "Nothing was changed. There is a different file in this place now, for example from an update, and it would be overwritten."
 msgstr ""
 
-#: src/Admin/Actions.php:199
+#: src/Admin/Actions.php:200
 msgid "Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable."
 msgstr ""
 
-#: src/Admin/Actions.php:200
+#: src/Admin/Actions.php:201
 msgid "This did not work, because something else deleted or changed the new file at once, for example a virus scanner of your host."
 msgstr ""
 
-#: src/Admin/Actions.php:201
+#: src/Admin/Actions.php:202
 msgid "Nothing was changed. The password is not correct."
 msgstr ""
 
-#: src/Admin/Actions.php:202
+#: src/Admin/Actions.php:203
 msgid "Nothing was changed. There were too many wrong passwords. Try again in 15 minutes."
 msgstr ""
 
-#: src/Admin/Actions.php:213
+#: src/Admin/Actions.php:214
 msgid "The email is on its way. Open the link in it to confirm."
 msgstr ""
 
-#: src/Admin/Actions.php:214
+#: src/Admin/Actions.php:215
 #: src/Admin/AdminPage.php:259
 msgid "This site is connected. Scans can run now."
 msgstr ""
 
-#: src/Admin/Actions.php:215
+#: src/Admin/Actions.php:216
 msgid "This site uses the other key now."
 msgstr ""
 
-#: src/Admin/Actions.php:216
+#: src/Admin/Actions.php:217
 msgid "This site is no longer connected. The firewall and login protection go on."
 msgstr ""
 
-#: src/Admin/Actions.php:217
+#: src/Admin/Actions.php:218
 msgid "This site is no longer connected, but TowerHound could not be reached. If it still shows up in your panel, remove it there."
 msgstr ""
 
-#: src/Admin/Actions.php:218
+#: src/Admin/Actions.php:219
 msgid "Registration cancelled. The link in the email no longer works."
 msgstr ""
 
-#: src/Admin/Actions.php:219
+#: src/Admin/Actions.php:220
 msgid "Not confirmed yet. Open the link in the email and press the button on the page that opens. If there is no email, look in the spam folder or send it again."
 msgstr ""
 
-#: src/Admin/Actions.php:220
+#: src/Admin/Actions.php:221
 msgid "This site is not connected any more. Reload the page to connect it again."
 msgstr ""
 
-#: src/Admin/Actions.php:221
+#: src/Admin/Actions.php:222
 msgid "Nothing was sent. Please accept the terms of service first."
 msgstr ""
 
-#: src/Admin/Actions.php:222
+#: src/Admin/Actions.php:223
 msgid "Enter an email address such as name@example.com."
 msgstr ""
 
-#: src/Admin/Actions.php:223
+#: src/Admin/Actions.php:224
 msgid "This is not a TowerHound key. It starts with th_lic_ and has 32 letters and digits after that."
 msgstr ""
 
-#: src/Admin/Actions.php:224
+#: src/Admin/Actions.php:225
 msgid "TowerHound does not know this key. It may have been replaced by a new one. You find your keys in the TowerHound panel."
 msgstr ""
 
-#: src/Admin/Actions.php:225
+#: src/Admin/Actions.php:226
 msgid "This key does not work yet. Open the link in the email that it came with first."
 msgstr ""
 
-#: src/Admin/Actions.php:226
+#: src/Admin/Actions.php:227
 msgid "The TowerHound account of this key is closed or cannot be changed at the moment."
 msgstr ""
 
-#: src/Admin/Actions.php:227
+#: src/Admin/Actions.php:228
 msgid "The plan of this key already covers as many sites as it can. Remove a site from it or choose a larger plan in the TowerHound panel."
 msgstr ""
 
-#: src/Admin/Actions.php:228
+#: src/Admin/Actions.php:229
 msgid "The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key."
 msgstr ""
 
-#: src/Admin/Actions.php:229
+#: src/Admin/Actions.php:230
 msgid "The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own."
 msgstr ""
 
-#: src/Admin/Actions.php:230
+#: src/Admin/Actions.php:231
 msgid "TowerHound cannot use the address of this site. Check the site address under Settings, General."
 msgstr ""
 
-#: src/Admin/Actions.php:231
+#: src/Admin/Actions.php:232
 msgid "There were too many attempts. Try again in an hour."
 msgstr ""
 
-#: src/Admin/Actions.php:232
+#: src/Admin/Actions.php:233
 msgid "The site is already being connected. Wait a moment and reload the page."
 msgstr ""
 
-#: src/Admin/Actions.php:233
+#: src/Admin/Actions.php:234
 msgid "TowerHound did not accept the request because the clock of your server is wrong. Ask your host to correct it."
 msgstr ""
 
-#: src/Admin/Actions.php:234
+#: src/Admin/Actions.php:235
 msgid "TowerHound could not be reached. Try again in a few minutes. If this goes on, ask your host whether the server may send requests to api.towerhound.com."
 msgstr ""
 
-#: src/Admin/Actions.php:235
+#: src/Admin/Actions.php:236
 msgid "The site could not be connected. Try again later."
 msgstr ""
 
-#: src/Admin/Actions.php:236
+#: src/Admin/Actions.php:237
 msgid "This site cannot be connected, because its server cannot sign requests. Update WordPress to 5.2 or newer, or ask your host to turn on the sodium extension of PHP."
 msgstr ""
 
-#: src/Admin/Actions.php:756
-#: src/Admin/Actions.php:780
+#: src/Admin/Actions.php:757
+#: src/Admin/Actions.php:781
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:762
+#: src/Admin/Actions.php:763
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 
@@ -3975,7 +3979,7 @@ msgid "User names"
 msgstr ""
 
 #: src/Admin/Screens/TweaksScreen.php:67
-msgid "WordPress tells every visitor the user names of authors: in the REST API, in its sitemap, in embedded posts and at addresses such as /?author=1. This stops it for visitors who are not logged in. Names that your theme or another plugin shows stay visible, for example in links to author pages."
+msgid "WordPress tells every visitor the user names of authors: in the REST API, in its sitemap, in embedded posts, in the code of comments and at addresses such as /?author=1. This stops it for visitors who are not logged in. Names that your theme or another plugin shows stay visible, for example in links to author pages."
 msgstr ""
 
 #: src/Admin/Screens/TweaksScreen.php:68
@@ -3983,7 +3987,7 @@ msgid "apps and separate front ends that read authors from the REST API without 
 msgstr ""
 
 #: src/Admin/Screens/TweaksScreen.php:73
-msgid "Normally the login form says whether the user name does not exist or only the password is wrong. With this it always says the same. The form for a lost password still tells whether an account exists."
+msgid "Normally the login form says whether the user name does not exist or only the password is wrong. With this it always says the same. The forms for a lost password and for registration still tell whether an account exists."
 msgstr ""
 
 #: src/Admin/Screens/TweaksScreen.php:74
@@ -4362,11 +4366,11 @@ msgstr ""
 msgid "Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files."
 msgstr ""
 
-#: src/Tweaks/Tweaks.php:144
+#: src/Tweaks/Tweaks.php:145
 msgid "You have to log in to see the users of this site."
 msgstr ""
 
-#: src/Tweaks/Tweaks.php:181
+#: src/Tweaks/Tweaks.php:192
 msgid "<strong>Error:</strong> The user name, the email address or the password is not correct."
 msgstr ""
 

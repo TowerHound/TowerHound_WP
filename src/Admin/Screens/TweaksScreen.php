@@ -64,13 +64,13 @@ final class TweaksScreen {
 		self::row(
 			'user_names',
 			__( 'Hide user names', 'towerhound' ),
-			__( 'WordPress tells every visitor the user names of authors: in the REST API, in its sitemap, in embedded posts and at addresses such as /?author=1. This stops it for visitors who are not logged in. Names that your theme or another plugin shows stay visible, for example in links to author pages.', 'towerhound' ),
+			__( 'WordPress tells every visitor the user names of authors: in the REST API, in its sitemap, in embedded posts, in the code of comments and at addresses such as /?author=1. This stops it for visitors who are not logged in. Names that your theme or another plugin shows stay visible, for example in links to author pages.', 'towerhound' ),
 			__( 'apps and separate front ends that read authors from the REST API without a login, author pages on sites with plain permalinks, and the listing of author pages in search engines.', 'towerhound' )
 		);
 		self::row(
 			'login_errors',
 			__( 'Same message for every failed login', 'towerhound' ),
-			__( 'Normally the login form says whether the user name does not exist or only the password is wrong. With this it always says the same. The form for a lost password still tells whether an account exists.', 'towerhound' ),
+			__( 'Normally the login form says whether the user name does not exist or only the password is wrong. With this it always says the same. The forms for a lost password and for registration still tell whether an account exists.', 'towerhound' ),
 			__( 'nothing, but somebody who mistypes the user name is not told so.', 'towerhound' )
 		);
 		echo '</section>';
