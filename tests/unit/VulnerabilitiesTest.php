@@ -3,8 +3,11 @@
 namespace TowerHound\Tests;
 
 use PHPUnit\Framework\TestCase;
+use TowerHound\Admin\Actions;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\KnownUpdates;
+use TowerHound\Connect\Report;
+use TowerHound\Connect\Sync;
 use TowerHound\Support\Store;
 use TowerHound\Vulnerabilities\Installed;
 use TowerHound\Vulnerabilities\KnownList;
@@ -299,5 +302,97 @@ final class VulnerabilitiesTest extends TestCase {
 		KnownList::destroy();
 		Warnings::refresh();
 		$this->assertSame( 0, Warnings::checked_at() );
+	}
+
+	/* ---- Reports ---- */
+
+	/** Answers like TowerHound and returns what the site reported. */
+	private static function report() {
+		$GLOBALS['th_site']['sent'] = array();
+		$GLOBALS['th_site']['api']  = function ( $path, $body ) {
+			return array( 200, json_encode( array( 'address' => array( 'state' => 'confirmed', 'registered_url' => 'https://shop.example' ), 'entitlements' => array( 'plan' => 'free', 'findings' => false ), 'commands' => array() ) ) );
+		};
+		self::assertTrue( Sync::run() );
+		return json_decode( $GLOBALS['th_site']['sent'][0]['body'], true );
+	}
+
+	public function test_only_vulnerable_versions_are_reported() {
+		self::install_shop( '1.5' );
+		$GLOBALS['th_plugins']['private-thing/main.php'] = array( 'Name' => 'Private Thing', 'Version' => '3.1' );
+		self::connect();
+		$this->assertArrayNotHasKey( 'vulnerable', self::report(), 'Without a list the site does not know' );
+
+		KnownList::install( self::packed( self::text() ) );
+		$report = self::report();
+		$this->assertSame(
+			array(
+				'total' => 1,
+				'items' => array(
+					array(
+						'type'          => 'plugin',
+						'slug'          => 'Shop',
+						'name'          => 'Shop',
+						'version'       => '1.5',
+						'active'        => true,
+						'fix'           => null,
+						'records_total' => 2,
+						'records'       => array(
+							array( 'id' => self::ID_A, 'title' => 'Shop < 2.0', 'fix' => '2.0' ),
+							array( 'id' => self::ID_B, 'title' => 'Shop, no fix', 'fix' => null ),
+						),
+					),
+				),
+			),
+			$report['vulnerable']
+		);
+		$this->assertStringNotContainsStringIgnoringCase( 'private', json_encode( $GLOBALS['th_site']['sent'] ) );
+	}
+
+	public function test_an_update_or_an_ignored_warning_is_reported_soon() {
+		self::install_shop( '1.5' );
+		KnownList::install( self::packed( self::text() ) );
+		self::connect();
+		$this->assertSame( 1, self::report()['vulnerable']['total'] );
+
+		Warnings::set_ignored( "plugin\tshop", true );
+		$this->assertSame( array( 'total' => 0, 'items' => array() ), self::report()['vulnerable'] );
+		Warnings::set_ignored( "plugin\tshop", false );
+		$this->assertSame( 1, self::report()['vulnerable']['total'] );
+		$this->assertContains( 'ignore_vulnerability', Actions::REPORTED );
+
+		// Updated over SFTP: nobody says so.
+		$GLOBALS['th_plugins']['Shop/main.php']['Version'] = '2.0';
+		$this->assertSame( 0, self::report()['vulnerable']['total'] );
+
+		$GLOBALS['th_events'] = array();
+		Warnings::expire();
+		$this->assertEqualsWithDelta( time() + 10, $GLOBALS['th_events'][ Sync::HOOK ], 2 );
+	}
+
+	public function test_a_site_at_another_address_says_nothing() {
+		self::install_shop( '1.5' );
+		KnownList::install( self::packed( self::text() ) );
+		self::connect();
+		update_option( 'home', 'https://staging.shop.example' );
+		$this->assertArrayNotHasKey( 'vulnerable', self::report() );
+	}
+
+	public function test_a_long_report_is_cut_but_counted() {
+		$record = array( 'id' => self::ID_A, 'title' => str_repeat( 't', 300 ), 'affected' => '*', 'fix' => '' );
+		$items  = array();
+		for ( $i = 0; $i < 150; $i++ ) {
+			$items[ "plugin\tshop" . $i ] = self::item( '1.0', 'plugin', 'shop' . $i ) + array( 'fix' => '', 'records' => array_fill( 0, 30, $record ) );
+		}
+		KnownList::install( self::packed( self::text() ) );
+		self::install_shop( '9' );
+		Warnings::refresh();
+		$stored          = get_option( Warnings::OPTION );
+		$stored['items'] = $items; // As if all of these were installed.
+		update_option( Warnings::OPTION, $stored );
+		$report = Report::vulnerable();
+		$this->assertSame( 150, $report['total'] );
+		$this->assertLessThanOrEqual( Report::VULNERABLE_BYTES, strlen( json_encode( $report['items'] ) ) );
+		$this->assertGreaterThan( 5, count( $report['items'] ) );
+		$this->assertSame( array( 30, Report::VULNERABLE_RECORDS ), array( $report['items'][0]['records_total'], count( $report['items'][0]['records'] ) ) );
 	}
 }

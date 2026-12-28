@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Lists WordPress, plugins and themes with their versions. Inactive ones count as well: their files can be reached too.
- * This list never leaves the site.
+ * This list never leaves the site. Only what Warnings finds in it is reported.
  */
 final class Installed {
 

@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * Asks for a newer list when the answer to a report names one, and once a day in any case.
  *
  * Only a connected site asks, and all it says is which list it has. It gets the complete list and compares it here, so
- * TowerHound does not learn which plugins and themes are installed.
+ * TowerHound does not learn which plugins and themes are installed. Only those with a warning are reported, see Report.
  */
 final class KnownUpdates {
 
@@ -85,6 +85,7 @@ final class KnownUpdates {
 			return false;
 		}
 		Warnings::refresh();
+		Sync::soon(); // The panel shows the result.
 		return true;
 	}
 

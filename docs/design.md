@@ -322,8 +322,9 @@ key already exists and the feed has broad WordPress coverage.
 
 > Built in 0.13.0, with these differences from the plan below: the list is a download of its own (`GET /site/v1/vulnerabilities`,
 > `docs/site-protocol.md` §15 of the API) and not part of the signed rule bundle; free and paid sites get the same list at
-> the same time; every site compares it locally, so no site sends its plugins and themes. The terms are settled: each record
-> carries a license that allows redistribution with a link to the record, the copyright notice and the license text.
+> the same time; every site compares it locally and reports only what is vulnerable, so no site sends the
+> list of its plugins and themes. The terms are settled: each record carries a license that allows redistribution with a link to
+> the record, the copyright notice and the license text.
 
 - The API key stays on the API server (`.env`); it never reaches the plugin or the repository. The API pulls the
   feed on a schedule and normalizes it into our own schema (`slug`, `type`, `affected` version ranges, `fixed_in`,
@@ -457,15 +458,15 @@ besides the e-mail verification link.
 
 | Sent by every registered site | Additionally sent by paid sites | Never sent |
 |---|---|---|
-| E-mail address (at registration), consent record (terms version, time) | Installed plugins/themes: slug, version, active flag (for vulnerability alerts in the panel) | File contents (exception: a single flagged file the user explicitly submits for analysis, v2) |
+| E-mail address (at registration), consent record (terms version, time) | — | File contents (exception: a single flagged file the user explicitly submits for analysis, v2) |
 | Site URL, WordPress/PHP versions, plugin version, multisite flag | Findings: path relative to `ABSPATH`, finding type, signature ID, SHA-256, size, mtime, severity, status | The matched code excerpt (it can contain credentials); only line number and signature ID |
-| Last scan time and finding counts by severity (no paths) | Hardening check results | Database contents, posts, options, `wp-config.php` |
+| Last scan time and finding counts by severity (no paths); WordPress, plugins and themes in a version with a known vulnerability: name, slug, version, active flag, records (since 0.15.0, for the panel) | Hardening check results | Database contents, posts, options, `wp-config.php` |
 | | Login protection counters (failed attempts, lockouts per day) | WordPress user names, e-mail addresses of site users, the user list |
 | | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; opt-in "share attack data" for the v2 IP reputation feature) |
 | | | Passwords, salts, API keys, cookies, the full license key after registration |
 
-Free sites match vulnerabilities locally against the downloaded rule bundle, so their plugin inventory stays on the
-site. Everything in the first column is listed in `readme.txt` under "External services" and on the registration
+Every site matches vulnerabilities locally against the downloaded list, so its plugin inventory stays on the site; only what
+is vulnerable and not ignored is reported. Everything in the first column is listed in `readme.txt` under "External services" and on the registration
 screen before the admin submits.
 
 GDPR/KVKK: collecting the e-mail address makes TowerHound a controller for account data and a processor for paid

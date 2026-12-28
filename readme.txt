@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.14.1
+Stable tag: 0.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **PHP files that do not load WordPress.** An option lets the server run the firewall before every PHP file of the site, so that requests straight to a file of a plugin are checked as well. It is off by default.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. You choose how many and how long. Off by default.
-* **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site. The data comes from Wordfence Intelligence, and every warning links to its record there.
+* **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
@@ -44,9 +44,9 @@ The plugin uses two services: TowerHound, for the key, the connection and the pa
 Nothing is sent before you send the form with your email address or your key. The dashboard of the plugin shows this list next to the form.
 
 * **When you connect the site:** your email address and the version of the terms you accepted, or your key; the address and language of the site; the versions of WordPress, PHP and TowerHound; a public key that the site makes for itself. The email address is used to send you the key and the link to confirm, and it becomes the login of your TowerHound account. While the site waits for the confirmation, it asks about once an hour whether you have confirmed, and every few seconds while the page is open.
-* **While the site is connected,** about every 15 minutes, after a scan and after changes you make in the plugin: the address and versions as above; the time, state and number of files of the last scan; the number of findings by severity, ignored findings and quarantined files; whether changes from the panel are allowed. The answer contains the plan and, with a paid plan, what you started in the panel.
+* **While the site is connected,** about every 15 minutes, after a scan and after changes you make in the plugin: the address and versions as above; the time, state and number of files of the last scan; the number of findings by severity, ignored findings and quarantined files; WordPress, plugins and themes that are installed in a version with a known vulnerability (directory name, name, version, whether it is in use, the version that fixes it, and the IDs and titles of the public records), unless you ignore the warning; whether changes from the panel are allowed. The answer contains the plan and, with a paid plan, what you started in the panel.
 * **Once a day while the site is connected,** and when the answer to a report names a newer one: which signature set the site has. The answer contains the new set. It is a list of checksums, text samples, search patterns and firewall rules, never code that runs, and it is used only if it carries a valid signature of TowerHound.
-* **Once a day while the site is connected,** and when the answer to a report names a newer one: which list of known vulnerabilities the site has. The answer contains the complete new list, about 2 MB. Your site compares it with what is installed. Which plugins and themes you have is not sent for this.
+* **Once a day while the site is connected,** and when the answer to a report names a newer one: which list of known vulnerabilities the site has. The answer contains the complete new list, about 2 MB. Your site compares it with what is installed. Only what is found to be vulnerable is reported, as described above; the other plugins and themes you have are not sent.
 * **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
 * **Live traffic in the panel is not available yet, and nothing is sent for it.** Once it is, only with a paid plan and only while someone in your account has the live traffic of this site open in the panel: for each request that reaches WordPress the IP address of the visitor, the time, the method, the path, the status and whether TowerHound blocked it. Parts of a path that look like an ID, a token or an e-mail address are replaced before it is sent. Query strings, form fields, cookies, referrers and the browser are not sent. The sending stops at most 2 minutes after the screen is closed, and TowerHound deletes the requests within 48 hours. `define( 'TOWERHOUND_NO_PANEL_TRAFFIC', true );` in `wp-config.php` turns this off. If you use it, mention it in the privacy policy of your site.
 * **When you change the key:** the new key and the address of the site.
@@ -238,6 +238,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.15.0 =
+* New: the panel shows which installed versions of WordPress, plugins and themes have a known vulnerability. For this, a connected site sends the name, the version and the known vulnerabilities of what is vulnerable with its regular report. What else is installed is not sent. A warning that you ignore is not sent either, and disappears from the panel.
 
 = 0.14.1 =
 * The page that a visitor sees when the firewall refuses a request has a new design. It shows the name of the site, the reason, what the visitor can do and the time of the request in UTC, which helps you to find it under **Firewall > Activity**. The page loads nothing and does not mention TowerHound.

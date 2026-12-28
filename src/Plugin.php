@@ -104,6 +104,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::DAILY_HOOK );
 		wp_clear_scheduled_hook( ScanRunner::CRON_HOOK );
 		wp_clear_scheduled_hook( Sync::HOOK );
+		remove_action( 'deactivated_plugin', array( Warnings::class, 'expire' ), 20 ); // It would plan the next one.
 		wp_clear_scheduled_hook( PanelTraffic::HOOK );
 		delete_option( ScanRunner::LOCK_OPTION );
 		Traffic::clear();
