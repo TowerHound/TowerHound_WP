@@ -207,7 +207,7 @@ Everything is off until an administrator switches it on; an update never adds on
   text file opened. Any other answer counts as unknown, and so does a `.htaccess` that changed during the test.
 - The result counts only for the server software, the folder and the content of `.htaccess` that it was made with. It is
   repeated daily. If the rules do not work or other files no longer open when they are switched on, they are removed in the
-  same request. If the server answers with error 500 later, a test removes them, and puts them back if that did not help.
+  same request. If the server answers with error 500 later, a test removes them, but only if files open without them and fail again with them.
   Without an answer they stay.
 - Rules are refused where WordPress, plugins or themes are inside the uploads folder. Deactivating the plugin removes them.
 

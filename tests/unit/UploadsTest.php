@@ -272,6 +272,39 @@ final class UploadsTest extends TestCase {
 		$this->assert_nothing_is_left();
 	}
 
+	public function test_an_error_that_goes_away_by_itself_does_not_remove_the_rules() {
+		file_put_contents( $this->uploads . '/.htaccess', self::OTHERS );
+		Uploads::switch_on();
+		foreach ( array( 'maintain', 'check' ) as $method ) {
+			$failed                     = false;
+			$GLOBALS['th_site']['page'] = function () use ( &$failed ) {
+				if ( ! $failed ) {
+					$failed = true;
+					return array( 500, 'Internal Server Error' );
+				}
+				return $this->answer();
+			};
+			$this->assertSame( 'check' === $method ? 'uploads_safe' : null, Uploads::$method() );
+			$this->assertTrue( $failed );
+			$this->assertSame( Uploads::rules() . self::OTHERS, $this->rules() );
+			$this->assertTrue( Uploads::is_on() );
+			$this->assert_nothing_is_left();
+		}
+	}
+
+	public function test_a_file_that_somebody_repairs_meanwhile_is_not_overwritten() {
+		Uploads::switch_on();
+		$GLOBALS['th_site']['page'] = function () {
+			if ( '' === $this->rules() ) {
+				file_put_contents( $this->uploads . '/.htaccess', self::OTHERS );
+			}
+			return false === strpos( $this->rules(), '<FilesMatch' ) ? $this->answer() : array( 500, 'Internal Server Error' );
+		};
+		$this->assertSame( 'uploads_removed', Uploads::check() );
+		$this->assertSame( self::OTHERS, $this->rules() );
+		$this->assertFalse( Uploads::is_on() );
+	}
+
 	public function test_rules_stay_when_they_are_not_the_reason() {
 		file_put_contents( $this->uploads . '/.htaccess', self::OTHERS );
 		Uploads::switch_on();

@@ -420,7 +420,8 @@ final class Uploads {
 
 	/**
 	 * Tests, and removes the rules if the server fails because of them: it may have stopped to allow them since they were
-	 * written, and then no image opens. If it fails without them too, they are not the reason and come back.
+	 * written, and then no image opens. They are the reason only if it works without them and fails again with them. Otherwise
+	 * they stay, because an error that went away by itself must not end the protection.
 	 *
 	 * @param bool $is_removed Tells whether the rules were removed.
 	 * @return string See test().
@@ -436,10 +437,20 @@ final class Uploads {
 		if ( ! self::take_out() ) {
 			return $result;
 		}
-		$result = self::test();
-		if ( self::BROKEN === $result && SafeFile::put( self::file(), $rules ) ) {
-			update_option( self::OPTION, $last, false );
-			return $result;
+		$others  = self::content();
+		$result  = self::test();
+		$without = self::last();
+		// A file that somebody changed meanwhile stays as it is now.
+		if ( self::content() === $others && SafeFile::put( self::file(), $rules ) ) {
+			if ( self::BROKEN === $result ) {
+				update_option( self::OPTION, $last, false );
+				return $result;
+			}
+			$again = self::test();
+			if ( self::BROKEN !== $again || ! self::take_out() ) {
+				return $again;
+			}
+			update_option( self::OPTION, $without, false );
 		}
 		$is_removed = true;
 		return $result;
