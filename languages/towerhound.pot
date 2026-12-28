@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-28T13:55:46+00:00\n"
-"Project-Id-Version: TowerHound 0.15.0\n"
+"POT-Creation-Date: 2026-12-28T16:19:39+00:00\n"
+"Project-Id-Version: TowerHound 0.16.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -18,10 +18,10 @@ msgstr ""
 #. Author of the plugin
 #: towerhound.php:3
 #: towerhound.php:9
-#: src/Admin/AdminPage.php:73
-#: src/Admin/AdminPage.php:86
-#: src/Admin/AdminPage.php:96
-#: src/Admin/AdminPage.php:393
+#: src/Admin/AdminPage.php:74
+#: src/Admin/AdminPage.php:87
+#: src/Admin/AdminPage.php:97
+#: src/Admin/AdminPage.php:397
 msgid "TowerHound"
 msgstr ""
 
@@ -41,444 +41,496 @@ msgstr ""
 msgid "https://towerhound.com"
 msgstr ""
 
-#: src/Admin/Actions.php:71
+#: src/Admin/Actions.php:74
 msgid "Settings saved."
 msgstr ""
 
-#: src/Admin/Actions.php:72
+#: src/Admin/Actions.php:75
 msgid "Scan started."
 msgstr ""
 
-#: src/Admin/Actions.php:73
+#: src/Admin/Actions.php:76
 msgid "A scan is already running."
 msgstr ""
 
-#: src/Admin/Actions.php:74
+#: src/Admin/Actions.php:77
 msgid "Scan stopped. The results of earlier scans are unchanged."
 msgstr ""
 
-#: src/Admin/Actions.php:75
+#: src/Admin/Actions.php:78
 msgid "Scans need a free TowerHound key. Connect the site on the dashboard first."
 msgstr ""
 
-#: src/Admin/Actions.php:76
+#: src/Admin/Actions.php:79
 msgid "The scan had already ended."
 msgstr ""
 
-#: src/Admin/Actions.php:77
+#: src/Admin/Actions.php:80
 msgid "Finding ignored. It comes back if the file changes."
 msgstr ""
 
-#: src/Admin/Actions.php:78
+#: src/Admin/Actions.php:81
 msgid "Finding restored to the open list."
 msgstr ""
 
-#: src/Admin/Actions.php:79
+#: src/Admin/Actions.php:82
 msgid "This finding no longer exists."
 msgstr ""
 
-#: src/Admin/Actions.php:80
+#: src/Admin/Actions.php:83
 msgid "File checked again. The finding still applies."
 msgstr ""
 
-#: src/Admin/Actions.php:81
+#: src/Admin/Actions.php:84
 msgid "File checked again. The problem is gone, so the finding was closed."
 msgstr ""
 
-#: src/Admin/Actions.php:82
+#: src/Admin/Actions.php:85
 msgid "The file could not be checked completely, so the finding stays as it is. The web server cannot read the file, the WordPress.org checksums could not be loaded, or the signature that found it gave up or is not part of your current set."
 msgstr ""
 
-#: src/Admin/Actions.php:83
+#: src/Admin/Actions.php:86
 msgid "Address added to the always allowed addresses."
 msgstr ""
 
-#: src/Admin/Actions.php:84
+#: src/Admin/Actions.php:87
 msgid "The address could not be added. The list may be full."
 msgstr ""
 
-#: src/Admin/Actions.php:85
+#: src/Admin/Actions.php:88
 msgid "Address blocked. You can remove the block under Blocked addresses."
 msgstr ""
 
-#: src/Admin/Actions.php:86
+#: src/Admin/Actions.php:89
 msgid "Block removed."
 msgstr ""
 
-#: src/Admin/Actions.php:87
-#: src/Admin/Actions.php:98
+#: src/Admin/Actions.php:90
+#: src/Admin/Actions.php:101
 msgid "Nothing was changed, because the database did not accept it. Try again."
 msgstr ""
 
-#: src/Admin/Actions.php:88
+#: src/Admin/Actions.php:91
 msgid "This block no longer exists."
 msgstr ""
 
 #. translators: 1: largest IPv4 range, 2: largest IPv6 range.
-#: src/Admin/Actions.php:90
+#: src/Admin/Actions.php:93
 #, php-format
 msgid "Enter an IP address such as 203.0.113.7 or a range such as 203.0.113.0/24. The largest ranges are %1$s for IPv4 and %2$s for IPv6."
 msgstr ""
 
-#: src/Admin/Actions.php:91
+#: src/Admin/Actions.php:94
 msgid "Not blocked: this is your own address, or your address is in this range."
 msgstr ""
 
-#: src/Admin/Actions.php:92
+#: src/Admin/Actions.php:95
 msgid "Not blocked: this is the address of your site itself, or it is in this range. WordPress and TowerHound send requests from it."
 msgstr ""
 
-#: src/Admin/Actions.php:93
+#: src/Admin/Actions.php:96
 msgid "Not blocked: this is on the list of always allowed addresses. Remove it under Firewall settings first."
 msgstr ""
 
 #. translators: %s: number of addresses.
-#: src/Admin/Actions.php:95
+#: src/Admin/Actions.php:98
 #, php-format
 msgid "Not blocked: the list is full (%s). Remove blocks you no longer need, or block a range instead of single addresses."
 msgstr ""
 
-#: src/Admin/Actions.php:96
+#: src/Admin/Actions.php:99
 msgid "Exception added. You can remove it under Exceptions."
 msgstr ""
 
-#: src/Admin/Actions.php:97
+#: src/Admin/Actions.php:100
 msgid "Exception removed."
 msgstr ""
 
-#: src/Admin/Actions.php:99
+#: src/Admin/Actions.php:102
 msgid "This exception no longer exists."
 msgstr ""
 
-#: src/Admin/Actions.php:100
+#: src/Admin/Actions.php:103
 msgid "No exception was added. The log entry no longer exists or does not hold the complete path and field name."
 msgstr ""
 
 #. translators: %s: number of exceptions.
-#: src/Admin/Actions.php:102
+#: src/Admin/Actions.php:105
 #, php-format
 msgid "No exception was added: the list is full (%s). Remove exceptions you no longer need."
 msgstr ""
 
-#: src/Admin/Actions.php:103
+#: src/Admin/Actions.php:106
 msgid "Warning ignored. It comes back when the version changes or another vulnerability becomes known."
 msgstr ""
 
-#: src/Admin/Actions.php:104
+#: src/Admin/Actions.php:107
 msgid "The warning is shown again."
 msgstr ""
 
-#: src/Admin/Actions.php:105
+#: src/Admin/Actions.php:108
 msgid "This warning no longer exists. The version may have changed."
 msgstr ""
 
-#: src/Admin/Actions.php:106
+#: src/Admin/Actions.php:109
 msgid "Firewall log cleared."
 msgstr ""
 
-#: src/Admin/Actions.php:107
+#: src/Admin/Actions.php:110
 msgid "Lockout removed."
 msgstr ""
 
-#: src/Admin/Actions.php:118
+#: src/Admin/Actions.php:121
 msgid "Switched on. Your pages work as before. On some servers it takes up to five minutes until all folders are covered."
 msgstr ""
 
-#: src/Admin/Actions.php:119
+#: src/Admin/Actions.php:122
 msgid "This is switched on already. Nothing was changed."
 msgstr ""
 
-#: src/Admin/Actions.php:120
+#: src/Admin/Actions.php:123
 msgid "Prepared. Now add the line to the configuration of Nginx."
 msgstr ""
 
-#: src/Admin/Actions.php:121
+#: src/Admin/Actions.php:124
 msgid "Switched off. The setting is gone. The file in the WordPress folder that it named is deleted in a few minutes, when PHP has forgotten the setting."
 msgstr ""
 
 #. translators: %s: name of a file.
-#: src/Admin/Actions.php:123
+#: src/Admin/Actions.php:126
 #, php-format
 msgid "Switched off. PHP still runs the file %s in the WordPress folder, which does nothing now. Remove the line from the configuration of Nginx, reload Nginx and then PHP-FPM, and delete the file only after that."
 msgstr ""
 
 #. translators: %s: name of a file.
-#: src/Admin/Actions.php:125
+#: src/Admin/Actions.php:128
 #, php-format
 msgid "Switched off. If the line is no longer in the configuration of Nginx and PHP-FPM was reloaded since then, you can delete the file %s in the WordPress folder."
 msgstr ""
 
-#: src/Admin/Actions.php:126
+#: src/Admin/Actions.php:129
 msgid "These requests are not checked any more, but the web server is not allowed to change .htaccess or .user.ini in the WordPress folder. Remove the lines between “BEGIN TowerHound” and “END TowerHound” there yourself."
 msgstr ""
 
-#: src/Admin/Actions.php:127
+#: src/Admin/Actions.php:130
 msgid "This cannot be switched on here, because TowerHound does not support it on the software of this server."
 msgstr ""
 
-#: src/Admin/Actions.php:128
+#: src/Admin/Actions.php:131
 msgid "This cannot be switched on while the TOWERHOUND_DISABLE_FIREWALL constant in wp-config.php disables the firewall."
 msgstr ""
 
-#: src/Admin/Actions.php:129
+#: src/Admin/Actions.php:132
 msgid "This cannot be switched on, because the path of the WordPress folder has characters that cannot be written into the configuration of the server."
 msgstr ""
 
-#: src/Admin/Actions.php:130
+#: src/Admin/Actions.php:133
 msgid "This cannot be switched on, because PHP already runs another file first (auto_prepend_file). It may belong to another security plugin or to your host, and PHP allows only one."
 msgstr ""
 
 #. translators: %s: name of a file.
-#: src/Admin/Actions.php:132
+#: src/Admin/Actions.php:135
 #, php-format
 msgid "This cannot be switched on, because there is a file %s in the WordPress folder that is not from TowerHound. Look at it and remove it."
 msgstr ""
 
-#: src/Admin/Actions.php:133
+#: src/Admin/Actions.php:136
 msgid "This cannot be switched on, because the web server is not allowed to write the files that are needed: .htaccess or .user.ini and a new file in the WordPress folder, and a folder in uploads. Correct the permissions or ask your host."
 msgstr ""
 
-#: src/Admin/Actions.php:134
+#: src/Admin/Actions.php:137
 msgid "Nothing was changed. The server does not accept the setting: a test in a new folder ended with an error. Your host may not allow PHP settings in .htaccess."
 msgstr ""
 
-#: src/Admin/Actions.php:135
+#: src/Admin/Actions.php:138
 msgid "Nothing was changed. A test in a new folder showed that the server ignores the setting. Your host may have turned off .htaccess or .user.ini files."
 msgstr ""
 
-#: src/Admin/Actions.php:136
+#: src/Admin/Actions.php:139
 msgid "Nothing was changed. TowerHound tries the setting in a new folder in the WordPress folder first, but the server did not run the PHP file there. A rule of the server or of another security plugin may forbid it."
 msgstr ""
 
-#: src/Admin/Actions.php:137
+#: src/Admin/Actions.php:140
 msgid "Your site did not work as before with this setting, so TowerHound removed it at once. Everything is as it was."
 msgstr ""
 
-#: src/Admin/Actions.php:148
-msgid "File moved to quarantine. You can put it back under Quarantine."
-msgstr ""
-
-#: src/Admin/Actions.php:149
-msgid "File replaced with the original from WordPress.org. The earlier version is kept under Quarantine."
-msgstr ""
-
-#: src/Admin/Actions.php:150
-msgid "File put back as it was."
-msgstr ""
-
 #: src/Admin/Actions.php:151
-msgid "File put back as it was. TowerHound could not check whether your site still works, so open it now."
+msgid "Switched on. A test showed that the server no longer runs PHP files in the uploads folder."
 msgstr ""
 
 #: src/Admin/Actions.php:152
-msgid "Your site stopped working after this change, so TowerHound took it back at once. Everything is as it was before."
+msgid "Nothing was changed. A test showed that your server does not run PHP files in the uploads folder anyway."
 msgstr ""
 
 #: src/Admin/Actions.php:153
-msgid "Your site stopped working after this change, and the file could not be put back. Try to put it back under Quarantine, or upload a clean copy over SFTP."
+msgid "Switched off. The rules are gone from the uploads folder."
 msgstr ""
 
 #: src/Admin/Actions.php:154
-msgid "Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself."
+msgid "Switched off. The rules are gone from the uploads folder, but a test showed that your server refuses PHP files there even without them."
 msgstr ""
 
 #: src/Admin/Actions.php:155
-msgid "Nothing was changed, because TowerHound is still busy with another file change. Try again in a few minutes."
+msgid "Nothing was changed, because the web server is not allowed to change the .htaccess file in the uploads folder. Remove the lines between “BEGIN TowerHound” and “END TowerHound” there yourself."
 msgstr ""
 
 #: src/Admin/Actions.php:156
-msgid "Nothing was changed. This server keeps old versions of PHP files in memory (OPcache) and does not let TowerHound clear them, so the change would have no effect and could not be checked. Ask your host to allow opcache_invalidate() for your site."
+msgid "Checked. The server does not run PHP files in the uploads folder."
 msgstr ""
 
 #: src/Admin/Actions.php:157
-msgid "Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space."
+msgid "Checked. The server runs PHP files in the uploads folder."
 msgstr ""
 
 #: src/Admin/Actions.php:158
-msgid "Nothing was changed. TowerHound found no original of this file on WordPress.org."
+msgid "TowerHound could not find out whether the server runs PHP files in the uploads folder, so nothing was changed. For the test it puts two small files there and opens them. Either the folder is not writable, or your site cannot open its own addresses."
 msgstr ""
 
 #: src/Admin/Actions.php:159
-msgid "Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later."
+msgid "Nothing was changed. TowerHound tried the rules, but the server ignores them and still runs PHP files. Your host may have turned off .htaccess files, or Nginx in front of the server runs the PHP files. Ask your host to refuse PHP files in the uploads folder."
 msgstr ""
 
 #: src/Admin/Actions.php:160
-msgid "Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again."
+msgid "Nothing was changed. With the rules the server no longer sent files from the uploads folder as it should, so TowerHound removed them at once. Your host may not allow them in .htaccess."
 msgstr ""
 
 #: src/Admin/Actions.php:161
-msgid "File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that."
+msgid "TowerHound cannot switch this on, because your server does not read .htaccess files."
 msgstr ""
 
 #: src/Admin/Actions.php:162
-msgid "wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there."
+msgid "TowerHound cannot switch this on, because WordPress, plugins or themes are inside the uploads folder of this site and would stop working."
 msgstr ""
 
 #: src/Admin/Actions.php:163
+msgid "TowerHound cannot switch this on, because the web server is not allowed to write the .htaccess file in the uploads folder, or the folder is a link."
+msgstr ""
+
+#: src/Admin/Actions.php:174
+msgid "File moved to quarantine. You can put it back under Quarantine."
+msgstr ""
+
+#: src/Admin/Actions.php:175
+msgid "File replaced with the original from WordPress.org. The earlier version is kept under Quarantine."
+msgstr ""
+
+#: src/Admin/Actions.php:176
+msgid "File put back as it was."
+msgstr ""
+
+#: src/Admin/Actions.php:177
+msgid "File put back as it was. TowerHound could not check whether your site still works, so open it now."
+msgstr ""
+
+#: src/Admin/Actions.php:178
+msgid "Your site stopped working after this change, so TowerHound took it back at once. Everything is as it was before."
+msgstr ""
+
+#: src/Admin/Actions.php:179
+msgid "Your site stopped working after this change, and the file could not be put back. Try to put it back under Quarantine, or upload a clean copy over SFTP."
+msgstr ""
+
+#: src/Admin/Actions.php:180
+msgid "Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself."
+msgstr ""
+
+#: src/Admin/Actions.php:181
+msgid "Nothing was changed, because TowerHound is still busy with another file change. Try again in a few minutes."
+msgstr ""
+
+#: src/Admin/Actions.php:182
+msgid "Nothing was changed. This server keeps old versions of PHP files in memory (OPcache) and does not let TowerHound clear them, so the change would have no effect and could not be checked. Ask your host to allow opcache_invalidate() for your site."
+msgstr ""
+
+#: src/Admin/Actions.php:183
+msgid "Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space."
+msgstr ""
+
+#: src/Admin/Actions.php:184
+msgid "Nothing was changed. TowerHound found no original of this file on WordPress.org."
+msgstr ""
+
+#: src/Admin/Actions.php:185
+msgid "Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later."
+msgstr ""
+
+#: src/Admin/Actions.php:186
+msgid "Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again."
+msgstr ""
+
+#: src/Admin/Actions.php:187
+msgid "File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that."
+msgstr ""
+
+#: src/Admin/Actions.php:188
+msgid "wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there."
+msgstr ""
+
+#: src/Admin/Actions.php:189
 msgid "This file belongs to TowerHound itself. To repair it, delete the plugin and install it again."
 msgstr ""
 
-#: src/Admin/Actions.php:164
+#: src/Admin/Actions.php:190
 msgid "PHP may still run this file before every PHP file of the site, and no page would open without it. To get a clean copy, open Firewall settings and switch on the check of PHP files that do not load WordPress. If it is on, switch it off first."
 msgstr ""
 
-#: src/Admin/Actions.php:165
+#: src/Admin/Actions.php:191
 msgid "TowerHound does not change this file, because its path does not lead to a regular file of your site."
 msgstr ""
 
-#: src/Admin/Actions.php:166
+#: src/Admin/Actions.php:192
 msgid "TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else."
 msgstr ""
 
-#: src/Admin/Actions.php:167
+#: src/Admin/Actions.php:193
 #: src/Admin/Screens/FindingsScreen.php:303
 msgid "The file is not there any more. Check it again to close this finding."
 msgstr ""
 
-#: src/Admin/Actions.php:168
+#: src/Admin/Actions.php:194
 msgid "The web server is not allowed to read this file, so no copy of it can be saved."
 msgstr ""
 
-#: src/Admin/Actions.php:169
+#: src/Admin/Actions.php:195
 msgid "Nothing was changed, because the web server is not allowed to change files in this folder. Correct the permissions of the folder or ask your host."
 msgstr ""
 
-#: src/Admin/Actions.php:170
+#: src/Admin/Actions.php:196
 msgid "This file is no longer in quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:171
+#: src/Admin/Actions.php:197
 msgid "The folder of this file does not exist any more, so the file cannot be put back."
 msgstr ""
 
-#: src/Admin/Actions.php:172
+#: src/Admin/Actions.php:198
 msgid "Nothing was changed. There is a different file in this place now, for example from an update, and it would be overwritten."
 msgstr ""
 
-#: src/Admin/Actions.php:173
+#: src/Admin/Actions.php:199
 msgid "Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable."
 msgstr ""
 
-#: src/Admin/Actions.php:174
+#: src/Admin/Actions.php:200
 msgid "This did not work, because something else deleted or changed the new file at once, for example a virus scanner of your host."
 msgstr ""
 
-#: src/Admin/Actions.php:175
+#: src/Admin/Actions.php:201
 msgid "Nothing was changed. The password is not correct."
 msgstr ""
 
-#: src/Admin/Actions.php:176
+#: src/Admin/Actions.php:202
 msgid "Nothing was changed. There were too many wrong passwords. Try again in 15 minutes."
 msgstr ""
 
-#: src/Admin/Actions.php:187
+#: src/Admin/Actions.php:213
 msgid "The email is on its way. Open the link in it to confirm."
 msgstr ""
 
-#: src/Admin/Actions.php:188
-#: src/Admin/AdminPage.php:258
+#: src/Admin/Actions.php:214
+#: src/Admin/AdminPage.php:259
 msgid "This site is connected. Scans can run now."
 msgstr ""
 
-#: src/Admin/Actions.php:189
+#: src/Admin/Actions.php:215
 msgid "This site uses the other key now."
 msgstr ""
 
-#: src/Admin/Actions.php:190
+#: src/Admin/Actions.php:216
 msgid "This site is no longer connected. The firewall and login protection go on."
 msgstr ""
 
-#: src/Admin/Actions.php:191
+#: src/Admin/Actions.php:217
 msgid "This site is no longer connected, but TowerHound could not be reached. If it still shows up in your panel, remove it there."
 msgstr ""
 
-#: src/Admin/Actions.php:192
+#: src/Admin/Actions.php:218
 msgid "Registration cancelled. The link in the email no longer works."
 msgstr ""
 
-#: src/Admin/Actions.php:193
+#: src/Admin/Actions.php:219
 msgid "Not confirmed yet. Open the link in the email and press the button on the page that opens. If there is no email, look in the spam folder or send it again."
 msgstr ""
 
-#: src/Admin/Actions.php:194
+#: src/Admin/Actions.php:220
 msgid "This site is not connected any more. Reload the page to connect it again."
 msgstr ""
 
-#: src/Admin/Actions.php:195
+#: src/Admin/Actions.php:221
 msgid "Nothing was sent. Please accept the terms of service first."
 msgstr ""
 
-#: src/Admin/Actions.php:196
+#: src/Admin/Actions.php:222
 msgid "Enter an email address such as name@example.com."
 msgstr ""
 
-#: src/Admin/Actions.php:197
+#: src/Admin/Actions.php:223
 msgid "This is not a TowerHound key. It starts with th_lic_ and has 32 letters and digits after that."
 msgstr ""
 
-#: src/Admin/Actions.php:198
+#: src/Admin/Actions.php:224
 msgid "TowerHound does not know this key. It may have been replaced by a new one. You find your keys in the TowerHound panel."
 msgstr ""
 
-#: src/Admin/Actions.php:199
+#: src/Admin/Actions.php:225
 msgid "This key does not work yet. Open the link in the email that it came with first."
 msgstr ""
 
-#: src/Admin/Actions.php:200
+#: src/Admin/Actions.php:226
 msgid "The TowerHound account of this key is closed or cannot be changed at the moment."
 msgstr ""
 
-#: src/Admin/Actions.php:201
+#: src/Admin/Actions.php:227
 msgid "The plan of this key already covers as many sites as it can. Remove a site from it or choose a larger plan in the TowerHound panel."
 msgstr ""
 
-#: src/Admin/Actions.php:202
+#: src/Admin/Actions.php:228
 msgid "The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key."
 msgstr ""
 
-#: src/Admin/Actions.php:203
+#: src/Admin/Actions.php:229
 msgid "The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own."
 msgstr ""
 
-#: src/Admin/Actions.php:204
+#: src/Admin/Actions.php:230
 msgid "TowerHound cannot use the address of this site. Check the site address under Settings, General."
 msgstr ""
 
-#: src/Admin/Actions.php:205
+#: src/Admin/Actions.php:231
 msgid "There were too many attempts. Try again in an hour."
 msgstr ""
 
-#: src/Admin/Actions.php:206
+#: src/Admin/Actions.php:232
 msgid "The site is already being connected. Wait a moment and reload the page."
 msgstr ""
 
-#: src/Admin/Actions.php:207
+#: src/Admin/Actions.php:233
 msgid "TowerHound did not accept the request because the clock of your server is wrong. Ask your host to correct it."
 msgstr ""
 
-#: src/Admin/Actions.php:208
+#: src/Admin/Actions.php:234
 msgid "TowerHound could not be reached. Try again in a few minutes. If this goes on, ask your host whether the server may send requests to api.towerhound.com."
 msgstr ""
 
-#: src/Admin/Actions.php:209
+#: src/Admin/Actions.php:235
 msgid "The site could not be connected. Try again later."
 msgstr ""
 
-#: src/Admin/Actions.php:210
+#: src/Admin/Actions.php:236
 msgid "This site cannot be connected, because its server cannot sign requests. Update WordPress to 5.2 or newer, or ask your host to turn on the sodium extension of PHP."
 msgstr ""
 
-#: src/Admin/Actions.php:689
-#: src/Admin/Actions.php:713
+#: src/Admin/Actions.php:756
+#: src/Admin/Actions.php:780
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:695
+#: src/Admin/Actions.php:762
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 
 #: src/Admin/AdminPage.php:61
-#: src/Admin/AdminPage.php:210
+#: src/Admin/AdminPage.php:211
 msgid "Dashboard"
 msgstr ""
 
@@ -501,125 +553,131 @@ msgid "Firewall"
 msgstr ""
 
 #: src/Admin/AdminPage.php:65
+#: src/Admin/Finder.php:106
+#: src/Admin/Screens/TweaksScreen.php:33
+msgid "Security tweaks"
+msgstr ""
+
+#: src/Admin/AdminPage.php:66
 #: src/Admin/Finder.php:37
 #: src/Admin/Screens/SettingsScreen.php:34
 msgid "Settings"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/AdminPage.php:80
+#: src/Admin/AdminPage.php:81
 #, php-format
 msgid "%s urgent finding"
 msgid_plural "%s urgent findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/AdminPage.php:239
+#: src/Admin/AdminPage.php:240
 msgid "Copied"
 msgstr ""
 
-#: src/Admin/AdminPage.php:240
+#: src/Admin/AdminPage.php:241
 msgid "Nothing found. Try part of a file name, an IP address or the name of a setting."
 msgstr ""
 
-#: src/Admin/AdminPage.php:241
+#: src/Admin/AdminPage.php:242
 msgid "The search did not work. Reload the page and try again."
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:243
+#: src/Admin/AdminPage.php:244
 #, php-format
 msgid "Scanning, %s%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:244
+#: src/Admin/AdminPage.php:245
 msgid "not sent by your connection"
 msgstr ""
 
-#: src/Admin/AdminPage.php:245
+#: src/Admin/AdminPage.php:246
 #: src/Admin/Screens/TrafficScreen.php:33
 msgid "Recording"
 msgstr ""
 
-#: src/Admin/AdminPage.php:246
+#: src/Admin/AdminPage.php:247
 msgid "Paused"
 msgstr ""
 
-#: src/Admin/AdminPage.php:247
+#: src/Admin/AdminPage.php:248
 msgid "Interrupted. Trying again."
 msgstr ""
 
-#: src/Admin/AdminPage.php:248
+#: src/Admin/AdminPage.php:249
 #: src/Admin/Screens/TrafficScreen.php:34
 msgid "Pause"
 msgstr ""
 
-#: src/Admin/AdminPage.php:249
+#: src/Admin/AdminPage.php:250
 msgid "Resume"
 msgstr ""
 
 #. translators: %s: number of requests.
-#: src/Admin/AdminPage.php:251
+#: src/Admin/AdminPage.php:252
 #, php-format
 msgid "Show new requests (%s)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:252
+#: src/Admin/AdminPage.php:253
 msgid "Enter"
 msgstr ""
 
-#: src/Admin/AdminPage.php:253
-#: src/Admin/AdminPage.php:433
+#: src/Admin/AdminPage.php:254
+#: src/Admin/AdminPage.php:438
 msgid "Close"
 msgstr ""
 
-#: src/Admin/AdminPage.php:254
+#: src/Admin/AdminPage.php:255
 msgid "Your site could not be reached. Check your connection and try again."
 msgstr ""
 
-#: src/Admin/AdminPage.php:255
+#: src/Admin/AdminPage.php:256
 msgid "WordPress did not accept this. You may be logged out. Reload the page and try again."
 msgstr ""
 
 #. translators: %s: HTTP status code, e.g. 500.
-#: src/Admin/AdminPage.php:257
+#: src/Admin/AdminPage.php:258
 #, php-format
 msgid "The server did not answer as expected (status %s), so this may not have been done. Reload the page to see the current state."
 msgstr ""
 
-#: src/Admin/AdminPage.php:259
+#: src/Admin/AdminPage.php:260
 msgid "This was done, but the page could not be updated. Reload it to see the current state."
 msgstr ""
 
-#: src/Admin/AdminPage.php:299
+#: src/Admin/AdminPage.php:300
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: src/Admin/AdminPage.php:365
+#: src/Admin/AdminPage.php:369
 msgid "TowerHound dashboard"
 msgstr ""
 
-#: src/Admin/AdminPage.php:371
-#: src/Admin/AdminPage.php:432
+#: src/Admin/AdminPage.php:375
+#: src/Admin/AdminPage.php:437
 msgid "Find a file, finding, IP or setting"
 msgstr ""
 
-#: src/Admin/AdminPage.php:375
+#: src/Admin/AdminPage.php:379
 msgid "Last scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:375
+#: src/Admin/AdminPage.php:379
 #: src/Admin/Screens/ConnectScreen.php:205
 msgid "Never"
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:380
+#: src/Admin/AdminPage.php:384
 #, php-format
 msgid "Scanning, %s%%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:384
+#: src/Admin/AdminPage.php:388
 #: src/Admin/Screens/ConnectScreen.php:75
 #: src/Admin/Screens/ConnectScreen.php:106
 #: src/Admin/Screens/ConnectScreen.php:252
@@ -627,23 +685,23 @@ msgstr ""
 msgid "Connect this site"
 msgstr ""
 
-#: src/Admin/AdminPage.php:389
+#: src/Admin/AdminPage.php:393
 msgid "Run scan now"
 msgstr ""
 
-#: src/Admin/AdminPage.php:429
+#: src/Admin/AdminPage.php:434
 msgid "Find anything in TowerHound"
 msgstr ""
 
-#: src/Admin/AdminPage.php:435
+#: src/Admin/AdminPage.php:440
 msgid "Results"
 msgstr ""
 
-#: src/Admin/AdminPage.php:437
+#: src/Admin/AdminPage.php:442
 msgid "Press / on any TowerHound page to open this."
 msgstr ""
 
-#: src/Admin/AdminPage.php:450
+#: src/Admin/AdminPage.php:455
 #: src/Admin/Screens/ConnectScreen.php:101
 #: src/Admin/Screens/FixPanel.php:68
 #: src/Admin/Screens/QuarantineScreen.php:94
@@ -957,253 +1015,307 @@ msgstr ""
 msgid "Settings, Your data"
 msgstr ""
 
-#: src/Admin/Finder.php:108
+#: src/Admin/Finder.php:109
 #: src/Admin/Screens/DashboardScreen.php:298
 #: src/Admin/Screens/FirewallScreen.php:418
 msgid "Login protection"
 msgstr ""
 
-#: src/Admin/Finder.php:108
+#: src/Admin/Finder.php:109
 msgid "brute force password xml-rpc"
 msgstr ""
 
-#: src/Admin/Finder.php:109
+#: src/Admin/Finder.php:110
 msgid "Failed login attempts allowed"
 msgstr ""
 
-#: src/Admin/Finder.php:109
+#: src/Admin/Finder.php:110
 msgid "limit password tries"
 msgstr ""
 
-#: src/Admin/Finder.php:110
+#: src/Admin/Finder.php:111
 #: src/Admin/Screens/FirewallScreen.php:428
 msgid "Lockout duration"
 msgstr ""
 
-#: src/Admin/Finder.php:110
+#: src/Admin/Finder.php:111
 msgid "login block time minutes"
 msgstr ""
 
-#: src/Admin/Finder.php:111
+#: src/Admin/Finder.php:112
 #: src/Admin/Screens/DashboardScreen.php:291
 #: src/Admin/Screens/FirewallScreen.php:391
 msgid "Request firewall"
 msgstr ""
 
-#: src/Admin/Finder.php:111
+#: src/Admin/Finder.php:112
 msgid "block attack sql injection xss"
 msgstr ""
 
-#: src/Admin/Finder.php:112
+#: src/Admin/Finder.php:113
 #: src/Admin/Screens/FirewallScreen.php:394
 msgid "Log only"
 msgstr ""
 
-#: src/Admin/Finder.php:112
+#: src/Admin/Finder.php:113
 msgid "test mode learning monitor observe firewall"
 msgstr ""
 
-#: src/Admin/Finder.php:113
+#: src/Admin/Finder.php:114
 #: src/Admin/Screens/FirewallScreen.php:401
 msgid "Request limit"
 msgstr ""
 
-#: src/Admin/Finder.php:113
+#: src/Admin/Finder.php:114
 msgid "rate limiting throttle flood too many requests"
 msgstr ""
 
-#: src/Admin/Finder.php:114
+#: src/Admin/Finder.php:115
 #: src/Admin/Screens/FirewallScreen.php:405
 #: src/Admin/Screens/FirewallScreen.php:407
 msgid "Requests allowed per minute"
 msgstr ""
 
-#: src/Admin/Finder.php:114
+#: src/Admin/Finder.php:115
 msgid "rate limit threshold"
 msgstr ""
 
-#: src/Admin/Finder.php:115
+#: src/Admin/Finder.php:116
 #: src/Admin/Screens/FirewallScreen.php:410
 msgid "Waiting time"
 msgstr ""
 
-#: src/Admin/Finder.php:115
+#: src/Admin/Finder.php:116
 msgid "rate limit duration minutes"
 msgstr ""
 
-#: src/Admin/Finder.php:116
+#: src/Admin/Finder.php:117
 #: src/Admin/Screens/FirewallScreen.php:500
 msgid "Where to read the visitor’s IP"
 msgstr ""
 
-#: src/Admin/Finder.php:116
+#: src/Admin/Finder.php:117
 msgid "proxy cloudflare header address"
 msgstr ""
 
-#: src/Admin/Finder.php:117
+#: src/Admin/Finder.php:118
 #: src/Admin/Screens/FirewallScreen.php:437
 msgid "Always allowed addresses"
 msgstr ""
 
-#: src/Admin/Finder.php:117
+#: src/Admin/Finder.php:118
 msgid "allowlist whitelist ip cidr"
 msgstr ""
 
-#: src/Admin/Finder.php:118
+#: src/Admin/Finder.php:119
 #: src/Admin/Screens/FirewallScreen.php:442
 msgid "Keep log entries for"
 msgstr ""
 
-#: src/Admin/Finder.php:118
+#: src/Admin/Finder.php:119
 msgid "retention days delete"
 msgstr ""
 
-#: src/Admin/Finder.php:119
+#: src/Admin/Finder.php:120
+#: src/Admin/Screens/TweaksScreen.php:42
+msgid "Block XML-RPC"
+msgstr ""
+
+#: src/Admin/Finder.php:120
+msgid "xmlrpc.php pingback trackback jetpack hardening disable"
+msgstr ""
+
+#: src/Admin/Finder.php:121
+#: src/Admin/Screens/TweaksScreen.php:49
+msgid "Lock the file editor"
+msgstr ""
+
+#: src/Admin/Finder.php:121
+msgid "plugin theme code editor DISALLOW_FILE_EDIT hardening disable"
+msgstr ""
+
+#: src/Admin/Finder.php:122
+#: src/Admin/Screens/TweaksScreen.php:56
+msgid "Block application passwords"
+msgstr ""
+
+#: src/Admin/Finder.php:122
+msgid "rest api apps hardening disable"
+msgstr ""
+
+#: src/Admin/Finder.php:123
+#: src/Admin/Screens/TweaksScreen.php:66
+msgid "Hide user names"
+msgstr ""
+
+#: src/Admin/Finder.php:123
+msgid "user enumeration author username rest api sitemap hardening"
+msgstr ""
+
+#: src/Admin/Finder.php:124
+#: src/Admin/Screens/TweaksScreen.php:72
+msgid "Same message for every failed login"
+msgstr ""
+
+#: src/Admin/Finder.php:124
+msgid "login error username password hint hardening"
+msgstr ""
+
+#: src/Admin/Finder.php:125
+#: src/Admin/Screens/TweaksScreen.php:125
+msgid "PHP files in the uploads folder"
+msgstr ""
+
+#: src/Admin/Finder.php:125
+msgid "block php execution htaccess nginx hardening disable"
+msgstr ""
+
+#: src/Admin/Finder.php:126
 #: src/Admin/Screens/SettingsScreen.php:45
 msgid "Automatic scan"
 msgstr ""
 
-#: src/Admin/Finder.php:119
+#: src/Admin/Finder.php:126
 msgid "daily schedule cron"
 msgstr ""
 
-#: src/Admin/Finder.php:120
+#: src/Admin/Finder.php:127
 #: src/Admin/Screens/SettingsScreen.php:49
 msgid "Skip these paths"
 msgstr ""
 
-#: src/Admin/Finder.php:120
+#: src/Admin/Finder.php:127
 msgid "exclude ignore folder"
 msgstr ""
 
-#: src/Admin/Finder.php:121
+#: src/Admin/Finder.php:128
 #: src/Admin/Screens/SettingsScreen.php:58
 msgid "Largest file to check"
 msgstr ""
 
-#: src/Admin/Finder.php:121
+#: src/Admin/Finder.php:128
 msgid "maximum size limit mb"
 msgstr ""
 
-#: src/Admin/Finder.php:122
+#: src/Admin/Finder.php:129
 #: src/Admin/Screens/SettingsScreen.php:66
 msgid "Keep data after uninstalling"
 msgstr ""
 
-#: src/Admin/Finder.php:122
+#: src/Admin/Finder.php:129
 msgid "delete remove history"
 msgstr ""
 
-#: src/Admin/Finder.php:157
+#: src/Admin/Finder.php:164
 msgid "Firewall, Activity. None right now"
 msgstr ""
 
-#: src/Admin/Finder.php:160
+#: src/Admin/Finder.php:167
 msgid "Login lockouts"
 msgstr ""
 
 #. translators: %s: number of addresses.
-#: src/Admin/Finder.php:162
+#: src/Admin/Finder.php:169
 #, php-format
 msgid "Firewall, Activity. %s address right now"
 msgid_plural "Firewall, Activity. %s addresses right now"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Finder.php:163
+#: src/Admin/Finder.php:170
 msgid "locked out unlock"
 msgstr ""
 
-#: src/Admin/Finder.php:169
+#: src/Admin/Finder.php:176
 #: src/Admin/Screens/FirewallScreen.php:239
 msgid "Firewall log"
 msgstr ""
 
 #. translators: %s: number of requests.
-#: src/Admin/Finder.php:171
+#: src/Admin/Finder.php:178
 #, php-format
 msgid "Firewall, Activity. %s request"
 msgid_plural "Firewall, Activity. %s requests"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Finder.php:172
+#: src/Admin/Finder.php:179
 msgid "blocked requests attacks"
 msgstr ""
 
-#: src/Admin/Finder.php:178
+#: src/Admin/Finder.php:185
 #: src/Admin/Screens/BlocksScreen.php:76
 #: src/Admin/Screens/FirewallScreen.php:44
 msgid "Blocked addresses"
 msgstr ""
 
 #. translators: %s: number of addresses.
-#: src/Admin/Finder.php:180
+#: src/Admin/Finder.php:187
 #, php-format
 msgid "Firewall. %s address or range"
 msgid_plural "Firewall. %s addresses and ranges"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Finder.php:180
-#: src/Admin/Finder.php:189
+#: src/Admin/Finder.php:187
+#: src/Admin/Finder.php:196
 msgid "Firewall. None right now"
 msgstr ""
 
-#: src/Admin/Finder.php:181
+#: src/Admin/Finder.php:188
 msgid "ip block unblock ban blacklist blocklist cidr"
 msgstr ""
 
-#: src/Admin/Finder.php:187
+#: src/Admin/Finder.php:194
 #: src/Admin/Screens/ExceptionsScreen.php:29
 #: src/Admin/Screens/FirewallScreen.php:45
 msgid "Exceptions"
 msgstr ""
 
 #. translators: %s: number of exceptions.
-#: src/Admin/Finder.php:189
+#: src/Admin/Finder.php:196
 #, php-format
 msgid "Firewall. %s exception from the rules"
 msgid_plural "Firewall. %s exceptions from the rules"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Finder.php:190
+#: src/Admin/Finder.php:197
 msgid "false positive harmless request blocked by mistake whitelist rule"
 msgstr ""
 
-#: src/Admin/Finder.php:196
+#: src/Admin/Finder.php:203
 #: src/Admin/Screens/FirewallScreen.php:43
 #: src/Admin/Screens/TrafficScreen.php:31
 msgid "Live traffic"
 msgstr ""
 
-#: src/Admin/Finder.php:197
+#: src/Admin/Finder.php:204
 msgid "Firewall. Requests as they arrive"
 msgstr ""
 
-#: src/Admin/Finder.php:198
+#: src/Admin/Finder.php:205
 msgid "visitors realtime requests"
 msgstr ""
 
 #. translators: %s: date and time.
-#: src/Admin/Finder.php:222
+#: src/Admin/Finder.php:229
 #, php-format
 msgid "Locked out until %s"
 msgstr ""
 
 #. translators: %s: date and time.
-#: src/Admin/Finder.php:233
+#: src/Admin/Finder.php:240
 #, php-format
 msgid "Blocked until %s"
 msgstr ""
 
-#: src/Admin/Finder.php:233
+#: src/Admin/Finder.php:240
 msgid "Blocked permanently"
 msgstr ""
 
 #. translators: %s: number of requests.
-#: src/Admin/Finder.php:249
+#: src/Admin/Finder.php:256
 #, php-format
 msgid "Firewall, Activity. %s blocked request"
 msgid_plural "Firewall, Activity. %s blocked requests"
@@ -1211,18 +1323,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: file path.
-#: src/Admin/Finder.php:273
+#: src/Admin/Finder.php:280
 #, php-format
 msgid "Ignored, %s"
 msgstr ""
 
 #. translators: %s: folder.
-#: src/Admin/Finder.php:306
+#: src/Admin/Finder.php:313
 #, php-format
 msgid "File changes, %s"
 msgstr ""
 
-#: src/Admin/Finder.php:306
+#: src/Admin/Finder.php:313
 #: src/Admin/Screens/ChangesScreen.php:197
 msgid "Site root"
 msgstr ""
@@ -1624,6 +1736,7 @@ msgstr ""
 #: src/Admin/Screens/BlocksScreen.php:100
 #: src/Admin/Screens/FirewallScreen.php:209
 #: src/Admin/Screens/TrafficScreen.php:98
+#: src/Admin/Screens/TweaksScreen.php:127
 msgid "Blocked"
 msgstr ""
 
@@ -2480,13 +2593,14 @@ msgstr ""
 
 #: src/Admin/Screens/DashboardScreen.php:312
 #: src/Admin/Screens/EarlyScreen.php:34
-#: src/Admin/Ui.php:198
+#: src/Admin/Screens/TweaksScreen.php:98
+#: src/Admin/Ui.php:199
 msgid "On"
 msgstr ""
 
 #: src/Admin/Screens/DashboardScreen.php:312
 #: src/Admin/Screens/EarlyScreen.php:32
-#: src/Admin/Ui.php:199
+#: src/Admin/Ui.php:200
 msgid "Off"
 msgstr ""
 
@@ -2636,6 +2750,7 @@ msgid "Prepare"
 msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:84
+#: src/Admin/Screens/TweaksScreen.php:153
 msgid "Switch on"
 msgstr ""
 
@@ -2660,6 +2775,7 @@ msgid "Switch this off before you move the site to another folder or server."
 msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:111
+#: src/Admin/Screens/TweaksScreen.php:142
 msgid "Switch off"
 msgstr ""
 
@@ -2673,6 +2789,7 @@ msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:123
 #: src/Admin/Screens/FindingsScreen.php:264
+#: src/Admin/Screens/TweaksScreen.php:215
 msgid "Copy"
 msgstr ""
 
@@ -3807,6 +3924,164 @@ msgstr ""
 msgid "Pages that come from a cache never reach WordPress. Requests answered by a page cache or by Cloudflare’s cache are not listed under Live traffic, and TowerHound cannot block them. To shut an address out completely, block it at Cloudflare or in the server’s firewall as well."
 msgstr ""
 
+#: src/Admin/Screens/TweaksScreen.php:33
+msgid "Close parts of WordPress that attackers like and many sites do not need. TowerHound switches nothing on by itself, and you can switch everything off again."
+msgstr ""
+
+#. translators: 1: number of tweaks that are on, 2: number of all tweaks.
+#: src/Admin/Screens/TweaksScreen.php:35
+#, php-format
+msgid "%1$s of %2$s on"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:39
+msgid "Ways into WordPress"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:43
+msgid "Refuses every request to xmlrpc.php, an old interface for other programs. Attackers use it to try many passwords in one request and to send requests from your site to others (pingbacks)."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:44
+msgid "the Jetpack plugin, the WordPress mobile app, other programs that publish over XML-RPC, and pingbacks and trackbacks from other sites."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:45
+msgid "Jetpack is active on this site and needs XML-RPC."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:50
+msgid "Removes the plugin and theme file editor from WordPress. With a stolen administrator login it is the easiest way to put code into your site. Updates and installations go on working."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:51
+msgid "nothing on your site. To change code you need SFTP or the file manager of your host."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:52
+msgid "A line in wp-config.php does this already (DISALLOW_FILE_EDIT or DISALLOW_FILE_MODS). It can only be changed there."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:57
+msgid "WordPress lets users make extra passwords for other programs. They usually work without the second step of a two-factor login, and they stay valid when the normal password changes. This refuses them all and hides them in the profiles. They are not deleted and work again when you switch this off."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:58
+msgid "programs and services that log in with such a password, for example the WordPress mobile app, automation services and tools that manage several sites."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:63
+msgid "User names"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:67
+msgid "WordPress tells every visitor the user names of authors: in the REST API, in its sitemap, in embedded posts and at addresses such as /?author=1. This stops it for visitors who are not logged in. Names that your theme or another plugin shows stay visible, for example in links to author pages."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:68
+msgid "apps and separate front ends that read authors from the REST API without a login, author pages on sites with plain permalinks, and the listing of author pages in search engines."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:73
+msgid "Normally the login form says whether the user name does not exist or only the password is wrong. With this it always says the same. The form for a lost password still tells whether an account exists."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:74
+msgid "nothing, but somebody who mistypes the user name is not told so."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:98
+msgid "Not available"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:114
+msgid "Application passwords came with WordPress 5.6. This site has an older version."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:116
+msgid "Users of this site have made application passwords. Find out what uses them before you switch this on."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:129
+msgid "Not working"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:129
+msgid "Not blocked"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:131
+msgid "Not tested"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:133
+msgid "The uploads folder is for images and documents. When a plugin has a gap that lets an attacker upload a PHP file, the attacker runs it by opening its address. This makes the web server refuse such files."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:134
+msgid "the few plugins that put PHP files into the uploads folder and have visitors open them directly. Files that WordPress loads by itself are not affected."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:139
+msgid "Test again"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:150
+msgid "TowerHound writes the rules into the .htaccess file of the uploads folder and tests them. If they do not work or other files no longer open, it takes them back at once."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:158
+msgid "Test the server"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:171
+msgid "The rules of TowerHound are in the .htaccess file of the folder. It is not known whether they work, because the last test failed or something changed since then. Test it again."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:172
+msgid "It is not known yet whether your server runs PHP files in this folder."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:177
+#, php-format
+msgid "The rules of TowerHound are in the .htaccess file of the folder, but the server ignores them. Tested: %s."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:179
+#, php-format
+msgid "Your server runs PHP files in this folder. Tested: %s."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:183
+#, php-format
+msgid "The rules of TowerHound are in the .htaccess file of the folder, and the server follows them. Tested: %s. TowerHound tests this once a day."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:185
+#, php-format
+msgid "Your server does not run PHP files in this folder. This comes from its own configuration and can only be changed there. Tested: %s. TowerHound tests this once a day."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:204
+msgid "TowerHound cannot switch this on, because it has no rules for the software of your server. Ask your host to refuse PHP files in the uploads folder. Then test it here."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:210
+msgid "Your server is Nginx, which TowerHound cannot change. Add this line to the configuration of your site, or ask your host to do so. It has to be above the location block that hands PHP files to PHP-FPM, because Nginx uses the first one that matches. Then reload Nginx and test it here."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:211
+msgid "You can add these lines to the .htaccess file of the uploads folder yourself, or ask your host to do so. Then test it here."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:213
+msgid "Rules for the server"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:215
+msgid "the rules"
+msgstr ""
+
 #: src/Admin/Screens/VulnerabilitiesScreen.php:58
 msgid "Ignored vulnerabilities"
 msgstr ""
@@ -3961,45 +4236,49 @@ msgstr ""
 msgid "Terms"
 msgstr ""
 
-#: src/Admin/Ui.php:281
+#: src/Admin/Ui.php:256
+msgid "What can break:"
+msgstr ""
+
+#: src/Admin/Ui.php:299
 msgid "Connect this site to scan"
 msgstr ""
 
-#: src/Admin/Ui.php:294
+#: src/Admin/Ui.php:312
 msgid "You have unsaved changes"
 msgstr ""
 
-#: src/Admin/Ui.php:294
+#: src/Admin/Ui.php:312
 msgid "No unsaved changes"
 msgstr ""
 
-#: src/Admin/Ui.php:295
+#: src/Admin/Ui.php:313
 msgid "Save settings"
 msgstr ""
 
 #. translators: 1: number of blocked requests, 2: highest number in one hour.
-#: src/Admin/Ui.php:309
+#: src/Admin/Ui.php:327
 msgid "No blocked requests in the last 24 hours"
 msgstr ""
 
-#: src/Admin/Ui.php:309
+#: src/Admin/Ui.php:327
 #, php-format
 msgid "Blocked requests per hour over the last 24 hours, %1$s in total, at most %2$s in one hour"
 msgstr ""
 
 #. translators: 1: hour of the day, 2: number of requests.
-#: src/Admin/Ui.php:314
+#: src/Admin/Ui.php:332
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
 #. translators: %s: hour of the day, e.g. "3 pm".
-#: src/Admin/Ui.php:319
+#: src/Admin/Ui.php:337
 #, php-format
 msgid "%s yesterday"
 msgstr ""
 
-#: src/Admin/Ui.php:320
+#: src/Admin/Ui.php:338
 msgid "Now"
 msgstr ""
 
@@ -4081,6 +4360,14 @@ msgstr ""
 
 #: src/Scanner/ScanRunner.php:912
 msgid "Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files."
+msgstr ""
+
+#: src/Tweaks/Tweaks.php:144
+msgid "You have to log in to see the users of this site."
+msgstr ""
+
+#: src/Tweaks/Tweaks.php:181
+msgid "<strong>Error:</strong> The user name, the email address or the password is not correct."
 msgstr ""
 
 #: src/Update/Updater.php:145

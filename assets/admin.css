@@ -1828,6 +1828,12 @@
 	min-width: 0;
 }
 
+.towerhound-admin .th-row-help {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
 .towerhound-admin .th-row-title {
 	font-size: 15px;
 	font-weight: 600;
@@ -2225,6 +2231,17 @@
 /* ---- Narrow screens ---- */
 
 @media (max-width: 1180px) {
+	.towerhound-admin .th-tabs {
+		margin: 0 -16px;
+		padding: 0 16px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.towerhound-admin .th-app .th-tabs a {
+		padding: 0 12px;
+	}
+
 	.towerhound-admin .th-col-8,
 	.towerhound-admin .th-col-7,
 	.towerhound-admin .th-col-5,
@@ -2248,17 +2265,6 @@
 		order: 3;
 	}
 
-	.towerhound-admin .th-tabs {
-		margin: 0 -16px;
-		padding: 0 16px;
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	.towerhound-admin .th-app .th-tabs a {
-		padding: 0 12px;
-	}
-
 	.towerhound-admin .th-col-4 {
 		grid-column: 1 / -1;
 	}
@@ -2267,6 +2273,10 @@
 		flex-direction: column;
 		align-items: stretch;
 		gap: 14px;
+	}
+
+	.towerhound-admin .th-page-head > .th-pill {
+		align-self: flex-start;
 	}
 
 	.towerhound-admin .th-row {

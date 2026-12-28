@@ -62,6 +62,7 @@ final class AdminPage {
 			'findings'  => array( __( 'Scan results', 'towerhound' ), 'search' ),
 			'changes'   => array( __( 'File changes', 'towerhound' ), 'file' ),
 			'firewall'  => array( __( 'Firewall', 'towerhound' ), 'wall' ),
+			'tweaks'    => array( __( 'Security tweaks', 'towerhound' ), 'shield' ),
 			'settings'  => array( __( 'Settings', 'towerhound' ), 'gear' ),
 		);
 	}
@@ -336,6 +337,9 @@ final class AdminPage {
 			case 'firewall':
 				Screens\FirewallScreen::render();
 				break;
+			case 'tweaks':
+				Screens\TweaksScreen::render();
+				break;
 			case 'settings':
 				Screens\SettingsScreen::render();
 				break;
@@ -415,6 +419,7 @@ final class AdminPage {
 		$code     = self::arg( 'th_notice' );
 		if ( isset( $messages[ $code ] ) ) {
 			list( $tone, $text ) = $messages[ $code ];
+			$tone                = 'ok' === $tone ? 'ok' : 'error';
 			echo '<div class="th-flash th-flash-' . esc_attr( $tone ) . '" role="' . ( 'error' === $tone ? 'alert' : 'status' ) . '">';
 			Ui::icon( 'error' === $tone ? 'medium' : 'ok', 18 );
 			echo '<p>' . esc_html( $text ) . '</p></div>';

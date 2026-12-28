@@ -18,6 +18,9 @@ require_once __DIR__ . '/src/autoload.php';
 // The web server must not run anything of this plugin any more.
 \TowerHound\Early\Setup::uninstall();
 
+// The rules for the uploads folder go as well. The other security tweaks changed nothing that stays.
+\TowerHound\Tweaks\Uploads::remove();
+
 $towerhound_settings = get_option( 'towerhound_settings', array() );
 
 wp_clear_scheduled_hook( 'towerhound_daily' );
