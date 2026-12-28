@@ -87,6 +87,17 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 			$this->store[ $m[2] ] = array( 'name' => $m[2], 'value' => (string) ( $this->store[ $m[2] ]['value'] + 1 ), 'expires_at' => (int) $m[1] );
 			return 1;
 		}
+		if ( preg_match( "/^UPDATE wp_th_store SET value = value \+ (\d+) WHERE name = '(\w+)'$/", $sql, $m ) ) {
+			if ( ! isset( $this->store[ $m[2] ] ) ) {
+				return 0;
+			}
+			$this->store[ $m[2] ]['value'] += $m[1];
+			return 1;
+		}
+		if ( preg_match( "/^INSERT IGNORE INTO wp_th_store .*VALUES \('(\w+)', '(\d+)', (\d+)\)$/", $sql, $m ) ) {
+			$this->store += array( $m[1] => array( 'name' => $m[1], 'value' => $m[2], 'expires_at' => (int) $m[3] ) );
+			return 1;
+		}
 		if ( preg_match( "/^INSERT IGNORE INTO wp_options .*VALUES \('([^']+)', '([^']+)'/", $sql, $m ) ) {
 			if ( isset( $this->locks[ $m[1] ] ) ) {
 				return 0;
@@ -110,7 +121,15 @@ class TowerHound_Table_Database extends TowerHound_Counting_Database {
 		}
 		return 0;
 	}
+	public function esc_like( $text ) {
+		return $text;
+	}
 	public function get_var( $sql ) {
+		if ( preg_match( "/^SELECT SUM\(value \+ 0\) FROM wp_th_store WHERE name LIKE '(\w+)%' AND expires_at > (\d+)$/", $sql, $m ) ) {
+			return array_sum( array_map( function ( $row ) use ( $m ) {
+				return 0 === strpos( $row['name'], $m[1] ) && $row['expires_at'] > $m[2] ? $row['value'] : 0;
+			}, $this->store ) );
+		}
 		if ( preg_match( "/^SELECT value FROM wp_th_store WHERE name = '(\w+)' AND \(expires_at = 0 OR expires_at > (\d+)\)$/", $sql, $m ) ) {
 			$row = isset( $this->store[ $m[1] ] ) ? $this->store[ $m[1] ] : null;
 			return $row && ( ! $row['expires_at'] || $row['expires_at'] > $m[2] ) ? $row['value'] : null;

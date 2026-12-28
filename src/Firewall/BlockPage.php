@@ -23,6 +23,7 @@ final class BlockPage {
 	const ICONS = array(
 		'attack'  => '<path d="M12 3l8 3v6c0 4.6-3.3 7.8-8 9-4.7-1.2-8-4.4-8-9V6z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
 		'address' => '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
+		'listed'  => '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
 		'rate'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 	);
 
@@ -46,8 +47,8 @@ final class BlockPage {
 	/**
 	 * The texts in English. They are used whenever the request is refused before WordPress can translate.
 	 *
-	 * @param string $why "attack" when the request looks like one, "address" when its address is blocked, "rate" when there
-	 *                    were too many requests.
+	 * @param string $why "attack" when the request looks like one, "address" when its address is blocked, "listed" when it is
+	 *                    on the list of TowerHound, "rate" when there were too many requests.
 	 * @return string[]
 	 */
 	public static function texts( $why ) {
@@ -59,6 +60,10 @@ final class BlockPage {
 			'address' => array(
 				'title'  => 'Access blocked',
 				'reason' => 'Your address was blocked by the administrator of this site.',
+			),
+			'listed'  => array(
+				'title'  => 'Access blocked',
+				'reason' => 'Your address is on a list of addresses that attacked websites. Someone else may have used it before you.',
 			),
 			'rate'    => array(
 				'title'  => 'Too many requests',
@@ -91,6 +96,10 @@ final class BlockPage {
 			'address' => array(
 				'title'  => __( 'Access blocked', 'towerhound' ),
 				'reason' => __( 'Your address was blocked by the administrator of this site.', 'towerhound' ),
+			),
+			'listed'  => array(
+				'title'  => __( 'Access blocked', 'towerhound' ),
+				'reason' => __( 'Your address is on a list of addresses that attacked websites. Someone else may have used it before you.', 'towerhound' ),
 			),
 			'rate'    => array(
 				'title'  => __( 'Too many requests', 'towerhound' ),

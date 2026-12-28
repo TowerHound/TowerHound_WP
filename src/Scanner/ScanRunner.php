@@ -10,6 +10,7 @@ namespace TowerHound\Scanner;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\Sync;
 use TowerHound\Early\Setup;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Rules\Package;
 use TowerHound\Rules\RuleStore;
@@ -503,7 +504,7 @@ final class ScanRunner {
 
 		$entries  = array_values( array_diff( $entries, array( '.', '..' ) ) );
 		$excluded = (array) Settings::get( 'scan_exclude' );
-		$own      = array_merge( RuleStore::paths(), KnownList::paths(), Setup::paths() );
+		$own      = array_merge( RuleStore::paths(), KnownList::paths(), IpList::paths(), Setup::paths() );
 		$files    = array();
 
 		// When a directory is resumed, subdirectories before "queued_upto" are already in the queue.

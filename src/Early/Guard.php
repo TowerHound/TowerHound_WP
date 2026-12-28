@@ -11,6 +11,7 @@ use TowerHound\Firewall\BlockPage;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Inspection;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Request;
 use TowerHound\Firewall\Rules;
 use TowerHound\Support\Ip;
@@ -116,6 +117,13 @@ final class Guard {
 			Spool::add( dirname( $file ), Spool::ONCE, $request->entry( $ip, 'ip.blocked', 'address', '', $range ) );
 			self::refuse( 'address' );
 		}
+		// A copy that an older version of the plugin wrote does not have the list.
+		if ( ! empty( $data['ip_list'] ) && Snapshot::ADMIN !== $pass && IpList::has( $data['ip_list'], $ip ) && ! Ip::in_ranges( $ip, $data['own'] ) ) {
+			Spool::add( dirname( $file ), $data['log_only'] ? Spool::ONCE_LOG_ONLY : Spool::ONCE, $request->entry( $ip, 'ip.listed', 'list', '', '' ) );
+			if ( ! $data['log_only'] ) {
+				self::refuse( 'listed' );
+			}
+		}
 		if ( ! $data['inspect'] || '' !== $pass ) {
 			return;
 		}
@@ -149,7 +157,7 @@ final class Guard {
 	 * Sends the block response and ends the request. The page is that of Firewall\Firewall, without the name of the site,
 	 * which only the database has.
 	 *
-	 * @param string $why "attack" or "address".
+	 * @param string $why "attack", "address" or "listed".
 	 */
 	private static function refuse( $why ) {
 		if ( ! headers_sent() ) {

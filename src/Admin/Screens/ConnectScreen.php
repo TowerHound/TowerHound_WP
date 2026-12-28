@@ -193,6 +193,7 @@ final class ConnectScreen {
 					__( 'For each finding: path, rule, type, severity, line number, status, and when it was first and last seen', 'towerhound' ),
 					__( 'Size, time of change and checksum of the file, and whether an original exists', 'towerhound' ),
 					__( 'Results of what you start in the panel', 'towerhound' ),
+					__( 'If you use the list of known bad addresses: once a day which list the site has, to get a newer one. No addresses of visitors', 'towerhound' ),
 				),
 			),
 			array(
@@ -358,7 +359,7 @@ final class ConnectScreen {
 	 * @param string $url  Address.
 	 * @param string $text Text.
 	 */
-	private static function link( $css, $url, $text ) {
+	public static function link( $css, $url, $text ) {
 		echo '<a class="' . esc_attr( $css ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $text ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'towerhound' ) . '</span></a>';
 	}
 }

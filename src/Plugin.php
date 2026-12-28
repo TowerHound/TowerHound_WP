@@ -10,12 +10,14 @@ namespace TowerHound;
 use TowerHound\Admin\AdminPage;
 use TowerHound\Cli\Command;
 use TowerHound\Connect\Commands;
+use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\KnownUpdates;
 use TowerHound\Connect\PanelTraffic;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Connect\Sync;
 use TowerHound\Connect\Wake;
 use TowerHound\Early\Setup;
+use TowerHound\Firewall\AdminCookie;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Firewall;
 use TowerHound\Firewall\Log;
@@ -56,6 +58,9 @@ final class Plugin {
 		$boot = Settings::boot();
 		Traffic::register();
 		Firewall::register( $boot['firewall'], $boot['rate_limit'] > 0 );
+		if ( $boot['ip_list'] ) {
+			AdminCookie::register();
+		}
 		Setup::register();
 		if ( $boot['login'] ) {
 			LoginGuard::register();
@@ -134,6 +139,7 @@ final class Plugin {
 
 		RuleUpdates::run();
 		KnownUpdates::run();
+		IpUpdates::run();
 		Warnings::refresh();
 		if ( 'daily' === Settings::get( 'scan_schedule' ) ) {
 			ScanRunner::start( 'scheduled' );

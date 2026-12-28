@@ -38,6 +38,7 @@ delete_option( 'towerhound_firewall_rules' );
 \TowerHound\Rules\RuleStore::destroy();
 delete_option( 'towerhound_vulnerabilities' );
 \TowerHound\Vulnerabilities\KnownList::destroy();
+\TowerHound\Firewall\IpList::destroy();
 
 if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_data_on_uninstall'] ) ) {
 	return;

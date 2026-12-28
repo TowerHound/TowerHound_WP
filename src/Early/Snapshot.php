@@ -9,6 +9,7 @@ namespace TowerHound\Early;
 
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Repair\SafeFile;
 use TowerHound\Support\Cloudflare;
@@ -146,7 +147,7 @@ final class Snapshot {
 	 * @return string[]
 	 */
 	private static function sources() {
-		return array( Settings::OPTION, Blocks::OPTION, Exceptions::OPTION, RuleSet::OPTION, Cloudflare::OPTION, Passes::OPTION );
+		return array( Settings::OPTION, Blocks::OPTION, Exceptions::OPTION, IpList::OPTION, RuleSet::OPTION, Cloudflare::OPTION, Passes::OPTION );
 	}
 
 	/**
@@ -240,6 +241,8 @@ final class Snapshot {
 			'network'    => Ip::network(),
 			'allowed'    => array_values( (array) Settings::get( 'allowlist_ips' ) ),
 			'blocks'     => Blocks::active(),
+			'ip_list'    => IpList::file_in_use(),
+			'own'        => Ip::own(),
 			'exceptions' => array_values( Exceptions::all() ),
 			'cookie'     => defined( 'LOGGED_IN_COOKIE' ) ? LOGGED_IN_COOKIE : '',
 			'passes'     => Passes::active(),

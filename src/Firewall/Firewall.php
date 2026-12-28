@@ -14,17 +14,17 @@ use TowerHound\Support\Settings;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Refuses blocked addresses and addresses that send too many requests, inspects the other requests and blocks the ones
+ * Refuses blocked addresses, known bad ones and those that send too many requests, inspects the other requests and blocks the ones
  * that carry known attack patterns.
  *
  * Runs at the very start of "plugins_loaded", before other plugins act on the request. Nothing is read from the
  * database for a clean request: the blocked addresses, the rules and the source of the visitor's address are autoloaded options,
  * and settings, exceptions, the allowlist and the current user are only looked up after a block or a rule matched. The
- * request limit is off by default. When it is on, a site without a persistent object cache counts in the database.
+ * list of known bad addresses is a file of which a few bytes are read; it is off by default, and so is the request limit. When that is on, a site without a persistent object cache counts in the database.
  * Logged-in users who may post unfiltered HTML (administrators, editors) are never blocked, because their normal work
  * (custom HTML, code snippets) looks like the payloads these rules detect.
  *
- * In log only mode a request that matches a rule or is over the limit is logged and let through. Blocked addresses are refused all the same.
+ * In log only mode a request that matches a rule, is over the limit or comes from a known bad address is logged and let through. Blocked addresses are refused all the same.
  * A rule can also be one that only records. That does not keep the others from blocking the same request.
  *
  * What is compared and what is kept of a request is up to Request.
@@ -62,12 +62,36 @@ final class Firewall {
 		$boot  = Settings::boot();
 		$ip    = Ip::client( $boot['ip_source'] );
 		$range = Blocks::find( $ip );
-		if ( '' === $range || self::is_exempt( $ip, 'manage_options' ) ) {
+		if ( '' === $range ) {
+			if ( $boot['ip_list'] ) {
+				self::check_list( $ip );
+			}
+			return;
+		}
+		if ( self::is_exempt( $ip, 'manage_options' ) ) {
 			return;
 		}
 		// One entry per minute shows that the address is still trying. A flood must not push everything else out.
 		Log::add_once( self::request()->entry( $ip, 'ip.blocked', 'address', '', $range ), MINUTE_IN_SECONDS );
 		self::block( 'address' );
+	}
+
+	/**
+	 * Ends the request if its address is on the list of TowerHound. The site itself, always allowed addresses, logged-in
+	 * administrators and browsers in which one was logged in get through. That is only looked up for an address on the list.
+	 *
+	 * @param string $ip Client IP.
+	 */
+	private static function check_list( $ip ) {
+		if ( ! IpList::has( IpList::file(), $ip ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, 'manage_options' ) || AdminCookie::is_there() ) {
+			return;
+		}
+		$log_only = (bool) Settings::get( 'firewall_log_only' );
+		Log::add_once( self::request()->entry( $ip, 'ip.listed', 'list', '', '' ), HOUR_IN_SECONDS, $log_only ? Log::LOG_ONLY : Log::REFUSED );
+		if ( ! $log_only ) {
+			IpList::count();
+			self::block( 'listed' );
+		}
 	}
 
 	/**
@@ -174,8 +198,8 @@ final class Firewall {
 	/**
 	 * Sends the block response and ends the request.
 	 *
-	 * @param string $why  "attack" when the request looks like one, "address" when its address is blocked, "rate" when there
-	 *                     were too many requests.
+	 * @param string $why  "attack" when the request looks like one, "address" when its address is blocked, "listed" when it is
+	 *                     on the list of TowerHound, "rate" when there were too many requests.
 	 * @param int    $wait Seconds after which to try again, 0 for never.
 	 */
 	private static function block( $why, $wait = 0 ) {

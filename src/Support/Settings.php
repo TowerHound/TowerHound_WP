@@ -51,6 +51,7 @@ final class Settings {
 			'scan_max_file_mb'       => 2,
 			'firewall_enabled'       => true,
 			'firewall_log_only'      => false,
+			'ip_list_enabled'        => false,
 			'rate_limit_enabled'     => false,
 			'rate_limit_requests'    => 240,
 			'rate_limit_minutes'     => 5,
@@ -141,12 +142,21 @@ final class Settings {
 	}
 
 	/**
-	 * Whether the request firewall or the request limit runs, but lets through what it would block.
+	 * Whether addresses on the list of TowerHound are refused: switched on and not disabled in wp-config.php.
+	 *
+	 * @return bool
+	 */
+	public static function ip_list_active() {
+		return self::get( 'ip_list_enabled' ) && ! ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL );
+	}
+
+	/**
+	 * Whether the request firewall, the list of known bad addresses or the request limit runs, but lets through what it would block.
 	 *
 	 * @return bool
 	 */
 	public static function firewall_log_only() {
-		return ( self::firewall_active() || self::rate_limit_active() ) && self::get( 'firewall_log_only' );
+		return ( self::firewall_active() || self::ip_list_active() || self::rate_limit_active() ) && self::get( 'firewall_log_only' );
 	}
 
 	/**
@@ -161,7 +171,7 @@ final class Settings {
 	/**
 	 * Flags read on every request (autoloaded).
 	 *
-	 * @return array {firewall, login, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes}
+	 * @return array {firewall, login, ip_list, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes}
 	 */
 	public static function boot() {
 		$boot = get_option( self::BOOT_OPTION, array() );
@@ -169,6 +179,7 @@ final class Settings {
 			array(
 				'firewall'     => true,
 				'login'        => true,
+				'ip_list'      => false,
 				'ip_source'    => 'remote_addr',
 				'rate_limit'   => 0,
 				'rate_minutes' => 0,
@@ -185,6 +196,7 @@ final class Settings {
 		$boot = array(
 			'firewall'     => (bool) $all['firewall_enabled'],
 			'login'        => (bool) $all['login_guard_enabled'],
+			'ip_list'      => (bool) $all['ip_list_enabled'],
 			'ip_source'    => (string) $all['ip_source'],
 			'rate_limit'   => $all['rate_limit_enabled'] ? (int) $all['rate_limit_requests'] : 0,
 			'rate_minutes' => (int) $all['rate_limit_minutes'],
@@ -226,6 +238,7 @@ final class Settings {
 
 				case 'firewall_enabled':
 				case 'firewall_log_only':
+				case 'ip_list_enabled':
 				case 'rate_limit_enabled':
 				case 'login_guard_enabled':
 				case 'keep_data_on_uninstall':

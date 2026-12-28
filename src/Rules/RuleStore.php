@@ -84,7 +84,7 @@ final class RuleStore {
 		}
 		self::$current = $package;
 		self::$paths   = null;
-		return self::remember( $package['version'] ) ? '' : 'not_stored';
+		return Store::raise( self::HIGHEST, $package['version'] ) ? '' : 'not_stored';
 	}
 
 	/**
@@ -158,22 +158,6 @@ final class RuleStore {
 	 */
 	public static function highest() {
 		return (int) Store::get( self::HIGHEST );
-	}
-
-	/**
-	 * Raises the highest version. It never goes down, whatever other requests do at the same moment.
-	 *
-	 * @param int $version Version.
-	 * @return bool
-	 */
-	private static function remember( $version ) {
-		for ( $try = 0; $try < 5; $try++ ) {
-			$stored = Store::get( self::HIGHEST );
-			if ( (int) $stored >= $version || Store::swap( self::HIGHEST, $stored, (string) $version ) ) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**

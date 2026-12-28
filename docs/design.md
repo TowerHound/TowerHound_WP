@@ -101,6 +101,7 @@ sites and delayed vulnerability data for free ones; none of the three exists.
 |---|---|---|
 | Integrity, signature scan, vulnerability check, hardening checks, login protection, quarantine | ✅ | ✅ |
 | New malware signatures and firewall rules | 30 days after release | at once |
+| List of known bad addresses (since 0.17.0) | — | ✅ |
 | Vulnerability data | same list (§5.1) | same list |
 | Scan frequency | daily, and on demand | daily, and on demand |
 | TowerHound panel: key, site list, number of findings | ✅ | ✅ |

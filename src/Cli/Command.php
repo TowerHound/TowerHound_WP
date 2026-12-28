@@ -8,14 +8,17 @@
 namespace TowerHound\Cli;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\KnownUpdates;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Early\Setup;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
+use TowerHound\Support\Settings;
 use TowerHound\Vulnerabilities\KnownList;
 use TowerHound\Vulnerabilities\Warnings;
 
@@ -97,6 +100,12 @@ final class Command {
 		);
 		foreach ( RuleSet::weakened() as $id => $state ) {
 			\WP_CLI::log( sprintf( '  %s: %s', $id, $weakened[ $state ] ) );
+		}
+		if ( Settings::get( 'ip_list_enabled' ) ) {
+			$head  = IpList::head();
+			$state = IpUpdates::state();
+			$text  = $head ? sprintf( 'list %d of %s UTC with %d entries%s, %d requests refused in the last %d days', $head['version'], gmdate( 'Y-m-d H:i:s', $head['issued_at'] ), $head['ipv4'] + $head['ipv6'], IpList::is_recent( $head ) ? '' : ', too old to be used', IpList::counted(), IpList::DAYS ) : 'no list yet';
+			\WP_CLI::log( sprintf( 'Known bad addresses: %s%s%s.', $text, $state['included'] ? '' : ', not part of the plan', '' === $state['problem'] ? '' : ', last update failed (' . $state['problem'] . ')' ) );
 		}
 		Warnings::refresh();
 		$head    = KnownList::head();

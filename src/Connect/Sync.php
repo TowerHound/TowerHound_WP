@@ -93,6 +93,7 @@ final class Sync {
 		$complete   = false;
 		$hint       = null;
 		$known      = null;
+		$ip_list    = null;
 		try {
 			for ( $round = 0; $round < self::MAX_ROUNDS; $round++ ) {
 				$answer = self::exchange( $complete );
@@ -102,6 +103,7 @@ final class Sync {
 				$is_reached = true;
 				$hint       = $answer['rules'];
 				$known      = $answer['vulnerabilities'];
+				$ip_list    = $answer['ip_list'];
 				foreach ( $answer['commands'] as $envelope ) {
 					Commands::handle( $envelope );
 					if ( ! $lock->renew() ) {
@@ -119,6 +121,7 @@ final class Sync {
 			if ( $is_reached && $lock->renew() ) {
 				RuleUpdates::run( $hint );
 				KnownUpdates::run( $known );
+				IpUpdates::run( $ip_list );
 			}
 		} finally {
 			$lock->release();
@@ -131,8 +134,8 @@ final class Sync {
 	 * Sends the report, in several requests when there are many findings.
 	 *
 	 * @param bool $complete Whether TowerHound asked for the complete list of findings.
-	 * @return array|null {commands, snapshot_wanted, has_new_plan, rules, vulnerabilities}, or null when a request did not work or the site is
-	 *                    not at its registered address.
+	 * @return array|null {commands, snapshot_wanted, has_new_plan, rules, vulnerabilities, ip_list}, or null when a request did not
+	 *                    work or the site is not at its registered address.
 	 */
 	private static function exchange( $complete ) {
 		$state  = Connection::fresh();
@@ -152,6 +155,7 @@ final class Sync {
 			'has_new_plan'    => false,
 			'rules'           => null, // Newest signature package for this site.
 			'vulnerabilities' => null, // Newest list of known vulnerabilities.
+			'ip_list'         => null, // Newest list of known bad addresses.
 		);
 		$base     = Report::base( $url );
 		$snapshot = bin2hex( random_bytes( 16 ) );
@@ -206,6 +210,7 @@ final class Sync {
 			}
 			$result['rules']           = isset( $data['rules'] ) ? $data['rules'] : null;
 			$result['vulnerabilities'] = isset( $data['vulnerabilities'] ) ? $data['vulnerabilities'] : null;
+			$result['ip_list']         = isset( $data['ip_list'] ) ? $data['ip_list'] : null;
 			$result['snapshot_wanted'] = ! empty( $data['findings']['snapshot_wanted'] );
 			$result['has_new_plan']    = ! empty( $changes['findings'] ) && ! $with_findings;
 			if ( $with_findings && empty( $changes['findings'] ) ) {

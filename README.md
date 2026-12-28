@@ -222,11 +222,23 @@ repair a site. It never overwrites a file that changed since. The owner of a res
 The protocol belongs to the service. `tests/fixtures/site-protocol.json` has its signature vectors. To try the plugin
 with another server, change the constants in `src/Connect/Trust.php`; there is no setting for them on purpose.
 
+### Known bad addresses
+
+`Connect\IpUpdates` asks `GET /ip-list` once a day while the setting `ip_list_enabled` is on, and earlier when the answer to a report names a
+newer list. `Firewall\IpList` checks size, key ID (`Trust::RULE_KEYS`), signature (with a prefix of its own), format and version, in
+this order, and writes the unpacked list to `uploads/towerhound/addresses-<random>/addresses.bin` in one step: a line of JSON, then sorted ranges
+in binary. An answer that says there is no list, or none for the plan, is not signed and therefore changes nothing. A list is used for 30 days.
+
+A request opens the file and halves its way to the address. That is a dozen reads of a few bytes for thousands of entries, and no
+query. Only for an address on the list the site itself, the allowlist, the current user and `AdminCookie` are looked up. The cookie lets
+the browser of an administrator past this list and past nothing else. Refused requests are counted per day in `th_store`
+(`ip_listed_<day>`) and logged once an hour for each address, with the category `list`.
+
 ### What a visitor request costs
 
 Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
 `towerhound_boot` (switches and the source of the visitor's address), `towerhound_blocks` (at most 1,000 blocked
-addresses and ranges), `towerhound_firewall_rules` (rules of the last package, empty for the built-in ones), `towerhound_early` (whether the firewall runs before WordPress), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
+addresses and ranges), `towerhound_firewall_rules` (rules of the last package, empty for the built-in ones), `towerhound_early` (whether the firewall runs before WordPress), `towerhound_ip_list_dir` (name of the directory of the list, only asked for while the list is on), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
 screen in WordPress and for the one in the panel). They always exist, because
 WordPress asks the database for options it does not know. A clean request therefore causes no additional query;
 `tests/unit/BlocksTest.php` checks this, also with a full list. Settings, the allowlist and the current user are looked
@@ -295,7 +307,7 @@ and target (path, `rest_route`, `action` and the like), and at most 10 times a m
 A top-level field with the name of a secret (`Rules::is_secret()`) is not looked at. Below another field such a value is compared, because
 whoever sends the request chooses the names, but what it holds is not logged.
 
-In log only mode (`firewall_log_only`) a match, or a request over the limit, is logged with `log_only = 1` and let through. Blocked addresses are
+In log only mode (`firewall_log_only`) a match, a request over the limit or from a known bad address is logged with `log_only = 1` and let through. Blocked addresses are
 checked before that and stay in force.
 
 An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
@@ -371,6 +383,7 @@ login guard, and the request limit), `towerhound_db_version`, `towerhound_vault`
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
 `towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
 `towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),
+`towerhound_ip_list_dir` (autoloaded, name of the directory of the list of known bad addresses),
 `towerhound_exceptions` (not autoloaded, read only after a rule matched),
 `towerhound_early` (autoloaded, state of the firewall that runs before WordPress), `towerhound_early_dir` (name of its directory),
 `towerhound_early_passes` (checksums of logins that it does not check), `towerhound_early_left` (when the loader may be deleted). Firewall

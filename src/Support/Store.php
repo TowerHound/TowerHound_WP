@@ -105,6 +105,52 @@ final class Store {
 	}
 
 	/**
+	 * Adds to a counter without a limit.
+	 *
+	 * @param string $name       Name.
+	 * @param int    $by         Number to add.
+	 * @param int    $expires_at Unix time at which the counter is deleted.
+	 */
+	public static function increase( $name, $by, $expires_at ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'store' ) );
+		if ( ! $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET value = value + %d WHERE name = %s", $by, $name ) ) ) {
+			// Once a day for a daily counter. Of two requests at the same moment one may not be counted.
+			self::prune();
+			$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$table} (name, value, expires_at) VALUES (%s, %s, %d)", $name, (string) $by, $expires_at ) );
+		}
+	}
+
+	/**
+	 * Sum of the counters whose names start with a text.
+	 *
+	 * @param string $start Start of the names.
+	 * @return int
+	 */
+	public static function sum( $start ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'store' ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT SUM(value + 0) FROM {$table} WHERE name LIKE %s AND expires_at > %d", $wpdb->esc_like( $start ) . '%', time() ) );
+	}
+
+	/**
+	 * Raises a number. It never goes down, whatever other requests do at the same moment.
+	 *
+	 * @param string $name   Name.
+	 * @param int    $number Number.
+	 * @return bool Whether the stored one is at least as high now.
+	 */
+	public static function raise( $name, $number ) {
+		for ( $try = 0; $try < 5; $try++ ) {
+			$stored = self::get( $name );
+			if ( (int) $stored >= $number || self::swap( $name, $stored, (string) $number ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Deletes what expired.
 	 */
 	private static function prune() {

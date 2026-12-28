@@ -33,14 +33,23 @@ final class PrivateDir {
 	private $prefix;
 
 	/**
+	 * Whether every request needs the option.
+	 *
+	 * @var bool
+	 */
+	private $autoload;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string $option Option with the name of the directory.
-	 * @param string $prefix Start of the name; lower case letters.
+	 * @param string $option   Option with the name of the directory.
+	 * @param string $prefix   Start of the name; lower case letters.
+	 * @param bool   $autoload Whether every request needs the option.
 	 */
-	public function __construct( $option, $prefix ) {
-		$this->option = $option;
-		$this->prefix = $prefix;
+	public function __construct( $option, $prefix, $autoload = false ) {
+		$this->option   = $option;
+		$this->prefix   = $prefix;
+		$this->autoload = $autoload;
 	}
 
 	/**
@@ -56,7 +65,7 @@ final class PrivateDir {
 				return '';
 			}
 			$name = $this->prefix . '-' . bin2hex( random_bytes( 16 ) );
-			update_option( $this->option, $name, false );
+			update_option( $this->option, $name, $this->autoload );
 		}
 		$uploads = wp_upload_dir( null, false );
 		$parent  = untrailingslashit( wp_normalize_path( $uploads['basedir'] ) ) . '/towerhound';

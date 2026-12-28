@@ -7,6 +7,7 @@
 
 namespace TowerHound\Early;
 
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Request;
 
@@ -25,11 +26,12 @@ defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 final class Spool {
 
 	/** What happened to a request, and the numbers in the files. */
-	const REFUSED   = 0;
-	const LOG_ONLY  = 1;
-	const RECORDED  = 2;
-	const UNCHECKED = 3;
-	const ONCE      = 4;
+	const REFUSED       = 0;
+	const LOG_ONLY      = 1;
+	const RECORDED      = 2;
+	const UNCHECKED     = 3;
+	const ONCE          = 4;
+	const ONCE_LOG_ONLY = 5;
 
 	/** Names of the files, without what is added to a full one or to one that is being read. */
 	const ATTACKS = 'attacks.txt';
@@ -143,17 +145,26 @@ final class Spool {
 		if ( ! $entries ) {
 			return;
 		}
+		$listed = array(); // Start of a day => refused requests.
 		global $wpdb;
 		$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- writing a thousand entries one by one takes seconds.
 		foreach ( $entries as $item ) {
 			list( $time, $what, $entry ) = $item;
-			if ( self::ONCE === $what ) {
-				Log::add_once( $entry, MINUTE_IN_SECONDS, Log::REFUSED, $time );
+			if ( $what >= self::ONCE ) {
+				$is_listed = 'list' === $entry['category'];
+				Log::add_once( $entry, $is_listed ? HOUR_IN_SECONDS : MINUTE_IN_SECONDS, self::ONCE === $what ? Log::REFUSED : Log::LOG_ONLY, $time );
+				if ( $is_listed && self::ONCE === $what ) {
+					$day            = $time - $time % DAY_IN_SECONDS;
+					$listed[ $day ] = isset( $listed[ $day ] ) ? $listed[ $day ] + 1 : 1;
+				}
 			} elseif ( $what >= self::RECORDED ) {
 				Log::add_for_each_target( $entry, MINUTE_IN_SECONDS, self::RECORDED === $what ? Log::RECORDED : Log::REFUSED, $time );
 			} else {
 				Log::add( $entry, self::LOG_ONLY === $what ? Log::LOG_ONLY : Log::REFUSED, $time );
 			}
+		}
+		foreach ( $listed as $day => $count ) {
+			IpList::count( $count, $day );
 		}
 		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- see above.
 	}
@@ -190,7 +201,7 @@ final class Spool {
 	 */
 	private static function unpack( $line ) {
 		$item = json_decode( (string) base64_decode( $line, true ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- see add().
-		if ( ! is_array( $item ) || ! isset( $item[0], $item[1], $item[2] ) || ! is_int( $item[0] ) || $item[0] < 0 || $item[0] > time() || ! in_array( $item[1], range( self::REFUSED, self::ONCE ), true ) || ! is_array( $item[2] ) ) {
+		if ( ! is_array( $item ) || ! isset( $item[0], $item[1], $item[2] ) || ! is_int( $item[0] ) || $item[0] < 0 || $item[0] > time() || ! in_array( $item[1], range( self::REFUSED, self::ONCE_LOG_ONLY ), true ) || ! is_array( $item[2] ) ) {
 			return null;
 		}
 		$entry = array_filter( array_intersect_key( $item[2], self::SIZES ), 'is_string' );

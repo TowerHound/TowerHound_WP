@@ -1842,6 +1842,20 @@
 	min-width: 0;
 }
 
+.towerhound-admin .th-ip-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 0 0 22px;
+}
+
+.towerhound-admin .th-ip-list ul {
+	margin: -8px 0 0;
+	padding-left: 18px;
+	list-style: disc;
+	overflow-wrap: anywhere;
+}
+
 .towerhound-admin .th-inline {
 	display: flex;
 	align-items: center;

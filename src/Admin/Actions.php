@@ -8,6 +8,7 @@
 namespace TowerHound\Admin;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Sync;
 use TowerHound\Early\Server;
@@ -297,6 +298,7 @@ final class Actions {
 				array(
 					'firewall_enabled'      => $checked( 'firewall_enabled' ),
 					'firewall_log_only'     => $checked( 'firewall_log_only' ),
+					'ip_list_enabled'       => $checked( 'ip_list_enabled' ),
 					'rate_limit_enabled'    => $checked( 'rate_limit_enabled' ),
 					'rate_limit_requests'   => $text( 'rate_limit_requests' ),
 					'rate_limit_minutes'    => $text( 'rate_limit_minutes' ),
@@ -309,6 +311,7 @@ final class Actions {
 					'log_retention_days'    => $text( 'log_retention_days' ),
 				)
 			);
+			IpUpdates::run(); // Asks only when the list is on and not up to date.
 			return self::outcome( 'firewall', 'saved', array( 'view' => 'settings' ) );
 		}
 		if ( 'scan' === $section ) {
