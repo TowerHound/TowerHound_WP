@@ -309,6 +309,33 @@ final class IpListTest extends TestCase {
 		$this->assertTrue( self::has( '9.0.0.2' ) );
 	}
 
+	public function test_switching_it_off_deletes_the_list() {
+		Connection::save( array( 'state' => Connection::ACTIVE, 'site_id' => '01KD7Q3T5V7X9Z1B3D5F7H9K2M', 'seed' => 'ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=', 'url' => 'https://shop.example' ) );
+		$list = array( 'state' => 'update' ) + towerhound_test_list( array( '9.0.0.1-9.0.0.1' ) );
+		self::answer( 200, $list );
+		$this->assertTrue( IpUpdates::run( null, towerhound_test_keys() ) );
+		$file = IpList::file();
+		$this->assertFileExists( $file );
+		Settings::update( array( 'firewall_enabled' => false ) );
+		$this->assertFileExists( $file, 'another setting' );
+		Settings::update( array( 'ip_list_enabled' => false ) );
+		$this->assertDirectoryDoesNotExist( dirname( $file ) );
+		$this->assertFalse( get_option( IpList::OPTION ) );
+
+		// Asked for right away, although the last answer is only a moment old.
+		self::answer( 200, $list );
+		Settings::update( array( 'ip_list_enabled' => true ) );
+		$this->assertTrue( IpUpdates::run( null, towerhound_test_keys() ) );
+		$this->assertTrue( self::has( '9.0.0.1' ) );
+
+		// One that arrives while it is switched off goes with the next report.
+		Settings::update( array( 'ip_list_enabled' => false ) );
+		self::install( array( '9.0.0.1-9.0.0.1' ) );
+		$this->assertFileExists( IpList::file() );
+		$this->assertFalse( IpUpdates::run() );
+		$this->assertSame( '', IpList::file() );
+	}
+
 	public function test_the_largest_list_fits_into_an_answer() {
 		$this->assertLessThan( IpUpdates::MAX_ANSWER, 4 * IpList::MAX_PACKED / 3 * ( 1 + 1 / 64 ) + 1000 );
 	}

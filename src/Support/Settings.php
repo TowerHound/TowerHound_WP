@@ -97,10 +97,14 @@ final class Settings {
 	 * @return array The stored settings.
 	 */
 	public static function update( array $values ) {
-		$settings = array_merge( self::all(), self::sanitize( $values ) );
+		$before   = self::all();
+		$settings = array_merge( $before, self::sanitize( $values ) );
 		update_option( self::OPTION, $settings, false );
 		self::$cache = $settings;
 		self::sync_boot();
+		if ( $before['ip_list_enabled'] && ! $settings['ip_list_enabled'] ) {
+			\TowerHound\Connect\IpUpdates::forget();
+		}
 		return $settings;
 	}
 

@@ -57,7 +57,13 @@ final class IpUpdates {
 	 * @return bool Whether there is a new list.
 	 */
 	public static function run( $hint = null, array $keys = Trust::RULE_KEYS ) {
-		if ( ! Settings::get( 'ip_list_enabled' ) || ! Connection::is_active() ) {
+		if ( ! Settings::get( 'ip_list_enabled' ) ) {
+			if ( false !== get_option( IpList::OPTION ) ) {
+				self::forget(); // It arrived while the setting was switched off.
+			}
+			return false;
+		}
+		if ( ! Connection::is_active() ) {
 			return false;
 		}
 		$head    = IpList::head();
@@ -90,6 +96,14 @@ final class IpUpdates {
 			$lock->release();
 		}
 		return $is_new && '' === $problem;
+	}
+
+	/**
+	 * Deletes the list of the site, and asks for it at once when it is switched on again. The highest version stays known.
+	 */
+	public static function forget() {
+		IpList::destroy();
+		Store::delete( self::NAME );
 	}
 
 	/**

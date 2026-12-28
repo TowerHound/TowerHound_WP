@@ -193,7 +193,7 @@ It is off until you switch it on under **Firewall > Firewall settings**, and it 
 
 Logged-in administrators, always allowed addresses and the site itself get through, and so does a browser in which an administrator was logged in within the last 90 days. The addresses that Google, Bing, Apple, DuckDuckGo and Yandex publish for their search engines are never on the list, and neither are those of Cloudflare. Other search engines do not publish their addresses. If one of them, or a visitor you know, is refused, press **Allow this IP** next to the entry under **Firewall > Activity**. To see first what would be blocked, use the **Log only** mode.
 
-If TowerHound cannot be reached, the site goes on with the list it has for up to 30 days. After that the list is no longer used, because addresses change hands. The same happens when the paid plan ends.
+If TowerHound cannot be reached, the site goes on with the list it has for up to 30 days. After that the list is no longer used, because addresses change hands. The same happens when the paid plan ends. When you switch the list off or delete the plugin, the site deletes its copy.
 
 The list holds a few thousand addresses that were seen attacking recently. It takes load and noise off your site, but most attackers are on no list, so it does not replace the other protection. Pages that a page cache or a CDN answers are not checked.
 

@@ -228,6 +228,7 @@ with another server, change the constants in `src/Connect/Trust.php`; there is n
 newer list. `Firewall\IpList` checks size, key ID (`Trust::RULE_KEYS`), signature (with a prefix of its own), format and version, in
 this order, and writes the unpacked list to `uploads/towerhound/addresses-<random>/addresses.bin` in one step: a line of JSON, then sorted ranges
 in binary. An answer that says there is no list, or none for the plan, is not signed and therefore changes nothing. A list is used for 30 days.
+`IpUpdates::forget()` deletes it when the setting is switched off, `uninstall.php` with the plugin.
 
 A request opens the file and halves its way to the address. That is a dozen reads of a few bytes for thousands of entries, and no
 query. Only for an address on the list the site itself, the allowlist, the current user and `AdminCookie` are looked up. The cookie lets
