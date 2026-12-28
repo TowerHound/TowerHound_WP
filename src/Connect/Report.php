@@ -11,6 +11,7 @@ use TowerHound\Repair\Originals;
 use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Scans;
+use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * PanelTraffic sends while somebody watches them in the panel.
  *
  * Never in a report: the content of files, the code that matched, anything from the database or wp-config.php, users of the
- * site and addresses of visitors.
+ * site, addresses of visitors, and which plugins and themes are installed, except those in a version with a known vulnerability.
  */
 final class Report {
 
@@ -27,7 +28,12 @@ final class Report {
 	const PAGE_ITEMS = 500;
 
 	/** Bytes of findings in one request; the whole request may have 512 KB. */
-	const PAGE_BYTES = 450000;
+	const PAGE_BYTES = 400000;
+
+	/** Vulnerable versions in one report, records of each, and bytes of all of them. */
+	const VULNERABLE_ITEMS   = 100;
+	const VULNERABLE_RECORDS = 20;
+	const VULNERABLE_BYTES   = 90000;
 
 	/** Seconds that one sync may spend on looking for originals. */
 	const LOOKUP_SECONDS = 15;
@@ -92,6 +98,62 @@ final class Report {
 			);
 		}
 		return $report;
+	}
+
+	/**
+	 * What is installed in a version with a known vulnerability, for the panel. Warnings that an administrator set aside are
+	 * left out.
+	 *
+	 * @return array|null {total, items}. Null when the site has no list to compare with.
+	 */
+	public static function vulnerable() {
+		Warnings::refresh(); // Plugins can also be updated without WordPress, for example over SFTP.
+		if ( ! Warnings::checked_at() ) {
+			return null;
+		}
+		$all   = Warnings::all();
+		$items = array();
+		$bytes = 0;
+		foreach ( array_slice( $all, 0, self::VULNERABLE_ITEMS ) as $warning ) {
+			$item = self::vulnerable_item( $warning );
+			$size = strlen( (string) wp_json_encode( $item ) );
+			if ( $bytes + $size > self::VULNERABLE_BYTES ) {
+				break;
+			}
+			$items[] = $item;
+			$bytes  += $size + 1;
+		}
+		return array(
+			'total' => count( $all ),
+			'items' => $items,
+		);
+	}
+
+	/**
+	 * Describes one vulnerable version.
+	 *
+	 * @param array $warning See Warnings::compare().
+	 * @return array
+	 */
+	private static function vulnerable_item( array $warning ) {
+		$records = array();
+		foreach ( array_slice( $warning['records'], 0, self::VULNERABLE_RECORDS ) as $record ) {
+			$records[] = array(
+				'id'    => $record['id'],
+				'title' => $record['title'],
+				'fix'   => '' === $record['fix'] ? null : $record['fix'],
+			);
+		}
+		return array(
+			'type'          => $warning['type'],
+			'slug'          => $warning['slug'],
+			'name'          => $warning['name'],
+			'version'       => $warning['version'],
+			'active'        => $warning['active'],
+			'fix'           => '' === $warning['fix'] ? null : $warning['fix'],
+			'records_total' => count( $warning['records'] ),
+			'records'       => $records,
+		);
 	}
 
 	/**

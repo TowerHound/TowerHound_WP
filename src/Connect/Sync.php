@@ -156,7 +156,12 @@ final class Sync {
 		$base     = Report::base( $url );
 		$snapshot = bin2hex( random_bytes( 16 ) );
 		// From another address nothing is stored, so there is no use in sending what the site found.
-		$with_findings = $state['findings'] && Address::same( $url, $state['url'] );
+		$is_known_address = Address::same( $url, $state['url'] );
+		$with_findings    = $state['findings'] && $is_known_address;
+		$vulnerable       = $is_known_address ? Report::vulnerable() : null;
+		if ( $vulnerable ) {
+			$base['vulnerable'] = $vulnerable;
+		}
 		foreach ( $with_findings ? Report::pages( $complete ) : array( null ) as $page ) {
 			$body = $base;
 			if ( $page ) {

@@ -182,6 +182,7 @@ final class ConnectScreen {
 					__( 'Address and versions, as above', 'towerhound' ),
 					__( 'Time, state and number of files of the last scan', 'towerhound' ),
 					__( 'Number of findings by severity, of ignored ones and of quarantined files', 'towerhound' ),
+					__( 'WordPress, plugins and themes in a version with a known vulnerability, unless you ignore the warning: directory name, name, version, whether it is in use, the version that fixes it, and the IDs, titles and fixed versions of the public records. Not what else is installed', 'towerhound' ),
 					__( 'Whether changes from the panel are allowed', 'towerhound' ),
 					__( 'Once a day: which signature set and which list of known vulnerabilities the site has, to get newer ones', 'towerhound' ),
 				),

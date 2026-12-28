@@ -8,6 +8,7 @@ use TowerHound\Connect\Commands;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\KeyPair;
 use TowerHound\Connect\Registration;
+use TowerHound\Connect\Report;
 use TowerHound\Connect\Sync;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Scanner\ScanRunner;
@@ -414,6 +415,11 @@ final class ConnectionTest extends TestCase {
 		$this->assertCount( 1, self::sent( '/sync' ) );
 		$this->assertSame( array( 'v', 'site', 'remote_actions', 'live_traffic', 'counts' ), array_keys( json_decode( self::sent( '/sync' )[0]['body'], true ) ) );
 		$this->assertCount( 1, self::sent( '/rules' ), 'signatures are for everybody' );
+	}
+
+	/** A report must fit into one request, whatever the site has installed. */
+	public function test_the_parts_of_a_report_fit_into_a_request() {
+		$this->assertLessThan( 524288 - 16384, Report::PAGE_BYTES + Report::PAGE_ITEMS + Report::VULNERABLE_BYTES + Report::VULNERABLE_ITEMS );
 	}
 
 	public function test_a_request_that_took_long_does_not_bring_back_an_ended_connection() {

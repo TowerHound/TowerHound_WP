@@ -58,7 +58,7 @@ final class VulnerabilitiesScreen {
 		echo '<div class="th-page-head"><div><h1 class="th-h1-page">' . ( $is_aside ? esc_html__( 'Ignored vulnerabilities', 'towerhound' ) : esc_html__( 'Known vulnerabilities', 'towerhound' ) ) . '</h1><p class="th-muted">';
 		echo $is_aside
 			? esc_html__( 'Warnings you decided to ignore. One comes back when the version changes or another vulnerability becomes known.', 'towerhound' )
-			: esc_html__( 'Installed versions of WordPress, plugins and themes that are known to be vulnerable. The comparison runs on your site. Which plugins and themes you have is not sent for it.', 'towerhound' );
+			: esc_html__( 'Installed versions of WordPress, plugins and themes that are known to be vulnerable. The comparison runs on your site. If it is connected, the versions listed here are shown in the panel too; what else you have installed is not sent.', 'towerhound' );
 		echo '</p></div><a class="th-link" data-th-nav href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'list' ) ) ) . '">' . esc_html__( 'Back to the findings', 'towerhound' ) . '</a></div>';
 
 		if ( ! $head ) {

@@ -45,7 +45,7 @@ final class Actions {
 	/**
 	 * Actions after which the panel shows something different.
 	 */
-	const REPORTED = array( 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'fix_file', 'restore_file' );
+	const REPORTED = array( 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'fix_file', 'restore_file', 'ignore_vulnerability' );
 
 	/**
 	 * Registers the handlers.

@@ -7,6 +7,8 @@
 
 namespace TowerHound\Vulnerabilities;
 
+use TowerHound\Connect\Sync;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -32,13 +34,14 @@ final class Warnings {
 
 	/**
 	 * Notes that the result may be out of date. After an update the old version of WordPress is still loaded, so the
-	 * comparison waits for the next request.
+	 * comparison waits for the next request, which is the next report to TowerHound at the latest.
 	 */
 	public static function expire() {
 		$stored = self::stored();
 		if ( '' !== $stored['state'] ) {
 			$stored['state'] = '';
 			update_option( self::OPTION, $stored, false );
+			Sync::soon();
 		}
 	}
 
