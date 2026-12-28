@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-28T13:22:55+00:00\n"
+"POT-Creation-Date: 2026-12-28T13:55:46+00:00\n"
 "Project-Id-Version: TowerHound 0.15.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -2029,7 +2029,7 @@ msgid "Number of findings by severity, of ignored ones and of quarantined files"
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:185
-msgid "WordPress, plugins and themes in a version with a known vulnerability, unless you ignore the warning: name, version, whether it is in use, and the known vulnerabilities. Not what else is installed"
+msgid "WordPress, plugins and themes in a version with a known vulnerability, unless you ignore the warning: directory name, name, version, whether it is in use, the version that fixes it, and the IDs, titles and fixed versions of the public records. Not what else is installed"
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:186
