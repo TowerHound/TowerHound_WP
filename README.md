@@ -15,8 +15,10 @@ Scans need a free key, which connects the site to TowerHound. The plugin contain
 - **Blocked addresses**: IP addresses and CIDR ranges, for a limited time or permanently.
 - **Live traffic**: requests that reach WordPress, recorded only while the screen is open.
 - **Login protection**: lockout after repeated failed logins (login form, XML-RPC, application passwords).
+- **Security tweaks**, all off by default: XML-RPC, file editor, application passwords, user names, login errors, PHP files
+  in uploads.
 - **Admin pages** (TowerHound menu): dashboard, scan results with explanations and code preview, file changes,
-  firewall activity, settings, and a search over all of them. WP-CLI: `wp towerhound scan|status|findings`.
+  firewall activity, security tweaks, settings, and a search over all of them. WP-CLI: `wp towerhound scan|status|findings`.
 - **Connection to TowerHound**: registration by e-mail or key, reports to the panel, and signed commands from it.
 
 User documentation is in [`readme.txt`](readme.txt). Architecture and roadmap: [design document](docs/design.md).
@@ -54,6 +56,7 @@ src/Firewall/         request rules, request inspection, exceptions, blocked add
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
 src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
 src/Login/            failed login counter and lockouts
+src/Tweaks/           security tweaks: hooks in WordPress, and the rules for the uploads folder
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
 src/Cli/              WP-CLI commands
@@ -188,6 +191,29 @@ The original is then next to its place as `.towerhound-<32 characters>.tmp` and 
 
 Restoring works the same way in the other direction. It does not need step 3 to succeed, because it may be the way to
 repair a site. It never overwrites a file that changed since. The owner of a restored file is the user PHP runs as.
+
+### Security tweaks
+
+Everything is off until an administrator switches it on; an update never adds one that is on.
+
+- `Tweaks\Tweaks` has the five that work inside WordPress. They are hooks and nothing else, so they work on every web server
+  and are gone when they are switched off or the plugin does not run. The names of those that are on are in the autoloaded option
+  `towerhound_boot`. `Tweaks::fixed()` tells when something else decides, for example `DISALLOW_FILE_EDIT`; the page then
+  shows the state without a switch.
+- `Tweaks\Uploads` keeps the web server from running PHP files in uploads. Apache and LiteSpeed get a block in
+  `uploads/.htaccess`. For Nginx the page shows a line for its configuration. There is no setting that says "on": the page
+  shows what a test found out. It puts a text file and PHP files with the usual endings (`Uploads::ENDINGS`) into a new folder
+  in uploads and opens them through the web server. Blocked means that every PHP file was refused or sent as text **and** the
+  text file opened. Any other answer counts as unknown, and so does a `.htaccess` that changed during the test.
+- The result counts only for the server software, the folder and the content of `.htaccess` that it was made with. It is
+  repeated daily. If the rules do not work or other files no longer open when they are switched on, they are removed in the
+  same request. If the server answers with error 500 later, a test removes them, but only if files open without them and fail again with them.
+  Without an answer they stay.
+- Rules are refused where WordPress, plugins or themes are inside the uploads folder. Deactivating the plugin removes them.
+
+Not included on purpose: closing the whole REST API (breaks forms and the block editor), hiding the WordPress version (stops
+nobody, and breaks caching when it removes `ver=`), another login address and another table prefix (easy to find out, and
+they lock people out), security headers (pages from a cache would not have them; they belong into the server).
 
 ### Connection to TowerHound
 

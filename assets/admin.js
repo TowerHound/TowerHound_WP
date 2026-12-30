@@ -486,6 +486,9 @@
 		towerhound_unlock: '#th-lockouts',
 		towerhound_early_on: '#th-early',
 		towerhound_early_off: '#th-early',
+		towerhound_uploads_on: '#th-uploads',
+		towerhound_uploads_off: '#th-uploads',
+		towerhound_uploads_check: '#th-uploads',
 		towerhound_change_key: '#th-have-key summary'
 	};
 
@@ -536,7 +539,7 @@
 				saved = sent;
 				showDirty();
 			}
-			showMessage( result.message, 'ok' );
+			showMessage( result.message, result.tone );
 			// The next finding belongs to the list that the action was started from.
 			refresh( result.url && from === window.location.href ? result.url : window.location.href, form, null !== sent ? isDirty : form.classList.contains( 'th-fix-form' ) ? isDirty : isEditing );
 		}, function ( error ) {

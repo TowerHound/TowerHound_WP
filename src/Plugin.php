@@ -31,6 +31,8 @@ use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
+use TowerHound\Tweaks\Tweaks;
+use TowerHound\Tweaks\Uploads;
 use TowerHound\Update\Updater;
 use TowerHound\Vulnerabilities\Warnings;
 
@@ -62,6 +64,7 @@ final class Plugin {
 			AdminCookie::register();
 		}
 		Setup::register();
+		Tweaks::register( $boot['tweaks'] );
 		if ( $boot['login'] ) {
 			LoginGuard::register();
 		}
@@ -103,7 +106,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Deactivation: schedules, locks, recorded traffic, request counts and the setting of the web server are removed, other data and the connection stay.
+	 * Deactivation: schedules, locks, recorded traffic, request counts and the settings of the web server are removed, other data and the connection stay.
 	 */
 	public static function deactivate() {
 		wp_clear_scheduled_hook( self::DAILY_HOOK );
@@ -115,6 +118,7 @@ final class Plugin {
 		Traffic::clear();
 		RateLimit::clear();
 		Setup::deactivate();
+		Uploads::remove();
 	}
 
 	/**
@@ -132,6 +136,7 @@ final class Plugin {
 		RateLimit::prune( PHP_INT_MAX );
 		Repairs::settle();
 		Setup::maintain();
+		Uploads::maintain();
 		Scans::prune( $scan_keep );
 		Findings::prune_resolved( $scan_keep );
 		Commands::prune();

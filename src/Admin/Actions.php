@@ -24,6 +24,8 @@ use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Settings;
+use TowerHound\Tweaks\Tweaks;
+use TowerHound\Tweaks\Uploads;
 use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
@@ -41,7 +43,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability', 'uploads_on', 'uploads_off', 'uploads_check' );
 
 	/**
 	 * Actions after which the panel shows something different.
@@ -63,7 +65,8 @@ final class Actions {
 	}
 
 	/**
-	 * Messages shown after an action: code => {tone, text}.
+	 * Messages shown after an action: code => {tone, text}. The tone is "ok", "error" when nothing was done, or "warning" when
+	 * something was done, but the result is not good.
 	 *
 	 * @return array[]
 	 */
@@ -106,7 +109,7 @@ final class Actions {
 			'vulnerability_missing'  => array( 'error', __( 'This warning no longer exists. The version may have changed.', 'towerhound' ) ),
 			'log_cleared'            => array( 'ok', __( 'Firewall log cleared.', 'towerhound' ) ),
 			'unlocked'               => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
-		) + self::early_messages() + self::repair_messages() + self::connect_messages();
+		) + self::early_messages() + self::uploads_messages() + self::repair_messages() + self::connect_messages();
 	}
 
 	/**
@@ -136,6 +139,30 @@ final class Actions {
 			'early_ignored'     => array( 'error', __( 'Nothing was changed. A test in a new folder showed that the server ignores the setting. Your host may have turned off .htaccess or .user.ini files.', 'towerhound' ) ),
 			'early_unchecked'   => array( 'error', __( 'Nothing was changed. TowerHound tries the setting in a new folder in the WordPress folder first, but the server did not run the PHP file there. A rule of the server or of another security plugin may forbid it.', 'towerhound' ) ),
 			'early_undone'      => array( 'error', __( 'Your site did not work as before with this setting, so TowerHound removed it at once. Everything is as it was.', 'towerhound' ) ),
+		);
+	}
+
+	/**
+	 * Messages about PHP files in the uploads folder.
+	 *
+	 * @return array[]
+	 */
+	private static function uploads_messages() {
+		return array(
+			'uploads_on'         => array( 'ok', __( 'Switched on. A test showed that the server no longer runs PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_already'    => array( 'ok', __( 'Nothing was changed. A test showed that your server does not run PHP files in the uploads folder anyway.', 'towerhound' ) ),
+			'uploads_off'        => array( 'ok', __( 'Switched off. The rules are gone from the uploads folder.', 'towerhound' ) ),
+			'uploads_off_server' => array( 'ok', __( 'Switched off. The rules are gone from the uploads folder, but a test showed that your server refuses PHP files there even without them.', 'towerhound' ) ),
+			'uploads_left'       => array( 'error', __( 'Nothing was changed, because the web server is not allowed to change the .htaccess file in the uploads folder. Remove the lines between “BEGIN TowerHound” and “END TowerHound” there yourself.', 'towerhound' ) ),
+			'uploads_safe'       => array( 'ok', __( 'Checked. The server does not run PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_runs'       => array( 'warning', __( 'Checked. The server runs PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_unchecked'  => array( 'warning', __( 'TowerHound could not find out whether the server runs PHP files in the uploads folder, so nothing was changed. For the test it puts a few small files there and opens them. Either the folder is not writable, or your site cannot open its own addresses.', 'towerhound' ) ),
+			'uploads_removed'    => array( 'warning', __( 'Checked. With the rules of TowerHound the server no longer sent files from the uploads folder, so TowerHound removed the rules. Your host may have changed what is allowed in .htaccess.', 'towerhound' ) ),
+			'uploads_ignored'    => array( 'error', __( 'Nothing was changed. TowerHound tried the rules, but the server ignores them and still runs PHP files. Your host may have turned off .htaccess files, or Nginx in front of the server runs the PHP files. Ask your host to refuse PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_refused'    => array( 'error', __( 'Nothing was changed. With the rules the server no longer sent files from the uploads folder as it should, so TowerHound removed them at once. Your host may not allow them in .htaccess.', 'towerhound' ) ),
+			'uploads_manual'     => array( 'error', __( 'TowerHound cannot switch this on, because your server does not read .htaccess files.', 'towerhound' ) ),
+			'uploads_place'      => array( 'error', __( 'TowerHound cannot switch this on, because WordPress, plugins or themes are inside the uploads folder of this site and would stop working.', 'towerhound' ) ),
+			'uploads_files'      => array( 'error', __( 'TowerHound cannot switch this on, because the web server is not allowed to write the .htaccess file in the uploads folder, or the folder is a link.', 'towerhound' ) ),
 		);
 	}
 
@@ -314,6 +341,16 @@ final class Actions {
 			IpUpdates::run(); // Asks only when the list is on and not up to date.
 			return self::outcome( 'firewall', 'saved', array( 'view' => 'settings' ) );
 		}
+		if ( 'tweaks' === $section ) {
+			$values = array();
+			foreach ( Settings::TWEAKS as $name ) {
+				if ( '' === Tweaks::fixed( $name ) ) { // Otherwise there is no switch in the form.
+					$values[ 'tweak_' . $name ] = $checked( 'tweak_' . $name );
+				}
+			}
+			Settings::update( $values );
+			return self::outcome( 'tweaks', 'saved' );
+		}
 		if ( 'scan' === $section ) {
 			Settings::update(
 				array(
@@ -484,6 +521,37 @@ final class Actions {
 	private static function early_off() {
 		self::guard( 'towerhound_early' );
 		return self::outcome( 'firewall', Setup::switch_off(), array( 'view' => 'settings' ) );
+	}
+
+	/**
+	 * Has the server refuse PHP files in the uploads folder.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function uploads_on() {
+		self::guard( 'towerhound_uploads' );
+		$code = Confirm::check();
+		return self::outcome( 'tweaks', '' === $code ? Uploads::switch_on() : $code );
+	}
+
+	/**
+	 * Takes that back.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function uploads_off() {
+		self::guard( 'towerhound_uploads' );
+		return self::outcome( 'tweaks', Uploads::switch_off() );
+	}
+
+	/**
+	 * Tests whether the server runs PHP files in the uploads folder.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function uploads_check() {
+		self::guard( 'towerhound_uploads' );
+		return self::outcome( 'tweaks', Uploads::check() );
 	}
 
 	/**
@@ -746,6 +814,7 @@ final class Actions {
 		wp_send_json_success(
 			array(
 				'message' => $text,
+				'tone'    => 'ok' === $tone ? 'ok' : 'error',
 				'url'     => $args ? AdminPage::url( $tab, $args ) : '',
 			)
 		);
