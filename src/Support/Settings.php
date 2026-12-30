@@ -35,6 +35,11 @@ final class Settings {
 	);
 
 	/**
+	 * Security tweaks that work inside WordPress, see Tweaks\Tweaks. The setting is the name with "tweak_" in front.
+	 */
+	const TWEAKS = array( 'xmlrpc', 'file_editor', 'user_names', 'login_errors', 'app_passwords' );
+
+	/**
 	 * Cached settings for the current request.
 	 *
 	 * @var array|null
@@ -64,6 +69,11 @@ final class Settings {
 			'allowlist_ips'          => array(),
 			'log_retention_days'     => 30,
 			'keep_data_on_uninstall' => false,
+			'tweak_xmlrpc'           => false,
+			'tweak_file_editor'      => false,
+			'tweak_user_names'       => false,
+			'tweak_login_errors'     => false,
+			'tweak_app_passwords'    => false,
 		);
 	}
 
@@ -161,9 +171,25 @@ final class Settings {
 	}
 
 	/**
+	 * Names of the security tweaks that are switched on.
+	 *
+	 * @return string[]
+	 */
+	public static function tweaks() {
+		return array_values(
+			array_filter(
+				self::TWEAKS,
+				function ( $name ) {
+					return self::get( 'tweak_' . $name );
+				}
+			)
+		);
+	}
+
+	/**
 	 * Flags read on every request (autoloaded).
 	 *
-	 * @return array {firewall, login, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes}
+	 * @return array {firewall, login, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes, tweaks (names of those that are on)}
 	 */
 	public static function boot() {
 		$boot = get_option( self::BOOT_OPTION, array() );
@@ -174,6 +200,7 @@ final class Settings {
 				'ip_source'    => 'remote_addr',
 				'rate_limit'   => 0,
 				'rate_minutes' => 0,
+				'tweaks'       => array(),
 			),
 			is_array( $boot ) ? $boot : array()
 		);
@@ -190,6 +217,7 @@ final class Settings {
 			'ip_source'    => (string) $all['ip_source'],
 			'rate_limit'   => $all['rate_limit_enabled'] ? (int) $all['rate_limit_requests'] : 0,
 			'rate_minutes' => (int) $all['rate_limit_minutes'],
+			'tweaks'       => self::tweaks(),
 		);
 		if ( get_option( self::BOOT_OPTION, null ) !== $boot ) {
 			update_option( self::BOOT_OPTION, $boot, true );
@@ -231,6 +259,11 @@ final class Settings {
 				case 'rate_limit_enabled':
 				case 'login_guard_enabled':
 				case 'keep_data_on_uninstall':
+				case 'tweak_xmlrpc':
+				case 'tweak_file_editor':
+				case 'tweak_user_names':
+				case 'tweak_login_errors':
+				case 'tweak_app_passwords':
 					$clean[ $key ] = (bool) $value;
 					break;
 

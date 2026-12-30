@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.15.0
+Stable tag: 0.16.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
+* **Security tweaks.** Block XML-RPC, lock the plugin and theme file editor, block application passwords, hide user names from visitors, give no hints when a login fails, and keep the server from running PHP files in the uploads folder. Each one says what it can break, is off until you switch it on, and can be switched off again.
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
 * **Quick search.** Press `/` on any TowerHound page to find a file, a finding, an IP address or a setting.
@@ -75,6 +76,8 @@ Plugins and themes are asked for one by one, and only when they have files that 
 
 WordPress.org is run by the WordPress project: [privacy policy](https://wordpress.org/about/privacy/).
 
+When you switch on the block for PHP files in the uploads folder or test it, and once a day after that, the site puts a few small files into a new folder in uploads, opens them at its own address and deletes them.
+
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page. For a change from the panel there is no login; `wp-admin/admin-ajax.php` is opened instead.
 
 The firewall log stays in the database of your site, and so do the live traffic you watch in WordPress and the addresses that the request limit counts. The daily cleanup deletes such an address when its time is over. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
@@ -98,6 +101,8 @@ If you lock yourself out, add one of these lines to `wp-config.php`:
 The second line also suspends blocked addresses and the request limit. If you use the option for PHP files that do not load WordPress, open any page of your site once after you added it.
 
 If no page of the site opens after you moved it to another folder or server, remove the lines between "BEGIN TowerHound" and "END TowerHound" from `.htaccess` and `.user.ini` in the WordPress folder. On Nginx, remove the line with `auto_prepend_file` from its configuration, and reload Nginx and PHP-FPM.
+
+If files from the uploads folder no longer open, remove the lines between "BEGIN TowerHound" and "END TowerHound" from `.htaccess` in that folder.
 
 = WP-CLI =
 
@@ -248,6 +253,10 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.16.0 =
+* New: **Security tweaks**, a tab with six settings that close parts of WordPress that attackers like: XML-RPC, the plugin and theme file editor, application passwords, lists of user names, hints after a failed login, and PHP files in the uploads folder. Everything is off until you switch it on, and every setting says what it can break.
+* For PHP files in the uploads folder TowerHound writes rules on Apache and LiteSpeed and shows the line to add on Nginx. It is shown as blocked only after a test on your server, which is repeated once a day.
 
 = 0.15.0 =
 * New: the panel shows which installed versions of WordPress, plugins and themes have a known vulnerability. For this, a connected site sends the name, the version and the known vulnerabilities of what is vulnerable with its regular report. What else is installed is not sent. A warning that you ignore is not sent either, and disappears from the panel.

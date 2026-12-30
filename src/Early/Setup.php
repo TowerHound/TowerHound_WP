@@ -299,7 +299,7 @@ final class Setup {
 		$file       = self::file_of( $kind );
 		$old        = file_exists( $file ) ? @file_get_contents( $file ) : '';
 		// Once more, because a request that still deletes the plugin, see uninstall(), may have deleted the loader.
-		if ( false === $old || ! self::put_loader() || ! self::put( $file, Server::lines( $kind, self::loader() ) . Server::strip( $old ) ) ) {
+		if ( false === $old || ! self::put_loader() || ! SafeFile::put( $file, Server::lines( $kind, self::loader() ) . Server::strip( $old ) ) ) {
 			return 'early_files';
 		}
 		// PHP can still have the old .user.ini of the other folders in mind, but not that of a new one.
@@ -325,7 +325,7 @@ final class Setup {
 		$error = 0;
 
 		self::$trial = $dir;
-		if ( @mkdir( $dir ) && @chmod( $dir, 0755 ) && ( '' === $kind || self::put( $dir . '/' . basename( self::file_of( $kind ) ), Server::lines( $kind, self::loader() ) ) ) && self::put( $dir . '/check.php', $code ) ) {
+		if ( @mkdir( $dir ) && @chmod( $dir, 0755 ) && ( '' === $kind || SafeFile::put( $dir . '/' . basename( self::file_of( $kind ) ), Server::lines( $kind, self::loader() ) ) ) && SafeFile::put( $dir . '/check.php', $code ) ) {
 			$response = Probe::fetch( site_url( '/' . $name . '/check.php' ) );
 			$error    = (int) wp_remote_retrieve_response_code( $response );
 			$body     = (string) wp_remote_retrieve_body( $response );
@@ -409,7 +409,7 @@ final class Setup {
 			}
 			if ( $new !== (string) $old ) {
 				$was_set = true;
-				$is_gone = ( '' === $new ? @unlink( $file ) : self::put( $file, $new ) ) && $is_gone;
+				$is_gone = ( '' === $new ? @unlink( $file ) : SafeFile::put( $file, $new ) ) && $is_gone;
 			}
 		}
 		self::collect();
@@ -699,34 +699,5 @@ final class Setup {
 		}
 		$is_good = SafeFile::sha256( self::loader() ) === hash( 'sha256', self::loader_content() );
 		return array_merge( Snapshot::paths(), $is_good ? array( Server::LOADER ) : array() );
-	}
-
-	/**
-	 * Writes a file. The new content takes the place of the old in one step, unless the file belongs to another user: it would
-	 * then belong to the web server, and the owner could no longer change it over FTP.
-	 *
-	 * @param string $file    Absolute path.
-	 * @param string $content Content.
-	 * @return bool
-	 */
-	private static function put( $file, $content ) {
-		clearstatcache();
-		if ( is_link( $file ) ) {
-			return false;
-		}
-		$mode = is_file( $file ) ? @fileperms( $file ) & 0777 : 0644;
-		$new  = SafeFile::beside( $file );
-		if ( ! SafeFile::write( $new, $content ) ) {
-			return false;
-		}
-		if ( is_file( $file ) && @fileowner( $file ) !== @fileowner( $new ) ) {
-			@unlink( $new );
-			return strlen( $content ) === @file_put_contents( $file, $content, LOCK_EX );
-		}
-		if ( ! @chmod( $new, $mode ) || ! @rename( $new, $file ) ) {
-			@unlink( $new );
-			return false;
-		}
-		return true;
 	}
 }
