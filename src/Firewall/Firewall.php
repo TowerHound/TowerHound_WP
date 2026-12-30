@@ -286,7 +286,8 @@ final class Firewall {
 		}
 
 		$ip = Ip::client( (string) Settings::get( 'ip_source' ) );
-		if ( self::is_exempt( $ip, 'unfiltered_html' ) ) {
+		// In a network a right that somebody has on one site must not count for what all sites share.
+		if ( self::is_exempt( $ip, Network::is_on() ? Network::capability() : 'unfiltered_html' ) ) {
 			return;
 		}
 

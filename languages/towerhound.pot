@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T09:49:48+00:00\n"
+"POT-Creation-Date: 2026-12-30T10:13:33+00:00\n"
 "Project-Id-Version: TowerHound 0.19.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -2902,7 +2902,7 @@ msgid "Prepare"
 msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:84
-#: src/Admin/Screens/TweaksScreen.php:153
+#: src/Admin/Screens/TweaksScreen.php:156
 msgid "Switch on"
 msgstr ""
 
@@ -2927,7 +2927,7 @@ msgid "Switch this off before you move the site to another folder or server."
 msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:111
-#: src/Admin/Screens/TweaksScreen.php:142
+#: src/Admin/Screens/TweaksScreen.php:145
 msgid "Switch off"
 msgstr ""
 
@@ -2941,7 +2941,7 @@ msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:123
 #: src/Admin/Screens/FindingsScreen.php:264
-#: src/Admin/Screens/TweaksScreen.php:215
+#: src/Admin/Screens/TweaksScreen.php:218
 msgid "Copy"
 msgstr ""
 
@@ -4230,63 +4230,67 @@ msgstr ""
 msgid "the few plugins that put PHP files into the uploads folder and have visitors open them directly. Files that WordPress loads by itself are not affected."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:139
+#: src/Admin/Screens/TweaksScreen.php:137
+msgid "This covers only the uploads folder of the main site. Your network began before WordPress 3.5 and has the uploads of its other sites in wp-content/blogs.dir. TowerHound neither blocks nor tests PHP files there. Add the same rules for that folder yourself, or ask your host to do so."
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:142
 msgid "Test again"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:150
+#: src/Admin/Screens/TweaksScreen.php:153
 msgid "TowerHound writes the rules into the .htaccess file of the uploads folder and tests them. If they do not work or other files no longer open, it takes them back at once."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:158
+#: src/Admin/Screens/TweaksScreen.php:161
 msgid "Test the server"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:171
+#: src/Admin/Screens/TweaksScreen.php:174
 msgid "The rules of TowerHound are in the .htaccess file of the folder. It is not known whether they work, because the last test failed or something changed since then. Test it again."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:172
+#: src/Admin/Screens/TweaksScreen.php:175
 msgid "It is not known yet whether your server runs PHP files in this folder."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:177
+#: src/Admin/Screens/TweaksScreen.php:180
 #, php-format
 msgid "The rules of TowerHound are in the .htaccess file of the folder, but the server ignores them. Tested: %s."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:179
+#: src/Admin/Screens/TweaksScreen.php:182
 #, php-format
 msgid "Your server runs PHP files in this folder. Tested: %s."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:183
+#: src/Admin/Screens/TweaksScreen.php:186
 #, php-format
 msgid "The rules of TowerHound are in the .htaccess file of the folder, and the server follows them. Tested: %s. TowerHound tests this once a day."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:185
+#: src/Admin/Screens/TweaksScreen.php:188
 #, php-format
 msgid "Your server does not run PHP files in this folder. This comes from its own configuration and can only be changed there. Tested: %s. TowerHound tests this once a day."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:204
+#: src/Admin/Screens/TweaksScreen.php:207
 msgid "TowerHound cannot switch this on, because it has no rules for the software of your server. Ask your host to refuse PHP files in the uploads folder. Then test it here."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:210
+#: src/Admin/Screens/TweaksScreen.php:213
 msgid "Your server is Nginx, which TowerHound cannot change. Add this line to the configuration of your site, or ask your host to do so. It has to be above the location block that hands PHP files to PHP-FPM, because Nginx uses the first one that matches. Then reload Nginx and test it here."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:211
+#: src/Admin/Screens/TweaksScreen.php:214
 msgid "You can add these lines to the .htaccess file of the uploads folder yourself, or ask your host to do so. Then test it here."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:213
+#: src/Admin/Screens/TweaksScreen.php:216
 msgid "Rules for the server"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:215
+#: src/Admin/Screens/TweaksScreen.php:218
 msgid "the rules"
 msgstr ""
 
@@ -4633,6 +4637,6 @@ msgstr ""
 msgid "TowerHound protects all sites of a network together, so it cannot be activated for a single site. A network administrator can activate it for all sites in the network admin under Plugins."
 msgstr ""
 
-#: towerhound.php:90
+#: towerhound.php:91
 msgid "Plugin could not be activated"
 msgstr ""

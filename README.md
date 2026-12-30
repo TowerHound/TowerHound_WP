@@ -210,6 +210,8 @@ Everything is off until an administrator switches it on; an update never adds on
   repeated daily. If the rules do not work or other files no longer open when they are switched on, they are removed in the
   same request. If the server answers with error 500 later, a test removes them, but only if files open without them and fail again with them.
   Without an answer they stay.
+- In a network the folder is that of the main site, with `sites/` in it. The older `wp-content/blogs.dir` is not covered, and the
+  page says so where it exists.
 - Rules are refused where WordPress, plugins or themes are inside the uploads folder. Deactivating the plugin removes them.
 
 Not included on purpose: closing the whole REST API (breaks forms and the block editor), hiding the WordPress version (stops
@@ -430,9 +432,10 @@ else in the plugin asks WordPress about it:
   activation takes over its options. Locks are rows in the options table of the main site, because `wp_sitemeta` has no unique
   key.
 - **Rights.** `Network::capability()` is `manage_network_options` in a network and `manage_options` elsewhere. It decides about
-  the pages, all actions and who cannot be locked out by the firewall.
+  the pages, all actions and who gets past the firewall. A right that somebody has on one site only never counts.
 - **Requests.** `Plugin::boot()` registers the protection on every site. The pages, the actions, the wake-up call of the panel
   and the scan exist on the main site only, see `Plugin::boot_management()`.
+- **Object cache.** What all sites count together has to be in a global group, see `RateLimit`.
 - **Events.** All WP-Cron events belong to the main site (`Schedule`), whatever site they are planned on.
 - **Connection.** The panel gets the address of the main site and no word about the others.
 - **Cloudflare.** Sites can have domains of their own, so whether a host is behind Cloudflare is known for each host.

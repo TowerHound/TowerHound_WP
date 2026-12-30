@@ -4,6 +4,7 @@ namespace TowerHound\Tests;
 
 use PHPUnit\Framework\TestCase;
 use TowerHound\Early\Guard;
+use TowerHound\Firewall\RateLimit;
 use TowerHound\Scanner\FileTypes;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
@@ -30,14 +31,16 @@ final class NetworkTest extends TestCase {
 			'events'  => array(),
 		);
 		$GLOBALS['th_net'] = array(
-			'current' => 5,
-			'stack'   => array(),
-			'network' => array(),
-			'sites'   => array(
+			'current'       => 5,
+			'stack'         => array(),
+			'network'       => array(),
+			'sites'         => array(
 				4 => $site,
 				5 => $site,
 				6 => $site,
 			),
+			'cache'         => array(),
+			'global_groups' => array(),
 		);
 		$GLOBALS['wpdb']   = new \TowerHound_Network_Database();
 	}
@@ -177,6 +180,17 @@ final class NetworkTest extends TestCase {
 			rmdir( $root . $dir );
 		}
 		$this->assertSame( array( false, false, false, true, true ), array_values( $needed ) );
+	}
+
+	public function test_the_object_cache_counts_the_requests_to_all_sites_together() {
+		foreach ( array( 4, 5, 6 ) as $site ) {
+			switch_to_blog( $site );
+			RateLimit::is_exceeded( '198.51.100.20', 30, 600 );
+			restore_current_blog();
+		}
+		$counts = $GLOBALS['th_net']['cache'];
+		$this->assertSame( array(), preg_grep( '/^\d+:/', array_keys( $counts ) ), 'No site has a count of its own.' );
+		$this->assertSame( 3, array_sum( $counts ) );
 	}
 
 	public function test_uploads_of_old_networks_are_uploads() {

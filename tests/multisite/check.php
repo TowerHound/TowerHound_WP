@@ -316,6 +316,41 @@ foreach ( $url as $name => $address ) {
 	lab_same( "the security tweaks hold on $name", array( 401, 403 ), array( $users, $xmlrpc ) );
 }
 
+/* ---- What the administrator of a site can do with the rights of WordPress ---- */
+
+const LAB_PLUGIN = 'towerhound/towerhound.php';
+update_site_option( 'menu_items', array( 'plugins' => '1' ) ); // The network lets them manage the plugins of their site.
+$events = lab_events();
+$tries  = array( 'a link' => array( $url['one'] . '/wp-admin/plugins.php?action=activate&plugin=' . rawurlencode( LAB_PLUGIN ) . '&_wpnonce=' . lab_nonce( 'anna', 'activate-plugin_' . LAB_PLUGIN ), null ) );
+if ( version_compare( get_bloginfo( 'version' ), '6.5', '>=' ) ) {
+	$tries['a request'] = array( $url['one'] . '/wp-admin/admin-ajax.php', array( 'action' => 'activate-plugin', '_ajax_nonce' => lab_nonce( 'anna', 'updates' ), 'name' => 'x', 'slug' => 'x', 'plugin' => LAB_PLUGIN ) );
+}
+foreach ( $tries as $what => $try ) {
+	$answer = lab_open( 'anna', $try[0], $try[1] );
+	lab_check( "activating the plugin for one site with $what is refused", false !== strpos( $answer[1], 'cannot be activated for a single site' ), $answer );
+	lab_check( 'and it stays active for the network', array_key_exists( LAB_PLUGIN, (array) get_site_option( 'active_sitewide_plugins' ) ) );
+	lab_same( 'with its events', array_map( 'array_keys', $events ), array_map( 'array_keys', lab_events() ) );
+	foreach ( $url as $name => $address ) {
+		lab_same( "and an attack on $name is still refused", 403, lab_open( 'visitor', $address . '/?file=../../../../etc/passwd' )[0] );
+	}
+}
+delete_site_option( 'menu_items' );
+
+$grant = WPMU_PLUGIN_DIR . '/grant.php';
+file_put_contents( $grant, "<?php add_filter( 'map_meta_cap', function ( \$needed, \$right ) { return 'unfiltered_html' === \$right ? array( 'manage_options' ) : \$needed; }, 10, 2 );\nadd_action( 'wp_head', function () { echo current_user_can( 'unfiltered_html' ) ? '<!-- lab: unfiltered -->' : ''; } );\n" );
+foreach ( array( 'main', 'one' ) as $name ) {
+	lab_check( "somebody may post unfiltered HTML on $name", false !== strpos( lab_open( 'anna', $url[ $name ] . '/' )[1], '<!-- lab: unfiltered -->' ) );
+	lab_same( 'but does not get past the firewall', 403, lab_open( 'anna', $url[ $name ] . '/?file=../../../../etc/passwd' )[0] );
+}
+lab_same( 'a network administrator does', 200, lab_open( 'root', $url['main'] . '/?file=../../../../etc/passwd' )[0] );
+unlink( $grant );
+
+$text = 'has the uploads of its other sites in wp-content/blogs.dir';
+lab_check( 'the page does not mention a folder that is not there', false === strpos( lab_open( 'root', $page . '&tab=tweaks' )[1], $text ) );
+mkdir( WP_CONTENT_DIR . '/blogs.dir' );
+lab_check( 'and says that an old one is not covered', false !== strpos( lab_open( 'root', $page . '&tab=tweaks' )[1], $text ) );
+rmdir( WP_CONTENT_DIR . '/blogs.dir' );
+
 /* ---- Scan, quarantine ---- */
 
 $bad = array();

@@ -184,6 +184,7 @@ Yes, with subdirectories and with subdomains. TowerHound protects the network as
 * **One site in the panel.** One key connects the whole network, and it counts as one site with the address of the main site.
 * The firewall log and the live traffic show the path of a request without the name of the site. An exception applies to its path on every site.
 * When you fix a file, TowerHound checks that the main site still opens. Look at the sites that use the plugin or theme yourself.
+* Networks that began before WordPress 3.5 can have the uploads of their other sites in `wp-content/blogs.dir`. The scan covers that folder, but the security tweak for PHP files in the uploads folder does not. Its page says so if your network has the folder.
 * An installation with more than one network is protected if TowerHound is active for the main network, but only on the sites of that network.
 
 If your site had TowerHound before it became a network, activate it once more for the network. Your settings and the results so far are kept.

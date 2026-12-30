@@ -86,7 +86,8 @@ function towerhound_activate( $network_wide = false ) {
 		$error = __( 'TowerHound protects all sites of a network together, so it cannot be activated for a single site. A network administrator can activate it for all sites in the network admin under Plugins.', 'towerhound' );
 	}
 	if ( '' !== $error ) {
-		deactivate_plugins( plugin_basename( TOWERHOUND_FILE ) );
+		// Only where it was to be activated. Without the last argument WordPress would also end an activation for the whole network.
+		deactivate_plugins( plugin_basename( TOWERHOUND_FILE ), false, is_multisite() && $network_wide );
 		wp_die( esc_html( $error ), esc_html__( 'Plugin could not be activated', 'towerhound' ), array( 'back_link' => true ) );
 	}
 	require_once TOWERHOUND_DIR . 'src/autoload.php';

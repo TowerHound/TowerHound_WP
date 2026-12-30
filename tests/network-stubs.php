@@ -1,7 +1,7 @@
 <?php
 /**
  * A network with the sites 4 (main), 5 and 6, and what WordPress keeps for each of them. $GLOBALS['th_net']:
- * {current, stack, network: options, sites: ID => {options, events}}.
+ * {current, stack, network: options, sites: ID => {options, events}, cache, global_groups}.
  *
  * @package TowerHound
  */
@@ -109,6 +109,31 @@ function set_site_transient( $name, $value, $seconds ) {
 }
 function delete_site_transient( $name ) {
 	delete_network_option( null, '_site_transient_' . $name );
+}
+
+/** A persistent object cache. The sites share only what is in a global group. */
+function th_cache_key( $key, $group ) {
+	return ( in_array( $group, $GLOBALS['th_net']['global_groups'], true ) ? '' : get_current_blog_id() . ':' ) . $group . ':' . $key;
+}
+function wp_using_ext_object_cache() {
+	return true;
+}
+function wp_cache_add_global_groups( $groups ) {
+	$GLOBALS['th_net']['global_groups'] = array_unique( array_merge( $GLOBALS['th_net']['global_groups'], (array) $groups ) );
+}
+function wp_cache_get( $key, $group ) {
+	$key = th_cache_key( $key, $group );
+	return isset( $GLOBALS['th_net']['cache'][ $key ] ) ? $GLOBALS['th_net']['cache'][ $key ] : false;
+}
+function wp_cache_set( $key, $value, $group, $seconds ) {
+	$GLOBALS['th_net']['cache'][ th_cache_key( $key, $group ) ] = $value;
+	return true;
+}
+function wp_cache_add( $key, $value, $group, $seconds ) {
+	return false === wp_cache_get( $key, $group ) && wp_cache_set( $key, $value, $group, $seconds );
+}
+function wp_cache_incr( $key, $by, $group ) {
+	return $GLOBALS['th_net']['cache'][ th_cache_key( $key, $group ) ] += $by;
 }
 
 function wp_next_scheduled( $hook ) {

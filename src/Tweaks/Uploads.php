@@ -197,6 +197,16 @@ final class Uploads {
 	}
 
 	/**
+	 * Whether the other sites of the network have their uploads somewhere else, where neither the rules nor the test get to.
+	 * Networks that began before WordPress 3.5 keep them in wp-content/blogs.dir.
+	 *
+	 * @return bool
+	 */
+	public static function misses_sites() {
+		return Network::is_on() && is_dir( WP_CONTENT_DIR . '/blogs.dir' );
+	}
+
+	/**
 	 * Path without links, with a slash at the end.
 	 *
 	 * @param string $path Absolute path.
@@ -208,7 +218,7 @@ final class Uploads {
 	}
 
 	/**
-	 * Uploads folder. In a network it is that of the main site, which has those of the others in it.
+	 * Uploads folder. In a network it is that of the main site, which has those of the others in it, see also misses_sites().
 	 *
 	 * @return string Absolute path without a slash at the end.
 	 */
