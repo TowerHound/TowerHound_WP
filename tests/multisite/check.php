@@ -285,6 +285,8 @@ lab_same( 'only the main site reports', array( $url['main'] . ' 1' ), array_valu
 
 /* ---- Commands of the panel ---- */
 
+lab_scan(); // It started with the connection. A report follows its end and would take the first command.
+sleep( 2 );
 lab_check( 'the main site fetches a command when the panel wakes it up', lab_command( 'main', 'ip.block', array( 'ip' => '45.67.89.10', 'seconds' => 86400 ) ) );
 lab_same( 'and carries it out', array( '45.67.89.10' ), array_keys( Blocks::active() ) );
 lab_check( 'the other sites do not listen to that', ! lab_command( 'one', 'ip.block', array( 'ip' => '45.67.89.11', 'seconds' => 86400 ) ) );
@@ -322,7 +324,6 @@ foreach ( array( 'main' => '', 'one' => 'sites/2/', 'two' => 'sites/3/' ) as $na
 	wp_mkdir_p( dirname( ABSPATH . $bad[ $name ] ) );
 	file_put_contents( ABSPATH . $bad[ $name ], "<?php\n// $name\necho 1;\n" );
 }
-lab_scan(); // The first one started with the connection.
 lab_check( 'the panel starts a scan', lab_command( 'main', 'scan.start' ) && Scans::latest()['id'] > 1 );
 lab_scan();
 $found = array();
