@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T07:29:35+00:00\n"
+"POT-Creation-Date: 2026-12-30T08:09:35+00:00\n"
 "Project-Id-Version: TowerHound 0.18.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -2434,7 +2434,7 @@ msgid "Services that call your site, such as payment providers, can be in a bloc
 msgstr ""
 
 #: src/Admin/Screens/CountryScreen.php:62
-msgid "Block logins: the login screen, XML-RPC, application passwords and the login forms of shops are refused. The pages of your site stay open to everyone, and nobody who is logged in is logged out."
+msgid "Block logins: the login screen, the login forms of shops, logins with a link or through another service, XML-RPC and application passwords are refused. The pages of your site stay open to everyone, and nobody who is logged in is logged out."
 msgstr ""
 
 #: src/Admin/Screens/CountryScreen.php:63
@@ -4527,7 +4527,7 @@ msgstr ""
 msgid "Error"
 msgstr ""
 
-#: src/Firewall/Firewall.php:189
+#: src/Firewall/Firewall.php:253
 msgid "<strong>Error:</strong> This site does not allow logins from the country your address belongs to."
 msgstr ""
 

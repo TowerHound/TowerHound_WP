@@ -206,7 +206,7 @@ The list holds a few thousand addresses that were seen attacking recently. It ta
 
 = How does country blocking work? =
 
-It is off until you choose what to block under **Firewall > Firewall settings**, and it needs a connected site with a paid plan. **Block logins** refuses the login screen, XML-RPC, application passwords and other login forms, for example those of shops. Your pages stay open to everyone, and nobody who is logged in is logged out. **Block the whole site** refuses every request that reaches WordPress. Pages that a page cache or a CDN answers do not reach it and are still shown.
+It is off until you choose what to block under **Firewall > Firewall settings**, and it needs a connected site with a paid plan. **Block logins** refuses the login screen, XML-RPC, application passwords, other login forms, for example those of shops, and logins without a password, for example with a link in an email or through another service. A plugin that has a login of its own, without the login cookies of WordPress, is not covered. Your pages stay open to everyone, visitors can still create an account where your site offers that, for example at the checkout, and nobody who is logged in is logged out. **Block the whole site** refuses every request that reaches WordPress. Pages that a page cache or a CDN answers do not reach it and are still shown.
 
 Logged-in administrators, always allowed addresses and the site itself get through, and so does a browser in which an administrator was logged in within the last 90 days. If you select the country you are in, the plugin asks first. If you lock yourself out all the same, see "Recovery" under Installation.
 

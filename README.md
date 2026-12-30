@@ -268,9 +268,12 @@ one signed file with all countries (`GET /countries`), about 3 MB to download an
 where a country starts, so an address needs one search by halving (`Firewall\CountryList`). Search engines, Cloudflare and unused addresses have no country in it.
 No country, no data, data older than 30 days or a damaged file: nobody is refused.
 
-For `site` the check runs after the one for known bad addresses, also in `Early\Guard`. The wake-up request (`Connect\Wake`) is let through; it ends with `init`.
+For `site` the check runs after the one for known bad addresses, also in `Early\Guard`. The wake-up request (`Connect\Wake`) is let through if it looks
+exactly like the one of TowerHound (`Wake::is_plain()`): other plugins run before it ends with `init`, so it must not carry anything to them.
 For `login` nothing runs before WordPress. `login_init` covers `wp-login.php` and plugins that move it, `authenticate` every other form and XML-RPC, and
-`wp_authenticate_application_password_errors` application passwords, where the current user must not be asked for. A refused login does not count as a failed one.
+`wp_authenticate_application_password_errors` application passwords, where the current user must not be asked for.
+`set_auth_cookie` covers logins without a password (links in emails, other services): it ends the request before the cookie is sent, except for who came with a
+valid cookie and for an account created in the same request (a shop does that at the checkout). A refused login does not count as a failed one.
 The exemptions are those of the list above. Refused requests are counted (`country_blocked_<day>`), and at most 20 an hour are logged, with the category `country`.
 
 `Admin\Actions::save_countries()` gets the data first and leaves the country of the administrator out until it is confirmed. The licence of the data (CC BY 4.0) and the

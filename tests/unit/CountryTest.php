@@ -250,10 +250,35 @@ final class CountryTest extends TestCase {
 
 	public function test_towerhound_can_wake_the_site_from_anywhere() {
 		self::install();
-		$_GET = array( 'towerhound-wake' => '1' );
-		$this->assertTrue( $this->is_refused(), 'only a POST request is one' );
-		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$this->assertFalse( $this->is_refused() );
+		$server_before = $_SERVER;
+		foreach ( array( '', '/blog' ) as $path ) {
+			update_option( 'home', 'https://shop.example' . $path );
+			$wake = array( 'REQUEST_METHOD' => 'POST', 'REQUEST_URI' => $path . '/?towerhound-wake=1' ) + $server_before;
+			foreach ( array(
+				'as TowerHound sends it' => array( array(), array(), false ),
+				'with an empty body'     => array( array( 'CONTENT_LENGTH' => '0' ), array(), false ),
+				'GET'                    => array( array( 'REQUEST_METHOD' => 'GET' ), array(), true ),
+				'another page'           => array( array( 'REQUEST_URI' => $path . '/shop/?towerhound-wake=1' ), array(), true ),
+				'more in the query'      => array( array( 'REQUEST_URI' => $path . '/?towerhound-wake=1&a=b' ), array( '_GET' => array( 'towerhound-wake' => '1', 'a' => 'b' ) ), true ),
+				'another value'          => array( array( 'REQUEST_URI' => $path . '/?towerhound-wake=2' ), array( '_GET' => array( 'towerhound-wake' => '2' ) ), true ),
+				'an array'               => array( array(), array( '_GET' => array( 'towerhound-wake' => array( '1' ) ) ), true ),
+				'a form'                 => array( array(), array( '_POST' => array( 'a' => 'b' ) ), true ),
+				'a file'                 => array( array(), array( '_FILES' => array( 'a' => array() ) ), true ),
+				'a cookie'               => array( array(), array( '_COOKIE' => array( 'a' => 'b' ) ), true ),
+				'a body'                 => array( array( 'CONTENT_LENGTH' => '2' ), array(), true ),
+				'a body in pieces'       => array( array( 'HTTP_TRANSFER_ENCODING' => 'chunked' ), array(), true ),
+			) as $name => list( $server, $input, $is_refused ) ) {
+				$_SERVER = $server + $wake;
+				$_GET    = array( 'towerhound-wake' => '1' );
+				$_POST   = array();
+				$_FILES  = array();
+				$_COOKIE = array();
+				foreach ( $input as $global => $value ) {
+					$GLOBALS[ $global ] = $value;
+				}
+				$this->assertSame( $is_refused, $this->is_refused(), $path . ' ' . $name );
+			}
+		}
 	}
 
 	/* ---- Logins only ---- */
@@ -299,6 +324,47 @@ final class CountryTest extends TestCase {
 		$error = new \WP_Error();
 		Firewall::check_application_password( $error );
 		$this->assertSame( array(), $error->codes );
+	}
+
+	/** Whether the cookie that logs a user in is refused. */
+	private function is_cookie_refused( $id ) {
+		try {
+			Firewall::check_cookie( 'x', 0, 0, $id );
+			return false;
+		} catch ( \TowerHound_Request_Ended $end ) {
+			return true;
+		}
+	}
+
+	public function test_a_login_without_a_password_is_refused() {
+		self::install();
+		Settings::update( array( 'country_scope' => 'login' ) );
+		$GLOBALS['th_users'][2]    = array( 'user_pass' => 'hash' );
+		$GLOBALS['th_users'][3]    = array( 'user_pass' => 'hash' );
+		$GLOBALS['th_test']['can'] = true; // Such plugins set the current user first.
+		$this->assertTrue( $this->is_cookie_refused( 1 ) );
+		$this->assertTrue( $this->is_cookie_refused( 2 ) );
+		$_COOKIE = array( 'towerhound_admin_x' => self::cookie( 1 ) );
+		$this->assertFalse( $this->is_cookie_refused( 2 ) );
+		$_COOKIE = array();
+		Settings::update( array( 'allowlist_ips' => self::FOREIGN ) );
+		$this->assertFalse( $this->is_cookie_refused( 2 ) );
+		Settings::update( array( 'allowlist_ips' => '', 'firewall_log_only' => true ) );
+		$this->assertFalse( $this->is_cookie_refused( 2 ) );
+		Settings::update( array( 'firewall_log_only' => false ) );
+		// Who creates an account at the checkout is logged in with it.
+		Firewall::remember_created( 3 );
+		$this->assertFalse( $this->is_cookie_refused( 3 ) );
+		$this->assertTrue( $this->is_cookie_refused( 2 ) );
+		// Who is logged in stays so with a new password, but cannot become somebody else.
+		Firewall::remember_visitor( array(), get_userdata( 2 ) );
+		$this->assertFalse( $this->is_cookie_refused( 2 ) );
+		$this->assertTrue( $this->is_cookie_refused( 1 ) );
+		Firewall::remember_visitor( array(), get_userdata( 1 ) );
+		$this->assertFalse( $this->is_cookie_refused( 2 ), 'an administrator who switches to another user' );
+		$_SERVER['REMOTE_ADDR'] = '9.0.0.1';
+		Firewall::remember_visitor( array(), (object) array( 'ID' => 0 ) );
+		$this->assertFalse( $this->is_cookie_refused( 2 ) );
 	}
 
 	/* ---- Settings ---- */

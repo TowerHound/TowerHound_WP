@@ -44,6 +44,22 @@ final class Wake {
 	}
 
 	/**
+	 * Whether this is the request exactly as TowerHound sends it: to the address of the site, with nothing else in it. Other plugins
+	 * run before "init", so a visitor whom the firewall refuses must not get anything to them by calling it a wake-up.
+	 *
+	 * @return bool
+	 */
+	public static function is_plain() {
+		// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- only compared.
+		if ( ! self::is_asked() || $_POST || $_FILES || $_COOKIE || ! empty( $_SERVER['CONTENT_LENGTH'] ) || ! empty( $_SERVER['HTTP_TRANSFER_ENCODING'] ) ) {
+			return false;
+		}
+		$path = (string) wp_parse_url( Address::current(), PHP_URL_PATH );
+		return array( self::ARG => '1' ) === $_GET && isset( $_SERVER['REQUEST_URI'] ) && $path . '/?' . self::ARG . '=1' === $_SERVER['REQUEST_URI'];
+		// phpcs:enable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+	}
+
+	/**
 	 * Answers the request and asks TowerHound afterwards.
 	 */
 	public static function handle() {

@@ -37,6 +37,20 @@ final class Firewall {
 	const NO_LOGIN = array( 'postpass', 'confirmaction', 'logout' );
 
 	/**
+	 * User who came with a valid login cookie, 0 for none. The current user can be another one: plugins that log somebody in set it first.
+	 *
+	 * @var int
+	 */
+	private static $visitor = 0;
+
+	/**
+	 * Users that were created in this request.
+	 *
+	 * @var int[]
+	 */
+	private static $created = array();
+
+	/**
 	 * Registers the request hooks. Blocked addresses are refused even when the inspection is switched off.
 	 *
 	 * @param bool $inspect Whether to inspect requests for attack patterns.
@@ -55,6 +69,9 @@ final class Firewall {
 			add_action( 'login_init', array( __CLASS__, 'check_login' ), -100000 );
 			add_filter( 'authenticate', array( __CLASS__, 'check_credentials' ), 98 ); // After WordPress, which would overwrite the result, and before LoginGuard.
 			add_action( 'wp_authenticate_application_password_errors', array( __CLASS__, 'check_application_password' ) );
+			add_action( 'auth_cookie_valid', array( __CLASS__, 'remember_visitor' ), 10, 2 );
+			add_action( 'user_register', array( __CLASS__, 'remember_created' ) );
+			add_action( 'set_auth_cookie', array( __CLASS__, 'check_cookie' ), -100000, 4 );
 		}
 		if ( $limit ) {
 			add_action( 'plugins_loaded', array( __CLASS__, 'limit_rate' ), -99999 );
@@ -77,8 +94,8 @@ final class Firewall {
 			if ( $boot['ip_list'] ) {
 				self::check_list( $ip );
 			}
-			// The wake-up request does nothing, whoever sends it.
-			if ( 'site' === $boot['country'] && ! Wake::is_asked() && self::is_refused_country( $ip, $boot['countries'] ) ) {
+			// The wake-up request does nothing and carries nothing, whoever sends it.
+			if ( 'site' === $boot['country'] && ! Wake::is_plain() && self::is_refused_country( $ip, $boot['countries'] ) ) {
 				self::block( 'country' );
 			}
 			return;
@@ -166,6 +183,53 @@ final class Firewall {
 		// WordPress is finding out who the user is, so it must not be asked for that.
 		if ( self::is_refused_login( false ) ) {
 			$error->add( 'towerhound_country', self::login_error(), array( 'status' => 403 ) );
+		}
+	}
+
+	/**
+	 * Remembers who came with a valid login cookie.
+	 *
+	 * @param array    $elements Parts of the cookie.
+	 * @param \WP_User $user     User.
+	 */
+	public static function remember_visitor( $elements, $user ) {
+		self::$visitor = (int) $user->ID;
+	}
+
+	/**
+	 * Remembers a user that was created in this request.
+	 *
+	 * @param int $id User.
+	 */
+	public static function remember_created( $id ) {
+		self::$created[] = (int) $id;
+	}
+
+	/**
+	 * Ends a request that is about to log somebody in from a blocked country. That covers the ways without a password, such as links in
+	 * an email or another service, and comes before the browser gets the cookie.
+	 *
+	 * Not a login is a new cookie for who is logged in already, for example after they changed their password, or one for an account that
+	 * was just created: a shop does that at the checkout, and the order would be lost.
+	 *
+	 * @param string $cookie     Cookie.
+	 * @param int    $expire     When the browser forgets it.
+	 * @param int    $expiration When it is no longer valid.
+	 * @param int    $id         User who is logged in.
+	 */
+	public static function check_cookie( $cookie, $expire, $expiration, $id ) {
+		$id = (int) $id;
+		if ( $id === self::$visitor || in_array( $id, self::$created, true ) ) {
+			return;
+		}
+		// An administrator who switches to another user.
+		$visitor = self::$visitor ? get_userdata( self::$visitor ) : false;
+		if ( $visitor && user_can( $visitor, 'manage_options' ) ) {
+			return;
+		}
+		// The current user is the one who is being logged in, so their rights do not count yet.
+		if ( self::is_refused_login( false ) ) {
+			self::block( 'country' );
 		}
 	}
 

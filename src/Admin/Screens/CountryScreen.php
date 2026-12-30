@@ -59,7 +59,7 @@ final class CountryScreen {
 		self::picker( $own, Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) ) );
 		echo '<ul class="th-muted th-country-notes">';
 		foreach ( array(
-			__( 'Block logins: the login screen, XML-RPC, application passwords and the login forms of shops are refused. The pages of your site stay open to everyone, and nobody who is logged in is logged out.', 'towerhound' ),
+			__( 'Block logins: the login screen, the login forms of shops, logins with a link or through another service, XML-RPC and application passwords are refused. The pages of your site stay open to everyone, and nobody who is logged in is logged out.', 'towerhound' ),
 			__( 'Block the whole site: every request that reaches WordPress is refused. Pages from a page cache or a CDN do not reach it and are still shown.', 'towerhound' ),
 			__( 'Whoever is refused sees a short page with a link to DB-IP, where the data comes from. Its licence asks for that link.', 'towerhound' ),
 		) as $text ) {
