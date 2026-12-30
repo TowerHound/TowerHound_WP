@@ -7,6 +7,7 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Connect\AttackReports;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\Registration;
@@ -41,7 +42,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability', 'attack_statistics' );
 
 	/**
 	 * Actions after which the panel shows something different.
@@ -185,6 +186,8 @@ final class Actions {
 	 */
 	private static function connect_messages() {
 		return array(
+			'statistics_on'           => array( 'ok', __( 'Thank you. This site reports blocked attacks from now on. You can switch it off under Settings.', 'towerhound' ) ),
+			'statistics_off'          => array( 'ok', __( 'This site does not report blocked attacks.', 'towerhound' ) ),
 			'connect_sent'            => array( 'ok', __( 'The email is on its way. Open the link in it to confirm.', 'towerhound' ) ),
 			'connected'               => array( 'ok', __( 'This site is connected. Scans can run now.', 'towerhound' ) ),
 			'key_changed'             => array( 'ok', __( 'This site uses the other key now.', 'towerhound' ) ),
@@ -315,12 +318,16 @@ final class Actions {
 			return self::outcome( 'firewall', 'saved', array( 'view' => 'settings' ) );
 		}
 		if ( 'scan' === $section ) {
+			// Saving another setting is no answer to a question that was not decided yet.
+			$attacks = '' === Settings::get( 'attack_statistics' ) ? '' : AttackReports::OFF;
+			$attacks = $checked( 'attack_statistics' ) ? AttackReports::ON : $attacks;
 			Settings::update(
 				array(
 					'scan_schedule'          => $checked( 'scan_daily' ) ? 'daily' : 'off',
 					'scan_exclude'           => $text( 'scan_exclude' ),
 					'scan_max_file_mb'       => $text( 'scan_max_file_mb' ),
 					'keep_data_on_uninstall' => $checked( 'keep_data_on_uninstall' ),
+					'attack_statistics'      => $attacks,
 				)
 			);
 		}
@@ -583,7 +590,7 @@ final class Actions {
 		// Sending the same email again changes nothing about who owns the site.
 		$is_repeated = Connection::PENDING === $state['state'] && '' !== $email && $state['email'] === $email;
 		$code        = $is_repeated ? '' : Confirm::check();
-		return self::outcome( 'dashboard', '' === $code ? Registration::with_email( $email ) : $code );
+		return self::outcome( 'dashboard', '' === $code ? self::connected( Registration::with_email( $email ) ) : $code );
 	}
 
 	/**
@@ -594,7 +601,35 @@ final class Actions {
 	private static function connect_key() {
 		self::guard( 'towerhound_connect' );
 		$code = Confirm::check();
-		return self::outcome( 'dashboard', '' === $code ? Registration::with_key( self::posted_key() ) : $code );
+		return self::outcome( 'dashboard', '' === $code ? self::connected( Registration::with_key( self::posted_key() ) ) : $code );
+	}
+
+	/**
+	 * Stores the choice about the attack statistics that was sent with the connect form, if the connection worked. The form that sends
+	 * the email again has no such field, and then the choice stays.
+	 *
+	 * @param string $code What came of the connection.
+	 * @return string The same.
+	 */
+	private static function connected( $code ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- called after guard().
+		if ( in_array( $code, array( 'connected', 'connect_sent' ), true ) && ! empty( $_POST['asked_statistics'] ) ) {
+			Settings::update( array( 'attack_statistics' => empty( $_POST['attack_statistics'] ) ? AttackReports::OFF : AttackReports::ON ) );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		return $code;
+	}
+
+	/**
+	 * Stores the answer to the question about the attack statistics on a site that is connected already.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function attack_statistics() {
+		self::guard( 'towerhound_connect' );
+		$is_on = isset( $_POST['choice'] ) && AttackReports::ON === $_POST['choice']; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+		Settings::update( array( 'attack_statistics' => $is_on ? AttackReports::ON : AttackReports::OFF ) );
+		return self::outcome( 'dashboard', $is_on ? 'statistics_on' : 'statistics_off' );
 	}
 
 	/**

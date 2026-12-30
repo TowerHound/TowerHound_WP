@@ -1,4 +1,4 @@
-/* Menu entry of the plugin. Loaded on every admin screen, so it only holds what the menu needs. */
+/* Menu entry of the plugin. Loaded on every admin screen, so it only holds what the menu and the notice need. */
 #adminmenu #toplevel_page_towerhound .wp-menu-image img {
 	width: 20px;
 	height: 20px;
@@ -10,4 +10,11 @@
 #adminmenu #toplevel_page_towerhound .towerhound-count {
 	background: #b42318;
 	color: #fff;
+}
+
+.towerhound-question .th-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 12px;
 }

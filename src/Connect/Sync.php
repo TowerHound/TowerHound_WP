@@ -94,6 +94,7 @@ final class Sync {
 		$hint       = null;
 		$known      = null;
 		$ip_list    = null;
+		$attacks    = false;
 		try {
 			for ( $round = 0; $round < self::MAX_ROUNDS; $round++ ) {
 				$answer = self::exchange( $complete );
@@ -104,6 +105,7 @@ final class Sync {
 				$hint       = $answer['rules'];
 				$known      = $answer['vulnerabilities'];
 				$ip_list    = $answer['ip_list'];
+				$attacks    = $answer['attack_statistics'];
 				foreach ( $answer['commands'] as $envelope ) {
 					Commands::handle( $envelope );
 					if ( ! $lock->renew() ) {
@@ -122,6 +124,7 @@ final class Sync {
 				RuleUpdates::run( $hint );
 				KnownUpdates::run( $known );
 				IpUpdates::run( $ip_list );
+				AttackReports::run( $attacks );
 			}
 		} finally {
 			$lock->release();
@@ -134,8 +137,8 @@ final class Sync {
 	 * Sends the report, in several requests when there are many findings.
 	 *
 	 * @param bool $complete Whether TowerHound asked for the complete list of findings.
-	 * @return array|null {commands, snapshot_wanted, has_new_plan, rules, vulnerabilities, ip_list}, or null when a request did not
-	 *                    work or the site is not at its registered address.
+	 * @return array|null {commands, snapshot_wanted, has_new_plan, rules, vulnerabilities, ip_list, attack_statistics}, or null when
+	 *                    a request did not work or the site is not at its registered address.
 	 */
 	private static function exchange( $complete ) {
 		$state  = Connection::fresh();
@@ -150,12 +153,13 @@ final class Sync {
 		}
 
 		$result   = array(
-			'commands'        => array(),
-			'snapshot_wanted' => false,
-			'has_new_plan'    => false,
-			'rules'           => null, // Newest signature package for this site.
-			'vulnerabilities' => null, // Newest list of known vulnerabilities.
-			'ip_list'         => null, // Newest list of known bad addresses.
+			'commands'          => array(),
+			'snapshot_wanted'   => false,
+			'has_new_plan'      => false,
+			'rules'             => null, // Newest signature package for this site.
+			'vulnerabilities'   => null, // Newest list of known vulnerabilities.
+			'ip_list'           => null, // Newest list of known bad addresses.
+			'attack_statistics' => false, // Whether TowerHound collects numbers of blocked attacks.
 		);
 		$base     = Report::base( $url );
 		$snapshot = bin2hex( random_bytes( 16 ) );
@@ -208,11 +212,12 @@ final class Sync {
 			if ( isset( $data['commands'] ) && is_array( $data['commands'] ) ) {
 				$result['commands'] = array_merge( $result['commands'], array_values( $data['commands'] ) );
 			}
-			$result['rules']           = isset( $data['rules'] ) ? $data['rules'] : null;
-			$result['vulnerabilities'] = isset( $data['vulnerabilities'] ) ? $data['vulnerabilities'] : null;
-			$result['ip_list']         = isset( $data['ip_list'] ) ? $data['ip_list'] : null;
-			$result['snapshot_wanted'] = ! empty( $data['findings']['snapshot_wanted'] );
-			$result['has_new_plan']    = ! empty( $changes['findings'] ) && ! $with_findings;
+			$result['rules']             = isset( $data['rules'] ) ? $data['rules'] : null;
+			$result['vulnerabilities']   = isset( $data['vulnerabilities'] ) ? $data['vulnerabilities'] : null;
+			$result['ip_list']           = isset( $data['ip_list'] ) ? $data['ip_list'] : null;
+			$result['attack_statistics'] = isset( $data['settings']['attack_statistics'] ) && true === $data['settings']['attack_statistics'];
+			$result['snapshot_wanted']   = ! empty( $data['findings']['snapshot_wanted'] );
+			$result['has_new_plan']      = ! empty( $changes['findings'] ) && ! $with_findings;
 			if ( $with_findings && empty( $changes['findings'] ) ) {
 				break; // The plan no longer includes findings, so the rest is not sent either.
 			}
