@@ -10,10 +10,15 @@ namespace TowerHound\Scanner;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\Sync;
 use TowerHound\Early\Setup;
+use TowerHound\Firewall\CountryList;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Rules\Package;
 use TowerHound\Rules\RuleStore;
+use TowerHound\Support\Network;
+use TowerHound\Support\Options;
 use TowerHound\Support\Paths;
+use TowerHound\Support\Schedule;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
 use TowerHound\Vulnerabilities\KnownList;
@@ -247,7 +252,7 @@ final class ScanRunner {
 			return;
 		}
 		wp_remote_post(
-			admin_url( 'admin-ajax.php' ),
+			Network::handler_url( 'admin-ajax.php' ),
 			array(
 				'timeout'   => 0.01,
 				'blocking'  => false,
@@ -296,7 +301,7 @@ final class ScanRunner {
 				'finished_at' => time(),
 			)
 		);
-		wp_clear_scheduled_hook( self::CRON_HOOK );
+		Schedule::clear( self::CRON_HOOK );
 		return true;
 	}
 
@@ -503,7 +508,7 @@ final class ScanRunner {
 
 		$entries  = array_values( array_diff( $entries, array( '.', '..' ) ) );
 		$excluded = (array) Settings::get( 'scan_exclude' );
-		$own      = array_merge( RuleStore::paths(), KnownList::paths(), Setup::paths() );
+		$own      = array_merge( RuleStore::paths(), KnownList::paths(), IpList::paths(), CountryList::paths(), Setup::paths() );
 		$files    = array();
 
 		// When a directory is resumed, subdirectories before "queued_upto" are already in the queue.
@@ -1662,7 +1667,7 @@ final class ScanRunner {
 		foreach ( Scans::count_changes( $scan['id'] ) as $type => $count ) {
 			$scan[ 'files_' . $type ] = $count;
 		}
-		wp_clear_scheduled_hook( self::CRON_HOOK );
+		Schedule::clear( self::CRON_HOOK );
 		Sync::soon();
 		return $scan;
 	}
@@ -1734,35 +1739,45 @@ final class ScanRunner {
 	 * @param int $delay Seconds.
 	 */
 	private static function schedule_tick( $delay ) {
-		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
-			wp_schedule_single_event( time() + $delay, self::CRON_HOOK );
+		if ( ! Schedule::next( self::CRON_HOOK ) ) {
+			Schedule::once( time() + $delay, self::CRON_HOOK );
 		}
 	}
 
 	/**
 	 * Takes the slice lock. Expired locks (crashed slices) are replaced.
 	 *
+	 * It is an option of the main site also in a network, because only the options of a site have unique names in the database.
+	 *
 	 * @param int $ttl Seconds until the lock expires.
 	 * @return bool
 	 */
 	private static function lock( $ttl ) {
-		$expires = time() + $ttl;
-		if ( add_option( self::LOCK_OPTION, $expires, '', 'no' ) ) {
-			return true;
-		}
-		wp_cache_delete( self::LOCK_OPTION, 'options' );
-		$current = (int) get_option( self::LOCK_OPTION, 0 );
-		if ( $current > time() ) {
-			return false;
-		}
-		delete_option( self::LOCK_OPTION );
-		return add_option( self::LOCK_OPTION, $expires, '', 'no' );
+		return Network::on_main_site(
+			function () use ( $ttl ) {
+				$expires = time() + $ttl;
+				if ( add_option( self::LOCK_OPTION, $expires, '', 'no' ) ) {
+					return true;
+				}
+				wp_cache_delete( self::LOCK_OPTION, 'options' );
+				$current = (int) get_option( self::LOCK_OPTION, 0 );
+				if ( $current > time() ) {
+					return false;
+				}
+				delete_option( self::LOCK_OPTION );
+				return add_option( self::LOCK_OPTION, $expires, '', 'no' );
+			}
+		);
 	}
 
 	/**
 	 * Releases the slice lock.
 	 */
-	private static function unlock() {
-		delete_option( self::LOCK_OPTION );
+	public static function unlock() {
+		Network::on_main_site(
+			function () {
+				delete_option( self::LOCK_OPTION );
+			}
+		);
 	}
 }

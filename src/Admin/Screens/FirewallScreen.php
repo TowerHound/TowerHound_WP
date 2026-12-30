@@ -11,14 +11,19 @@ use TowerHound\Admin\AdminPage;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Labels;
 use TowerHound\Admin\Ui;
+use TowerHound\Connect\Connection;
+use TowerHound\Connect\IpUpdates;
+use TowerHound\Connect\Trust;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Exceptions;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RateLimit;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -65,7 +70,7 @@ final class FirewallScreen {
 		if ( 'settings' !== $current && Settings::firewall_log_only() ) {
 			echo '<div class="th-note" id="th-log-only">';
 			Ui::icon( 'medium', 20 );
-			echo '<p>' . esc_html__( 'The firewall is in log only mode. Attacks and requests over the limit are recorded, but not stopped.', 'towerhound' ) . ' <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-firewall_log_only' ) . '">' . esc_html__( 'Change', 'towerhound' ) . '</a></p></div>';
+			echo '<p>' . esc_html__( 'The firewall is in log only mode. Attacks, requests over the limit and known bad addresses are recorded, but not stopped.', 'towerhound' ) . ' <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-firewall_log_only' ) . '">' . esc_html__( 'Change', 'towerhound' ) . '</a></p></div>';
 		}
 		self::source_problem( 'settings' === $current );
 		if ( '' === $current || 'settings' === $current ) {
@@ -296,7 +301,7 @@ final class FirewallScreen {
 		$text = sprintf( __( 'Showing %1$s of %2$s.', 'towerhound' ), Format::number( count( $rows ) ), Format::number( $total ) );
 		/* translators: %s: number of days. */
 		$text .= ' ' . sprintf( _n( 'Entries are kept for %s day.', 'Entries are kept for %s days.', $days, 'towerhound' ), Format::number( $days ) );
-		$text .= ' ' . __( 'A blocked or limited address gets at most one entry per minute.', 'towerhound' );
+		$text .= ' ' . __( 'A blocked or limited address gets at most one entry per minute, a known bad address or one from a blocked country one per hour. Blocked countries get at most 20 entries per hour.', 'towerhound' );
 		echo '<div class="th-list-foot"><p>' . esc_html( $text ) . '</p><div class="th-actions">';
 		Ui::form( 'clear_log', 'towerhound_clear_log' );
 		echo '<button type="submit" class="th-btn th-btn-small th-btn-plain" data-th-confirm="' . esc_attr__( 'Clear the firewall log?', 'towerhound' ) . '" data-th-confirm-text="' . esc_attr__( 'This empties the log and the chart. Exceptions stay. It cannot be undone.', 'towerhound' ) . '" data-th-confirm-ok="' . esc_attr__( 'Clear log', 'towerhound' ) . '">' . esc_html__( 'Clear log', 'towerhound' ) . '</button></form>';
@@ -388,12 +393,17 @@ final class FirewallScreen {
 		echo '<button type="submit" hidden' . $asks . '></button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in confirm_rate_limit().
 
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Requests', 'towerhound' ) . '</h2>';
-		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ) . ' ' . self::rules_in_use(), false );
+		$help = Network::is_on()
+			? __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in network administrators are never blocked. Here and below, administrators and editors of a single site count as visitors.', 'towerhound' )
+			: __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' );
+		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), $help . ' ' . self::rules_in_use(), false );
 		Ui::toggle( 'firewall_enabled', $s['firewall_enabled'] );
 		Ui::row_end();
-		Ui::row( 'firewall_log_only', __( 'Log only', 'towerhound' ), __( 'Lets requests that look like an attack or are over the request limit through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Blocked addresses and login lockouts stay in force.', 'towerhound' ), false );
+		Ui::row( 'firewall_log_only', __( 'Log only', 'towerhound' ), __( 'Lets requests that look like an attack, are over the request limit or come from a known bad address or a blocked country through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Addresses you blocked and login lockouts stay in force.', 'towerhound' ), false );
 		Ui::toggle( 'firewall_log_only', $s['firewall_log_only'] );
 		Ui::row_end();
+		self::ip_list( $s['ip_list_enabled'] );
+		CountryScreen::render();
 		$help = __( 'Makes an address wait when it sends too many requests. Logged-in administrators, always allowed addresses and the site itself are not limited. Only requests that reach WordPress are counted, not pages that come from a page cache or a CDN and not files that the web server sends by itself.', 'towerhound' );
 		if ( ! wp_using_ext_object_cache() ) {
 			$help .= ' ' . __( 'Your site has no persistent object cache, so each counted request writes to the database once.', 'towerhound' );
@@ -449,6 +459,89 @@ final class FirewallScreen {
 		Ui::save_bar( $asks );
 		echo '</form>';
 		EarlyScreen::render();
+	}
+
+	/**
+	 * Prints the switch for the list of known bad addresses, with the state of the list and where it comes from.
+	 *
+	 * @param bool $is_on Whether it is switched on.
+	 */
+	private static function ip_list( $is_on ) {
+		Ui::row( 'ip_list_enabled', __( 'Known bad addresses', 'towerhound' ), __( 'Refuses requests from addresses that attacked other websites. TowerHound puts the list together from public sources and its own entries, and renews it every day. Search engines such as Google and Bing and the addresses of Cloudflare are never on it. Logged-in administrators, always allowed addresses and the site itself get through. The list is part of the paid plans.', 'towerhound' ), false );
+		Ui::toggle( 'ip_list_enabled', $is_on );
+		Ui::row_end();
+		if ( ! $is_on ) {
+			return;
+		}
+		$head = IpList::head();
+		echo '<div class="th-ip-list" id="th-ip-list">';
+		self::ip_list_problem( $head );
+		if ( $head ) {
+			$facts = array(
+				__( 'List from', 'towerhound' ) => Format::full( $head['issued_at'] ),
+				__( 'Entries', 'towerhound' )   => Format::number( $head['ipv4'] + $head['ipv6'] ),
+				/* translators: %s: number of days. */
+				sprintf( __( 'Requests blocked in %s days', 'towerhound' ), Format::number( IpList::DAYS ) ) => Format::number( IpList::counted() ),
+			);
+			echo '<dl class="th-facts">';
+			foreach ( $facts as $name => $value ) {
+				echo '<div><dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( $value ) . '</dd></div>';
+			}
+			echo '</dl>';
+			self::list_sources( $head );
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Names the sources of a list, as their licences want.
+	 *
+	 * @param array $head See SignedList::head().
+	 */
+	public static function list_sources( array $head ) {
+			echo '<p class="th-muted">' . esc_html__( 'Sources:', 'towerhound' ) . '</p><ul class="th-muted">';
+		foreach ( $head['sources'] as $source ) {
+			echo '<li><a class="th-link" target="_blank" rel="noopener noreferrer" href="' . esc_url( $source['url'] ) . '">' . esc_html( $source['name'] ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'towerhound' ) . '</span></a>' . ( '' === $source['notice'] ? '' : ' ' . esc_html( $source['notice'] ) ) . '</li>';
+		}
+			echo '</ul>';
+	}
+
+	/**
+	 * Says why the list has no effect or needs attention, if that is so.
+	 *
+	 * @param array|null $head See IpList::head().
+	 */
+	private static function ip_list_problem( $head ) {
+		$ip = Ip::client( (string) Settings::get( 'ip_source' ) );
+		if ( IpList::has( IpList::file(), $ip ) && ! Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) ) ) {
+			/* translators: %s: IP address. */
+			Ui::note( 'medium', sprintf( __( 'Your own address %s is on the list. You get through because you are logged in. Add it to the always allowed addresses below if it is yours for good.', 'towerhound' ), $ip ) );
+		}
+		self::list_state( IpUpdates::state(), $head );
+	}
+
+	/**
+	 * Says why a list is missing or not up to date, if that is so.
+	 *
+	 * @param array      $state See SignedListUpdates::state().
+	 * @param array|null $head  See SignedList::head().
+	 */
+	public static function list_state( array $state, $head ) {
+		if ( $head && ! IpList::is_recent( $head ) ) {
+			/* translators: %s: number of days. */
+			Ui::note( 'medium', sprintf( __( 'The list is older than %s days and is not used any more, because addresses change hands.', 'towerhound' ), Format::number( IpList::DAYS ) ) );
+		}
+		if ( ! Connection::is_active() ) {
+			echo '<p>' . esc_html__( 'The list comes from TowerHound, so the site has to be connected.', 'towerhound' ) . ' <a class="th-link" href="' . esc_url( AdminPage::url() ) . '">' . esc_html__( 'Connect this site', 'towerhound' ) . '</a></p>';
+		} elseif ( ! $state['included'] ) {
+			echo '<p>' . esc_html__( 'The plan of this site does not include new lists.', 'towerhound' ) . ' ';
+			ConnectScreen::link( 'th-link', Trust::PLANS, __( 'See what a paid plan adds', 'towerhound' ) );
+			echo '</p>';
+		} elseif ( '' !== $state['problem'] ) {
+			echo '<p>' . esc_html( 'unreachable' === $state['problem'] ? __( 'TowerHound could not be reached for a new list. The site tries again by itself.', 'towerhound' ) : __( 'The last list could not be used. The site tries again by itself.', 'towerhound' ) ) . '</p>';
+		} elseif ( ! $head ) {
+			echo '<p>' . esc_html__( 'There is no list yet. It arrives by itself.', 'towerhound' ) . '</p>';
+		}
 	}
 
 	/**

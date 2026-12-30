@@ -25,7 +25,7 @@ User documentation is in [`readme.txt`](readme.txt). Architecture and roadmap: [
 
 ## Requirements
 
-WordPress 4.7+, PHP 7.3+, single site (multisite is refused on activation).
+WordPress 4.7+, PHP 7.3+. On multisite the plugin is activated for the whole network, see [Networks](#networks-multisite).
 
 ## Development
 
@@ -34,6 +34,7 @@ composer install          # development tools only; the plugin has no runtime de
 vendor/bin/phpcs          # WordPress coding standard + PHP 7.3 compatibility
 vendor/bin/phpunit        # unit tests (rules, signature engine, helpers)
 php bin/pack-signatures.php  # after a change of resources/signatures.json: writes data/signatures.json
+tests/multisite/run.sh subdir|subdomain  # checks the plugin on a WordPress network, the settings are explained in the file
 ./bin/build-zip.sh        # dist/towerhound-<version>.zip, files listed in .distignore are left out
 ./bin/build-zip.sh directory  # the same for the WordPress.org directory: without src/Update and everything about it
 ```
@@ -52,7 +53,7 @@ src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
-src/Firewall/         request rules, request inspection, exceptions, blocked addresses, request limit, log, live traffic
+src/Firewall/         request rules, request inspection, exceptions, blocked addresses and countries, request limit, log, live traffic
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
 src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
 src/Login/            failed login counter and lockouts
@@ -209,6 +210,8 @@ Everything is off until an administrator switches it on; an update never adds on
   repeated daily. If the rules do not work or other files no longer open when they are switched on, they are removed in the
   same request. If the server answers with error 500 later, a test removes them, but only if files open without them and fail again with them.
   Without an answer they stay.
+- In a network the folder is that of the main site, with `sites/` in it. The older `wp-content/blogs.dir` is not covered, and the
+  page says so where it exists.
 - Rules are refused where WordPress, plugins or themes are inside the uploads folder. Deactivating the plugin removes them.
 
 Not included on purpose: closing the whole REST API (breaks forms and the block editor), hiding the WordPress version (stops
@@ -248,11 +251,42 @@ they lock people out), security headers (pages from a cache would not have them;
 The protocol belongs to the service. `tests/fixtures/site-protocol.json` has its signature vectors. To try the plugin
 with another server, change the constants in `src/Connect/Trust.php`; there is no setting for them on purpose.
 
+### Known bad addresses
+
+`Connect\IpUpdates` asks `GET /ip-list` once a day while the setting `ip_list_enabled` is on, and earlier when the answer to a report names a
+newer list. `Firewall\IpList` (in `SignedList`, which the country data shares, like `Connect\SignedListUpdates`) checks size, key ID (`Trust::RULE_KEYS`), signature (with a prefix of its own), format and version, in
+this order, and writes the unpacked list to `uploads/towerhound/addresses-<random>/addresses.bin` in one step: a line of JSON, then sorted ranges
+in binary. An answer that says there is no list, or none for the plan, is not signed and therefore changes nothing. A list is used for 30 days.
+`IpUpdates::forget()` deletes it when the setting is switched off, `uninstall.php` with the plugin.
+
+A request opens the file and halves its way to the address. That is a dozen reads of a few bytes for thousands of entries, and no
+query. Only for an address on the list the site itself, the allowlist, the current user and `AdminCookie` are looked up. The cookie lets
+the browser of an administrator past this list and past blocked countries, and past nothing else. Refused requests are counted per day in `th_store`
+(`ip_listed_<day>`) and logged once an hour for each address, with the category `list`.
+
+### Blocked countries
+
+`country_scope` is empty (off), `login` or `site`, `country_list` has the codes. The selection never leaves the site: `Connect\CountryUpdates` gets
+one signed file with all countries (`GET /countries`), about 3 MB to download and 5 MB in `uploads/towerhound/countries-<random>/countries.bin`. The file says
+where a country starts, so an address needs one search by halving (`Firewall\CountryList`). Search engines, Cloudflare and unused addresses have no country in it.
+No country, no data, data older than 30 days or a damaged file: nobody is refused.
+
+For `site` the check runs after the one for known bad addresses, also in `Early\Guard`. The wake-up request (`Connect\Wake`) is let through if it looks
+exactly like the one of TowerHound (`Wake::is_plain()`): other plugins run before it ends with `init`, so it must not carry anything to them.
+For `login` nothing runs before WordPress. `login_init` covers `wp-login.php` and plugins that move it, `authenticate` every other form and XML-RPC, and
+`wp_authenticate_application_password_errors` application passwords, where the current user must not be asked for.
+`set_auth_cookie` covers logins without a password (links in emails, other services): it ends the request before the cookie is sent, except for who came with a
+valid cookie and for an account created in the same request (a shop does that at the checkout). A refused login does not count as a failed one.
+The exemptions are those of the list above. Refused requests are counted (`country_blocked_<day>`), and at most 20 an hour are logged, with the category `country`.
+
+`Admin\Actions::save_countries()` gets the data first and leaves the country of the administrator out until it is confirmed. The licence of the data (CC BY 4.0) and the
+terms of DB-IP want a link on pages that use it: `BlockPage` shows the first of the `sources` in the file, and the setting says so.
+
 ### What a visitor request costs
 
 Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
 `towerhound_boot` (switches and the source of the visitor's address), `towerhound_blocks` (at most 1,000 blocked
-addresses and ranges), `towerhound_firewall_rules` (rules of the last package, empty for the built-in ones), `towerhound_early` (whether the firewall runs before WordPress), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
+addresses and ranges), `towerhound_firewall_rules` (rules of the last package, empty for the built-in ones), `towerhound_early` (whether the firewall runs before WordPress), `towerhound_ip_list_dir` (name of the directory of the list, only asked for while the list is on), `towerhound_live` and `towerhound_live_panel` (the times until which requests are recorded for the
 screen in WordPress and for the one in the panel). They always exist, because
 WordPress asks the database for options it does not know. A clean request therefore causes no additional query;
 `tests/unit/BlocksTest.php` checks this, also with a full list. Settings, the allowlist and the current user are looked
@@ -321,7 +355,7 @@ and target (path, `rest_route`, `action` and the like), and at most 10 times a m
 A top-level field with the name of a secret (`Rules::is_secret()`) is not looked at. Below another field such a value is compared, because
 whoever sends the request chooses the names, but what it holds is not logged.
 
-In log only mode (`firewall_log_only`) a match, or a request over the limit, is logged with `log_only = 1` and let through. Blocked addresses are
+In log only mode (`firewall_log_only`) a match, a request over the limit, from a known bad address or from a blocked country is logged with `log_only = 1` and let through. Blocked addresses are
 checked before that and stay in force.
 
 An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
@@ -387,6 +421,28 @@ in the background and deletes the loader (PHP-FPM only; elsewhere it stays and d
 
 `EarlyTest` sends requests to a real PHP server with the loader. Switching it on has to be tested on real web servers.
 
+### Networks (multisite)
+
+The sites of a network share the files, users and plugins, so there is one TowerHound for all of them. It has to be active for
+the whole network; for a single site the activation is refused. `src/Support/Network.php` says what belongs where, and nothing
+else in the plugin asks WordPress about it:
+
+- **Data.** The tables are those of the main site (`wp_th_*`). Options and transients are network options (`Options`), which the
+  administrator of a site cannot write, also not through `wp-admin/options.php`. When a site becomes a network, the next
+  activation takes over its options. Locks are rows in the options table of the main site, because `wp_sitemeta` has no unique
+  key.
+- **Rights.** `Network::capability()` is `manage_network_options` in a network and `manage_options` elsewhere. It decides about
+  the pages, all actions and who gets past the firewall. A right that somebody has on one site only never counts.
+- **Requests.** `Plugin::boot()` registers the protection on every site. The pages, the actions, the wake-up call of the panel
+  and the scan exist on the main site only, see `Plugin::boot_management()`.
+- **Object cache.** What all sites count together has to be in a global group, see `RateLimit`.
+- **Events.** All WP-Cron events belong to the main site (`Schedule`), whatever site they are planned on.
+- **Connection.** The panel gets the address of the main site and no word about the others.
+- **Cloudflare.** Sites can have domains of their own, so whether a host is behind Cloudflare is known for each host.
+
+An exception and the log know the path of a request and not its host. An installation with several networks is protected on the
+sites of its main network.
+
 ### Data
 
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
@@ -397,6 +453,7 @@ login guard, and the request limit), `towerhound_db_version`, `towerhound_vault`
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
 `towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
 `towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),
+`towerhound_ip_list_dir` and `towerhound_countries_dir` (autoloaded, names of the directories of the list of known bad addresses and of the country data),
 `towerhound_exceptions` (not autoloaded, read only after a rule matched),
 `towerhound_early` (autoloaded, state of the firewall that runs before WordPress), `towerhound_early_dir` (name of its directory),
 `towerhound_early_passes` (checksums of logins that it does not check), `towerhound_early_left` (when the loader may be deleted). Firewall

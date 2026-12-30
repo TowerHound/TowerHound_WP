@@ -8,11 +8,14 @@
 namespace TowerHound\Admin;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Connect\CountryUpdates;
+use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Sync;
 use TowerHound\Early\Server;
 use TowerHound\Early\Setup;
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\CountryList;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
@@ -22,6 +25,7 @@ use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
 use TowerHound\Tweaks\Tweaks;
 use TowerHound\Tweaks\Uploads;
@@ -72,6 +76,8 @@ final class Actions {
 	public static function messages() {
 		return array(
 			'saved'                  => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
+			'country_left_out'       => array( 'warning', __( 'Settings saved, but the country you are in right now was left out, so that you do not lock yourself out. To block it all the same, select it again and confirm.', 'towerhound' ) ),
+			'country_unknown'        => array( 'error', __( 'Settings saved. There is no country data yet, so nobody is refused for now, and TowerHound could not tell whether you selected the country you are in. Come back here when the data has arrived and check that.', 'towerhound' ) ),
 			'scan_started'           => array( 'ok', __( 'Scan started.', 'towerhound' ) ),
 			'scan_running'           => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
 			'scan_cancel'            => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
@@ -317,6 +323,7 @@ final class Actions {
 		if ( 'firewall' === $section ) {
 			$source = $text( 'ip_source' );
 			$list   = $text( 'allowlist_ips' );
+			$before = Settings::blocked_countries();
 			if ( $checked( 'add_my_address' ) ) {
 				$list .= "\n" . Ip::client( $source ); // The button works without JavaScript as well.
 			}
@@ -324,6 +331,8 @@ final class Actions {
 				array(
 					'firewall_enabled'      => $checked( 'firewall_enabled' ),
 					'firewall_log_only'     => $checked( 'firewall_log_only' ),
+					'ip_list_enabled'       => $checked( 'ip_list_enabled' ),
+					'country_scope'         => $text( 'country_scope' ),
 					'rate_limit_enabled'    => $checked( 'rate_limit_enabled' ),
 					'rate_limit_requests'   => $text( 'rate_limit_requests' ),
 					'rate_limit_minutes'    => $text( 'rate_limit_minutes' ),
@@ -336,7 +345,9 @@ final class Actions {
 					'log_retention_days'    => $text( 'log_retention_days' ),
 				)
 			);
-			return self::outcome( 'firewall', 'saved', array( 'view' => 'settings' ) );
+			IpUpdates::run(); // Asks only when the list is on and not up to date.
+			$countries = isset( $_POST['countries'] ) && is_array( $_POST['countries'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['countries'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+			return self::outcome( 'firewall', self::save_countries( $countries, $before, $text( 'own_country' ) ), array( 'view' => 'settings' ) );
 		}
 		if ( 'tweaks' === $section ) {
 			$values = array();
@@ -359,6 +370,30 @@ final class Actions {
 			);
 		}
 		return self::outcome( 'settings', 'saved' );
+	}
+
+	/**
+	 * Stores which countries are blocked. The country that the administrator is in right now is left out until they say that they
+	 * mean it. That is only known once the data is there, so it comes first.
+	 *
+	 * @param string[] $countries Selected countries.
+	 * @param array    $before    What was blocked before, see Settings::blocked_countries().
+	 * @param string   $confirmed Country that the administrator confirmed.
+	 * @return string Notice, see messages().
+	 */
+	private static function save_countries( array $countries, array $before, $confirmed ) {
+		CountryUpdates::run(); // Asks only when countries are blocked and the data is not up to date.
+		$ip         = Ip::client( (string) Settings::get( 'ip_source' ) );
+		$own        = CountryList::code_of( CountryList::file(), $ip );
+		$was_on     = '' !== $before['scope'] && in_array( $own, $before['countries'], true );
+		$is_allowed = Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) );
+		$is_safe    = '' === $own || $own === $confirmed || $was_on || ! in_array( $own, $countries, true ) || $is_allowed;
+		Settings::update( array( 'country_list' => $is_safe ? $countries : array_diff( $countries, array( $own ) ) ) );
+		if ( ! $is_safe ) {
+			return 'country_left_out';
+		}
+		$head = CountryList::head();
+		return '' === Settings::blocked_countries()['scope'] || $is_allowed || ( $head && CountryList::is_recent( $head ) ) ? 'saved' : 'country_unknown';
 	}
 
 	/**
@@ -756,7 +791,7 @@ final class Actions {
 	private static function guard( $action ) {
 		$denied = __( 'You do not have permission to do this.', 'towerhound' );
 		if ( wp_doing_ajax() ) {
-			if ( ! current_user_can( AdminPage::CAP ) ) {
+			if ( ! current_user_can( Network::capability() ) ) {
 				wp_send_json_error( array( 'message' => $denied ), 403 );
 			}
 			if ( ! check_ajax_referer( $action, '_wpnonce', false ) ) {
@@ -765,7 +800,7 @@ final class Actions {
 			Traffic::skip();
 			return;
 		}
-		if ( ! current_user_can( AdminPage::CAP ) ) {
+		if ( ! current_user_can( Network::capability() ) ) {
 			wp_die( esc_html( $denied ), 403 );
 		}
 		check_admin_referer( $action );
@@ -777,7 +812,7 @@ final class Actions {
 	 */
 	private static function ajax_guard() {
 		check_ajax_referer( self::AJAX_NONCE, 'nonce' );
-		if ( ! current_user_can( AdminPage::CAP ) ) {
+		if ( ! current_user_can( Network::capability() ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'towerhound' ) ), 403 );
 		}
 		Traffic::skip();

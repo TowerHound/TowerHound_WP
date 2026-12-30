@@ -1,0 +1,411 @@
+<?php
+/**
+ * Checks the plugin in a network, see run.sh. Runs in WordPress as the main site and opens the sites from the outside as well.
+ *
+ * Users: "root" administrates the network, "anna" only the main site and site one.
+ *
+ * @package TowerHound
+ */
+
+use TowerHound\Admin\Actions;
+use TowerHound\Connect\Commands;
+use TowerHound\Connect\Connection;
+use TowerHound\Connect\KeyPair;
+use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\Log;
+use TowerHound\Login\LoginGuard;
+use TowerHound\Scanner\Findings;
+use TowerHound\Scanner\ScanRunner;
+use TowerHound\Scanner\Scans;
+use TowerHound\Support\Options;
+use TowerHound\Support\Settings;
+
+require __DIR__ . '/helpers.php';
+global $wpdb, $url, $browsers;
+$url = array(
+	'main' => getenv( 'MAIN' ),
+	'one'  => getenv( 'ONE' ),
+	'two'  => getenv( 'TWO' ),
+);
+
+function lab_options_of_curl( $ip ) {
+	return array(
+		CURLOPT_CONNECT_TO     => array( '::127.0.0.1:' . getenv( 'LAB_PORT' ) ),
+		CURLOPT_RETURNTRANSFER => true,
+		CURLOPT_TIMEOUT        => 60,
+		CURLOPT_HTTPHEADER     => array( 'X-Test-Remote: ' . $ip ),
+		CURLOPT_USERAGENT      => 'lab',
+	);
+}
+
+/** Opens an address. Every user has a browser of their own. Returns {status, body}. */
+function lab_open( $user, $address, $post = null, $ip = '198.51.100.1' ) {
+	global $browsers;
+	if ( ! isset( $browsers[ $user ] ) ) {
+		$browsers[ $user ] = curl_init();
+		curl_setopt( $browsers[ $user ], CURLOPT_COOKIEFILE, '' );
+	}
+	$curl = $browsers[ $user ];
+	curl_setopt_array( $curl, lab_options_of_curl( $ip ) + array( CURLOPT_URL => $address, CURLOPT_HTTPGET => true ) );
+	if ( null !== $post ) {
+		curl_setopt( $curl, CURLOPT_POST, true );
+		curl_setopt( $curl, CURLOPT_POSTFIELDS, http_build_query( $post ) );
+	}
+	$body = (string) curl_exec( $curl );
+	wp_cache_flush(); // The other process may have changed something.
+	Settings::flush_cache();
+	Connection::fresh();
+	$GLOBALS['lab_cookies'][ $user ] = curl_getinfo( $curl, CURLINFO_COOKIELIST );
+	return array( (int) curl_getinfo( $curl, CURLINFO_RESPONSE_CODE ), $body );
+}
+
+function lab_login( $user, $address, $password = null, $ip = '198.51.100.1' ) {
+	return lab_open( $user, $address . '/wp-login.php', array( 'log' => $user, 'pwd' => null === $password ? $user . '-pass' : $password ), $ip );
+}
+
+/** A nonce as a page of WordPress would have it for this user, also for those who never get to see that page. */
+function lab_nonce( $user, $action ) {
+	foreach ( $GLOBALS['lab_cookies'][ $user ] as $line ) {
+		$cookie = explode( "\t", $line );
+		if ( LOGGED_IN_COOKIE === $cookie[5] ) {
+			$_COOKIE[ LOGGED_IN_COOKIE ] = rawurldecode( $cookie[6] );
+		}
+	}
+	wp_set_current_user( get_user_by( 'login', $user )->ID );
+	$nonce = wp_create_nonce( $action );
+	wp_set_current_user( 0 );
+	unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
+	return $nonce;
+}
+
+/** Address and fields of an action of the TowerHound page with a valid nonce. */
+function lab_request( $user, $site, $action, $nonce, array $fields = array(), $file = 'admin-ajax.php' ) {
+	$name = in_array( $action, array( 'scan', 'find', 'traffic', 'connection' ), true ) ? 'nonce' : '_wpnonce';
+	return array( $GLOBALS['url'][ $site ] . '/wp-admin/' . $file, array( 'action' => 'towerhound_' . $action, $name => lab_nonce( $user, $nonce ) ) + $fields );
+}
+
+/** Sends such an action. */
+function lab_action( $user, $site, $action, $nonce, array $fields = array(), $file = 'admin-ajax.php' ) {
+	list( $address, $post ) = lab_request( $user, $site, $action, $nonce, $fields, $file );
+	return lab_open( $user, $address, $post );
+}
+
+/** Sends many actions of one user, four at a time. Same answers as lab_open(), with the same keys. */
+function lab_all( $user, array $requests ) {
+	$answers = array();
+	$multi   = curl_multi_init();
+	foreach ( array_chunk( $requests, 4, true ) as $some ) {
+		$open = array();
+		foreach ( $some as $key => $request ) {
+			$open[ $key ] = curl_init( $request[0] );
+			curl_setopt( $open[ $key ], CURLOPT_COOKIEFILE, '' );
+			foreach ( $GLOBALS['lab_cookies'][ $user ] as $cookie ) {
+				curl_setopt( $open[ $key ], CURLOPT_COOKIELIST, $cookie );
+			}
+			curl_setopt_array( $open[ $key ], lab_options_of_curl( '198.51.100.1' ) );
+			curl_setopt( $open[ $key ], CURLOPT_POSTFIELDS, http_build_query( $request[1] ) );
+			curl_multi_add_handle( $multi, $open[ $key ] );
+		}
+		do {
+			curl_multi_exec( $multi, $running );
+			curl_multi_select( $multi, 0.2 );
+		} while ( $running );
+		foreach ( $open as $key => $curl ) {
+			$answers[ $key ] = array( (int) curl_getinfo( $curl, CURLINFO_RESPONSE_CODE ), (string) curl_multi_getcontent( $curl ) );
+			curl_multi_remove_handle( $multi, $curl );
+		}
+	}
+	return $answers;
+}
+
+/** Everything that somebody without the right must not be able to change. */
+function lab_state() {
+	return md5( wp_json_encode( array( Settings::all(), Blocks::active(), Connection::fresh(), Findings::by_severity(), (int) $GLOBALS['wpdb']->get_var( 'SELECT COUNT(*) FROM wp_th_scans' ) ) ) );
+}
+
+/** Lets the panel give a command and wakes the site up. */
+function lab_command( $site, $action, array $args = array() ) {
+	static $number = 0;
+	$id      = '01KD7R5W7Y9A1C3E5G7J9M1P' . sprintf( '%02d', ++$number );
+	$payload = wp_json_encode( array( 'v' => 1, 'id' => $id, 'site_id' => LAB_SITE_ID, 'action' => $action, 'args' => (object) $args, 'issued_at' => time(), 'expires_at' => time() + 600 ) );
+	$keys    = KeyPair::from_seed( 'ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=' );
+	file_put_contents( LAB . '/commands.json', wp_json_encode( array( array( 'id' => $id, 'key_id' => 'test', 'payload' => base64_encode( $payload ), 'sig' => $keys->sign( Commands::PREFIX . $payload ) ) ) ) );
+	$wpdb = $GLOBALS['wpdb'];
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name = 'towerhound_lock_wake'" ); // It lets one request through every ten seconds.
+	lab_open( 'panel', $GLOBALS['url'][ $site ] . '/?towerhound-wake=1', array() );
+	// The site answers first and works then.
+	for ( $i = 0; $i < ( 'main' === $site ? 100 : 20 ) && ! array_filter( lab_sent( "/commands/$id/result" ) ); $i++ ) {
+		usleep( 100000 );
+	}
+	wp_cache_flush();
+	Settings::flush_cache();
+	$left = is_file( LAB . '/commands.json' );
+	@unlink( LAB . '/commands.json' );
+	return ! $left;
+}
+
+/** Waits for the running scan. It goes on in the background, so this may have nothing to do. */
+function lab_scan() {
+	for ( $end = time() + 90; Scans::running() && time() < $end; ) {
+		ScanRunner::tick( 5 );
+		usleep( 100000 );
+	}
+}
+
+function lab_sent( $path ) {
+	$log = is_file( LAB . '/api.log' ) ? array_map( function ( $line ) { return json_decode( $line, true ); }, file( LAB . '/api.log' ) ) : array();
+	return array_values( array_filter( $log, function ( $request ) use ( $path ) { return $path === $request['path']; } ) );
+}
+
+/** Runs WP-Cron of a site until nothing is due, as if all planned events were. */
+function lab_cron( $site ) {
+	$id   = lab_sites()[ $site ];
+	$cron = get_blog_option( $id, 'cron' );
+	$due  = array( 'version' => 2 );
+	foreach ( is_array( $cron ) ? $cron : array() as $time => $hooks ) {
+		foreach ( is_array( $hooks ) ? $hooks : array() as $hook => $events ) {
+			$at = 0 === strpos( $hook, 'towerhound' ) ? time() - 5 : $time;
+			$due[ $at ][ $hook ] = $events;
+		}
+	}
+	update_blog_option( $id, 'cron', $due );
+	lab_open( 'cron', $GLOBALS['url'][ $site ] . '/wp-cron.php?doing_wp_cron' );
+}
+
+/* ---- What the activation made ---- */
+
+$options = lab_options();
+lab_same( 'no site has options of its own', array( array(), array(), array() ), array( $options['main'], $options['one'], $options['two'] ) );
+lab_check( 'the settings belong to the network', in_array( 'towerhound_settings', $options['network'], true ), $options['network'] );
+lab_same( 'settings from the time before the network are taken over', 4, (int) Settings::get( 'login_max_attempts' ) );
+$tables = $wpdb->get_col( "SHOW TABLES LIKE '%th\\_%'" );
+lab_check( 'there is one set of tables', count( $tables ) > 10 && ! preg_grep( '/^wp_[0-9]/', $tables ), $tables );
+
+foreach ( $url as $name => $address ) {
+	$answer = lab_open( 'visitor', $address . '/' );
+	lab_check( "$name opens", 200 === $answer[0] && false !== strpos( $answer[1], '</html>' ), $answer[0] );
+}
+
+/* ---- Who gets to see it ---- */
+
+lab_login( 'root', $url['main'] );
+lab_login( 'anna', $url['main'] );
+$page   = $url['main'] . '/wp-admin/network/admin.php?page=towerhound';
+$answer = lab_open( 'root', $page );
+lab_check( 'the network administrator sees the page', 200 === $answer[0] && false !== strpos( $answer[1], 'id="th-main"' ), $answer[0] );
+lab_check( 'with its style, and links that stay in the network admin', false !== strpos( $answer[1], '/assets/admin.css' ) && 1 === preg_match( '/href=.admin\.php\?page=towerhound&amp;tab=firewall/', $answer[1] ) && false !== strpos( $answer[1], '/wp-admin/network/admin.php?page=towerhound&#038;tab=firewall' ) && ! preg_match( '~<(?:a|form) [^>]*/wp-admin/admin\.php\?page=towerhound~', $answer[1] ), preg_match_all( '/<(?:a|link) [^>]*towerhound[^>]*>/', $answer[1], $links ) ? $links[0] : 0 );
+foreach ( array( 'findings', 'changes', 'firewall', 'tweaks', 'settings' ) as $tab ) {
+	$answer = lab_open( 'root', $page . '&tab=' . $tab );
+	lab_check( "so is the tab $tab", 200 === $answer[0] && false !== strpos( $answer[1], 'id="th-main"' ) && false !== strpos( $answer[1], '</html>' ), $answer[0] );
+}
+lab_check( 'the list of plugins links to it', false !== strpos( lab_open( 'root', $url['main'] . '/wp-admin/network/plugins.php' )[1], 'network/admin.php?page=towerhound' ) );
+curl_setopt( $browsers['root'], CURLOPT_FOLLOWLOCATION, true );
+$answer = lab_open( 'root', $url['main'] . '/wp-admin/admin.php?page=towerhound&tab=firewall' );
+lab_same( 'who looks for it on the main site is sent there', $page . '&tab=firewall', curl_getinfo( $browsers['root'], CURLINFO_EFFECTIVE_URL ) );
+curl_setopt( $browsers['root'], CURLOPT_FOLLOWLOCATION, false );
+foreach ( array( 'main', 'one' ) as $name ) {
+	$answer = lab_open( 'anna', $url[ $name ] . '/wp-admin/index.php' );
+	lab_check( "the administrator of $name gets a dashboard without TowerHound", 200 === $answer[0] && false === stripos( $answer[1], 'towerhound' ), $answer[0] );
+	foreach ( array( 'admin.php?page=towerhound', 'admin.php?page=towerhound&tab=settings' ) as $path ) {
+		$answer = lab_open( 'anna', $url[ $name ] . '/wp-admin/' . $path );
+		lab_check( "and not the page $path", in_array( $answer[0], array( 403, 404 ), true ) && false === strpos( $answer[1], 'id="th-main"' ), $answer[0] );
+	}
+}
+foreach ( array( '', '&tab=firewall', '&tab=settings' ) as $tab ) {
+	$answer = lab_open( 'anna', $page . $tab );
+	lab_check( "nor the page of the network admin$tab", 200 !== $answer[0] && false === strpos( $answer[1], 'id="th-main"' ), $answer[0] );
+}
+
+$fields = array(
+	'section'       => 'login',
+	'id'            => 1,
+	'ip'            => '203.0.113.50',
+	'duration'      => 'day',
+	'status'        => 'ignored',
+	'kind'          => 'quarantine',
+	'key'           => 'th_lic_0123456789abcdefghijABCDEFGHIJ01',
+	'password'      => 'anna-pass',
+	'email'         => 'anna@network.test',
+	'terms'         => 1,
+	'q'             => 'a',
+	'op'            => 'step',
+	'after'         => 0,
+);
+$nonces = array( 'save_settings' => 'settings', 'finding_status' => 'finding_1', 'recheck' => 'finding_1', 'allow_ip' => 'allow_203.0.113.50', 'unblock_ip' => 'unblock_203.0.113.50', 'add_exception' => 'add_exception_1', 'remove_exception' => 'remove_exception_' . strtolower( $fields['key'] ), 'unlock' => 'unlock_1', 'early_on' => 'early', 'early_off' => 'early', 'fix_file' => 'fix_1', 'restore_file' => 'restore_1', 'ignore_vulnerability' => 'vulnerability' );
+$nonces = $nonces + array_fill_keys( array( 'uploads_on', 'uploads_off', 'uploads_check' ), 'uploads' ) + array_fill_keys( array( 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect' ), 'connect' ) + array_fill_keys( array( 'scan', 'find', 'traffic', 'connection' ), 'ajax' );
+$before = lab_state();
+$names  = array_merge( Actions::CHANGES, array( 'scan', 'find', 'traffic', 'connection' ) );
+$tries  = array();
+foreach ( array( 'main', 'one' ) as $name ) {
+	foreach ( $names as $action ) {
+		foreach ( array( 'admin-ajax.php', 'admin-post.php' ) as $file ) {
+			$tries[ "$name $file $action" ] = lab_request( 'anna', $name, $action, 'towerhound_' . ( isset( $nonces[ $action ] ) ? $nonces[ $action ] : $action ), $fields, $file );
+		}
+	}
+}
+$wrong = array();
+foreach ( lab_all( 'anna', $tries ) as $key => $answer ) {
+	// On the main site it is the missing right that ends the request, not the nonce. Elsewhere WordPress does not know the action.
+	list( $name, $file, $action ) = explode( ' ', $key );
+	$known = 'main' === $name && ( 'admin-ajax.php' === $file || in_array( $action, Actions::CHANGES, true ) );
+	$good  = $known ? 403 === $answer[0] && false !== strpos( $answer[1], 'You do not have permission to do this.' ) : in_array( trim( $answer[1] ), array( '', '0' ), true ) || ( 400 === $answer[0] && 'admin-post.php' === $file );
+	if ( ! $good ) {
+		$wrong[ $key ] = array( $answer[0], substr( wp_strip_all_tags( $answer[1] ), 0, 200 ) );
+	}
+}
+lab_same( sprintf( 'the administrator of a site cannot use any of the %d actions, on the main site or another one', count( $names ) ), array(), $wrong );
+lab_same( 'and has changed nothing', $before, lab_state() );
+lab_same( 'nor sent anything to TowerHound', array(), lab_sent( '/register' ) );
+$answer = lab_action( 'root', 'one', 'save_settings', 'towerhound_settings', $fields );
+lab_check( 'the actions do not exist on the other sites, not even for the network administrator', '0' === trim( $answer[1] ), $answer );
+foreach ( $url as $name => $address ) {
+	$answer = lab_open( 'anna', $address . '/?rest_route=/' );
+	lab_check( "the REST API of $name has nothing of TowerHound", 200 === $answer[0] && is_array( json_decode( $answer[1], true ) ) && false === stripos( $answer[1], 'towerhound' ), $answer[0] );
+}
+
+/* ---- Connection ---- */
+
+$answer = lab_action( 'root', 'main', 'connect_key', 'towerhound_connect', array( 'password' => 'root-pass' ) + $fields );
+lab_check( 'the network administrator connects the network', Connection::is_active(), $answer );
+$sent = lab_sent( '/register' );
+lab_same( 'as one site, with the address of the main site', array( 1, $url['main'] ), array( count( $sent ), $sent[0]['body']['site']['url'] ) );
+foreach ( $url as $address ) {
+	lab_open( 'root', $address . '/wp-admin/index.php' );
+	lab_open( 'visitor', $address . '/' );
+}
+foreach ( array_keys( $url ) as $name ) {
+	lab_cron( $name );
+}
+for ( $i = 0; $i < 20 && ! lab_sent( '/sync' ); $i++ ) { // Another request can be at it, and then the report comes later.
+	usleep( 500000 );
+	lab_cron( 'main' );
+}
+$sent = array_unique( array_map( function ( $request ) { return $request['body']['site']['url'] . ' ' . $request['blog']; }, lab_sent( '/sync' ) ) );
+lab_same( 'only the main site reports', array( $url['main'] . ' 1' ), array_values( $sent ) );
+
+/* ---- Commands of the panel ---- */
+
+lab_scan(); // It started with the connection. A report follows its end and would take the first command.
+sleep( 2 );
+lab_check( 'the main site fetches a command when the panel wakes it up', lab_command( 'main', 'ip.block', array( 'ip' => '45.67.89.10', 'seconds' => 86400 ) ) );
+lab_same( 'and carries it out', array( '45.67.89.10' ), array_keys( Blocks::active() ) );
+lab_check( 'the other sites do not listen to that', ! lab_command( 'one', 'ip.block', array( 'ip' => '45.67.89.11', 'seconds' => 86400 ) ) );
+
+/* ---- Firewall and logins ---- */
+
+foreach ( $url as $name => $address ) {
+	lab_same( "a blocked address does not get to $name", 403, lab_open( 'visitor', $address . '/', null, '45.67.89.10' )[0] );
+	lab_same( "an attack on $name is refused", 403, lab_open( 'visitor', $address . '/?file=../../../../etc/passwd' )[0] );
+}
+lab_same( 'the administrator of a site is blocked like everybody else', 403, lab_open( 'anna', $url['one'] . '/wp-admin/index.php', null, '45.67.89.10' )[0] );
+lab_same( 'the network administrator is not locked out', 200, lab_open( 'root', $page . '&tab=firewall', null, '45.67.89.10' )[0] );
+lab_check( 'all of it is in one log', Log::count( time() - 600 ) >= 4, Log::count( time() - 600 ) );
+
+foreach ( array( 'main', 'one', 'two', 'one' ) as $name ) {
+	lab_login( 'guest', $url[ $name ], 'wrong', '203.0.113.77' );
+}
+lab_check( 'failed logins on different sites count together', LoginGuard::locked_until( '203.0.113.77' ) > time() );
+lab_login( 'locked', $url['two'], 'x', '203.0.113.77' );
+$answer = lab_open( 'locked', $url['two'] . '/wp-login.php', array( 'log' => 'anna', 'pwd' => 'anna-pass' ), '203.0.113.77' );
+lab_check( 'and lock the address out of all of them, also with the right password', false !== strpos( $answer[1], 'Too many failed login attempts' ), $answer[0] );
+
+Settings::update( array( 'tweak_user_names' => true, 'tweak_xmlrpc' => true ) );
+foreach ( $url as $name => $address ) {
+	$users  = lab_open( 'visitor', $address . '/?rest_route=/wp/v2/users' )[0];
+	$xmlrpc = lab_open( 'visitor', $address . '/xmlrpc.php', array( 'a' => 1 ) )[0];
+	lab_same( "the security tweaks hold on $name", array( 401, 403 ), array( $users, $xmlrpc ) );
+}
+
+/* ---- What the administrator of a site can do with the rights of WordPress ---- */
+
+const LAB_PLUGIN = 'towerhound/towerhound.php';
+update_site_option( 'menu_items', array( 'plugins' => '1' ) ); // The network lets them manage the plugins of their site.
+$events = lab_events();
+$tries  = array( 'a link' => array( $url['one'] . '/wp-admin/plugins.php?action=activate&plugin=' . rawurlencode( LAB_PLUGIN ) . '&_wpnonce=' . lab_nonce( 'anna', 'activate-plugin_' . LAB_PLUGIN ), null ) );
+if ( version_compare( get_bloginfo( 'version' ), '6.5', '>=' ) ) {
+	$tries['a request'] = array( $url['one'] . '/wp-admin/admin-ajax.php', array( 'action' => 'activate-plugin', '_ajax_nonce' => lab_nonce( 'anna', 'updates' ), 'name' => 'x', 'slug' => 'x', 'plugin' => LAB_PLUGIN ) );
+}
+foreach ( $tries as $what => $try ) {
+	$answer = lab_open( 'anna', $try[0], $try[1] );
+	lab_check( "activating the plugin for one site with $what is refused", false !== strpos( $answer[1], 'cannot be activated for a single site' ), $answer );
+	lab_check( 'and it stays active for the network', array_key_exists( LAB_PLUGIN, (array) get_site_option( 'active_sitewide_plugins' ) ) );
+	lab_same( 'with its events', array_map( 'array_keys', $events ), array_map( 'array_keys', lab_events() ) );
+	foreach ( $url as $name => $address ) {
+		lab_same( "and an attack on $name is still refused", 403, lab_open( 'visitor', $address . '/?file=../../../../etc/passwd' )[0] );
+	}
+}
+delete_site_option( 'menu_items' );
+
+$grant = WPMU_PLUGIN_DIR . '/grant.php';
+file_put_contents( $grant, "<?php add_filter( 'map_meta_cap', function ( \$needed, \$right ) { return 'unfiltered_html' === \$right ? array( 'manage_options' ) : \$needed; }, 10, 2 );\nadd_action( 'wp_head', function () { echo current_user_can( 'unfiltered_html' ) ? '<!-- lab: unfiltered -->' : ''; } );\n" );
+foreach ( array( 'main', 'one' ) as $name ) {
+	lab_check( "somebody may post unfiltered HTML on $name", false !== strpos( lab_open( 'anna', $url[ $name ] . '/' )[1], '<!-- lab: unfiltered -->' ) );
+	lab_same( 'but does not get past the firewall', 403, lab_open( 'anna', $url[ $name ] . '/?file=../../../../etc/passwd' )[0] );
+}
+lab_same( 'a network administrator does', 200, lab_open( 'root', $url['main'] . '/?file=../../../../etc/passwd' )[0] );
+unlink( $grant );
+
+$text = 'has the uploads of its other sites in wp-content/blogs.dir';
+lab_check( 'the page does not mention a folder that is not there', false === strpos( lab_open( 'root', $page . '&tab=tweaks' )[1], $text ) );
+mkdir( WP_CONTENT_DIR . '/blogs.dir' );
+lab_check( 'and says that an old one is not covered', false !== strpos( lab_open( 'root', $page . '&tab=tweaks' )[1], $text ) );
+rmdir( WP_CONTENT_DIR . '/blogs.dir' );
+
+/* ---- Scan, quarantine ---- */
+
+$bad = array();
+foreach ( array( 'main' => '', 'one' => 'sites/2/', 'two' => 'sites/3/' ) as $name => $folder ) {
+	$bad[ $name ] = 'wp-content/uploads/' . $folder . '2026/12/shell.php';
+	wp_mkdir_p( dirname( ABSPATH . $bad[ $name ] ) );
+	file_put_contents( ABSPATH . $bad[ $name ], "<?php\n// $name\necho 1;\n" );
+}
+lab_check( 'the panel starts a scan', lab_command( 'main', 'scan.start' ) && Scans::latest()['id'] > 1 );
+lab_scan();
+$found = array();
+foreach ( Findings::query( 'open', 1000, 0 ) as $row ) {
+	$found[ $row['path'] ] = $row;
+}
+lab_same( 'the scan finds what is in the uploads of every site', array(), array_values( array_diff( $bad, array_keys( $found ) ) ) );
+lab_same( 'no scan runs twice', 1, (int) $wpdb->get_var( 'SELECT COUNT(DISTINCT id) FROM wp_th_scans WHERE id = (SELECT MAX(id) FROM wp_th_scans)' ) );
+
+$row  = $found[ $bad['one'] ];
+$text = file_get_contents( ABSPATH . $bad['one'] );
+$try  = lab_action( 'anna', 'main', 'fix_file', 'towerhound_fix_' . $row['id'], array( 'id' => $row['id'], 'kind' => 'quarantine', 'password' => 'anna-pass' ) );
+lab_same( 'the administrator of a site cannot move a file, not even one of their site', array( 403, true ), array( $try[0], is_file( ABSPATH . $bad['one'] ) ) );
+$answer = lab_action( 'root', 'main', 'fix_file', 'towerhound_fix_' . $row['id'], array( 'id' => $row['id'], 'kind' => 'quarantine', 'password' => 'root-pass' ) );
+clearstatcache();
+lab_check( 'the network administrator moves a file of another site to quarantine', 200 === $answer[0] && ! is_file( ABSPATH . $bad['one'] ), $answer );
+lab_same( 'the quarantine is with the main site', array( 1, 0 ), array( count( glob( WP_CONTENT_DIR . '/uploads/towerhound/quarantine-*' ) ), count( glob( WP_CONTENT_DIR . '/uploads/sites/*/towerhound' ) ) ) );
+$item   = $wpdb->get_var( 'SELECT MAX(id) FROM wp_th_quarantine' );
+$answer = lab_action( 'root', 'main', 'restore_file', 'towerhound_restore_' . $item, array( 'id' => $item, 'password' => 'root-pass' ) );
+clearstatcache();
+lab_check( 'and puts it back', is_file( ABSPATH . $bad['one'] ) && file_get_contents( ABSPATH . $bad['one'] ) === $text, $answer );
+$row = $found[ $bad['two'] ];
+lab_command( 'main', 'finding.quarantine', array( 'finding_id' => (string) $row['id'], 'path' => $row['path'], 'rule_id' => $row['rule_id'], 'sha256' => hash_file( 'sha256', ABSPATH . $bad['two'] ) ) );
+clearstatcache();
+lab_check( 'the panel does the same with a file of the third site', ! is_file( ABSPATH . $bad['two'] ) );
+
+/* ---- Scheduled events ---- */
+
+foreach ( array( 1, 2 ) as $round ) {
+	foreach ( $url as $name => $address ) {
+		lab_open( 'root', $address . '/wp-admin/plugins.php' );
+		lab_cron( $name );
+	}
+}
+$events = lab_events();
+lab_same( 'the other sites have no events', array( array(), array() ), array( $events['one'], $events['two'] ) );
+lab_same( 'the main site has each of them once', array(), array_filter( $events['main'], function ( $count ) { return 1 !== $count; } ) );
+lab_check( 'the daily one and the reports are among them', isset( $events['main']['towerhound_daily'], $events['main']['towerhound_sync'] ), $events['main'] );
+$options = lab_options();
+lab_same( 'no site got options of its own in the meantime', array( array(), array() ), array( $options['one'], $options['two'] ) );
+lab_same( 'except for locks on the main site', array(), array_values( preg_grep( '/^towerhound_(lock_|scan_lock$)/', $options['main'], PREG_GREP_INVERT ) ) );
+
+/* ---- Somebody loses the rights ---- */
+
+grant_super_admin( get_user_by( 'login', 'anna' )->ID );
+lab_same( 'a new network administrator gets in', 200, lab_open( 'anna', $page )[0] );
+revoke_super_admin( get_user_by( 'login', 'anna' )->ID );
+lab_check( 'and is out again without the right', 200 !== lab_open( 'anna', $page )[0] );
+
+lab_end();

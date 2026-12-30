@@ -68,7 +68,7 @@ TowerHound panel and get new signatures at once.
 | **WAF, extended mode** (`auto_prepend_file`, runs before WordPress) | ✅ (0.12) | | | Host-specific setup (`.user.ini`, `.htaccess`, Nginx); highest risk of taking a site down. Opt-in only, tried out before it is made for the site and taken back when a page fails. |
 | **IP reputation / real-time blocklist** | | | ✅ | Needs opt-in attack telemetry from many sites first (§6.4). |
 | **Manual IP blocking, live traffic view** | ✅ (0.5) | | | Owner decision of December 2026. Both work inside WordPress and do not see cached responses; the screens say so. |
-| **Country blocking** | | | later | Nice to have; not a reason to choose a security plugin. |
+| **Country blocking** | ✅ (0.18) | | | Owner decision of December 2026: a paid feature. The country data is the service that is paid for; the code is the same for everyone. |
 
 ### 2.2 v1.0 in one paragraph
 
@@ -102,6 +102,8 @@ sites and delayed vulnerability data for free ones; none of the three exists.
 |---|---|---|
 | Integrity, signature scan, vulnerability check, hardening checks, login protection, quarantine | ✅ | ✅ |
 | New malware signatures and firewall rules | 30 days after release | at once |
+| List of known bad addresses (since 0.17.0) | — | ✅ |
+| Country data for country blocking (since 0.18.0) | — | ✅ |
 | Vulnerability data | same list (§5.1) | same list |
 | Scan frequency | daily, and on demand | daily, and on demand |
 | TowerHound panel: key, site list, number of findings | ✅ | ✅ |
@@ -212,8 +214,9 @@ docs/                     this document, later site-protocol.md
 - **No runtime Composer dependencies** apart from the conditional `sodium_compat` fallback above. Fewer bundled
   libraries means fewer supply-chain and version conflict problems with other plugins. Development tools (PHPCS,
   PHPStan, PHPUnit) are dev-only.
-- **Multisite:** network activation only; one scan per network, UI in Network Admin, capability
-  `manage_network_options`.
+- **Multisite** (since 0.19.0)**:** network activation only; one scan per network, UI in Network Admin, capability
+  `manage_network_options`. The panel sees the network as one site with the address of its main site. Several networks in one
+  installation: the main network only.
 
 ### 4.3 Storage
 

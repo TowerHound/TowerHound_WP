@@ -8,6 +8,7 @@
 namespace TowerHound\Admin;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -154,7 +155,7 @@ final class Ui {
 	 * @param string[] $args  Other query arguments to keep.
 	 */
 	public static function search( $id, $label, $value, array $args ) {
-		echo '<form method="get" class="th-search" role="search" data-th-search action="' . esc_url( admin_url( 'admin.php' ) ) . '">';
+		echo '<form method="get" class="th-search" role="search" data-th-search action="' . esc_url( Network::admin_url( 'admin.php' ) ) . '">';
 		foreach ( array_merge( array( 'page' => AdminPage::SLUG ), $args ) as $name => $arg ) {
 			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $arg ) . '">';
 		}
@@ -177,7 +178,7 @@ final class Ui {
 	 * @param string $css    CSS class.
 	 */
 	public static function form( $action, $nonce, array $fields = array(), $css = 'th-inline-form' ) {
-		echo '<form method="post" class="' . esc_attr( $css ) . '" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<form method="post" class="' . esc_attr( $css ) . '" action="' . esc_url( Network::handler_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( 'towerhound_' . $action ) . '">';
 		foreach ( $fields as $name => $value ) {
 			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '">';

@@ -38,7 +38,7 @@ final class Package {
 	const MAX_CONDITIONS = 5;
 
 	/** Categories in the firewall log that do not stand for a rule. */
-	const RESERVED = array( 'address', 'login', Rules::LIMIT );
+	const RESERVED = array( 'address', 'list', 'country', 'login', Rules::LIMIT );
 
 	/** A shorter byte string says too little about a file. */
 	const MIN_BYTES = 8;

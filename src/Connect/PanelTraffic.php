@@ -9,6 +9,7 @@ namespace TowerHound\Connect;
 
 use TowerHound\Firewall\Traffic;
 use TowerHound\Support\Lock;
+use TowerHound\Support\Schedule;
 use TowerHound\Support\Store;
 
 defined( 'ABSPATH' ) || exit;
@@ -87,7 +88,7 @@ final class PanelTraffic {
 	public static function stop() {
 		Traffic::watch_for_panel( 0 );
 		Store::delete( self::MARK );
-		wp_clear_scheduled_hook( self::HOOK );
+		Schedule::clear( self::HOOK );
 	}
 
 	/**
@@ -100,8 +101,8 @@ final class PanelTraffic {
 		}
 		if ( Wake::hang_up() ) {
 			self::send( true );
-		} elseif ( ! wp_next_scheduled( self::HOOK ) ) {
-			wp_schedule_single_event( time(), self::HOOK );
+		} elseif ( ! Schedule::next( self::HOOK ) ) {
+			Schedule::once( time(), self::HOOK );
 		}
 	}
 

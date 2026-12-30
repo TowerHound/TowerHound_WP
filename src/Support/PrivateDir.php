@@ -33,14 +33,23 @@ final class PrivateDir {
 	private $prefix;
 
 	/**
+	 * Whether every request needs the option.
+	 *
+	 * @var bool
+	 */
+	private $autoload;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string $option Option with the name of the directory.
-	 * @param string $prefix Start of the name; lower case letters.
+	 * @param string $option   Option with the name of the directory.
+	 * @param string $prefix   Start of the name; lower case letters.
+	 * @param bool   $autoload Whether every request needs the option.
 	 */
-	public function __construct( $option, $prefix ) {
-		$this->option = $option;
-		$this->prefix = $prefix;
+	public function __construct( $option, $prefix, $autoload = false ) {
+		$this->option   = $option;
+		$this->prefix   = $prefix;
+		$this->autoload = $autoload;
 	}
 
 	/**
@@ -50,15 +59,15 @@ final class PrivateDir {
 	 * @return string Empty when there is none.
 	 */
 	public function path( $create = false ) {
-		$name = (string) get_option( $this->option, '' );
+		$name = (string) Options::get( $this->option, '' );
 		if ( ! preg_match( '/^' . $this->prefix . '-[a-f0-9]{32}$/D', $name ) ) {
 			if ( ! $create ) {
 				return '';
 			}
 			$name = $this->prefix . '-' . bin2hex( random_bytes( 16 ) );
-			update_option( $this->option, $name, false );
+			Options::update( $this->option, $name, $this->autoload );
 		}
-		$uploads = wp_upload_dir( null, false );
+		$uploads = Network::uploads();
 		$parent  = untrailingslashit( wp_normalize_path( $uploads['basedir'] ) ) . '/towerhound';
 		$dir     = $parent . '/' . $name;
 		if ( $create && ! is_link( $parent ) && ! is_link( $dir ) && wp_mkdir_p( $dir ) ) {
@@ -97,6 +106,6 @@ final class PrivateDir {
 				@rmdir( dirname( $dir ) );
 			}
 		}
-		delete_option( $this->option );
+		Options::delete( $this->option );
 	}
 }

@@ -8,11 +8,14 @@
 namespace TowerHound\Early;
 
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\CountryList;
 use TowerHound\Firewall\Exceptions;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Repair\SafeFile;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Options;
 use TowerHound\Support\Paths;
 use TowerHound\Support\PrivateDir;
 use TowerHound\Support\Settings;
@@ -134,9 +137,7 @@ final class Snapshot {
 	 * @param array $state See Setup::state().
 	 */
 	public static function register( array $state ) {
-		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $hook ) {
-			add_action( $hook, array( __CLASS__, 'changed' ) );
-		}
+		Options::on_change( array( __CLASS__, 'changed' ) );
 		if ( self::basis() !== $state['basis'] && time() >= $state['retry'] ) {
 			self::plan();
 		}
@@ -148,7 +149,7 @@ final class Snapshot {
 	 * @return string[]
 	 */
 	private static function sources() {
-		return array( Settings::OPTION, Blocks::OPTION, Exceptions::OPTION, RuleSet::OPTION, Cloudflare::OPTION, Passes::OPTION );
+		return array( Settings::OPTION, Blocks::OPTION, Exceptions::OPTION, IpList::OPTION, CountryList::OPTION, RuleSet::OPTION, Cloudflare::OPTION, Passes::OPTION );
 	}
 
 	/**
@@ -157,7 +158,7 @@ final class Snapshot {
 	 * @param string $option Name.
 	 */
 	public static function changed( $option ) {
-		if ( in_array( $option, self::sources(), true ) ) {
+		if ( in_array( $option, self::sources(), true ) || 0 === strpos( $option, Cloudflare::OPTION . '_' ) ) {
 			self::plan();
 		}
 	}
@@ -203,10 +204,7 @@ final class Snapshot {
 			return false;
 		}
 		// Another request may have changed something since this one read the options.
-		wp_cache_delete( 'alloptions', 'options' );
-		foreach ( self::sources() as $option ) {
-			wp_cache_delete( $option, 'options' );
-		}
+		Options::forget( self::sources() );
 		Settings::flush_cache();
 		RuleSet::forget();
 		$text = (string) wp_json_encode( self::build() );
@@ -222,8 +220,9 @@ final class Snapshot {
 	 * @return array
 	 */
 	private static function build() {
-		$active = RuleSet::active();
-		$rules  = null;
+		$active  = RuleSet::active();
+		$country = Settings::blocked_countries();
+		$rules   = null;
 		foreach ( 0 === $active['version'] ? array() : $active['rules'] as $rule ) {
 			unset( $rule['title'] );
 			foreach ( $rule['conditions'] as &$condition ) {
@@ -233,19 +232,23 @@ final class Snapshot {
 			$rules[] = $rule;
 		}
 		return array(
-			'format'     => self::FORMAT,
-			'plugin'     => self::mark(),
-			'off'        => self::is_disabled(),
-			'inspect'    => (bool) Settings::get( 'firewall_enabled' ),
-			'log_only'   => (bool) Settings::get( 'firewall_log_only' ),
-			'ip_source'  => (string) Settings::get( 'ip_source' ),
-			'network'    => Ip::network(),
-			'allowed'    => array_values( (array) Settings::get( 'allowlist_ips' ) ),
-			'blocks'     => Blocks::active(),
-			'exceptions' => array_values( Exceptions::all() ),
-			'cookie'     => defined( 'LOGGED_IN_COOKIE' ) ? LOGGED_IN_COOKIE : '',
-			'passes'     => Passes::active(),
-			'rules'      => $rules,
+			'format'       => self::FORMAT,
+			'plugin'       => self::mark(),
+			'off'          => self::is_disabled(),
+			'inspect'      => (bool) Settings::get( 'firewall_enabled' ),
+			'log_only'     => (bool) Settings::get( 'firewall_log_only' ),
+			'ip_source'    => (string) Settings::get( 'ip_source' ),
+			'network'      => Ip::network(),
+			'allowed'      => array_values( (array) Settings::get( 'allowlist_ips' ) ),
+			'blocks'       => Blocks::active(),
+			'ip_list'      => IpList::file_in_use(),
+			'country_file' => CountryList::file_in_use(),
+			'countries'    => 'site' === $country['scope'] ? $country['countries'] : array(), // Logins go through WordPress.
+			'own'          => Ip::own(),
+			'exceptions'   => array_values( Exceptions::all() ),
+			'cookie'       => defined( 'LOGGED_IN_COOKIE' ) ? LOGGED_IN_COOKIE : '',
+			'passes'       => Passes::active(),
+			'rules'        => $rules,
 		);
 	}
 

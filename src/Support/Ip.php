@@ -65,8 +65,8 @@ final class Ip {
 	const OWN_MAX    = 4;
 
 	/**
-	 * What is known about the network of the site while WordPress is not loaded: {cloudflare: whether it is behind it, proxies:
-	 * see proxies()}. Null when it can be looked up.
+	 * What is known about the network of the site while WordPress is not loaded: {cloudflare: whether it is behind it, with
+	 * multisite the hosts that are; proxies: see proxies()}. Null when it can be looked up.
 	 *
 	 * @var array|null
 	 */
@@ -88,7 +88,7 @@ final class Ip {
 	 */
 	public static function network() {
 		return array(
-			'cloudflare' => self::is_behind_cloudflare(),
+			'cloudflare' => Network::is_on() ? Cloudflare::hosts() : self::is_behind_cloudflare(),
 			'proxies'    => array_values( self::proxies() ),
 		);
 	}
@@ -99,7 +99,16 @@ final class Ip {
 	 * @return bool
 	 */
 	private static function is_behind_cloudflare() {
-		return null === self::$network ? Cloudflare::is_in_front() : ! empty( self::$network['cloudflare'] );
+		if ( null === self::$network ) {
+			return Cloudflare::is_in_front();
+		}
+		$known = self::$network['cloudflare'];
+		if ( ! is_array( $known ) ) {
+			return (bool) $known;
+		}
+		// Only asked for requests from Cloudflare, which sends them on for the hosts of its customers.
+		$host = isset( $_SERVER['HTTP_HOST'] ) && is_string( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only compared.
+		return in_array( strtolower( (string) preg_replace( '/:[0-9]*$/D', '', $host ) ), $known, true );
 	}
 
 	/**
@@ -436,7 +445,7 @@ final class Ip {
 		$known = self::remembered();
 		if ( '' !== $ip && ! in_array( $ip, $known, true ) ) {
 			array_unshift( $known, $ip );
-			update_option( self::OWN_OPTION, array_slice( $known, 0, self::OWN_MAX ), false );
+			Options::update( self::OWN_OPTION, array_slice( $known, 0, self::OWN_MAX ), false );
 		}
 	}
 
@@ -446,7 +455,7 @@ final class Ip {
 	 * @return string[]
 	 */
 	private static function remembered() {
-		return array_values( array_filter( (array) get_option( self::OWN_OPTION, array() ), 'is_string' ) );
+		return array_values( array_filter( (array) Options::get( self::OWN_OPTION, array() ), 'is_string' ) );
 	}
 
 	/**

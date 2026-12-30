@@ -18,6 +18,7 @@ use TowerHound\Connect\Connection;
 use TowerHound\Connect\KeyPair;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Trust;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -61,6 +62,9 @@ final class ConnectScreen {
 		} else {
 			$title = __( 'Get your free key to start scanning', 'towerhound' );
 			$text  = __( 'The firewall and login protection work already. Scans start as soon as your site has a key.', 'towerhound' );
+		}
+		if ( Network::is_on() ) {
+			$text .= ' ' . __( 'One key covers the whole network, which is a single site in your TowerHound account.', 'towerhound' );
 		}
 		echo '<div class="th-connect-head"><h1 class="th-h1">' . esc_html( $title ) . '</h1><p>' . esc_html( $text ) . '</p></div>';
 		if ( isset( $lost[ $state['lost'] ] ) ) {
@@ -193,6 +197,7 @@ final class ConnectScreen {
 					__( 'For each finding: path, rule, type, severity, line number, status, and when it was first and last seen', 'towerhound' ),
 					__( 'Size, time of change and checksum of the file, and whether an original exists', 'towerhound' ),
 					__( 'Results of what you start in the panel', 'towerhound' ),
+					__( 'If you use the list of known bad addresses: once a day which list the site has, to get a newer one. No addresses of visitors', 'towerhound' ),
 				),
 			),
 			array(
@@ -332,7 +337,7 @@ final class ConnectScreen {
 	 */
 	public static function notice() {
 		$screen = get_current_screen();
-		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins' ), true ) || ! current_user_can( AdminPage::CAP ) || Connection::can_scan() ) {
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'dashboard-network', 'plugins-network' ), true ) || ! current_user_can( Network::capability() ) || Connection::can_scan() ) {
 			return;
 		}
 		$is_pending = Connection::PENDING === Connection::get()['state'];
@@ -358,7 +363,7 @@ final class ConnectScreen {
 	 * @param string $url  Address.
 	 * @param string $text Text.
 	 */
-	private static function link( $css, $url, $text ) {
+	public static function link( $css, $url, $text ) {
 		echo '<a class="' . esc_attr( $css ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $text ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'towerhound' ) . '</span></a>';
 	}
 }

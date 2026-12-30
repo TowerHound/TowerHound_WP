@@ -8,6 +8,8 @@
 namespace TowerHound\Firewall;
 
 use TowerHound\Support\Ip;
+use TowerHound\Support\Options;
+use TowerHound\Support\Schedule;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
 
@@ -55,8 +57,8 @@ final class Traffic {
 	 * Creates the options when they do not exist, see Blocks::install().
 	 */
 	public static function install() {
-		add_option( self::OPTION, 0, '', true );
-		add_option( self::PANEL, 0, '', true );
+		Options::add( self::OPTION, 0, true );
+		Options::add( self::PANEL, 0, true );
 	}
 
 	/**
@@ -75,7 +77,7 @@ final class Traffic {
 	 * @return bool
 	 */
 	public static function is_recording() {
-		return (int) get_option( self::OPTION, 0 ) > time() || self::is_for_panel();
+		return (int) Options::get( self::OPTION, 0 ) > time() || self::is_for_panel();
 	}
 
 	/**
@@ -93,7 +95,7 @@ final class Traffic {
 	 * @return int Unix time, 0 when nobody is watching.
 	 */
 	public static function panel_end() {
-		return (int) get_option( self::PANEL, 0 );
+		return (int) Options::get( self::PANEL, 0 );
 	}
 
 	/**
@@ -102,7 +104,7 @@ final class Traffic {
 	 * @param int $seconds Seconds from now, 0 to end it.
 	 */
 	public static function watch_for_panel( $seconds ) {
-		update_option( self::PANEL, $seconds > 0 ? time() + $seconds : 0, true );
+		Options::update( self::PANEL, $seconds > 0 ? time() + $seconds : 0, true );
 		if ( $seconds > 0 ) {
 			self::plan_deletion();
 		}
@@ -113,10 +115,10 @@ final class Traffic {
 	 */
 	public static function watch() {
 		$now = time();
-		if ( (int) get_option( self::OPTION, 0 ) - $now >= self::RENEW ) {
+		if ( (int) Options::get( self::OPTION, 0 ) - $now >= self::RENEW ) {
 			return;
 		}
-		update_option( self::OPTION, $now + self::WINDOW, true );
+		Options::update( self::OPTION, $now + self::WINDOW, true );
 		self::plan_deletion();
 	}
 
@@ -125,8 +127,8 @@ final class Traffic {
 	 */
 	private static function plan_deletion() {
 		self::prune();
-		if ( ! wp_next_scheduled( self::HOOK ) ) {
-			wp_schedule_single_event( time() + self::KEEP - HOUR_IN_SECONDS, self::HOOK );
+		if ( ! Schedule::next( self::HOOK ) ) {
+			Schedule::once( time() + self::KEEP - HOUR_IN_SECONDS, self::HOOK );
 		}
 	}
 
@@ -262,7 +264,7 @@ final class Traffic {
 		$table  = esc_sql( Schema::table( 'traffic' ) );
 		$oldest = (int) $wpdb->get_var( "SELECT MIN(created_at) FROM {$table}" );
 		if ( $oldest > 0 ) {
-			wp_schedule_single_event( max( time() + HOUR_IN_SECONDS, $oldest + self::KEEP - HOUR_IN_SECONDS ), self::HOOK );
+			Schedule::once( max( time() + HOUR_IN_SECONDS, $oldest + self::KEEP - HOUR_IN_SECONDS ), self::HOOK );
 		}
 	}
 
@@ -286,8 +288,8 @@ final class Traffic {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'traffic' ) );
 		$wpdb->query( "DELETE FROM {$table}" );
-		update_option( self::OPTION, 0, true );
-		update_option( self::PANEL, 0, true );
-		wp_clear_scheduled_hook( self::HOOK );
+		Options::update( self::OPTION, 0, true );
+		Options::update( self::PANEL, 0, true );
+		Schedule::clear( self::HOOK );
 	}
 }

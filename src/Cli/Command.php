@@ -8,14 +8,19 @@
 namespace TowerHound\Cli;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Connect\CountryUpdates;
+use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\KnownUpdates;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Early\Setup;
+use TowerHound\Firewall\CountryList;
+use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
+use TowerHound\Support\Settings;
 use TowerHound\Vulnerabilities\KnownList;
 use TowerHound\Vulnerabilities\Warnings;
 
@@ -98,6 +103,14 @@ final class Command {
 		foreach ( RuleSet::weakened() as $id => $state ) {
 			\WP_CLI::log( sprintf( '  %s: %s', $id, $weakened[ $state ] ) );
 		}
+		if ( Settings::get( 'ip_list_enabled' ) ) {
+			\WP_CLI::log( 'Known bad addresses: ' . self::list_state( IpList::head(), IpUpdates::state(), IpList::counted() ) );
+		}
+		if ( '' !== Settings::get( 'country_scope' ) ) {
+			$countries = (array) Settings::get( 'country_list' );
+			\WP_CLI::log( sprintf( 'Blocked countries (%s): %s.', 'login' === Settings::get( 'country_scope' ) ? 'login only' : 'whole site', $countries ? implode( ', ', $countries ) : 'none selected' ) );
+			\WP_CLI::log( 'Country data: ' . self::list_state( CountryList::head(), CountryUpdates::state(), CountryList::counted() ) );
+		}
 		Warnings::refresh();
 		$head    = KnownList::head();
 		$problem = KnownUpdates::state()['problem'];
@@ -149,5 +162,18 @@ final class Command {
 			);
 		}
 		\WP_CLI\Utils\format_items( isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table', $out, array( 'severity', 'rule', 'path', 'line' ) );
+	}
+
+	/**
+	 * Describes a list of TowerHound.
+	 *
+	 * @param array|null $head    See SignedList::head().
+	 * @param array      $state   See SignedListUpdates::state().
+	 * @param int        $refused Requests that were refused because of it.
+	 * @return string
+	 */
+	private static function list_state( $head, array $state, $refused ) {
+		$text = $head ? sprintf( 'list %d of %s UTC with %d entries%s, %d requests refused in the last %d days', $head['version'], gmdate( 'Y-m-d H:i:s', $head['issued_at'] ), $head['ipv4'] + $head['ipv6'], IpList::is_recent( $head ) ? '' : ', too old to be used', $refused, IpList::DAYS ) : 'no list yet';
+		return $text . ( $state['included'] ? '' : ', not part of the plan' ) . ( '' === $state['problem'] ? '' : ', last update failed (' . $state['problem'] . ')' ) . '.';
 	}
 }

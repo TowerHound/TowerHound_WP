@@ -11,7 +11,10 @@ use TowerHound\Connect\Wake;
 use TowerHound\Repair\Probe;
 use TowerHound\Repair\Repairs;
 use TowerHound\Repair\SafeFile;
+use TowerHound\Support\Network;
+use TowerHound\Support\Options;
 use TowerHound\Support\Paths;
+use TowerHound\Support\Schedule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -71,7 +74,7 @@ final class Setup {
 	 * Creates the option when it does not exist, see Blocks::install().
 	 */
 	public static function install() {
-		add_option( self::OPTION, array(), '', true );
+		Options::add( self::OPTION, array(), true );
 	}
 
 	/**
@@ -93,7 +96,7 @@ final class Setup {
 	 * @return array See OPTION.
 	 */
 	public static function state() {
-		$state = get_option( self::OPTION, array() );
+		$state = Options::get( self::OPTION, array() );
 		return array_merge(
 			array(
 				'mode'   => '',
@@ -111,7 +114,7 @@ final class Setup {
 	 * @param array $state See OPTION.
 	 */
 	public static function store( array $state ) {
-		update_option( self::OPTION, $state, true );
+		Options::update( self::OPTION, $state, true );
 	}
 
 	/**
@@ -226,9 +229,7 @@ final class Setup {
 	 * Has the options read again. Another request may have changed them while this one waited.
 	 */
 	private static function forget() {
-		foreach ( array( 'alloptions', 'notoptions', self::OPTION, self::LEFT ) as $name ) {
-			wp_cache_delete( $name, 'options' );
-		}
+		Options::forget( array( self::OPTION, self::LEFT ) );
 	}
 
 	/**
@@ -247,9 +248,9 @@ final class Setup {
 			@set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- being stopped half way would be worse.
 		}
 		$is_manual = Server::MANUAL === $kind;
-		if ( file_exists( self::loader() ) && false === get_option( self::LEFT ) ) {
+		if ( file_exists( self::loader() ) && false === Options::get( self::LEFT ) ) {
 			// Nobody knows since when, for example after the plugin was deleted and installed again. PHP may still call it.
-			update_option( self::LEFT, $is_manual ? 0 : time() + self::wait( $kind ), false );
+			Options::update( self::LEFT, $is_manual ? 0 : time() + self::wait( $kind ), false );
 		}
 		self::$undo = 1;
 		self::store(
@@ -276,8 +277,8 @@ final class Setup {
 			) + self::state()
 		);
 		self::$undo = 0;
-		delete_option( self::LEFT );
-		wp_clear_scheduled_hook( self::CLEAN_HOOK );
+		Options::delete( self::LEFT );
+		Schedule::clear( self::CLEAN_HOOK );
 		self::schedule();
 		return $is_manual ? 'early_manual' : 'early_on';
 	}
@@ -326,7 +327,7 @@ final class Setup {
 
 		self::$trial = $dir;
 		if ( @mkdir( $dir ) && @chmod( $dir, 0755 ) && ( '' === $kind || SafeFile::put( $dir . '/' . basename( self::file_of( $kind ) ), Server::lines( $kind, self::loader() ) ) ) && SafeFile::put( $dir . '/check.php', $code ) ) {
-			$response = Probe::fetch( site_url( '/' . $name . '/check.php' ) );
+			$response = Probe::fetch( Network::site_url( '/' . $name . '/check.php' ) );
 			$error    = (int) wp_remote_retrieve_response_code( $response );
 			$body     = (string) wp_remote_retrieve_body( $response );
 		}
@@ -421,24 +422,24 @@ final class Setup {
 			) + self::state()
 		);
 		Snapshot::destroy();
-		delete_option( Passes::OPTION );
-		wp_clear_scheduled_hook( self::MOVE_HOOK );
-		$left = get_option( self::LEFT );
+		Options::delete( Passes::OPTION );
+		Schedule::clear( self::MOVE_HOOK );
+		$left = Options::get( self::LEFT );
 		if ( Server::MANUAL === $mode || ( false !== $left && 0 === (int) $left ) ) {
-			update_option( self::LEFT, 0, false );
+			Options::update( self::LEFT, 0, false );
 			return self::is_running() ? 'early_off_manual' : 'early_off_file';
 		}
 		// PHP can still have the setting in mind from the time before this one, which was switched off a moment ago.
 		$wait = max( $was_set ? self::wait( $mode ) : 0, (int) $left - time() );
-		update_option( self::LEFT, time() + $wait, false );
+		Options::update( self::LEFT, time() + $wait, false );
 		if ( ! $is_gone ) {
 			return 'early_off_left';
 		}
 		if ( 0 === $wait ) {
 			self::clean();
 		} else {
-			wp_clear_scheduled_hook( self::CLEAN_HOOK ); // WordPress does not add one that is close to another.
-			wp_schedule_single_event( time() + $wait, self::CLEAN_HOOK );
+			Schedule::clear( self::CLEAN_HOOK ); // WordPress does not add one that is close to another.
+			Schedule::once( time() + $wait, self::CLEAN_HOOK );
 		}
 		return 'early_off';
 	}
@@ -447,12 +448,12 @@ final class Setup {
 	 * Deletes the loader when its time has come and nothing calls it.
 	 */
 	public static function clean() {
-		$at = get_option( self::LEFT );
+		$at = Options::get( self::LEFT );
 		if ( false === $at || '' !== self::state()['mode'] || 0 === (int) $at || time() < (int) $at ) {
 			return;
 		}
 		if ( self::remove_loader() ) {
-			delete_option( self::LEFT );
+			Options::delete( self::LEFT );
 		}
 	}
 
@@ -492,7 +493,7 @@ final class Setup {
 	 * @return bool
 	 */
 	public static function needs_loader() {
-		$left = get_option( self::LEFT );
+		$left = Options::get( self::LEFT );
 		return '' !== self::state()['mode'] || self::is_running() || self::is_called() || ( false !== $left && ( 0 === (int) $left || time() < (int) $left ) );
 	}
 
@@ -523,8 +524,8 @@ final class Setup {
 	 * Has the log entries moved every hour. Otherwise they would wait until somebody opens the log.
 	 */
 	private static function schedule() {
-		if ( ! wp_next_scheduled( self::MOVE_HOOK ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::MOVE_HOOK );
+		if ( ! Schedule::next( self::MOVE_HOOK ) ) {
+			Schedule::repeat( time() + HOUR_IN_SECONDS, 'hourly', self::MOVE_HOOK );
 		}
 	}
 
@@ -545,16 +546,16 @@ final class Setup {
 		if ( '' !== self::state()['mode'] || self::is_called() ) {
 			self::take_out( true );
 		}
-		$at = (int) get_option( self::LEFT );
+		$at = (int) Options::get( self::LEFT );
 		// With .user.ini the last minute begins only when no process remembers the setting any more.
 		if ( $at > 0 && $at - time() <= self::HTACCESS_SECONDS ) {
 			sleep( 2 ); // For requests that have read .htaccess but not the loader.
 			// This request may have run the loader itself, so a new one has to tell whether anything still calls it.
 			if ( 'off' === self::trial( '', false )['answer'] && self::remove_loader( true ) ) {
-				delete_option( self::LEFT );
+				Options::delete( self::LEFT );
 			}
 		}
-		wp_clear_scheduled_hook( self::CLEAN_HOOK );
+		Schedule::clear( self::CLEAN_HOOK );
 	}
 
 	/**
@@ -563,10 +564,10 @@ final class Setup {
 	 */
 	public static function uninstall() {
 		self::deactivate();
-		$at = get_option( self::LEFT );
-		delete_option( self::LEFT );
-		delete_option( self::OPTION );
-		delete_option( Passes::OPTION );
+		$at = Options::get( self::LEFT );
+		Options::delete( self::LEFT );
+		Options::delete( self::OPTION );
+		Options::delete( Passes::OPTION );
 		Snapshot::destroy();
 		if ( false === $at || 0 === (int) $at ) {
 			return;

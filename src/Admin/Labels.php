@@ -244,6 +244,8 @@ final class Labels {
 			'probe'   => __( 'Sensitive file probe', 'towerhound' ),
 			'exploit' => __( 'Attack on a known hole', 'towerhound' ),
 			'address' => __( 'Blocked address', 'towerhound' ),
+			'list'    => __( 'Known bad address', 'towerhound' ),
+			'country' => __( 'Blocked country', 'towerhound' ),
 			'rate'    => __( 'Too many requests', 'towerhound' ),
 			'login'   => __( 'Login lockout', 'towerhound' ),
 			'limit'   => __( 'Too large to check completely, let through', 'towerhound' ),
