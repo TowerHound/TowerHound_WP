@@ -10,6 +10,7 @@ namespace TowerHound\Support;
 defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- the options API reads from caches and cannot tell who came first.
+// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- name of a WordPress table.
 
 /**
  * A row in the options table. The database decides who gets it: every step is a single statement that affects the row

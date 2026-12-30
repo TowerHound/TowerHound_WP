@@ -63,6 +63,9 @@ final class ConnectScreen {
 			$title = __( 'Get your free key to start scanning', 'towerhound' );
 			$text  = __( 'The firewall and login protection work already. Scans start as soon as your site has a key.', 'towerhound' );
 		}
+		if ( Network::is_on() ) {
+			$text .= ' ' . __( 'One key covers the whole network, which is a single site in your TowerHound account.', 'towerhound' );
+		}
 		echo '<div class="th-connect-head"><h1 class="th-h1">' . esc_html( $title ) . '</h1><p>' . esc_html( $text ) . '</p></div>';
 		if ( isset( $lost[ $state['lost'] ] ) ) {
 			Ui::note( 'medium', $lost[ $state['lost'] ] );

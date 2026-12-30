@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.18.0
+Stable tag: 0.19.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Known bad addresses.** If you switch it on, requests from addresses that attacked other websites are refused. TowerHound puts the list together from public sources and its own entries, and signs it; your site compares its visitors with it and sends no address anywhere. The list comes with the paid plans. Off by default.
 * **Country blocking.** Refuse logins, or all requests, from the countries you select. Search engines such as Google and Bing get through, and the plugin asks before you block the country you are in. Your site looks up the country itself and sends no address anywhere. The country data comes with the paid plans. Off by default.
 * **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. You choose how many and how long. Off by default.
+* **WordPress networks (multisite).** Activated for the whole network, TowerHound protects all of its sites together, with one scan, one set of settings and one entry in the panel. Only network administrators see it.
 * **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
@@ -94,6 +95,10 @@ The firewall log stays in the database of your site, and so do the live traffic 
 4. Open the link in the email and confirm that the site is yours. The first scan starts by itself and records the baseline; file changes are reported from the second scan on.
 
 The firewall and login protection are on from activation and can be switched off on the **Firewall** tab.
+
+= WordPress networks (multisite) =
+
+Activate TowerHound in the network admin under **Plugins** with **Network Activate**. It cannot be activated for a single site, because the sites of a network share their files, users and plugins. You find it in the menu of the network admin. See "Does it work on a network?" in the FAQ.
 
 = Recovery =
 
@@ -169,6 +174,19 @@ Files that are identical to the release in the WordPress.org directory are not r
 = How do I check that the scanner works? =
 
 Create a file such as `wp-content/uploads/towerhound-test.php` that contains the line `TOWERHOUND-SCANNER-TEST-FILE-0123ABCD` and run a scan. The scanner reports it as a test file. The file is harmless; delete it afterwards.
+
+= Does it work on a network (multisite)? =
+
+Yes, with subdirectories and with subdomains. TowerHound protects the network as a whole:
+
+* **One of everything.** One scan covers WordPress, all plugins and themes and the uploads of all sites. The firewall, login protection, blocked addresses and security tweaks hold on every site, with one set of settings. Failed logins on different sites count together.
+* **For network administrators only.** TowerHound is in the network admin. The administrator of a single site does not see it, cannot change anything in it, and is subject to the firewall and to blocks like every other visitor.
+* **One site in the panel.** One key connects the whole network, and it counts as one site with the address of the main site.
+* The firewall log and the live traffic show the path of a request without the name of the site. An exception applies to its path on every site.
+* When you fix a file, TowerHound checks that the main site still opens. Look at the sites that use the plugin or theme yourself.
+* An installation with more than one network is protected if TowerHound is active for the main network, but only on the sites of that network.
+
+If your site had TowerHound before it became a network, activate it once more for the network. Your settings and the results so far are kept.
 
 = Will the firewall block my own work? =
 
@@ -269,6 +287,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.19.0 =
+* New: TowerHound works on WordPress networks (multisite), with subdirectories and subdomains. Activate it for the whole network. One scan covers all sites, the firewall, login protection, blocked addresses and security tweaks hold on every site, and the network is one site in the panel. Only network administrators see TowerHound and can change it.
 
 = 0.18.0 =
 * New: **Country blocking** under **Firewall > Firewall settings** refuses logins, or all requests, from the countries you select. Logged-in administrators, always allowed addresses and search engines that publish their addresses get through. The plugin asks before you block the country you are in. The country data comes from TowerHound, is signed and is part of the paid plans. A refused visitor sees a link to DB-IP, the source of the data. Off by default.

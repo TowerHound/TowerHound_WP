@@ -45,3 +45,41 @@ jobs:
         with:
           name: towerhound-zip
           path: dist/*.zip
+
+  multisite:
+    name: Network with ${{ matrix.layout }}, WordPress ${{ matrix.wordpress }}, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        layout: [subdir, subdomain]
+        php: ['8.4']
+        wordpress: [latest]
+        include:
+          - { layout: subdir, php: '7.3', wordpress: '4.7' }
+    services:
+      database:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: network
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, mysqli, opcache
+          tools: wp-cli:2
+          coverage: none
+      - name: Download WordPress
+        run: php -d memory_limit=512M "$(command -v wp)" core download --version=${{ matrix.wordpress }} --path="$RUNNER_TEMP/wordpress"
+      - name: Checks on the network
+        run: WP_CLI="$(command -v wp)" WP_SOURCE="$RUNNER_TEMP/wordpress" tests/multisite/run.sh ${{ matrix.layout }}
+        env:
+          DB_HOST: 127.0.0.1:3306
+          DB_USER: root
+          DB_PASSWORD: test
+          DB_NAME: network
