@@ -112,6 +112,7 @@ final class Finder {
 			self::setting( 'firewall', 'firewall_enabled', __( 'Request firewall', 'towerhound' ), $requests, __( 'block attack sql injection xss', 'towerhound' ) ),
 			self::setting( 'firewall', 'firewall_log_only', __( 'Log only', 'towerhound' ), $requests, __( 'test mode learning monitor observe firewall', 'towerhound' ) ),
 			self::setting( 'firewall', 'ip_list_enabled', __( 'Known bad addresses', 'towerhound' ), $requests, __( 'ip blocklist blacklist reputation attackers', 'towerhound' ) ),
+			self::setting( 'firewall', 'country_scope', __( 'Country blocking', 'towerhound' ), $requests, __( 'countries geo geoip geoblocking region login', 'towerhound' ) ),
 			self::setting( 'firewall', 'rate_limit_enabled', __( 'Request limit', 'towerhound' ), $requests, __( 'rate limiting throttle flood too many requests', 'towerhound' ) ),
 			self::setting( 'firewall', 'rate_limit_requests', __( 'Requests allowed per minute', 'towerhound' ), $requests, __( 'rate limit threshold', 'towerhound' ) ),
 			self::setting( 'firewall', 'rate_limit_minutes', __( 'Waiting time', 'towerhound' ), $requests, __( 'rate limit duration minutes', 'towerhound' ) ),
