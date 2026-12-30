@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T07:24:09+00:00\n"
+"POT-Creation-Date: 2026-12-30T07:29:35+00:00\n"
 "Project-Id-Version: TowerHound 0.18.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -3432,7 +3432,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/FirewallScreen.php:303
-msgid "A blocked or limited address gets at most one entry per minute, a known bad address one per hour."
+msgid "A blocked or limited address gets at most one entry per minute, a known bad address or one from a blocked country one per hour. Blocked countries get at most 20 entries per hour."
 msgstr ""
 
 #: src/Admin/Screens/FirewallScreen.php:306
