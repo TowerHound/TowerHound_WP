@@ -258,5 +258,6 @@ final class Connection {
 		Commands::forget_all();
 		Findings::forget_sent();
 		PanelTraffic::stop();
+		AttackReports::forget();
 	}
 }

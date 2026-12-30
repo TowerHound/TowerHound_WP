@@ -62,6 +62,7 @@ final class Settings {
 			'ip_source'              => 'remote_addr',
 			'allowlist_ips'          => array(),
 			'log_retention_days'     => 30,
+			'attack_statistics'      => '', // On, off, or empty: nobody decided yet.
 			'keep_data_on_uninstall' => false,
 		);
 	}
@@ -104,6 +105,9 @@ final class Settings {
 		self::sync_boot();
 		if ( $before['ip_list_enabled'] && ! $settings['ip_list_enabled'] ) {
 			\TowerHound\Connect\IpUpdates::forget();
+		}
+		if ( $before['attack_statistics'] !== $settings['attack_statistics'] ) {
+			\TowerHound\Connect\AttackReports::chosen( $settings['attack_statistics'] );
 		}
 		return $settings;
 	}
@@ -247,6 +251,10 @@ final class Settings {
 				case 'login_guard_enabled':
 				case 'keep_data_on_uninstall':
 					$clean[ $key ] = (bool) $value;
+					break;
+
+				case 'attack_statistics':
+					$clean[ $key ] = in_array( $value, array( 'on', 'off' ), true ) ? $value : '';
 					break;
 
 				case 'rate_limit_requests':

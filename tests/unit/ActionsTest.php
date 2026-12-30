@@ -56,6 +56,7 @@ final class ActionsTest extends TestCase {
 			'change_key'     => array( 'change_key', 'towerhound_connect' ),
 			'disconnect'     => array( 'disconnect', 'towerhound_connect' ),
 			'ignore_vulnerability' => array( 'ignore_vulnerability', 'towerhound_vulnerability' ),
+			'attack_statistics' => array( 'attack_statistics', 'towerhound_connect' ),
 		);
 	}
 

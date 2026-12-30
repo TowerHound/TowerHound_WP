@@ -10,6 +10,7 @@ namespace TowerHound\Admin\Screens;
 use TowerHound\Admin\AdminPage;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Ui;
+use TowerHound\Connect\AttackReports;
 use TowerHound\Connect\RuleUpdates;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -65,6 +66,9 @@ final class SettingsScreen {
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Your data', 'towerhound' ) . '</h2>';
 		Ui::row( 'keep_data_on_uninstall', __( 'Keep data after uninstalling', 'towerhound' ), __( 'Scan history, logs, settings and quarantined files stay when the plugin is deleted. Otherwise quarantined files are deleted with it.', 'towerhound' ), false );
 		Ui::toggle( 'keep_data_on_uninstall', $s['keep_data_on_uninstall'] );
+		Ui::row_end();
+		Ui::row( 'attack_statistics', __( 'Report blocked attacks', 'towerhound' ), __( 'For the public statistics on towerhound.com, while the site is connected.', 'towerhound' ) . ' ' . ConnectScreen::statistics_text(), false );
+		Ui::toggle( 'attack_statistics', AttackReports::is_on() );
 		Ui::row_end();
 		echo '</section>';
 

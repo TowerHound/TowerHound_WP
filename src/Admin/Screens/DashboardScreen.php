@@ -39,6 +39,7 @@ final class DashboardScreen {
 		$latest = Scans::latest_finished();
 
 		ConnectScreen::elsewhere();
+		ConnectScreen::statistics();
 		echo '<div class="th-grid"><div class="th-col-8">';
 		$high    = $counts['critical'] + $counts['high'];
 		$verdict = Verdict::decide( $high, array_sum( $counts ) - $high, null !== $last, $latest ? $latest['status'] : '', null !== $running, count( Warnings::all() ) );
