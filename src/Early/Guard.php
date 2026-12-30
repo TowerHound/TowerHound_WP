@@ -15,7 +15,9 @@ use TowerHound\Firewall\Request;
 use TowerHound\Firewall\Rules;
 use TowerHound\Support\Ip;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Checks a request before the PHP file that it asks for runs.

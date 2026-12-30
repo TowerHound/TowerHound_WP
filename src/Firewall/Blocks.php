@@ -9,7 +9,9 @@ namespace TowerHound\Firewall;
 
 use TowerHound\Support\Ip;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Keeps the addresses and ranges that an administrator blocked.

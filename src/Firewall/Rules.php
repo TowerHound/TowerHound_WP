@@ -7,7 +7,9 @@
 
 namespace TowerHound\Firewall;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Basic request rules: SQL injection, cross-site scripting, path traversal / file inclusion, code injection,

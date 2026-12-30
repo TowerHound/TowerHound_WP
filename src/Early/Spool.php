@@ -10,7 +10,9 @@ namespace TowerHound\Early;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Request;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 // phpcs:disable WordPress.WP.AlternativeFunctions -- WordPress is not loaded when entries are written.
 // phpcs:disable WordPress.PHP.NoSilencedErrors -- every result is checked; a warning would end up in the page.
