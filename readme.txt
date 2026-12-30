@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.17.0
+Stable tag: 0.18.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **PHP files that do not load WordPress.** An option lets the server run the firewall before every PHP file of the site, so that requests straight to a file of a plugin are checked as well. It is off by default.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Known bad addresses.** If you switch it on, requests from addresses that attacked other websites are refused. TowerHound puts the list together from public sources and its own entries, and signs it; your site compares its visitors with it and sends no address anywhere. The list comes with the paid plans. Off by default.
+* **Country blocking.** Refuse logins, or all requests, from the countries you select. Search engines such as Google and Bing get through, and the plugin asks before you block the country you are in. Your site looks up the country itself and sends no address anywhere. The country data comes with the paid plans. Off by default.
 * **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. You choose how many and how long. Off by default.
 * **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
@@ -50,6 +51,7 @@ Nothing is sent before you send the form with your email address or your key. Th
 * **Once a day while the site is connected,** and when the answer to a report names a newer one: which signature set the site has. The answer contains the new set. It is a list of checksums, text samples, search patterns and firewall rules, never code that runs, and it is used only if it carries a valid signature of TowerHound.
 * **Once a day while the site is connected,** and when the answer to a report names a newer one: which list of known vulnerabilities the site has. The answer contains the complete new list, about 2 MB. Your site compares it with what is installed. Only what is found to be vulnerable is reported, as described above; the other plugins and themes you have are not sent.
 * **Once a day while the site is connected and the list of known bad addresses is switched on,** when you switch it on, and when the answer to a report names a newer one: which of these lists the site has. With a paid plan the answer contains the new list, a file of addresses and the names of their sources. It is used only if it carries a valid signature of TowerHound. Your site compares its visitors with it; their addresses are not sent.
+* **Once a day while the site is connected and country blocking is switched on,** when you switch it on, and when the answer to a report names newer data: which country data the site has. With a paid plan the answer contains the new data, one file for all countries of about 3 MB. It is used only if it carries a valid signature of TowerHound. Which countries you block is not sent, and neither are the addresses of your visitors.
 * **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
 * **Live traffic in the panel is not available yet, and nothing is sent for it.** Once it is, only with a paid plan and only while someone in your account has the live traffic of this site open in the panel: for each request that reaches WordPress the IP address of the visitor, the time, the method, the path, the status and whether TowerHound blocked it. Parts of a path that look like an ID, a token or an e-mail address are replaced before it is sent. Query strings, form fields, cookies, referrers and the browser are not sent. The sending stops at most 2 minutes after the screen is closed, and TowerHound deletes the requests within 48 hours. `define( 'TOWERHOUND_NO_PANEL_TRAFFIC', true );` in `wp-config.php` turns this off. If you use it, mention it in the privacy policy of your site.
 * **When you change the key:** the new key and the address of the site.
@@ -82,7 +84,7 @@ When you switch on the block for PHP files in the uploads folder or test it, and
 
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page. For a change from the panel there is no login; `wp-admin/admin-ajax.php` is opened instead.
 
-The firewall log stays in the database of your site, and so do the live traffic you watch in WordPress and the addresses that the request limit counts. The daily cleanup deletes such an address when its time is over. While the list of known bad addresses is switched on, the browsers of administrators get a cookie that lasts 90 days (`towerhound_admin_…`), so that an administrator can log in even if their address is on the list. Visitors get no cookie. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
+The firewall log stays in the database of your site, and so do the live traffic you watch in WordPress and the addresses that the request limit counts. The daily cleanup deletes such an address when its time is over. While the list of known bad addresses or country blocking is switched on, the browsers of administrators get a cookie that lasts 90 days (`towerhound_admin_…`), so that an administrator can log in even if their address is on the list or in a blocked country. Visitors get no cookie. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
 == Installation ==
 
@@ -100,7 +102,7 @@ If you lock yourself out, add one of these lines to `wp-config.php`:
 `define( 'TOWERHOUND_DISABLE_LOGIN_GUARD', true );`
 `define( 'TOWERHOUND_DISABLE_FIREWALL', true );`
 
-The second line also suspends blocked addresses, the list of known bad addresses and the request limit. If you use the option for PHP files that do not load WordPress, open any page of your site once after you added it.
+The second line also suspends blocked addresses, the list of known bad addresses, country blocking and the request limit. If you use the option for PHP files that do not load WordPress, open any page of your site once after you added it.
 
 If no page of the site opens after you moved it to another folder or server, remove the lines between "BEGIN TowerHound" and "END TowerHound" from `.htaccess` and `.user.ini` in the WordPress folder. On Nginx, remove the line with `auto_prepend_file` from its configuration, and reload Nginx and PHP-FPM.
 
@@ -176,11 +178,11 @@ Logged-in users who may post unfiltered HTML (administrators and editors) are ne
 
 Open **Firewall > Activity**, find the request and press **Add exception**. From then on this one rule no longer checks this one field of the requests to this one path. For AJAX and REST requests the exception also covers only this one action or route. The rule stays on everywhere else, and all other rules still check the field. You can remove exceptions under **Firewall > Exceptions**. Entries from before version 0.9.0 have no such button.
 
-If you want to see first what the firewall would stop on your site, switch on **Log only** under **Firewall > Firewall settings**. Requests that look like an attack, and those from known bad addresses, are then let through and listed as "Would have been blocked". Addresses you blocked and login lockouts stay in force. Remember to switch it off again: in this mode the firewall does not stop attacks.
+If you want to see first what the firewall would stop on your site, switch on **Log only** under **Firewall > Firewall settings**. Requests that look like an attack, and those from known bad addresses or blocked countries, are then let through and listed as "Would have been blocked". Addresses you blocked and login lockouts stay in force. Remember to switch it off again: in this mode the firewall does not stop attacks.
 
 = Does the firewall see requests to PHP files that do not load WordPress? =
 
-Only if you switch that on under **Firewall > Firewall settings**, "PHP files that do not load WordPress". The server then runs TowerHound before every PHP file of the site. Blocked, known bad and always allowed addresses, your exceptions, the rules and the **Log only** mode apply there too; the request limit does not. Requests to WordPress itself are checked where they always were, so this cannot lock you out of WordPress.
+Only if you switch that on under **Firewall > Firewall settings**, "PHP files that do not load WordPress". The server then runs TowerHound before every PHP file of the site. Blocked, known bad and always allowed addresses, country blocking for the whole site, your exceptions, the rules and the **Log only** mode apply there too; the request limit does not. Requests to WordPress itself are checked where they always were, so this cannot lock you out of WordPress.
 
 It works on these servers. On others, such as LiteSpeed or Windows, TowerHound does not offer it.
 
@@ -201,6 +203,18 @@ Logged-in administrators, always allowed addresses and the site itself get throu
 If TowerHound cannot be reached, the site goes on with the list it has for up to 30 days. After that the list is no longer used, because addresses change hands. The same happens when the paid plan ends. When you switch the list off or delete the plugin, the site deletes its copy.
 
 The list holds a few thousand addresses that were seen attacking recently. It takes load and noise off your site, but most attackers are on no list, so it does not replace the other protection. Pages that a page cache or a CDN answers are not checked.
+
+= How does country blocking work? =
+
+It is off until you choose what to block under **Firewall > Firewall settings**, and it needs a connected site with a paid plan. **Block logins** refuses the login screen, XML-RPC, application passwords and other login forms, for example those of shops. Your pages stay open to everyone, and nobody who is logged in is logged out. **Block the whole site** refuses every request that reaches WordPress. Pages that a page cache or a CDN answers do not reach it and are still shown.
+
+Logged-in administrators, always allowed addresses and the site itself get through, and so does a browser in which an administrator was logged in within the last 90 days. If you select the country you are in, the plugin asks first. If you lock yourself out all the same, see "Recovery" under Installation.
+
+The addresses that Google, Bing, Apple, DuckDuckGo and Yandex publish for their search engines, and those of Cloudflare, have no country in the data, so they are never refused because of it. Other search engines do not publish their addresses. An address whose country is not known is let through, and so is everyone when the data is missing or older than 30 days.
+
+The country of an address is right most of the time, not always, and a VPN hides it. Services that call your site, such as payment providers, can be in a blocked country: add their addresses to the always allowed ones. To see first who would be refused, use the **Log only** mode. The log lists up to 20 addresses an hour for this reason.
+
+The data is "IP to Country Lite" by [DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The licence asks for a link to DB-IP where the data is used, so the page that a refused visitor sees has one. It is only shown while you block countries.
 
 = How does the request limit work? =
 
@@ -255,6 +269,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.18.0 =
+* New: **Country blocking** under **Firewall > Firewall settings** refuses logins, or all requests, from the countries you select. Logged-in administrators, always allowed addresses and search engines that publish their addresses get through. The plugin asks before you block the country you are in. The country data comes from TowerHound, is signed and is part of the paid plans. A refused visitor sees a link to DB-IP, the source of the data. Off by default.
 
 = 0.17.0 =
 * New: the firewall can refuse requests from addresses that attacked other websites. Switch it on under **Firewall > Firewall settings**, "Known bad addresses". The list comes from TowerHound, is signed and is part of the paid plans. Logged-in administrators, always allowed addresses, search engines that publish their addresses and Cloudflare are not affected. Off by default.

@@ -57,7 +57,7 @@ final class CountryScreen {
 			FirewallScreen::list_state( CountryUpdates::state(), $head );
 		}
 		self::picker( $own, Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) ) );
-		echo '<ul class="th-muted">';
+		echo '<ul class="th-muted th-country-notes">';
 		foreach ( array(
 			__( 'Block logins: the login screen, XML-RPC, application passwords and the login forms of shops are refused. The pages of your site stay open to everyone, and nobody who is logged in is logged out.', 'towerhound' ),
 			__( 'Block the whole site: every request that reaches WordPress is refused. Pages from a page cache or a CDN do not reach it and are still shown.', 'towerhound' ),
@@ -119,7 +119,7 @@ final class CountryScreen {
 		/* translators: 1: number of countries, 2: their names. */
 		echo esc_html( $listed ? sprintf( __( '%1$s selected: %2$s', 'towerhound' ), Format::number( count( $listed ) ), implode( ', ', $listed ) ) : __( 'None selected yet, so nobody is blocked.', 'towerhound' ) ) . '</p>';
 		echo '<input type="search" class="th-input th-country-search" autocomplete="off" hidden data-th-filter placeholder="' . esc_attr__( 'Find a country', 'towerhound' ) . '" aria-label="' . esc_attr__( 'Find a country', 'towerhound' ) . '">';
-		echo '<input type="hidden" name="own_country" value=""><div class="th-country-list" tabindex="-1">';
+		echo '<input type="hidden" name="own_country" value="" data-th-own><div class="th-country-list" tabindex="-1">';
 		foreach ( $names as $code => $name ) {
 			$is_own = $code === $own;
 			echo '<label data-th-words="' . esc_attr( $code . ' ' . $name . ' ' . Countries::NAMES[ $code ] ) . '"><input type="checkbox" name="countries[]" value="' . esc_attr( $code ) . '"' . checked( isset( $listed[ $code ] ), true, false ) . ( $is_own ? $asks : '' ) . '><span>' . esc_html( $name ) . ( $is_own ? ' <span class="th-muted">' . esc_html__( '(you are here)', 'towerhound' ) . '</span>' : '' ) . '</span></label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.

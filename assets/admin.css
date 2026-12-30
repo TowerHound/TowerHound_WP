@@ -1877,6 +1877,10 @@
 	border: 0;
 }
 
+.towerhound-admin .th-ip-list .th-country-notes {
+	margin-top: 0;
+}
+
 .towerhound-admin .th-countries legend {
 	margin-bottom: 4px;
 	padding: 0;

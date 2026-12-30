@@ -52,7 +52,7 @@ src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
-src/Firewall/         request rules, request inspection, exceptions, blocked addresses, request limit, log, live traffic
+src/Firewall/         request rules, request inspection, exceptions, blocked addresses and countries, request limit, log, live traffic
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
 src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
 src/Login/            failed login counter and lockouts
@@ -251,15 +251,30 @@ with another server, change the constants in `src/Connect/Trust.php`; there is n
 ### Known bad addresses
 
 `Connect\IpUpdates` asks `GET /ip-list` once a day while the setting `ip_list_enabled` is on, and earlier when the answer to a report names a
-newer list. `Firewall\IpList` checks size, key ID (`Trust::RULE_KEYS`), signature (with a prefix of its own), format and version, in
+newer list. `Firewall\IpList` (in `SignedList`, which the country data shares, like `Connect\SignedListUpdates`) checks size, key ID (`Trust::RULE_KEYS`), signature (with a prefix of its own), format and version, in
 this order, and writes the unpacked list to `uploads/towerhound/addresses-<random>/addresses.bin` in one step: a line of JSON, then sorted ranges
 in binary. An answer that says there is no list, or none for the plan, is not signed and therefore changes nothing. A list is used for 30 days.
 `IpUpdates::forget()` deletes it when the setting is switched off, `uninstall.php` with the plugin.
 
 A request opens the file and halves its way to the address. That is a dozen reads of a few bytes for thousands of entries, and no
 query. Only for an address on the list the site itself, the allowlist, the current user and `AdminCookie` are looked up. The cookie lets
-the browser of an administrator past this list and past nothing else. Refused requests are counted per day in `th_store`
+the browser of an administrator past this list and past blocked countries, and past nothing else. Refused requests are counted per day in `th_store`
 (`ip_listed_<day>`) and logged once an hour for each address, with the category `list`.
+
+### Blocked countries
+
+`country_scope` is empty (off), `login` or `site`, `country_list` has the codes. The selection never leaves the site: `Connect\CountryUpdates` gets
+one signed file with all countries (`GET /countries`), about 3 MB to download and 5 MB in `uploads/towerhound/countries-<random>/countries.bin`. The file says
+where a country starts, so an address needs one search by halving (`Firewall\CountryList`). Search engines, Cloudflare and unused addresses have no country in it.
+No country, no data, data older than 30 days or a damaged file: nobody is refused.
+
+For `site` the check runs after the one for known bad addresses, also in `Early\Guard`. The wake-up request (`Connect\Wake`) is let through; it ends with `init`.
+For `login` nothing runs before WordPress. `login_init` covers `wp-login.php` and plugins that move it, `authenticate` every other form and XML-RPC, and
+`wp_authenticate_application_password_errors` application passwords, where the current user must not be asked for. A refused login does not count as a failed one.
+The exemptions are those of the list above. Refused requests are counted (`country_blocked_<day>`), and at most 20 an hour are logged, with the category `country`.
+
+`Admin\Actions::save_countries()` gets the data first and leaves the country of the administrator out until it is confirmed. The licence of the data (CC BY 4.0) and the
+terms of DB-IP want a link on pages that use it: `BlockPage` shows the first of the `sources` in the file, and the setting says so.
 
 ### What a visitor request costs
 
@@ -334,7 +349,7 @@ and target (path, `rest_route`, `action` and the like), and at most 10 times a m
 A top-level field with the name of a secret (`Rules::is_secret()`) is not looked at. Below another field such a value is compared, because
 whoever sends the request chooses the names, but what it holds is not logged.
 
-In log only mode (`firewall_log_only`) a match, a request over the limit or from a known bad address is logged with `log_only = 1` and let through. Blocked addresses are
+In log only mode (`firewall_log_only`) a match, a request over the limit, from a known bad address or from a blocked country is logged with `log_only = 1` and let through. Blocked addresses are
 checked before that and stay in force.
 
 An exception (`Exceptions`) is made from a log entry and covers one rule ID, one path, one target and one part of the
@@ -410,7 +425,7 @@ login guard, and the request limit), `towerhound_db_version`, `towerhound_vault`
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
 `towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
 `towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),
-`towerhound_ip_list_dir` (autoloaded, name of the directory of the list of known bad addresses),
+`towerhound_ip_list_dir` and `towerhound_countries_dir` (autoloaded, names of the directories of the list of known bad addresses and of the country data),
 `towerhound_exceptions` (not autoloaded, read only after a rule matched),
 `towerhound_early` (autoloaded, state of the firewall that runs before WordPress), `towerhound_early_dir` (name of its directory),
 `towerhound_early_passes` (checksums of logins that it does not check), `towerhound_early_left` (when the loader may be deleted). Firewall

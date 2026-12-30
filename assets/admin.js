@@ -533,7 +533,7 @@
 		event.preventDefault(); // Takes the tick back until the answer is there.
 		ask( box, 'data-th-ask', function () {
 			box.checked = true;
-			box.form.elements.namedItem( 'own_country' ).value = box.value;
+			find( '[data-th-own]' ).value = box.value;
 			showCountries();
 			showDirty();
 		} );
