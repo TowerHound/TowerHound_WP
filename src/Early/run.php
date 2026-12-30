@@ -8,7 +8,10 @@
  * @package TowerHound
  */
 
-defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+	return;
+}
 
 if ( 'cli' === PHP_SAPI || ! isset( $towerhound_root, $towerhound_data ) ) {
 	return;

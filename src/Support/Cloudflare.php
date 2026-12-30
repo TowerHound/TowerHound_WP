@@ -10,7 +10,9 @@ namespace TowerHound\Support;
 use TowerHound\Connect\Address;
 use TowerHound\Connect\Wake;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Finds out from the DNS records of the site whether its visitors come through Cloudflare.

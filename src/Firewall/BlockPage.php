@@ -7,7 +7,9 @@
 
 namespace TowerHound\Firewall;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Builds the page for Firewall\Firewall and for Early\Guard, which has no WordPress. So nothing here may call WordPress,

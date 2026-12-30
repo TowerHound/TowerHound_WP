@@ -17,7 +17,9 @@ use TowerHound\Support\Paths;
 use TowerHound\Support\PrivateDir;
 use TowerHound\Support\Settings;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 // phpcs:disable WordPress.WP.AlternativeFunctions -- half of this runs without WordPress; the other half needs atomic replacement.
 // phpcs:disable WordPress.PHP.NoSilencedErrors -- every result is checked.

@@ -7,7 +7,9 @@
 
 namespace TowerHound\Support;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Resolves the client IP and matches IPs against ranges.

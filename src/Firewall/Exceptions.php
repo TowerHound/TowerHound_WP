@@ -9,7 +9,9 @@ namespace TowerHound\Firewall;
 
 use TowerHound\Rules\Package;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Keeps what an administrator allowed after the firewall stopped, or would have stopped, a harmless request.
