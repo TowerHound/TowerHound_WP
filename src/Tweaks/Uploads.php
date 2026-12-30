@@ -11,6 +11,8 @@ use TowerHound\Early\Server;
 use TowerHound\Repair\Probe;
 use TowerHound\Repair\Repairs;
 use TowerHound\Repair\SafeFile;
+use TowerHound\Support\Network;
+use TowerHound\Support\Options;
 use TowerHound\Support\Paths;
 
 defined( 'ABSPATH' ) || exit;
@@ -139,7 +141,7 @@ final class Uploads {
 	 * @return array See OPTION.
 	 */
 	private static function last() {
-		$last = get_option( self::OPTION, array() );
+		$last = Options::get( self::OPTION, array() );
 		return ( is_array( $last ) ? $last : array() ) + array(
 			'result' => self::UNKNOWN,
 			'time'   => 0,
@@ -195,6 +197,16 @@ final class Uploads {
 	}
 
 	/**
+	 * Whether the other sites of the network have their uploads somewhere else, where neither the rules nor the test get to.
+	 * Networks that began before WordPress 3.5 keep them in wp-content/blogs.dir.
+	 *
+	 * @return bool
+	 */
+	public static function misses_sites() {
+		return Network::is_on() && is_dir( WP_CONTENT_DIR . '/blogs.dir' );
+	}
+
+	/**
 	 * Path without links, with a slash at the end.
 	 *
 	 * @param string $path Absolute path.
@@ -206,12 +218,12 @@ final class Uploads {
 	}
 
 	/**
-	 * Uploads folder.
+	 * Uploads folder. In a network it is that of the main site, which has those of the others in it, see also misses_sites().
 	 *
 	 * @return string Absolute path without a slash at the end.
 	 */
 	private static function dir() {
-		return untrailingslashit( wp_normalize_path( wp_upload_dir( null, false )['basedir'] ) );
+		return untrailingslashit( wp_normalize_path( Network::uploads()['basedir'] ) );
 	}
 
 	/**
@@ -232,7 +244,7 @@ final class Uploads {
 	private static function url() {
 		$dir = self::dir();
 		foreach ( array(
-			ABSPATH        => site_url( '/' ),
+			ABSPATH        => Network::site_url( '/' ),
 			WP_CONTENT_DIR => content_url( '/' ),
 		) as $path => $url ) {
 			$path = trailingslashit( wp_normalize_path( $path ) );
@@ -240,7 +252,7 @@ final class Uploads {
 				return $url . substr( $dir, strlen( $path ) );
 			}
 		}
-		return untrailingslashit( wp_upload_dir( null, false )['baseurl'] );
+		return untrailingslashit( Network::uploads()['baseurl'] );
 	}
 
 	/**
@@ -356,7 +368,7 @@ final class Uploads {
 			$last       = self::$undo;
 			self::$undo = null;
 			self::take_out();
-			update_option( self::OPTION, $last, false ); // The file is as it was, so this is true again.
+			Options::update( self::OPTION, $last, false ); // The file is as it was, so this is true again.
 		}
 	}
 
@@ -443,14 +455,14 @@ final class Uploads {
 		// A file that somebody changed meanwhile stays as it is now.
 		if ( self::content() === $others && SafeFile::put( self::file(), $rules ) ) {
 			if ( self::BROKEN === $result ) {
-				update_option( self::OPTION, $last, false );
+				Options::update( self::OPTION, $last, false );
 				return $result;
 			}
 			$again = self::test();
 			if ( self::BROKEN !== $again || ! self::take_out() ) {
 				return $again;
 			}
-			update_option( self::OPTION, $without, false );
+			Options::update( self::OPTION, $without, false );
 		}
 		$is_removed = true;
 		return $result;
@@ -474,7 +486,7 @@ final class Uploads {
 		if ( $now !== $before ) {
 			$result = self::UNKNOWN; // Somebody changed the rules meanwhile, so nobody knows which ones the server followed.
 		}
-		update_option(
+		Options::update(
 			self::OPTION,
 			array(
 				'result' => self::BROKEN === $result ? self::UNKNOWN : $result,
@@ -585,6 +597,6 @@ final class Uploads {
 	 */
 	public static function remove() {
 		self::take_out();
-		delete_option( self::OPTION );
+		Options::delete( self::OPTION );
 	}
 }

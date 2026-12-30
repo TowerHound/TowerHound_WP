@@ -7,6 +7,8 @@
 
 namespace TowerHound\Connect;
 
+use TowerHound\Support\Network;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -17,14 +19,18 @@ final class Address {
 	const MAX_LENGTH = 500;
 
 	/**
-	 * Address the site has now, in the form that TowerHound accepts.
+	 * Address the site has now, in the form that TowerHound accepts. A network goes by the address of its main site.
 	 *
 	 * Read from the option and not from home_url(), which plugins for several languages change from page to page.
 	 *
 	 * @return string Empty when the site has no usable address.
 	 */
 	public static function current() {
-		return self::clean( (string) get_option( 'home', '' ) );
+		return Network::on_main_site(
+			function () {
+				return self::clean( (string) get_option( 'home', '' ) );
+			}
+		);
 	}
 
 	/**

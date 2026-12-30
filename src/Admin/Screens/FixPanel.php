@@ -12,7 +12,9 @@ use TowerHound\Admin\Confirm;
 use TowerHound\Admin\Ui;
 use TowerHound\Repair\Originals;
 use TowerHound\Repair\Repairs;
+use TowerHound\Support\Network;
 use TowerHound\Support\Paths;
+use TowerHound\Vulnerabilities\Installed;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -92,10 +94,20 @@ final class FixPanel {
 				return __( 'Careful: this is the functions.php of your active theme. It runs on every page, and it often holds changes made for your site. Without them, parts of your site can disappear even if it still opens. If only a few lines are bad, remove them over SFTP instead.', 'towerhound' );
 			}
 		}
+		if ( Network::is_on() && 'functions.php' === basename( $path ) && Paths::rel( get_theme_root() ) === dirname( $path, 2 ) ) {
+			$installed = Installed::all();
+			$theme     = Installed::THEME . "\t" . strtolower( basename( dirname( $path ) ) );
+			if ( ! empty( $installed[ $theme ]['active'] ) ) {
+				return __( 'Careful: this is the functions.php of a theme that other sites of your network use. It runs on every page of these sites, and TowerHound only checks whether the main site still opens. If only a few lines are bad, remove them over SFTP instead.', 'towerhound' );
+			}
+		}
 		if ( 'wp-config.php' === basename( $path ) ) {
 			return __( 'Careful: this is the configuration of another WordPress copy, such as a staging site. That copy stops working without the file, and TowerHound only checks the main site.', 'towerhound' );
 		}
 		if ( '.htaccess' === $path ) {
+			if ( Network::is_on() ) {
+				return __( 'Careful: this file also holds the rules that lead visitors to the sites of your network. After moving it, open Settings > Network Setup in the Network Admin and add the rules shown there again.', 'towerhound' );
+			}
 			return __( 'Careful: this file also holds the rules for your permalinks. After moving it, open Settings > Permalinks and save, so that WordPress writes them again.', 'towerhound' );
 		}
 		return '';

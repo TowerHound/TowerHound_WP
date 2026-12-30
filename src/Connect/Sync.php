@@ -10,6 +10,7 @@ namespace TowerHound\Connect;
 use TowerHound\Scanner\Findings;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Lock;
+use TowerHound\Support\Schedule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -50,15 +51,15 @@ final class Sync {
 	 * @param int $delay Seconds.
 	 */
 	public static function schedule( $delay ) {
-		wp_clear_scheduled_hook( self::HOOK );
-		wp_schedule_single_event( time() + $delay, self::HOOK );
+		Schedule::clear( self::HOOK );
+		Schedule::once( time() + $delay, self::HOOK );
 	}
 
 	/**
 	 * Plans an exchange within seconds, because something changed, or as soon as TowerHound allows it.
 	 */
 	public static function soon() {
-		$next  = wp_next_scheduled( self::HOOK );
+		$next  = Schedule::next( self::HOOK );
 		$delay = max( 10, Connection::wait() );
 		if ( Connection::is_active() && ( ! $next || $next > time() + $delay + 10 ) ) {
 			self::schedule( $delay );
@@ -69,7 +70,7 @@ final class Sync {
 	 * Plans an exchange if none is planned, for example after the plugin was deactivated for a while.
 	 */
 	public static function maintain() {
-		if ( Connection::NONE !== Connection::get()['state'] && ! wp_next_scheduled( self::HOOK ) ) {
+		if ( Connection::NONE !== Connection::get()['state'] && ! Schedule::next( self::HOOK ) ) {
 			self::schedule( 60 );
 		}
 	}

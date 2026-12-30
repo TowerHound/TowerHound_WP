@@ -8,6 +8,7 @@
 namespace TowerHound\Firewall;
 
 use TowerHound\Support\Ip;
+use TowerHound\Support\Network;
 use TowerHound\Support\Schema;
 
 defined( 'ABSPATH' ) || exit;
@@ -90,6 +91,9 @@ final class RateLimit {
 	 * @return int Requests so far, more than the limit while the address is limited, 0 when the cache cannot count.
 	 */
 	private static function count_in_cache( $address, $limit, $seconds ) {
+		if ( Network::is_on() ) {
+			wp_cache_add_global_groups( self::GROUP ); // Otherwise each site of the network would have a count of its own.
+		}
 		$name = md5( $address );
 		if ( wp_cache_get( 'limited_' . $name, self::GROUP ) ) {
 			return $limit + 1;

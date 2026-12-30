@@ -7,6 +7,9 @@
 
 namespace TowerHound\Early;
 
+use TowerHound\Support\Network;
+use TowerHound\Support\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -31,7 +34,7 @@ final class Passes {
 	public static function register() {
 		add_action( 'admin_init', array( __CLASS__, 'grant' ) );
 		add_action( 'clear_auth_cookie', array( __CLASS__, 'drop' ) );
-		foreach ( array( 'set_user_role', 'profile_update', 'delete_user', 'after_password_reset' ) as $hook ) {
+		foreach ( array( 'set_user_role', 'profile_update', 'delete_user', 'after_password_reset', 'wpmu_delete_user', 'revoked_super_admin' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'drop_user' ) );
 		}
 		foreach ( array( 'updated_user_meta', 'deleted_user_meta' ) as $hook ) {
@@ -43,7 +46,9 @@ final class Passes {
 	 * Notes the login of the current user, or notes it for longer.
 	 */
 	public static function grant() {
-		if ( ! current_user_can( 'unfiltered_html' ) && ! current_user_can( 'manage_options' ) ) {
+		$is_admin = current_user_can( Network::capability() );
+		// In a network a right that somebody has on one site must not count for the files that all sites share.
+		if ( ! $is_admin && ( Network::is_on() || ! current_user_can( 'unfiltered_html' ) ) ) {
 			return;
 		}
 		$cookie = self::cookie();
@@ -54,7 +59,7 @@ final class Passes {
 		$list  = self::stored();
 		$key   = hash( 'sha256', $cookie );
 		$until = min( time() + self::HOURS * HOUR_IN_SECONDS, (int) $login['expiration'] );
-		$pass  = array( $until, current_user_can( 'manage_options' ), get_current_user_id(), hash( 'sha256', $login['token'] ) );
+		$pass  = array( $until, $is_admin, get_current_user_id(), hash( 'sha256', $login['token'] ) );
 		if ( ! self::is_open( $pass ) ) {
 			return; // Another plugin keeps the sessions somewhere else, so nobody would notice the end of this one.
 		}
@@ -159,7 +164,7 @@ final class Passes {
 	 * @return array[]
 	 */
 	private static function stored() {
-		$list = get_option( self::OPTION, array() );
+		$list = Options::get( self::OPTION, array() );
 		$now  = time();
 		return array_filter(
 			is_array( $list ) ? $list : array(),
@@ -175,6 +180,6 @@ final class Passes {
 	 * @param array[] $logins Logins, the latest last.
 	 */
 	private static function save( array $logins ) {
-		update_option( self::OPTION, array_slice( $logins, -self::MAX, null, true ), false );
+		Options::update( self::OPTION, array_slice( $logins, -self::MAX, null, true ), false );
 	}
 }

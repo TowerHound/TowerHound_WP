@@ -9,6 +9,7 @@ namespace TowerHound\Connect;
 
 use TowerHound\Firewall\Traffic;
 use TowerHound\Support\Lock;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -34,13 +35,13 @@ final class Wake {
 	}
 
 	/**
-	 * Whether this is such a request. It ends with "init", so none of the pages, forms and interfaces of WordPress can be reached
+	 * Whether this is such a request, which only the main site of a network gets. It ends with "init", so none of the pages, forms and interfaces of WordPress can be reached
 	 * with it.
 	 *
 	 * @return bool
 	 */
 	public static function is_asked() {
-		return isset( $_GET[ self::ARG ], $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- carries no input, see above.
+		return isset( $_GET[ self::ARG ], $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] && Network::is_main_site(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- carries no input, see above.
 	}
 
 	/**

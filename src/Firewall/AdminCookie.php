@@ -7,6 +7,8 @@
 
 namespace TowerHound\Firewall;
 
+use TowerHound\Support\Network;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -31,7 +33,7 @@ final class AdminCookie {
 	 * Gives the current browser the cookie, or a new one when half of its time is over.
 	 */
 	public static function give() {
-		if ( headers_sent() || ! current_user_can( 'manage_options' ) ) {
+		if ( headers_sent() || ! current_user_can( Network::capability() ) ) {
 			return;
 		}
 		$user = wp_get_current_user();
@@ -75,7 +77,7 @@ final class AdminCookie {
 			return null;
 		}
 		$user = get_userdata( (int) $parts[1] );
-		if ( ! $user || ! hash_equals( self::sign( $user, (int) $parts[2] ), $parts[3] ) || ! user_can( $user, 'manage_options' ) ) {
+		if ( ! $user || ! hash_equals( self::sign( $user, (int) $parts[2] ), $parts[3] ) || ! user_can( $user, Network::capability() ) ) {
 			return null;
 		}
 		return array(

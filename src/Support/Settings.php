@@ -90,7 +90,7 @@ final class Settings {
 	 */
 	public static function all() {
 		if ( null === self::$cache ) {
-			$stored      = get_option( self::OPTION, array() );
+			$stored      = Options::get( self::OPTION, array() );
 			self::$cache = array_merge( self::defaults(), is_array( $stored ) ? $stored : array() );
 		}
 		return self::$cache;
@@ -116,7 +116,7 @@ final class Settings {
 	public static function update( array $values ) {
 		$before   = self::all();
 		$settings = array_merge( $before, self::sanitize( $values ) );
-		update_option( self::OPTION, $settings, false );
+		Options::update( self::OPTION, $settings, false );
 		self::$cache = $settings;
 		self::sync_boot();
 		if ( $before['ip_list_enabled'] && ! $settings['ip_list_enabled'] ) {
@@ -237,7 +237,7 @@ final class Settings {
 	 * @return array {firewall, login, ip_list, country (scope, see blocked_countries()), countries, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes, tweaks (names of those that are on)}
 	 */
 	public static function boot() {
-		$boot = get_option( self::BOOT_OPTION, array() );
+		$boot = Options::get( self::BOOT_OPTION, array() );
 		return array_merge(
 			array(
 				'firewall'     => true,
@@ -271,8 +271,8 @@ final class Settings {
 			'rate_minutes' => (int) $all['rate_limit_minutes'],
 			'tweaks'       => self::tweaks(),
 		);
-		if ( get_option( self::BOOT_OPTION, null ) !== $boot ) {
-			update_option( self::BOOT_OPTION, $boot, true );
+		if ( Options::get( self::BOOT_OPTION, null ) !== $boot ) {
+			Options::update( self::BOOT_OPTION, $boot, true );
 		}
 	}
 

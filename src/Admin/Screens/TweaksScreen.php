@@ -133,6 +133,9 @@ final class TweaksScreen {
 		echo '</div><p>' . esc_html__( 'The uploads folder is for images and documents. When a plugin has a gap that lets an attacker upload a PHP file, the attacker runs it by opening its address. This makes the web server refuse such files.', 'towerhound' ) . '</p>';
 		Ui::risk( __( 'the few plugins that put PHP files into the uploads folder and have visitors open them directly. Files that WordPress loads by itself are not affected.', 'towerhound' ) );
 		echo '<p>' . esc_html( self::result( $state ) ) . '</p>';
+		if ( Uploads::misses_sites() ) {
+			Ui::note( 'medium', __( 'This covers only the uploads folder of the main site. Your network began before WordPress 3.5 and has the uploads of its other sites in wp-content/blogs.dir. TowerHound neither blocks nor tests PHP files there. Add the same rules for that folder yourself, or ask your host to do so.', 'towerhound' ) );
+		}
 
 		if ( $is_on || $state['ours'] ) {
 			echo '<div class="th-actions">';

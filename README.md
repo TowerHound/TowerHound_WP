@@ -25,7 +25,7 @@ User documentation is in [`readme.txt`](readme.txt). Architecture and roadmap: [
 
 ## Requirements
 
-WordPress 4.7+, PHP 7.3+, single site (multisite is refused on activation).
+WordPress 4.7+, PHP 7.3+. On multisite the plugin is activated for the whole network, see [Networks](#networks-multisite).
 
 ## Development
 
@@ -34,6 +34,7 @@ composer install          # development tools only; the plugin has no runtime de
 vendor/bin/phpcs          # WordPress coding standard + PHP 7.3 compatibility
 vendor/bin/phpunit        # unit tests (rules, signature engine, helpers)
 php bin/pack-signatures.php  # after a change of resources/signatures.json: writes data/signatures.json
+tests/multisite/run.sh subdir|subdomain  # checks the plugin on a WordPress network, the settings are explained in the file
 ./bin/build-zip.sh        # dist/towerhound-<version>.zip, files listed in .distignore are left out
 ./bin/build-zip.sh directory  # the same for the WordPress.org directory: without src/Update and everything about it
 ```
@@ -209,6 +210,8 @@ Everything is off until an administrator switches it on; an update never adds on
   repeated daily. If the rules do not work or other files no longer open when they are switched on, they are removed in the
   same request. If the server answers with error 500 later, a test removes them, but only if files open without them and fail again with them.
   Without an answer they stay.
+- In a network the folder is that of the main site, with `sites/` in it. The older `wp-content/blogs.dir` is not covered, and the
+  page says so where it exists.
 - Rules are refused where WordPress, plugins or themes are inside the uploads folder. Deactivating the plugin removes them.
 
 Not included on purpose: closing the whole REST API (breaks forms and the block editor), hiding the WordPress version (stops
@@ -417,6 +420,28 @@ the file it names is missing, so the loader stays for that long. When the plugin
 in the background and deletes the loader (PHP-FPM only; elsewhere it stays and does nothing). PHP-FPM keeps a `PHP_VALUE` from Nginx until it is reloaded, so there the loader is never deleted by the plugin.
 
 `EarlyTest` sends requests to a real PHP server with the loader. Switching it on has to be tested on real web servers.
+
+### Networks (multisite)
+
+The sites of a network share the files, users and plugins, so there is one TowerHound for all of them. It has to be active for
+the whole network; for a single site the activation is refused. `src/Support/Network.php` says what belongs where, and nothing
+else in the plugin asks WordPress about it:
+
+- **Data.** The tables are those of the main site (`wp_th_*`). Options and transients are network options (`Options`), which the
+  administrator of a site cannot write, also not through `wp-admin/options.php`. When a site becomes a network, the next
+  activation takes over its options. Locks are rows in the options table of the main site, because `wp_sitemeta` has no unique
+  key.
+- **Rights.** `Network::capability()` is `manage_network_options` in a network and `manage_options` elsewhere. It decides about
+  the pages, all actions and who gets past the firewall. A right that somebody has on one site only never counts.
+- **Requests.** `Plugin::boot()` registers the protection on every site. The pages, the actions, the wake-up call of the panel
+  and the scan exist on the main site only, see `Plugin::boot_management()`.
+- **Object cache.** What all sites count together has to be in a global group, see `RateLimit`.
+- **Events.** All WP-Cron events belong to the main site (`Schedule`), whatever site they are planned on.
+- **Connection.** The panel gets the address of the main site and no word about the others.
+- **Cloudflare.** Sites can have domains of their own, so whether a host is behind Cloudflare is known for each host.
+
+An exception and the log know the path of a request and not its host. An installation with several networks is protected on the
+sites of its main network.
 
 ### Data
 

@@ -18,6 +18,7 @@ use TowerHound\Connect\Connection;
 use TowerHound\Connect\KeyPair;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Trust;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -61,6 +62,9 @@ final class ConnectScreen {
 		} else {
 			$title = __( 'Get your free key to start scanning', 'towerhound' );
 			$text  = __( 'The firewall and login protection work already. Scans start as soon as your site has a key.', 'towerhound' );
+		}
+		if ( Network::is_on() ) {
+			$text .= ' ' . __( 'One key covers the whole network, which is a single site in your TowerHound account.', 'towerhound' );
 		}
 		echo '<div class="th-connect-head"><h1 class="th-h1">' . esc_html( $title ) . '</h1><p>' . esc_html( $text ) . '</p></div>';
 		if ( isset( $lost[ $state['lost'] ] ) ) {
@@ -333,7 +337,7 @@ final class ConnectScreen {
 	 */
 	public static function notice() {
 		$screen = get_current_screen();
-		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins' ), true ) || ! current_user_can( AdminPage::CAP ) || Connection::can_scan() ) {
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'dashboard-network', 'plugins-network' ), true ) || ! current_user_can( Network::capability() ) || Connection::can_scan() ) {
 			return;
 		}
 		$is_pending = Connection::PENDING === Connection::get()['state'];

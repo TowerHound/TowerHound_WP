@@ -11,6 +11,7 @@ use TowerHound\Admin\AdminPage;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Ui;
 use TowerHound\Connect\Connection;
+use TowerHound\Support\Network;
 use TowerHound\Vulnerabilities\Installed;
 use TowerHound\Vulnerabilities\KnownList;
 use TowerHound\Vulnerabilities\Versions;
@@ -127,7 +128,7 @@ final class VulnerabilitiesScreen {
 
 		echo '<div class="th-actions">';
 		if ( $has_fix && ! $is_aside ) {
-			echo '<a class="th-btn th-btn-primary" href="' . esc_url( admin_url( 'update-core.php' ) ) . '">' . esc_html__( 'Go to the updates', 'towerhound' ) . '</a>';
+			echo '<a class="th-btn th-btn-primary" href="' . esc_url( Network::admin_url( 'update-core.php' ) ) . '">' . esc_html__( 'Go to the updates', 'towerhound' ) . '</a>';
 		}
 		$fields = array(
 			'key'    => rawurlencode( $key ),

@@ -214,8 +214,9 @@ docs/                     this document, later site-protocol.md
 - **No runtime Composer dependencies** apart from the conditional `sodium_compat` fallback above. Fewer bundled
   libraries means fewer supply-chain and version conflict problems with other plugins. Development tools (PHPCS,
   PHPStan, PHPUnit) are dev-only.
-- **Multisite:** network activation only; one scan per network, UI in Network Admin, capability
-  `manage_network_options`.
+- **Multisite** (since 0.19.0)**:** network activation only; one scan per network, UI in Network Admin, capability
+  `manage_network_options`. The panel sees the network as one site with the address of its main site. Several networks in one
+  installation: the main network only.
 
 ### 4.3 Storage
 

@@ -8,6 +8,7 @@
 namespace TowerHound\Firewall;
 
 use TowerHound\Rules\Package;
+use TowerHound\Support\Options;
 
 defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
 
@@ -31,7 +32,7 @@ final class Exceptions {
 	 * @return array[] Key => exception.
 	 */
 	public static function all() {
-		$stored = get_option( self::OPTION, array() );
+		$stored = Options::get( self::OPTION, array() );
 		$list   = array();
 		foreach ( is_array( $stored ) ? $stored : array() as $key => $item ) {
 			if ( is_array( $item ) && isset( $item['rule_id'], $item['category'], $item['path'], $item['target'], $item['location'], $item['created_at'] ) ) {
@@ -138,7 +139,7 @@ final class Exceptions {
 			return 'exception_full';
 		}
 		$list[ $key ] = $item + array( 'created_at' => time() );
-		return update_option( self::OPTION, $list, false ) ? 'exception_added' : 'exception_failed';
+		return Options::update( self::OPTION, $list, false ) ? 'exception_added' : 'exception_failed';
 	}
 
 	/**
@@ -153,7 +154,7 @@ final class Exceptions {
 			return 'exception_missing';
 		}
 		unset( $list[ $key ] );
-		return update_option( self::OPTION, $list, false ) ? 'exception_removed' : 'exception_failed';
+		return Options::update( self::OPTION, $list, false ) ? 'exception_removed' : 'exception_failed';
 	}
 
 	/**

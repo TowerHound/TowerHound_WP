@@ -8,6 +8,8 @@
 namespace TowerHound\Vulnerabilities;
 
 use TowerHound\Connect\Sync;
+use TowerHound\Support\Network;
+use TowerHound\Support\Options;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,10 +39,13 @@ final class Warnings {
 	 * comparison waits for the next request, which is the next report to TowerHound at the latest.
 	 */
 	public static function expire() {
+		if ( Network::is_on() ) {
+			Options::delete_cached( Installed::IN_USE );
+		}
 		$stored = self::stored();
 		if ( '' !== $stored['state'] ) {
 			$stored['state'] = '';
-			update_option( self::OPTION, $stored, false );
+			Options::update( self::OPTION, $stored, false );
 			Sync::soon();
 		}
 	}
@@ -61,7 +66,7 @@ final class Warnings {
 	public static function refresh() {
 		$head = KnownList::head();
 		if ( ! $head ) {
-			delete_option( self::OPTION );
+			Options::delete( self::OPTION );
 			return;
 		}
 		$installed = Installed::all();
@@ -74,7 +79,7 @@ final class Warnings {
 			'checked_at' => time(),
 			'items'      => self::compare( $installed, KnownList::find( $installed ) ),
 		);
-		update_option( self::OPTION, $result, false );
+		Options::update( self::OPTION, $result, false );
 	}
 
 	/**
@@ -117,7 +122,7 @@ final class Warnings {
 	 * @return array[] See compare(). What is in use comes first.
 	 */
 	public static function all( $ignored = false ) {
-		$aside = get_option( self::IGNORED, array() );
+		$aside = Options::get( self::IGNORED, array() );
 		$aside = is_array( $aside ) ? $aside : array();
 		$items = array_filter(
 			self::stored()['items'],
@@ -156,7 +161,7 @@ final class Warnings {
 		if ( ! isset( $items[ $key ] ) ) {
 			return 'vulnerability_missing';
 		}
-		$aside = get_option( self::IGNORED, array() );
+		$aside = Options::get( self::IGNORED, array() );
 		$aside = array_intersect_key( is_array( $aside ) ? $aside : array(), $items ); // What is no longer vulnerable needs no entry.
 		unset( $aside[ $key ] );
 		if ( $ignore ) {
@@ -165,7 +170,7 @@ final class Warnings {
 				'ids'     => array_column( $items[ $key ]['records'], 'id' ),
 			);
 		}
-		update_option( self::IGNORED, $aside, false );
+		Options::update( self::IGNORED, $aside, false );
 		return $ignore ? 'vulnerability_ignored' : 'vulnerability_restored';
 	}
 
@@ -187,7 +192,7 @@ final class Warnings {
 	 * @return array {state, checked_at, items}
 	 */
 	private static function stored() {
-		$stored = get_option( self::OPTION, array() );
+		$stored = Options::get( self::OPTION, array() );
 		if ( ! is_array( $stored ) || ! isset( $stored['state'], $stored['checked_at'], $stored['items'] ) || ! is_array( $stored['items'] ) ) {
 			return array(
 				'state'      => '',
