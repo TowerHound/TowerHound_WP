@@ -8,6 +8,7 @@
 namespace TowerHound\Early;
 
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\CountryList;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\RuleSet;
@@ -147,7 +148,7 @@ final class Snapshot {
 	 * @return string[]
 	 */
 	private static function sources() {
-		return array( Settings::OPTION, Blocks::OPTION, Exceptions::OPTION, IpList::OPTION, RuleSet::OPTION, Cloudflare::OPTION, Passes::OPTION );
+		return array( Settings::OPTION, Blocks::OPTION, Exceptions::OPTION, IpList::OPTION, CountryList::OPTION, RuleSet::OPTION, Cloudflare::OPTION, Passes::OPTION );
 	}
 
 	/**
@@ -221,8 +222,9 @@ final class Snapshot {
 	 * @return array
 	 */
 	private static function build() {
-		$active = RuleSet::active();
-		$rules  = null;
+		$active  = RuleSet::active();
+		$country = Settings::blocked_countries();
+		$rules   = null;
 		foreach ( 0 === $active['version'] ? array() : $active['rules'] as $rule ) {
 			unset( $rule['title'] );
 			foreach ( $rule['conditions'] as &$condition ) {
@@ -232,21 +234,23 @@ final class Snapshot {
 			$rules[] = $rule;
 		}
 		return array(
-			'format'     => self::FORMAT,
-			'plugin'     => self::mark(),
-			'off'        => self::is_disabled(),
-			'inspect'    => (bool) Settings::get( 'firewall_enabled' ),
-			'log_only'   => (bool) Settings::get( 'firewall_log_only' ),
-			'ip_source'  => (string) Settings::get( 'ip_source' ),
-			'network'    => Ip::network(),
-			'allowed'    => array_values( (array) Settings::get( 'allowlist_ips' ) ),
-			'blocks'     => Blocks::active(),
-			'ip_list'    => IpList::file_in_use(),
-			'own'        => Ip::own(),
-			'exceptions' => array_values( Exceptions::all() ),
-			'cookie'     => defined( 'LOGGED_IN_COOKIE' ) ? LOGGED_IN_COOKIE : '',
-			'passes'     => Passes::active(),
-			'rules'      => $rules,
+			'format'       => self::FORMAT,
+			'plugin'       => self::mark(),
+			'off'          => self::is_disabled(),
+			'inspect'      => (bool) Settings::get( 'firewall_enabled' ),
+			'log_only'     => (bool) Settings::get( 'firewall_log_only' ),
+			'ip_source'    => (string) Settings::get( 'ip_source' ),
+			'network'      => Ip::network(),
+			'allowed'      => array_values( (array) Settings::get( 'allowlist_ips' ) ),
+			'blocks'       => Blocks::active(),
+			'ip_list'      => IpList::file_in_use(),
+			'country_file' => CountryList::file_in_use(),
+			'countries'    => 'site' === $country['scope'] ? $country['countries'] : array(), // Logins go through WordPress.
+			'own'          => Ip::own(),
+			'exceptions'   => array_values( Exceptions::all() ),
+			'cookie'       => defined( 'LOGGED_IN_COOKIE' ) ? LOGGED_IN_COOKIE : '',
+			'passes'       => Passes::active(),
+			'rules'        => $rules,
 		);
 	}
 

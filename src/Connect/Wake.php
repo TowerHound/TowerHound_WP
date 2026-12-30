@@ -28,9 +28,19 @@ final class Wake {
 	 * Registers the handler if this is such a request.
 	 */
 	public static function register() {
-		if ( isset( $_GET[ self::ARG ], $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- carries no input, see above.
+		if ( self::is_asked() ) {
 			add_action( 'init', array( __CLASS__, 'handle' ), 0 );
 		}
+	}
+
+	/**
+	 * Whether this is such a request. It ends with "init", so none of the pages, forms and interfaces of WordPress can be reached
+	 * with it.
+	 *
+	 * @return bool
+	 */
+	public static function is_asked() {
+		return isset( $_GET[ self::ARG ], $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- carries no input, see above.
 	}
 
 	/**

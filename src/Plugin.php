@@ -10,6 +10,7 @@ namespace TowerHound;
 use TowerHound\Admin\AdminPage;
 use TowerHound\Cli\Command;
 use TowerHound\Connect\Commands;
+use TowerHound\Connect\CountryUpdates;
 use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\KnownUpdates;
 use TowerHound\Connect\PanelTraffic;
@@ -59,8 +60,8 @@ final class Plugin {
 
 		$boot = Settings::boot();
 		Traffic::register();
-		Firewall::register( $boot['firewall'], $boot['rate_limit'] > 0 );
-		if ( $boot['ip_list'] ) {
+		Firewall::register( $boot['firewall'], $boot['rate_limit'] > 0, 'login' === $boot['country'] );
+		if ( $boot['ip_list'] || '' !== $boot['country'] ) {
 			AdminCookie::register();
 		}
 		Setup::register();
@@ -145,6 +146,7 @@ final class Plugin {
 		RuleUpdates::run();
 		KnownUpdates::run();
 		IpUpdates::run();
+		CountryUpdates::run();
 		Warnings::refresh();
 		if ( 'daily' === Settings::get( 'scan_schedule' ) ) {
 			ScanRunner::start( 'scheduled' );

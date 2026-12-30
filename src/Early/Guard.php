@@ -9,6 +9,7 @@ namespace TowerHound\Early;
 
 use TowerHound\Firewall\BlockPage;
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\CountryList;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Inspection;
 use TowerHound\Firewall\IpList;
@@ -124,6 +125,16 @@ final class Guard {
 				self::refuse( 'listed' );
 			}
 		}
+		if ( ! empty( $data['countries'] ) && Snapshot::ADMIN !== $pass ) {
+			$country = CountryList::code_of( $data['country_file'], $ip );
+			if ( in_array( $country, $data['countries'], true ) && ! Ip::in_ranges( $ip, $data['own'] ) ) {
+				Spool::add( dirname( $file ), $data['log_only'] ? Spool::ONCE_LOG_ONLY : Spool::ONCE, $request->entry( $ip, 'ip.country', 'country', '', $country ) );
+				if ( ! $data['log_only'] ) {
+					$head = CountryList::head( $data['country_file'] );
+					self::refuse( 'country', $head ? $head['sources'][0] : null );
+				}
+			}
+		}
 		if ( ! $data['inspect'] || '' !== $pass ) {
 			return;
 		}
@@ -157,9 +168,10 @@ final class Guard {
 	 * Sends the block response and ends the request. The page is that of Firewall\Firewall, without the name of the site,
 	 * which only the database has.
 	 *
-	 * @param string $why "attack", "address" or "listed".
+	 * @param string     $why    "attack", "address", "listed" or "country".
+	 * @param array|null $source See BlockPage::html().
 	 */
-	private static function refuse( $why ) {
+	private static function refuse( $why, $source = null ) {
 		if ( ! headers_sent() ) {
 			http_response_code( 403 );
 			header( 'Content-Type: text/html; charset=UTF-8' );
@@ -168,8 +180,8 @@ final class Guard {
 			header( 'X-Robots-Tag: noindex' );
 		}
 		require_once dirname( __DIR__ ) . '/Firewall/BlockPage.php'; // Not needed for the requests that may go on.
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- constant text.
-		echo BlockPage::html( $why, 403, BlockPage::texts( $why ) );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- BlockPage escapes what it is given.
+		echo BlockPage::html( $why, 403, BlockPage::texts( $why ), '', 'en', false, $source );
 		exit;
 	}
 }

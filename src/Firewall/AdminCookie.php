@@ -11,10 +11,10 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Lets an administrator reach the login screen although their address is on the list of known bad addresses, for example
- * because somebody else had it before.
+ * because somebody else had it before, or belongs to a country that is blocked, for example on a journey.
  *
- * A browser in which an administrator was logged in gets a cookie. All it does is to let requests past that list. It is only
- * made while the list is switched on, and it ends with the password of the user, their rights, or after 90 days.
+ * A browser in which an administrator was logged in gets a cookie. All it does is to let requests past these two. It is only
+ * made while one of them is switched on, and it ends with the password of the user, their rights, or after 90 days.
  */
 final class AdminCookie {
 
