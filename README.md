@@ -74,7 +74,9 @@ slices from running at the same time. Slices are driven by, in this order:
 
 The firewall runs at the start of `plugins_loaded` (before other plugins act on the request). A clean request costs
 no database query: settings, the allowlist and the current user are read only after a rule matched. Users who may
-post unfiltered HTML are exempt. The client IP comes from `REMOTE_ADDR` unless the admin selects a proxy header.
+post unfiltered HTML are exempt. The client IP comes from `REMOTE_ADDR` unless the admin selects a proxy header
+and the request was sent by a known proxy (private network, `TOWERHOUND_PROXIES`, or Cloudflare for `CF-Connecting-IP`), or the DNS
+records of the site point to Cloudflare and the request came from there.
 
 ### Data
 

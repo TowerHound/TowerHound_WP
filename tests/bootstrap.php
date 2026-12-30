@@ -7,6 +7,7 @@
 
 define( 'ABSPATH', sys_get_temp_dir() . '/' );
 require dirname( __DIR__ ) . '/src/autoload.php';
+require __DIR__ . '/dns-stubs.php'; // No test asks the real DNS.
 
 // Texts are translated by WordPress at run time; the tests read the originals.
 if ( ! function_exists( '__' ) ) {
