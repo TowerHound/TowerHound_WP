@@ -10,7 +10,9 @@ namespace TowerHound\Firewall;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Settings;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 // phpcs:disable WordPress.WP.AlternativeFunctions -- WP_Filesystem cannot read a part of a file; code_of() also runs without WordPress.
 // phpcs:disable WordPress.PHP.NoSilencedErrors -- the result is checked.

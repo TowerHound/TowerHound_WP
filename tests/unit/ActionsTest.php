@@ -59,6 +59,7 @@ final class ActionsTest extends TestCase {
 			'uploads_on'     => array( 'uploads_on', 'towerhound_uploads' ),
 			'uploads_off'    => array( 'uploads_off', 'towerhound_uploads' ),
 			'uploads_check'  => array( 'uploads_check', 'towerhound_uploads' ),
+			'attack_statistics' => array( 'attack_statistics', 'towerhound_connect' ),
 		);
 	}
 

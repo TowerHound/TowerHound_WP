@@ -13,6 +13,7 @@ use TowerHound\Admin\Confirm;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Ui;
 use TowerHound\Connect\Address;
+use TowerHound\Connect\AttackReports;
 use TowerHound\Connect\Commands;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\KeyPair;
@@ -131,6 +132,7 @@ final class ConnectScreen {
 			'<a class="th-inline-link" href="' . esc_url( Trust::PRIVACY ) . '" target="_blank" rel="noopener">' . esc_html__( 'privacy policy', 'towerhound' ) . '</a>'
 		);
 		echo '</label></div>';
+		self::statistics_field( 'th-connect-email-statistics' );
 		Confirm::field( 'th-connect-email-password' );
 		echo '<div class="th-actions"><button type="submit" class="th-btn' . ( $primary ? ' th-btn-primary' : '' ) . '">' . esc_html( $button ) . '</button></div></form>';
 	}
@@ -149,9 +151,59 @@ final class ConnectScreen {
 		echo '<input type="text" class="th-input th-input-text" id="th-connect-key" name="key" maxlength="64" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="th-connect-key-help"></div>';
 		echo '<p class="th-muted" id="th-connect-key-help">' . esc_html__( 'It starts with th_lic_ and is in the email that came with it. A free key works for all your sites, a paid key for the number of sites in its plan. This site does not store it.', 'towerhound' ) . '</p>';
 		if ( 'connect_key' === $action ) {
+			self::statistics_field( 'th-connect-key-statistics' );
 			Confirm::field( 'th-connect-key-password' );
 		}
 		echo '<div class="th-actions"><button type="submit" class="th-btn">' . esc_html( $button ) . '</button></div></form></details>';
+	}
+
+	/**
+	 * Prints the question about the attack statistics in a connect form. It is never ticked beforehand, except when the
+	 * registration that is waiting was sent with it.
+	 *
+	 * @param string $id ID.
+	 */
+	private static function statistics_field( $id ) {
+		echo '<input type="hidden" name="asked_statistics" value="1"><div class="th-choice"><input type="checkbox" id="' . esc_attr( $id ) . '" name="attack_statistics" value="1" aria-describedby="' . esc_attr( $id . '-help' ) . '"' . checked( AttackReports::is_on(), true, false ) . '><div><label for="' . esc_attr( $id ) . '">' . esc_html__( 'Optional: report blocked attacks for the public statistics on towerhound.com', 'towerhound' ) . '</label>';
+		echo '<p class="th-muted" id="' . esc_attr( $id . '-help' ) . '">' . esc_html( self::statistics_text() ) . '</p></div></div>';
+	}
+
+	/**
+	 * Says what is sent for the attack statistics.
+	 *
+	 * @return string
+	 */
+	public static function statistics_text() {
+		return __( 'Once an hour: the IP addresses whose requests the firewall blocked or that were locked out after failed logins, the type of attack and the number of requests. No paths, contents or user names, and nothing about visitors who were not blocked. You can switch it off under Settings at any time.', 'towerhound' );
+	}
+
+	/**
+	 * Asks for the attack statistics on a site that was connected before there were any. Both answers end the question.
+	 *
+	 * @param string $css CSS class of the buttons, followed by "-primary" on the first one.
+	 */
+	private static function statistics_question( $css ) {
+		echo '<p><strong>' . esc_html__( 'Do you want to help show which attacks hit WordPress sites?', 'towerhound' ) . '</strong></p><p>';
+		echo esc_html__( 'This site can report blocked attacks to TowerHound. towerhound.com shows the numbers of all sites together, with shortened addresses and without naming a site.', 'towerhound' ) . ' ' . esc_html( self::statistics_text() ) . ' ';
+		self::link( 'th-inline-link', Trust::PRIVACY, __( 'Privacy policy', 'towerhound' ) );
+		echo '</p><div class="th-actions">';
+		foreach ( array( AttackReports::ON => __( 'Report blocked attacks', 'towerhound' ), AttackReports::OFF => __( 'No, thanks', 'towerhound' ) ) as $choice => $text ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- two buttons.
+			Ui::form( 'attack_statistics', 'towerhound_connect', array( 'choice' => $choice ), 'th-inline-form' );
+			echo '<button type="submit" class="' . esc_attr( $css . ( AttackReports::ON === $choice ? ' ' . $css . '-primary' : '' ) ) . '">' . esc_html( $text ) . '</button></form> ';
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Prints the question about the attack statistics on the dashboard of the plugin.
+	 */
+	public static function statistics() {
+		if ( ! AttackReports::is_open_question() ) {
+			return;
+		}
+		echo '<section class="th-card th-stack th-stack-16" id="th-statistics">';
+		self::statistics_question( 'th-btn' );
+		echo '</section>';
 	}
 
 	/**
@@ -204,6 +256,13 @@ final class ConnectScreen {
 				__( 'Only with a paid plan, while someone has the live traffic of the site open in the panel', 'towerhound' ),
 				array(
 					__( 'For each request: IP address of the visitor, time, method, path without query string, status, and whether TowerHound blocked it. Deleted within 48 hours', 'towerhound' ),
+				),
+			),
+			array(
+				__( 'Only if you agreed to the attack statistics, once an hour', 'towerhound' ),
+				array(
+					__( 'IP addresses whose requests a firewall rule blocked, or that were locked out after failed logins. Of an IPv6 address only the network (/64). Deleted within 48 hours', 'towerhound' ),
+					__( 'For each: the type of attack, the public number (CVE) of the vulnerability if the rule is for one, and how many requests it were', 'towerhound' ),
 				),
 			),
 			array(
@@ -333,11 +392,19 @@ final class ConnectScreen {
 
 	/**
 	 * Tells administrators on the WordPress dashboard and the plugins page that scans do not run yet. It goes away once
-	 * the site is connected.
+	 * the site is connected. After that it asks for the attack statistics, until somebody answers.
 	 */
 	public static function notice() {
 		$screen = get_current_screen();
-		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'dashboard-network', 'plugins-network' ), true ) || ! current_user_can( Network::capability() ) || Connection::can_scan() ) {
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'dashboard-network', 'plugins-network' ), true ) || ! current_user_can( Network::capability() ) ) {
+			return;
+		}
+		if ( Connection::can_scan() ) {
+			if ( AttackReports::is_open_question() ) {
+				echo '<div class="notice notice-info towerhound-question">';
+				self::statistics_question( 'button' );
+				echo '</div>';
+			}
 			return;
 		}
 		$is_pending = Connection::PENDING === Connection::get()['state'];

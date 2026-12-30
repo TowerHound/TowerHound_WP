@@ -466,12 +466,20 @@ besides the e-mail verification link.
 | Site URL, WordPress/PHP versions, plugin version, multisite flag | Findings: path relative to `ABSPATH`, finding type, signature ID, SHA-256, size, mtime, severity, status | The matched code excerpt (it can contain credentials); only line number and signature ID |
 | Last scan time and finding counts by severity (no paths); WordPress, plugins and themes in a version with a known vulnerability: name, slug, version, active flag, records (since 0.15.0, for the panel) | Hardening check results | Database contents, posts, options, `wp-config.php` |
 | | Login protection counters (failed attempts, lockouts per day) | WordPress user names, e-mail addresses of site users, the user list |
-| | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; opt-in "share attack data" for the v2 IP reputation feature) |
+| | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; since 0.20.0, only if an administrator agreed, blocked attackers for the public statistics, see below) |
 | | | Passwords, salts, API keys, cookies, the full license key after registration |
 
 Every site matches vulnerabilities locally against the downloaded list, so its plugin inventory stays on the site; only what
 is vulnerable and not ignored is reported. Everything in the first column is listed in `readme.txt` under "External services" and on the registration
 screen before the admin submits.
+
+**Attack statistics (since 0.20.0, `Connect\AttackReports`).** Opt-in, on every plan. The choice is the setting `attack_statistics`:
+empty (nobody decided), `on` or `off`. The connect forms ask with a box that is not ticked; a connected site shows a question on the
+WordPress dashboard, the plugins page and our own dashboard until somebody answers, and only while the service says that it collects
+the numbers (`settings.attack_statistics` in the answer to a report, which is not signed and can only stop the reports). Every sync
+sends the hours that are over: rows of the firewall log that were refused (`log_only = 0`) by a rule or are a login lockout, grouped by
+address (IPv6: /64) and category. Not what was blocked before the choice, not older than 24 hours. A rule whose ID names a CVE
+(`exploit.cve-2026-12345`) is reported for that vulnerability; a general rule never is. Ending the connection forgets the choice.
 
 GDPR/KVKK: collecting the e-mail address makes TowerHound a controller for account data and a processor for paid
 sites' scan data. Registration stores the consent record; a privacy page and DPA template are needed before public

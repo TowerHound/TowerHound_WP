@@ -14,7 +14,9 @@ use TowerHound\Support\Paths;
 use TowerHound\Support\PrivateDir;
 use TowerHound\Support\Store;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 // phpcs:disable WordPress.WP.AlternativeFunctions -- WP_Filesystem may ask for FTP credentials and cannot read a part of a file; half of this also runs without WordPress.
 // phpcs:disable WordPress.PHP.NoSilencedErrors -- every result is checked.

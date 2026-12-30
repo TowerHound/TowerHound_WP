@@ -232,7 +232,7 @@ $fields = array(
 	'after'         => 0,
 );
 $nonces = array( 'save_settings' => 'settings', 'finding_status' => 'finding_1', 'recheck' => 'finding_1', 'allow_ip' => 'allow_203.0.113.50', 'unblock_ip' => 'unblock_203.0.113.50', 'add_exception' => 'add_exception_1', 'remove_exception' => 'remove_exception_' . strtolower( $fields['key'] ), 'unlock' => 'unlock_1', 'early_on' => 'early', 'early_off' => 'early', 'fix_file' => 'fix_1', 'restore_file' => 'restore_1', 'ignore_vulnerability' => 'vulnerability' );
-$nonces = $nonces + array_fill_keys( array( 'uploads_on', 'uploads_off', 'uploads_check' ), 'uploads' ) + array_fill_keys( array( 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect' ), 'connect' ) + array_fill_keys( array( 'scan', 'find', 'traffic', 'connection' ), 'ajax' );
+$nonces = $nonces + array_fill_keys( array( 'uploads_on', 'uploads_off', 'uploads_check' ), 'uploads' ) + array_fill_keys( array( 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'attack_statistics' ), 'connect' ) + array_fill_keys( array( 'scan', 'find', 'traffic', 'connection' ), 'ajax' );
 $before = lab_state();
 $names  = array_merge( Actions::CHANGES, array( 'scan', 'find', 'traffic', 'connection' ) );
 $tries  = array();
@@ -282,6 +282,24 @@ for ( $i = 0; $i < 20 && ! lab_sent( '/sync' ); $i++ ) { // Another request can 
 }
 $sent = array_unique( array_map( function ( $request ) { return $request['body']['site']['url'] . ' ' . $request['blog']; }, lab_sent( '/sync' ) ) );
 lab_same( 'only the main site reports', array( $url['main'] . ' 1' ), array_values( $sent ) );
+
+/* ---- The question about the attack statistics ---- */
+
+wp_cache_flush(); // The report came from another process.
+Settings::flush_cache();
+$text = 'towerhound-question';
+foreach ( array( 'index.php', 'plugins.php' ) as $path ) {
+	lab_check( "the network administrator is asked on $path of the network admin", false !== strpos( lab_open( 'root', $url['main'] . '/wp-admin/network/' . $path )[1], $text ) );
+}
+foreach ( array( 'main', 'one' ) as $name ) {
+	lab_check( "the administrator of $name is not", false === strpos( lab_open( 'anna', $url[ $name ] . '/wp-admin/index.php' )[1], $text ) );
+}
+lab_same( 'nobody has decided yet', '', Settings::get( 'attack_statistics' ) );
+$answer = lab_action( 'root', 'main', 'attack_statistics', 'towerhound_connect', array( 'choice' => 'on' ) );
+wp_cache_flush();
+Settings::flush_cache();
+lab_same( 'the answer holds for the network', 'on', Settings::get( 'attack_statistics' ) );
+lab_check( 'and ends the question', false === strpos( lab_open( 'root', $url['main'] . '/wp-admin/network/index.php' )[1], $text ) );
 
 /* ---- Commands of the panel ---- */
 

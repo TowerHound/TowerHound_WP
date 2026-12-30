@@ -76,6 +76,7 @@ final class Settings {
 			'ip_source'              => 'remote_addr',
 			'allowlist_ips'          => array(),
 			'log_retention_days'     => 30,
+			'attack_statistics'      => '', // On, off, or empty: nobody decided yet.
 			'keep_data_on_uninstall' => false,
 			'tweak_xmlrpc'           => false,
 			'tweak_file_editor'      => false,
@@ -123,6 +124,9 @@ final class Settings {
 		self::sync_boot();
 		if ( $before['ip_list_enabled'] && ! $settings['ip_list_enabled'] ) {
 			\TowerHound\Connect\IpUpdates::forget();
+		}
+		if ( $before['attack_statistics'] !== $settings['attack_statistics'] ) {
+			\TowerHound\Connect\AttackReports::chosen( $settings['attack_statistics'] );
 		}
 		if ( '' !== $before['country_scope'] && '' === $settings['country_scope'] ) {
 			\TowerHound\Connect\CountryUpdates::forget();
@@ -320,6 +324,10 @@ final class Settings {
 				case 'tweak_login_errors':
 				case 'tweak_app_passwords':
 					$clean[ $key ] = (bool) $value;
+					break;
+
+				case 'attack_statistics':
+					$clean[ $key ] = in_array( $value, array( 'on', 'off' ), true ) ? $value : '';
 					break;
 
 				case 'country_scope':

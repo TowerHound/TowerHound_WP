@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Puts together the parts of a sync request. Everything that leaves the site is in this class, except the requests that
- * PanelTraffic sends while somebody watches them in the panel.
+ * PanelTraffic sends while somebody watches them in the panel, and the numbers of AttackReports if an administrator agreed.
  *
  * Never in a report: the content of files, the code that matched, anything from the database or wp-config.php, users of the
  * site, addresses of visitors, and which plugins and themes are installed, except those in a version with a known vulnerability.

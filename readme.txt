@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.19.0
+Stable tag: 0.20.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,7 @@ Nothing is sent before you send the form with your email address or your key. Th
 * **Once a day while the site is connected and country blocking is switched on,** when you switch it on, and when the answer to a report names newer data: which country data the site has. With a paid plan the answer contains the new data, one file for all countries of about 3 MB. It is used only if it carries a valid signature of TowerHound. Which countries you block is not sent, and neither are the addresses of your visitors.
 * **Only with a paid plan:** for each finding the path of the file, the rule, type and severity, the line number, the status, when it was first and last seen, the size, time of change and SHA-256 checksum of the file, and whether an original exists; the results of what you start in the panel.
 * **Live traffic in the panel is not available yet, and nothing is sent for it.** Once it is, only with a paid plan and only while someone in your account has the live traffic of this site open in the panel: for each request that reaches WordPress the IP address of the visitor, the time, the method, the path, the status and whether TowerHound blocked it. Parts of a path that look like an ID, a token or an e-mail address are replaced before it is sent. Query strings, form fields, cookies, referrers and the browser are not sent. The sending stops at most 2 minutes after the screen is closed, and TowerHound deletes the requests within 48 hours. `define( 'TOWERHOUND_NO_PANEL_TRAFFIC', true );` in `wp-config.php` turns this off. If you use it, mention it in the privacy policy of your site.
+* **Only if an administrator agreed to it, once an hour:** the IP addresses whose requests a rule of the firewall blocked or that were locked out after failed logins (of an IPv6 address only the /64 network), the type of attack, the CVE number if the rule is for one published vulnerability, and the number of requests. TowerHound makes the public statistics on towerhound.com from it: the numbers of all sites together, with shortened addresses, never with the name of a site. Paths, query strings, contents, user names and browsers are not sent, and nothing about visitors who were not blocked. Addresses that you blocked, that are on the list of known bad addresses or that belong to a blocked country, the request limit and what was only logged do not count. TowerHound deletes the reports within 48 hours. The connect form and, on a site that is connected already, a notice ask for it; the box is not ticked beforehand. **Settings > Your data > Report blocked attacks** switches it off at any time. If you use it, mention it in the privacy policy of your site.
 * **When you change the key:** the new key and the address of the site.
 * **When you disconnect the site or delete the plugin:** the address of the site, that it is to be removed, and which of the two it was.
 
@@ -298,6 +299,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.20.0 =
+* New: a site can report blocked attacks for the public statistics on towerhound.com: once an hour the blocked IP addresses, the types of attack and the numbers of requests. Off until an administrator agrees, on the connect form or in a notice on a site that is connected already. It can be switched off at any time under **Settings > Your data**. Nothing changes for a site that does not take part.
 
 = 0.19.0 =
 * New: TowerHound works on WordPress networks (multisite), with subdirectories and subdomains. Activate it for the whole network. One scan covers all sites, the firewall, login protection, blocked addresses and security tweaks hold on every site, and the network is one site in the panel. Only network administrators see TowerHound and can change it.

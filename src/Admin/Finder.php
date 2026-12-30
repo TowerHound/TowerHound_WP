@@ -129,6 +129,7 @@ final class Finder {
 			self::setting( 'settings', 'scan_exclude', __( 'Skip these paths', 'towerhound' ), $scanning, __( 'exclude ignore folder', 'towerhound' ) ),
 			self::setting( 'settings', 'scan_max_file_mb', __( 'Largest file to check', 'towerhound' ), $scanning, __( 'maximum size limit mb', 'towerhound' ) ),
 			self::setting( 'settings', 'keep_data_on_uninstall', __( 'Keep data after uninstalling', 'towerhound' ), $data, __( 'delete remove history', 'towerhound' ) ),
+			self::setting( 'settings', 'attack_statistics', __( 'Report blocked attacks', 'towerhound' ), $data, __( 'statistics share privacy opt out', 'towerhound' ) ),
 		);
 	}
 

@@ -37,7 +37,7 @@ add_filter(
 		} elseif ( '/sync' === $path ) {
 			$queue = is_file( LAB . '/commands.json' ) ? json_decode( file_get_contents( LAB . '/commands.json' ), true ) : array();
 			@unlink( LAB . '/commands.json' );
-			$data = array( 'address' => array( 'state' => 'confirmed', 'registered_url' => $body['site']['url'] ), 'entitlements' => $plan, 'commands' => $queue );
+			$data = array( 'address' => array( 'state' => 'confirmed', 'registered_url' => $body['site']['url'] ), 'entitlements' => $plan, 'commands' => $queue, 'settings' => array( 'attack_statistics' => true ) );
 		} elseif ( '/rules' !== $path ) {
 			$data = array( 'state' => 'none' );
 		}
