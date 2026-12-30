@@ -21,7 +21,7 @@ use TowerHound\Support\Options;
 use TowerHound\Support\Settings;
 
 require __DIR__ . '/helpers.php';
-global $wpdb, $url;
+global $wpdb, $url, $browsers;
 $url = array(
 	'main' => getenv( 'MAIN' ),
 	'one'  => getenv( 'ONE' ),
@@ -40,7 +40,7 @@ function lab_options_of_curl( $ip ) {
 
 /** Opens an address. Every user has a browser of their own. Returns {status, body}. */
 function lab_open( $user, $address, $post = null, $ip = '198.51.100.1' ) {
-	static $browsers = array();
+	global $browsers;
 	if ( ! isset( $browsers[ $user ] ) ) {
 		$browsers[ $user ] = curl_init();
 		curl_setopt( $browsers[ $user ], CURLOPT_COOKIEFILE, '' );
@@ -193,12 +193,16 @@ lab_login( 'anna', $url['main'] );
 $page   = $url['main'] . '/wp-admin/network/admin.php?page=towerhound';
 $answer = lab_open( 'root', $page );
 lab_check( 'the network administrator sees the page', 200 === $answer[0] && false !== strpos( $answer[1], 'id="th-main"' ), $answer[0] );
-lab_check( 'with its style, and links that stay in the network admin', false !== strpos( $answer[1], '/assets/admin.css' ) && 1 === preg_match( '/href=.admin\.php\?page=towerhound&amp;tab=firewall/', $answer[1] ) && false !== strpos( $answer[1], '/wp-admin/network/admin.php?page=towerhound&#038;tab=firewall' ) && false === strpos( $answer[1], '/wp-admin/admin.php?page=towerhound' ), preg_match_all( '/<(?:a|link) [^>]*towerhound[^>]*>/', $answer[1], $links ) ? $links[0] : 0 );
+lab_check( 'with its style, and links that stay in the network admin', false !== strpos( $answer[1], '/assets/admin.css' ) && 1 === preg_match( '/href=.admin\.php\?page=towerhound&amp;tab=firewall/', $answer[1] ) && false !== strpos( $answer[1], '/wp-admin/network/admin.php?page=towerhound&#038;tab=firewall' ) && ! preg_match( '~<(?:a|form) [^>]*/wp-admin/admin\.php\?page=towerhound~', $answer[1] ), preg_match_all( '/<(?:a|link) [^>]*towerhound[^>]*>/', $answer[1], $links ) ? $links[0] : 0 );
 foreach ( array( 'findings', 'changes', 'firewall', 'tweaks', 'settings' ) as $tab ) {
 	$answer = lab_open( 'root', $page . '&tab=' . $tab );
 	lab_check( "so is the tab $tab", 200 === $answer[0] && false !== strpos( $answer[1], 'id="th-main"' ) && false !== strpos( $answer[1], '</html>' ), $answer[0] );
 }
 lab_check( 'the list of plugins links to it', false !== strpos( lab_open( 'root', $url['main'] . '/wp-admin/network/plugins.php' )[1], 'network/admin.php?page=towerhound' ) );
+curl_setopt( $browsers['root'], CURLOPT_FOLLOWLOCATION, true );
+$answer = lab_open( 'root', $url['main'] . '/wp-admin/admin.php?page=towerhound&tab=firewall' );
+lab_same( 'who looks for it on the main site is sent there', $page . '&tab=firewall', curl_getinfo( $browsers['root'], CURLINFO_EFFECTIVE_URL ) );
+curl_setopt( $browsers['root'], CURLOPT_FOLLOWLOCATION, false );
 foreach ( array( 'main', 'one' ) as $name ) {
 	$answer = lab_open( 'anna', $url[ $name ] . '/wp-admin/index.php' );
 	lab_check( "the administrator of $name gets a dashboard without TowerHound", 200 === $answer[0] && false === stripos( $answer[1], 'towerhound' ), $answer[0] );

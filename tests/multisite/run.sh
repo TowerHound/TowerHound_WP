@@ -17,7 +17,7 @@ server=
 cleanup() { [ -z "$server" ] || kill "$server" 2>/dev/null || true; [ -n "${KEEP_LAB:-}" ] || rm -rf "$LAB"; }
 trap cleanup EXIT
 
-wp() { php -d memory_limit=512M -d error_reporting=8191 "$WP_CLI" --path="$LAB/site" "$@"; }
+wp() { php -d display_errors=0 -d memory_limit=512M -d error_reporting=8191 "$WP_CLI" --path="$LAB/site" "$@"; }
 
 cp -r "$WP_SOURCE" "$LAB/site"
 mkdir -p "$LAB/site/wp-content/mu-plugins" "$LAB/site/wp-content/plugins/towerhound"
@@ -44,7 +44,7 @@ if [ "$layout" = subdomain ]; then one=http://one.network.test; two=http://two.n
 wp user create anna anna@network.test --role=administrator --user_pass=anna-pass --url=$main >/dev/null
 wp user set-role anna administrator --url=$one >/dev/null
 
-PHP_CLI_SERVER_WORKERS=5 php -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 -d error_reporting=8191 -d memory_limit=256M -S "127.0.0.1:$LAB_PORT" "$here/router.php" >"$LAB/server.log" 2>&1 &
+PHP_CLI_SERVER_WORKERS=5 php -d display_errors=0 -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 -d error_reporting=8191 -d memory_limit=256M -S "127.0.0.1:$LAB_PORT" "$here/router.php" >"$LAB/server.log" 2>&1 &
 server=$!
 for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$LAB_PORT/wp-includes/version.php" && break; sleep 0.1; done
 

@@ -49,7 +49,25 @@ final class AdminPage {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( ( Network::is_on() ? 'network_admin_' : '' ) . 'plugin_action_links_' . plugin_basename( TOWERHOUND_FILE ), array( __CLASS__, 'action_links' ) );
 		add_action( $start . 'admin_notices', array( Screens\ConnectScreen::class, 'notice' ) );
+		if ( Network::is_on() && ! is_network_admin() ) {
+			add_action( 'admin_init', array( __CLASS__, 'to_network_admin' ) );
+		}
 		Actions::register();
+	}
+
+	/**
+	 * Sends network administrators to the page when they look for it in the admin of the main site. The command palette of
+	 * WordPress leads there, and so do bookmarks from the time before the site became a network.
+	 */
+	public static function to_network_admin() {
+		global $pagenow;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only opens a page.
+		if ( 'admin.php' === $pagenow && isset( $_GET['page'] ) && self::SLUG === $_GET['page'] && current_user_can( Network::capability() ) ) {
+			$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'dashboard';
+			wp_safe_redirect( self::url( $tab ) );
+			exit;
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
 
 	/**
