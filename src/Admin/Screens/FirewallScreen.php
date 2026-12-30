@@ -21,9 +21,9 @@ use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RateLimit;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Login\LoginGuard;
-use TowerHound\Support\Network;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
 
 defined( 'ABSPATH' ) || exit;
