@@ -290,26 +290,40 @@
 			return;
 		}
 		event.preventDefault();
-		var title = button.getAttribute( 'data-th-confirm' );
-		var text = button.getAttribute( 'data-th-confirm-text' );
+		ask( button, 'data-th-confirm', function () {
+			submit( button.form );
+		} );
+	} );
+
+	/**
+	 * Asks a question and goes on if the answer is yes.
+	 *
+	 * @param {Element}  element Element with the texts.
+	 * @param {string}   name    Attribute with the title; the others start with it.
+	 * @param {Function} action  What to do then.
+	 */
+	function ask( element, name, action ) {
+		var title = element.getAttribute( name );
+		var text = element.getAttribute( name + '-text' );
 		if ( ! hasDialog ) {
 			if ( window.confirm( title + '\n\n' + text ) ) {
-				submit( button.form );
+				action();
 			}
 			return;
 		}
-		confirmed = button.form;
+		confirmed = action;
 		find( '#th-confirm-title' ).textContent = title;
 		find( '#th-confirm-text' ).textContent = text;
-		find( '#th-confirm [data-th-ok]' ).textContent = button.getAttribute( 'data-th-confirm-ok' );
+		find( '#th-confirm [data-th-ok]' ).textContent = element.getAttribute( name + '-ok' );
 		find( '#th-confirm' ).showModal();
-	} );
+	}
 
 	app.addEventListener( 'click', function ( event ) {
 		if ( event.target.closest( '[data-th-ok]' ) && confirmed ) {
-			event.target.closest( 'dialog' ).close();
-			submit( confirmed );
+			var action = confirmed;
 			confirmed = null;
+			event.target.closest( 'dialog' ).close();
+			action();
 		} else if ( event.target.closest( '[data-th-close]' ) ) {
 			event.target.closest( 'dialog' ).close();
 		}
@@ -459,6 +473,72 @@
 		}
 	} );
 
+	/* ---- Countries ---- */
+
+	/** Letters without accents, so that "Turkiye" finds "Türkiye". */
+	function plain( text ) {
+		return text.toLowerCase().normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ).replace( /ı/g, 'i' );
+	}
+
+	function showCountries() {
+		var select = find( '[data-th-shows]' );
+		if ( ! select ) {
+			return;
+		}
+		var box = document.getElementById( select.getAttribute( 'data-th-shows' ) );
+		var status = find( '[data-th-chosen]', box );
+		var names = findAll( 'input:checked', find( '.th-country-list', box ) ).map( function ( input ) {
+			return input.nextElementSibling.firstChild.textContent.trim();
+		} );
+		var text = names.length ? status.getAttribute( 'data-th-chosen' ).replace( '%1$s', names.length ).replace( '%2$s', names.join( ', ' ) ) : status.getAttribute( 'data-th-none' );
+		box.hidden = '' === select.value;
+		find( '[data-th-filter]', box ).hidden = false;
+		if ( status.textContent !== text ) {
+			status.textContent = text;
+		}
+	}
+
+	app.addEventListener( 'change', function ( event ) {
+		if ( event.target.hasAttribute( 'data-th-shows' ) || 'countries[]' === event.target.name ) {
+			showCountries();
+		}
+	} );
+
+	app.addEventListener( 'input', function ( event ) {
+		if ( ! event.target.hasAttribute( 'data-th-filter' ) ) {
+			return;
+		}
+		var words = plain( event.target.value.trim() );
+		var found = 0;
+		findAll( '[data-th-words]' ).forEach( function ( label ) {
+			label.hidden = plain( label.getAttribute( 'data-th-words' ) ).indexOf( words ) < 0;
+			found += label.hidden ? 0 : 1;
+		} );
+		var status = find( '[data-th-no-match]' );
+		status.textContent = found ? '' : status.getAttribute( 'data-th-no-match' );
+	} );
+
+	app.addEventListener( 'keydown', function ( event ) {
+		// The Enter key would save the settings.
+		if ( 'Enter' === event.key && event.target.hasAttribute( 'data-th-filter' ) ) {
+			event.preventDefault();
+		}
+	} );
+
+	app.addEventListener( 'click', function ( event ) {
+		var box = event.target;
+		if ( ! box.hasAttribute( 'data-th-ask' ) || ! box.checked ) {
+			return;
+		}
+		event.preventDefault(); // Takes the tick back until the answer is there.
+		ask( box, 'data-th-ask', function () {
+			box.checked = true;
+			find( '[data-th-own]' ).value = box.value;
+			showCountries();
+			showDirty();
+		} );
+	} );
+
 	window.addEventListener( 'beforeunload', function ( event ) {
 		if ( isDirty() ) {
 			event.preventDefault();
@@ -486,6 +566,9 @@
 		towerhound_unlock: '#th-lockouts',
 		towerhound_early_on: '#th-early',
 		towerhound_early_off: '#th-early',
+		towerhound_uploads_on: '#th-uploads',
+		towerhound_uploads_off: '#th-uploads',
+		towerhound_uploads_check: '#th-uploads',
 		towerhound_change_key: '#th-have-key summary'
 	};
 
@@ -536,7 +619,7 @@
 				saved = sent;
 				showDirty();
 			}
-			showMessage( result.message, 'ok' );
+			showMessage( result.message, result.tone );
 			// The next finding belongs to the list that the action was started from.
 			refresh( result.url && from === window.location.href ? result.url : window.location.href, form, null !== sent ? isDirty : form.classList.contains( 'th-fix-form' ) ? isDirty : isEditing );
 		}, function ( error ) {
@@ -1163,6 +1246,7 @@
 		findAll( '[data-th-copy]' ).forEach( function ( button ) {
 			button.hidden = false;
 		} );
+		showCountries();
 		if ( settingsForm() ) {
 			saved = values( settingsForm() );
 			showDirty();

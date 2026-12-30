@@ -56,21 +56,22 @@ final class FileTypes {
 		if ( preg_match( '/\.(?:' . implode( '|', self::PHP_EXTENSIONS ) . ')\./', $name ) ) {
 			return self::PHP;
 		}
-		if ( '' !== $uploads_prefix && 0 === strpos( $path, $uploads_prefix ) ) {
+		if ( self::in_uploads( $path, $uploads_prefix ) ) {
 			return self::UPLOADED;
 		}
 		return null;
 	}
 
 	/**
-	 * Whether a stored path is inside the uploads directory.
+	 * Whether a stored path is inside the uploads directory. Networks that began before WordPress 3.5 keep the uploads of their
+	 * other sites in wp-content/blogs.dir.
 	 *
 	 * @param string $path           Stored path.
 	 * @param string $uploads_prefix Stored path of the uploads directory.
 	 * @return bool
 	 */
 	public static function in_uploads( $path, $uploads_prefix ) {
-		return '' !== $uploads_prefix && 0 === strpos( $path, $uploads_prefix );
+		return ( '' !== $uploads_prefix && 0 === strpos( $path, $uploads_prefix ) ) || 1 === preg_match( '~(?:^|/)blogs\.dir/\d+/files/~', $path );
 	}
 
 	/**

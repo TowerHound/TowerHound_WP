@@ -8,7 +8,10 @@
  * @package TowerHound
  */
 
-defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+	return;
+}
 
 if ( 'cli' === PHP_SAPI || ! isset( $towerhound_root, $towerhound_data ) ) {
 	return;
@@ -20,7 +23,7 @@ if ( ! \TowerHound\Early\Guard::is_needed( $towerhound_root, $_SERVER ) ) { // p
 }
 
 // One by one: an autoloader could get in the way of the file that runs next.
-foreach ( array( 'Support/Settings', 'Support/Cloudflare', 'Support/Ip', 'Firewall/Rules', 'Firewall/Inspection', 'Firewall/Request', 'Firewall/Blocks', 'Firewall/IpList', 'Firewall/Exceptions', 'Early/Snapshot', 'Early/Spool' ) as $towerhound_class ) {
+foreach ( array( 'Support/Settings', 'Support/Cloudflare', 'Support/Ip', 'Firewall/Rules', 'Firewall/Inspection', 'Firewall/Request', 'Firewall/Blocks', 'Firewall/SignedList', 'Firewall/IpList', 'Firewall/CountryList', 'Firewall/Exceptions', 'Early/Snapshot', 'Early/Spool' ) as $towerhound_class ) {
 	require_once dirname( __DIR__ ) . '/' . $towerhound_class . '.php';
 }
 \TowerHound\Early\Guard::check( $towerhound_data );

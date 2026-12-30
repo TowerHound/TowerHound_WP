@@ -9,6 +9,7 @@ namespace TowerHound\Connect;
 
 use TowerHound\Firewall\Traffic;
 use TowerHound\Support\Lock;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -28,9 +29,35 @@ final class Wake {
 	 * Registers the handler if this is such a request.
 	 */
 	public static function register() {
-		if ( isset( $_GET[ self::ARG ], $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- carries no input, see above.
+		if ( self::is_asked() ) {
 			add_action( 'init', array( __CLASS__, 'handle' ), 0 );
 		}
+	}
+
+	/**
+	 * Whether this is such a request, which only the main site of a network gets. It ends with "init", so none of the pages, forms and interfaces of WordPress can be reached
+	 * with it.
+	 *
+	 * @return bool
+	 */
+	public static function is_asked() {
+		return isset( $_GET[ self::ARG ], $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] && Network::is_main_site(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- carries no input, see above.
+	}
+
+	/**
+	 * Whether this is the request exactly as TowerHound sends it: to the address of the site, with nothing else in it. Other plugins
+	 * run before "init", so a visitor whom the firewall refuses must not get anything to them by calling it a wake-up.
+	 *
+	 * @return bool
+	 */
+	public static function is_plain() {
+		// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- only compared.
+		if ( ! self::is_asked() || $_POST || $_FILES || $_COOKIE || ! empty( $_SERVER['CONTENT_LENGTH'] ) || ! empty( $_SERVER['HTTP_TRANSFER_ENCODING'] ) ) {
+			return false;
+		}
+		$path = (string) wp_parse_url( Address::current(), PHP_URL_PATH );
+		return array( self::ARG => '1' ) === $_GET && isset( $_SERVER['REQUEST_URI'] ) && $path . '/?' . self::ARG . '=1' === $_SERVER['REQUEST_URI'];
+		// phpcs:enable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
 	}
 
 	/**

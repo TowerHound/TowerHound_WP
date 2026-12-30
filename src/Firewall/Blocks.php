@@ -8,8 +8,11 @@
 namespace TowerHound\Firewall;
 
 use TowerHound\Support\Ip;
+use TowerHound\Support\Options;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Keeps the addresses and ranges that an administrator blocked.
@@ -43,7 +46,7 @@ final class Blocks {
 	 * Creates the option when it does not exist.
 	 */
 	public static function install() {
-		add_option( self::OPTION, array(), '', true );
+		Options::add( self::OPTION, array(), true );
 	}
 
 	/**
@@ -212,7 +215,7 @@ final class Blocks {
 	 * @return array[]
 	 */
 	private static function stored() {
-		$blocks = get_option( self::OPTION, array() );
+		$blocks = Options::get( self::OPTION, array() );
 		return is_array( $blocks ) ? $blocks : array();
 	}
 
@@ -223,6 +226,6 @@ final class Blocks {
 	 * @return bool Whether the list is stored. update_option() also returns false when nothing changed.
 	 */
 	private static function store( array $blocks ) {
-		return update_option( self::OPTION, $blocks, true ) || self::stored() === $blocks;
+		return Options::update( self::OPTION, $blocks, true ) || self::stored() === $blocks;
 	}
 }

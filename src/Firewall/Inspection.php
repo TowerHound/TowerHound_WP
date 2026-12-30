@@ -7,7 +7,9 @@
 
 namespace TowerHound\Firewall;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Goes through a request once and notes which conditions of the rules are met.

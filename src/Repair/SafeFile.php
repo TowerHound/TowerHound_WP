@@ -140,6 +140,35 @@ final class SafeFile {
 	}
 
 	/**
+	 * Writes a file. The new content takes the place of the old in one step, unless the file belongs to another user: it would
+	 * then belong to the web server, and the owner could no longer change it over FTP.
+	 *
+	 * @param string $file    Absolute path.
+	 * @param string $content Content.
+	 * @return bool
+	 */
+	public static function put( $file, $content ) {
+		clearstatcache();
+		if ( is_link( $file ) ) {
+			return false;
+		}
+		$mode = is_file( $file ) ? @fileperms( $file ) & 0777 : 0644;
+		$new  = self::beside( $file );
+		if ( ! self::write( $new, $content ) ) {
+			return false;
+		}
+		if ( is_file( $file ) && @fileowner( $file ) !== @fileowner( $new ) ) {
+			@unlink( $new );
+			return strlen( $content ) === @file_put_contents( $file, $content, LOCK_EX );
+		}
+		if ( ! @chmod( $new, $mode ) || ! @rename( $new, $file ) ) {
+			@unlink( $new );
+			return false;
+		}
+		return true;
+	}
+
+	/**
 	 * SHA-256 of a file.
 	 *
 	 * @param string $abs Absolute path.

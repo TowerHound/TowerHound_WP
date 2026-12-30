@@ -707,6 +707,35 @@ final class EarlyTest extends TestCase {
 		$this->assertSame( 200, $status( '192.0.2.7' ) );
 	}
 
+	public function test_blocked_countries_are_refused_here_too() {
+		$file = $this->site . '/countries.bin';
+		$head = array( 'v' => 1, 'version' => 1, 'issued_at' => time(), 'data' => '2026-12', 'ipv4' => 3, 'ipv6' => 0, 'countries' => array( 'AA', 'BB' ), 'sources' => array( array( 'name' => 'Some data', 'url' => 'https://source.example/', 'notice' => '' ) ) );
+		file_put_contents( $file, json_encode( $head ) . "\n" . "\0\0\0\0\0" . inet_pton( '192.0.2.0' ) . chr( 2 ) . inet_pton( '192.0.3.0' ) . chr( 1 ) );
+		$this->start( array( 'ip_source' => 'x_forwarded_for', 'country_file' => $file, 'countries' => array( 'BB' ), 'own' => array( '192.0.2.80' ), 'allowed' => array( '192.0.2.99' ) ) );
+		$status = function ( $ip ) {
+			return $this->ask( '/file.php', array( 'X-Forwarded-For: ' . $ip ) )[0];
+		};
+		$answer = $this->ask( '/file.php', array( 'X-Forwarded-For: 192.0.2.7' ) );
+		$this->assertSame( 403, $answer[0] );
+		$this->assertStringContainsString( BlockPage::texts( 'country' )['reason'], $answer[1] );
+		$this->assertStringContainsString( 'href="https://source.example/"', $answer[1] );
+		$this->assertSame( array( 200, 200, 200, 200 ), array_map( $status, array( '192.0.2.80', '192.0.2.99', '192.0.3.7', '191.0.0.1' ) ) );
+		$this->change( array( 'log_only' => true ) );
+		$this->assertSame( 200, $status( '192.0.2.8' ) );
+		$rows = array_map( function ( $row ) {
+			return array( $row['ip'], $row['rule_id'], $row['category'], $row['excerpt'], (int) $row['log_only'] );
+		}, $this->entries() );
+		$this->assertSame( array( array( '192.0.2.7', 'ip.country', 'country', 'BB', 0 ), array( '192.0.2.8', 'ip.country', 'country', 'BB', 1 ) ), $rows );
+		unlink( $file );
+		$this->change( array( 'log_only' => false ) );
+		$this->assertSame( 200, $status( '192.0.2.7' ) );
+		// A copy that an older version wrote.
+		$data = json_decode( file_get_contents( Snapshot::file() ), true );
+		unset( $data['country_file'], $data['countries'] );
+		file_put_contents( Snapshot::file(), json_encode( $data ) );
+		$this->assertSame( 200, $status( '192.0.2.7' ) );
+	}
+
 	public function test_the_answers_are_those_of_the_other_firewall() {
 		$this->start( array( 'ip_source' => 'x_forwarded_for', 'blocks' => array( '192.0.2.7' => array( 1, 0 ) ) ) );
 		$pages = array(

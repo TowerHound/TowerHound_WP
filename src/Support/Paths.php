@@ -84,14 +84,14 @@ final class Paths {
 	}
 
 	/**
-	 * Stored path of the uploads directory, with a trailing slash.
+	 * Stored path of the uploads directory, with a trailing slash. In a network it holds those of all sites.
 	 *
 	 * @return string
 	 */
 	public static function uploads_prefix() {
 		static $prefix = null;
 		if ( null === $prefix ) {
-			$uploads = wp_upload_dir( null, false );
+			$uploads = Network::uploads();
 			$base    = ! empty( $uploads['basedir'] ) ? $uploads['basedir'] : WP_CONTENT_DIR . '/uploads';
 			$prefix  = trailingslashit( self::rel( $base ) );
 		}

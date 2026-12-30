@@ -11,6 +11,7 @@ final class BlockPageTest extends TestCase {
 		return array(
 			array( 'attack', 403, 'because it looks like an attack' ),
 			array( 'address', 403, 'Your address was blocked' ),
+			array( 'country', 403, 'the country your address belongs to' ),
 			array( 'rate', 429, 'wait a few minutes' ),
 		);
 	}
@@ -51,5 +52,10 @@ final class BlockPageTest extends TestCase {
 		$this->assertStringNotContainsString( '<i>', $html );
 		$this->assertStringContainsString( '&lt;script&gt;Tom &amp; Jerry', $html );
 		$this->assertStringContainsString( '<html lang="ar&quot; x=&quot;" dir="rtl">', $html );
+	}
+
+	public function test_the_source_of_the_country_data_is_linked() {
+		$html = BlockPage::html( 'country', 403, BlockPage::texts( 'country' ), '', 'en', false, array( 'name' => 'Data by <X>', 'url' => 'https://source.example/?a&b' ) );
+		$this->assertStringContainsString( '<a href="https://source.example/?a&amp;b" rel="nofollow">Data by &lt;X&gt;</a>', $html );
 	}
 }

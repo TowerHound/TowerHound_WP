@@ -33,7 +33,7 @@ final class AttackReports {
 	const ON      = 'on';
 	const OFF     = 'off';
 
-	/** What counts: categories of firewall rules, and lockouts after failed logins. Not blocked addresses, not the request limit. */
+	/** What counts: categories of firewall rules, and lockouts after failed logins. Not blocked addresses or countries, not the request limit. */
 	const CATEGORIES = array( 'sqli', 'xss', 'lfi', 'rce', 'scanner', 'probe', 'exploit', 'login' );
 
 	/** Full hours that TowerHound still takes. */

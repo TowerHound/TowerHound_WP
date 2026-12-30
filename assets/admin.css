@@ -1828,6 +1828,12 @@
 	min-width: 0;
 }
 
+.towerhound-admin .th-row-help {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
 .towerhound-admin .th-row-title {
 	font-size: 15px;
 	font-weight: 600;
@@ -1854,6 +1860,67 @@
 	padding-left: 18px;
 	list-style: disc;
 	overflow-wrap: anywhere;
+}
+
+.towerhound-admin .th-ip-list[hidden],
+.towerhound-admin .th-app .th-countries [hidden] {
+	display: none;
+}
+
+.towerhound-admin .th-countries {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.towerhound-admin .th-ip-list .th-country-notes {
+	margin-top: 0;
+}
+
+.towerhound-admin .th-countries legend {
+	margin-bottom: 4px;
+	padding: 0;
+}
+
+.towerhound-admin .th-app .th-country-search {
+	width: 100%;
+	max-width: 320px;
+	height: 38px;
+	min-height: 0;
+	padding: 0 12px;
+}
+
+.towerhound-admin .th-country-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+	gap: 2px 16px;
+	max-height: 264px;
+	padding: 8px 12px;
+	overflow-y: auto;
+	border: 1px solid var(--th-line);
+	border-radius: 8px;
+}
+
+.towerhound-admin .th-countries label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+.towerhound-admin .th-app .th-countries input[type="checkbox"] {
+	flex: none;
+	margin: 0;
+}
+
+.towerhound-admin .th-countries [data-th-no-match]:empty {
+	display: none;
 }
 
 .towerhound-admin .th-inline {
@@ -2239,6 +2306,17 @@
 /* ---- Narrow screens ---- */
 
 @media (max-width: 1180px) {
+	.towerhound-admin .th-tabs {
+		margin: 0 -16px;
+		padding: 0 16px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.towerhound-admin .th-app .th-tabs a {
+		padding: 0 12px;
+	}
+
 	.towerhound-admin .th-col-8,
 	.towerhound-admin .th-col-7,
 	.towerhound-admin .th-col-5,
@@ -2262,17 +2340,6 @@
 		order: 3;
 	}
 
-	.towerhound-admin .th-tabs {
-		margin: 0 -16px;
-		padding: 0 16px;
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	.towerhound-admin .th-app .th-tabs a {
-		padding: 0 12px;
-	}
-
 	.towerhound-admin .th-col-4 {
 		grid-column: 1 / -1;
 	}
@@ -2281,6 +2348,10 @@
 		flex-direction: column;
 		align-items: stretch;
 		gap: 14px;
+	}
+
+	.towerhound-admin .th-page-head > .th-pill {
+		align-self: flex-start;
 	}
 
 	.towerhound-admin .th-row {

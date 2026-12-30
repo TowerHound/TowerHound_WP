@@ -103,6 +103,7 @@ final class Finder {
 		$addresses = __( 'Firewall, Firewall settings, Visitor addresses', 'towerhound' );
 		$scanning  = __( 'Settings, Scanning', 'towerhound' );
 		$data      = __( 'Settings, Your data', 'towerhound' );
+		$tweaks    = __( 'Security tweaks', 'towerhound' );
 
 		return array(
 			self::setting( 'firewall', 'login_guard_enabled', __( 'Login protection', 'towerhound' ), $logins, __( 'brute force password xml-rpc', 'towerhound' ) ),
@@ -111,12 +112,19 @@ final class Finder {
 			self::setting( 'firewall', 'firewall_enabled', __( 'Request firewall', 'towerhound' ), $requests, __( 'block attack sql injection xss', 'towerhound' ) ),
 			self::setting( 'firewall', 'firewall_log_only', __( 'Log only', 'towerhound' ), $requests, __( 'test mode learning monitor observe firewall', 'towerhound' ) ),
 			self::setting( 'firewall', 'ip_list_enabled', __( 'Known bad addresses', 'towerhound' ), $requests, __( 'ip blocklist blacklist reputation attackers', 'towerhound' ) ),
+			self::setting( 'firewall', 'country_scope', __( 'Country blocking', 'towerhound' ), $requests, __( 'countries geo geoip geoblocking region login', 'towerhound' ) ),
 			self::setting( 'firewall', 'rate_limit_enabled', __( 'Request limit', 'towerhound' ), $requests, __( 'rate limiting throttle flood too many requests', 'towerhound' ) ),
 			self::setting( 'firewall', 'rate_limit_requests', __( 'Requests allowed per minute', 'towerhound' ), $requests, __( 'rate limit threshold', 'towerhound' ) ),
 			self::setting( 'firewall', 'rate_limit_minutes', __( 'Waiting time', 'towerhound' ), $requests, __( 'rate limit duration minutes', 'towerhound' ) ),
 			self::setting( 'firewall', 'ip_source', __( 'Where to read the visitor’s IP', 'towerhound' ), $addresses, __( 'proxy cloudflare header address', 'towerhound' ) ),
 			self::setting( 'firewall', 'allowlist_ips', __( 'Always allowed addresses', 'towerhound' ), $addresses, __( 'allowlist whitelist ip cidr', 'towerhound' ) ),
 			self::setting( 'firewall', 'log_retention_days', __( 'Keep log entries for', 'towerhound' ), $addresses, __( 'retention days delete', 'towerhound' ) ),
+			self::setting( 'tweaks', 'tweak_xmlrpc', __( 'Block XML-RPC', 'towerhound' ), $tweaks, __( 'xmlrpc.php pingback trackback jetpack hardening disable', 'towerhound' ) ),
+			self::setting( 'tweaks', 'tweak_file_editor', __( 'Lock the file editor', 'towerhound' ), $tweaks, __( 'plugin theme code editor DISALLOW_FILE_EDIT hardening disable', 'towerhound' ) ),
+			self::setting( 'tweaks', 'tweak_app_passwords', __( 'Block application passwords', 'towerhound' ), $tweaks, __( 'rest api apps hardening disable', 'towerhound' ) ),
+			self::setting( 'tweaks', 'tweak_user_names', __( 'Hide user names', 'towerhound' ), $tweaks, __( 'user enumeration author username rest api sitemap hardening', 'towerhound' ) ),
+			self::setting( 'tweaks', 'tweak_login_errors', __( 'Same message for every failed login', 'towerhound' ), $tweaks, __( 'login error username password hint hardening', 'towerhound' ) ),
+			self::setting( 'tweaks', 'uploads', __( 'PHP files in the uploads folder', 'towerhound' ), $tweaks, __( 'block php execution htaccess nginx hardening disable', 'towerhound' ) ),
 			self::setting( 'settings', 'scan_daily', __( 'Automatic scan', 'towerhound' ), $scanning, __( 'daily schedule cron', 'towerhound' ) ),
 			self::setting( 'settings', 'scan_exclude', __( 'Skip these paths', 'towerhound' ), $scanning, __( 'exclude ignore folder', 'towerhound' ) ),
 			self::setting( 'settings', 'scan_max_file_mb', __( 'Largest file to check', 'towerhound' ), $scanning, __( 'maximum size limit mb', 'towerhound' ) ),

@@ -55,7 +55,8 @@ TowerHound panel and get new signatures at once.
 | **Malware signature scan** of PHP/JS/HTML files (hash + pattern signatures) | ✅ | | | Core value of a scanner; needs the rule pipeline in §5, which is also the base for the free/premium split. |
 | **Vulnerable software check**: core, plugins, themes against a vulnerability database | ✅ | | | Cheap (one lookup per installed component) and very high value: most WordPress compromises start from a known vulnerable plugin. Data source: Wordfence Intelligence (decision Q3). |
 | **Basic hardening checks** (file editor enabled, `WP_DEBUG_DISPLAY` on, default `admin` user, outdated PHP, directory listing in uploads, …) | ✅ (≈10 checks) | more | | Read-only checks, cheap, good onboarding value. No automatic changes. |
-| **Login protection**: failed-login rate limit and lockout, XML-RPC auth limiting/disable, user enumeration blocking, generic login errors | ✅ | | | Brute force is the most common attack seen in logs; this code runs only on login/XML-RPC/REST-users requests, so it costs nothing on normal page views. |
+| **Security tweaks**: XML-RPC, file editor, application passwords, user enumeration, login errors, PHP in uploads | ✅ (0.16) | | | Opt-in switches, each with what it can break. Free for everybody. The one that needs the web server is shown as on only after a test. |
+| **Login protection**: failed-login rate limit and lockout, XML-RPC auth limiting | ✅ | | | Brute force is the most common attack seen in logs; this code runs only on login/XML-RPC/REST-users requests, so it costs nothing on normal page views. |
 | **Reporting**: dashboard, scan history, findings list with ignore/resolve. E-mail about new critical and high findings comes from TowerHound, not from the plugin; there is no weekly summary | ✅ | | | Without reporting nothing above is visible. |
 | **Quarantine and restore** of a flagged file, on explicit user action | ✅ | | | Required for a scanner to be actionable; kept manual by design goal 3. |
 | **Repair**: replace a modified core / WordPress.org plugin file with the original | | ✅ | | Needs a safe download-verify-replace path and a backup of the replaced file; built on top of v1 quarantine. |
@@ -67,7 +68,7 @@ TowerHound panel and get new signatures at once.
 | **WAF, extended mode** (`auto_prepend_file`, runs before WordPress) | ✅ (0.12) | | | Host-specific setup (`.user.ini`, `.htaccess`, Nginx); highest risk of taking a site down. Opt-in only, tried out before it is made for the site and taken back when a page fails. |
 | **IP reputation / real-time blocklist** | | | ✅ | Needs opt-in attack telemetry from many sites first (§6.4). |
 | **Manual IP blocking, live traffic view** | ✅ (0.5) | | | Owner decision of December 2026. Both work inside WordPress and do not see cached responses; the screens say so. |
-| **Country blocking** | | | later | Nice to have; not a reason to choose a security plugin. |
+| **Country blocking** | ✅ (0.18) | | | Owner decision of December 2026: a paid feature. The country data is the service that is paid for; the code is the same for everyone. |
 
 ### 2.2 v1.0 in one paragraph
 
@@ -102,6 +103,7 @@ sites and delayed vulnerability data for free ones; none of the three exists.
 | Integrity, signature scan, vulnerability check, hardening checks, login protection, quarantine | ✅ | ✅ |
 | New malware signatures and firewall rules | 30 days after release | at once |
 | List of known bad addresses (since 0.17.0) | — | ✅ |
+| Country data for country blocking (since 0.18.0) | — | ✅ |
 | Vulnerability data | same list (§5.1) | same list |
 | Scan frequency | daily, and on demand | daily, and on demand |
 | TowerHound panel: key, site list, number of findings | ✅ | ✅ |
@@ -212,8 +214,9 @@ docs/                     this document, later site-protocol.md
 - **No runtime Composer dependencies** apart from the conditional `sodium_compat` fallback above. Fewer bundled
   libraries means fewer supply-chain and version conflict problems with other plugins. Development tools (PHPCS,
   PHPStan, PHPUnit) are dev-only.
-- **Multisite:** network activation only; one scan per network, UI in Network Admin, capability
-  `manage_network_options`.
+- **Multisite** (since 0.19.0)**:** network activation only; one scan per network, UI in Network Admin, capability
+  `manage_network_options`. The panel sees the network as one site with the address of its main site. Several networks in one
+  installation: the main network only.
 
 ### 4.3 Storage
 
@@ -463,14 +466,14 @@ besides the e-mail verification link.
 | Site URL, WordPress/PHP versions, plugin version, multisite flag | Findings: path relative to `ABSPATH`, finding type, signature ID, SHA-256, size, mtime, severity, status | The matched code excerpt (it can contain credentials); only line number and signature ID |
 | Last scan time and finding counts by severity (no paths); WordPress, plugins and themes in a version with a known vulnerability: name, slug, version, active flag, records (since 0.15.0, for the panel) | Hardening check results | Database contents, posts, options, `wp-config.php` |
 | | Login protection counters (failed attempts, lockouts per day) | WordPress user names, e-mail addresses of site users, the user list |
-| | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; since 0.18.0, only if an administrator agreed, blocked attackers for the public statistics, see below) |
+| | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; since 0.20.0, only if an administrator agreed, blocked attackers for the public statistics, see below) |
 | | | Passwords, salts, API keys, cookies, the full license key after registration |
 
 Every site matches vulnerabilities locally against the downloaded list, so its plugin inventory stays on the site; only what
 is vulnerable and not ignored is reported. Everything in the first column is listed in `readme.txt` under "External services" and on the registration
 screen before the admin submits.
 
-**Attack statistics (since 0.18.0, `Connect\AttackReports`).** Opt-in, on every plan. The choice is the setting `attack_statistics`:
+**Attack statistics (since 0.20.0, `Connect\AttackReports`).** Opt-in, on every plan. The choice is the setting `attack_statistics`:
 empty (nobody decided), `on` or `off`. The connect forms ask with a box that is not ticked; a connected site shows a question on the
 WordPress dashboard, the plugins page and our own dashboard until somebody answers, and only while the service says that it collects
 the numbers (`settings.attack_statistics` in the answer to a report, which is not signed and can only stop the reports). Every sync

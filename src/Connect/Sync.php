@@ -10,6 +10,7 @@ namespace TowerHound\Connect;
 use TowerHound\Scanner\Findings;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Lock;
+use TowerHound\Support\Schedule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -50,15 +51,15 @@ final class Sync {
 	 * @param int $delay Seconds.
 	 */
 	public static function schedule( $delay ) {
-		wp_clear_scheduled_hook( self::HOOK );
-		wp_schedule_single_event( time() + $delay, self::HOOK );
+		Schedule::clear( self::HOOK );
+		Schedule::once( time() + $delay, self::HOOK );
 	}
 
 	/**
 	 * Plans an exchange within seconds, because something changed, or as soon as TowerHound allows it.
 	 */
 	public static function soon() {
-		$next  = wp_next_scheduled( self::HOOK );
+		$next  = Schedule::next( self::HOOK );
 		$delay = max( 10, Connection::wait() );
 		if ( Connection::is_active() && ( ! $next || $next > time() + $delay + 10 ) ) {
 			self::schedule( $delay );
@@ -69,7 +70,7 @@ final class Sync {
 	 * Plans an exchange if none is planned, for example after the plugin was deactivated for a while.
 	 */
 	public static function maintain() {
-		if ( Connection::NONE !== Connection::get()['state'] && ! wp_next_scheduled( self::HOOK ) ) {
+		if ( Connection::NONE !== Connection::get()['state'] && ! Schedule::next( self::HOOK ) ) {
 			self::schedule( 60 );
 		}
 	}
@@ -94,6 +95,7 @@ final class Sync {
 		$hint       = null;
 		$known      = null;
 		$ip_list    = null;
+		$countries  = null;
 		$attacks    = false;
 		try {
 			for ( $round = 0; $round < self::MAX_ROUNDS; $round++ ) {
@@ -105,6 +107,7 @@ final class Sync {
 				$hint       = $answer['rules'];
 				$known      = $answer['vulnerabilities'];
 				$ip_list    = $answer['ip_list'];
+				$countries  = $answer['countries'];
 				$attacks    = $answer['attack_statistics'];
 				foreach ( $answer['commands'] as $envelope ) {
 					Commands::handle( $envelope );
@@ -124,6 +127,7 @@ final class Sync {
 				RuleUpdates::run( $hint );
 				KnownUpdates::run( $known );
 				IpUpdates::run( $ip_list );
+				CountryUpdates::run( $countries );
 				AttackReports::run( $attacks );
 			}
 		} finally {
@@ -137,8 +141,8 @@ final class Sync {
 	 * Sends the report, in several requests when there are many findings.
 	 *
 	 * @param bool $complete Whether TowerHound asked for the complete list of findings.
-	 * @return array|null {commands, snapshot_wanted, has_new_plan, rules, vulnerabilities, ip_list, attack_statistics}, or null when
-	 *                    a request did not work or the site is not at its registered address.
+	 * @return array|null {commands, snapshot_wanted, has_new_plan, rules, vulnerabilities, ip_list, countries, attack_statistics}, or
+	 *                    null when a request did not work or the site is not at its registered address.
 	 */
 	private static function exchange( $complete ) {
 		$state  = Connection::fresh();
@@ -159,6 +163,7 @@ final class Sync {
 			'rules'             => null, // Newest signature package for this site.
 			'vulnerabilities'   => null, // Newest list of known vulnerabilities.
 			'ip_list'           => null, // Newest list of known bad addresses.
+			'countries'         => null, // Newest country data.
 			'attack_statistics' => false, // Whether TowerHound collects numbers of blocked attacks.
 		);
 		$base     = Report::base( $url );
@@ -215,6 +220,7 @@ final class Sync {
 			$result['rules']             = isset( $data['rules'] ) ? $data['rules'] : null;
 			$result['vulnerabilities']   = isset( $data['vulnerabilities'] ) ? $data['vulnerabilities'] : null;
 			$result['ip_list']           = isset( $data['ip_list'] ) ? $data['ip_list'] : null;
+			$result['countries']         = isset( $data['countries'] ) ? $data['countries'] : null;
 			$result['attack_statistics'] = isset( $data['settings']['attack_statistics'] ) && true === $data['settings']['attack_statistics'];
 			$result['snapshot_wanted']   = ! empty( $data['findings']['snapshot_wanted'] );
 			$result['has_new_plan']      = ! empty( $changes['findings'] ) && ! $with_findings;

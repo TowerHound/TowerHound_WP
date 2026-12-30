@@ -7,11 +7,14 @@
 
 namespace TowerHound\Early;
 
+use TowerHound\Firewall\CountryList;
 use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Request;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 // phpcs:disable WordPress.WP.AlternativeFunctions -- WordPress is not loaded when entries are written.
 // phpcs:disable WordPress.PHP.NoSilencedErrors -- every result is checked; a warning would end up in the page.
@@ -145,17 +148,22 @@ final class Spool {
 		if ( ! $entries ) {
 			return;
 		}
-		$listed = array(); // Start of a day => refused requests.
+		$lists   = array( // Category => class that counts.
+			'list'    => IpList::class,
+			'country' => CountryList::class,
+		);
+		$refused = array(); // Category => start of a day => requests.
 		global $wpdb;
 		$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- writing a thousand entries one by one takes seconds.
 		foreach ( $entries as $item ) {
 			list( $time, $what, $entry ) = $item;
 			if ( $what >= self::ONCE ) {
-				$is_listed = 'list' === $entry['category'];
-				Log::add_once( $entry, $is_listed ? HOUR_IN_SECONDS : MINUTE_IN_SECONDS, self::ONCE === $what ? Log::REFUSED : Log::LOG_ONLY, $time );
+				$category  = $entry['category'];
+				$is_listed = isset( $lists[ $category ] );
+				Log::add_once( $entry, $is_listed ? HOUR_IN_SECONDS : MINUTE_IN_SECONDS, self::ONCE === $what ? Log::REFUSED : Log::LOG_ONLY, $time, 'country' === $category ? Log::MAX_COUNTRY : 0 );
 				if ( $is_listed && self::ONCE === $what ) {
-					$day            = $time - $time % DAY_IN_SECONDS;
-					$listed[ $day ] = isset( $listed[ $day ] ) ? $listed[ $day ] + 1 : 1;
+					$day                          = $time - $time % DAY_IN_SECONDS;
+					$refused[ $category ][ $day ] = isset( $refused[ $category ][ $day ] ) ? $refused[ $category ][ $day ] + 1 : 1;
 				}
 			} elseif ( $what >= self::RECORDED ) {
 				Log::add_for_each_target( $entry, MINUTE_IN_SECONDS, self::RECORDED === $what ? Log::RECORDED : Log::REFUSED, $time );
@@ -163,8 +171,11 @@ final class Spool {
 				Log::add( $entry, self::LOG_ONLY === $what ? Log::LOG_ONLY : Log::REFUSED, $time );
 			}
 		}
-		foreach ( $listed as $day => $count ) {
-			IpList::count( $count, $day );
+		foreach ( $refused as $category => $days ) {
+			$list = $lists[ $category ];
+			foreach ( $days as $day => $count ) {
+				$list::count( $count, $day );
+			}
 		}
 		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- see above.
 	}

@@ -7,14 +7,16 @@
 
 namespace TowerHound\Firewall;
 
+use TowerHound\Support\Network;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Lets an administrator reach the login screen although their address is on the list of known bad addresses, for example
- * because somebody else had it before.
+ * because somebody else had it before, or belongs to a country that is blocked, for example on a journey.
  *
- * A browser in which an administrator was logged in gets a cookie. All it does is to let requests past that list. It is only
- * made while the list is switched on, and it ends with the password of the user, their rights, or after 90 days.
+ * A browser in which an administrator was logged in gets a cookie. All it does is to let requests past these two. It is only
+ * made while one of them is switched on, and it ends with the password of the user, their rights, or after 90 days.
  */
 final class AdminCookie {
 
@@ -31,7 +33,7 @@ final class AdminCookie {
 	 * Gives the current browser the cookie, or a new one when half of its time is over.
 	 */
 	public static function give() {
-		if ( headers_sent() || ! current_user_can( 'manage_options' ) ) {
+		if ( headers_sent() || ! current_user_can( Network::capability() ) ) {
 			return;
 		}
 		$user = wp_get_current_user();
@@ -75,7 +77,7 @@ final class AdminCookie {
 			return null;
 		}
 		$user = get_userdata( (int) $parts[1] );
-		if ( ! $user || ! hash_equals( self::sign( $user, (int) $parts[2] ), $parts[3] ) || ! user_can( $user, 'manage_options' ) ) {
+		if ( ! $user || ! hash_equals( self::sign( $user, (int) $parts[2] ), $parts[3] ) || ! user_can( $user, Network::capability() ) ) {
 			return null;
 		}
 		return array(

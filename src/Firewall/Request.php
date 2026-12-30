@@ -7,7 +7,9 @@
 
 namespace TowerHound\Firewall;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * What the firewall compares with the rules and what it keeps of it for the log.

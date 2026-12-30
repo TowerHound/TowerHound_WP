@@ -10,7 +10,9 @@ namespace TowerHound\Support;
 use TowerHound\Connect\Address;
 use TowerHound\Connect\Wake;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Finds out from the DNS records of the site whether its visitors come through Cloudflare.
@@ -48,7 +50,7 @@ final class Cloudflare {
 		'2c0f:f248::/32',
 	);
 
-	/** Autoloaded option with what is known: {host, on, at}. */
+	/** Autoloaded option with what is known: {host, on, at}. In a network there is one for each host, see option(). */
 	const OPTION = 'towerhound_cloudflare';
 
 	const EVERY = 3600; // Seconds between two looks at the DNS records.
@@ -65,7 +67,9 @@ final class Cloudflare {
 	 * Creates the option when it does not exist, see Blocks::install().
 	 */
 	public static function install() {
-		add_option( self::OPTION, array(), '', true );
+		if ( ! Network::is_on() ) {
+			Options::add( self::OPTION, array(), true );
+		}
 	}
 
 	/**
@@ -112,7 +116,7 @@ final class Cloudflare {
 	 */
 	private static function look( $host ) {
 		$state = array( 'at' => time() ) + self::state( $host );
-		update_option( self::OPTION, $state, true ); // First, so that other requests do not do the same.
+		Options::update( self::option( $host ), $state, true ); // First, so that other requests do not do the same.
 
 		// Asks the DNS and not the hosts file, in which a server often has its own sites with a local address.
 		$records = function_exists( 'dns_get_record' ) ? @dns_get_record( $host . '.', DNS_A ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a failure is handled below.
@@ -124,7 +128,7 @@ final class Cloudflare {
 				$state['on'] = $state['on'] && isset( $record['ip'] ) && Ip::in_ranges( $record['ip'], self::RANGES );
 			}
 		}
-		update_option( self::OPTION, $state, true );
+		Options::update( self::option( $host ), $state, true );
 	}
 
 	/**
@@ -134,7 +138,7 @@ final class Cloudflare {
 	 * @return array {host, on, at}
 	 */
 	private static function state( $host ) {
-		$state = get_option( self::OPTION, array() );
+		$state = Options::get( self::option( $host ), array() );
 		if ( is_array( $state ) && isset( $state['host'], $state['on'], $state['at'] ) && $host === $state['host'] ) {
 			return $state;
 		}
@@ -143,6 +147,41 @@ final class Cloudflare {
 			'on'   => false,
 			'at'   => 0,
 		);
+	}
+
+	/**
+	 * Name of the option for a host. The sites of a network can have domains of their own, and one of them being behind
+	 * Cloudflare says nothing about the others. It is only read for requests that come from there.
+	 *
+	 * @param string $host Host of the site.
+	 * @return string
+	 */
+	private static function option( $host ) {
+		return self::OPTION . ( Network::is_on() ? '_' . md5( $host ) : '' );
+	}
+
+	/**
+	 * Deletes what is known (uninstall only).
+	 */
+	public static function forget() {
+		$names = Network::is_on() ? array_keys( Options::starting_with( self::OPTION ) ) : array( self::OPTION );
+		array_map( array( Options::class, 'delete' ), $names );
+	}
+
+	/**
+	 * Hosts of a network that are known to be behind Cloudflare.
+	 *
+	 * @return string[]
+	 */
+	public static function hosts() {
+		$hosts = array();
+		foreach ( Options::starting_with( self::OPTION . '_' ) as $state ) {
+			if ( is_array( $state ) && ! empty( $state['on'] ) ) {
+				$hosts[] = $state['host'];
+			}
+		}
+		sort( $hosts );
+		return $hosts;
 	}
 
 	/**

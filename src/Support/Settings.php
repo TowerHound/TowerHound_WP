@@ -12,7 +12,9 @@
 
 namespace TowerHound\Support;
 
-defined( 'ABSPATH' ) || defined( 'TOWERHOUND_EARLY' ) || exit;
+if ( ! defined( 'TOWERHOUND_EARLY' ) ) {
+	defined( 'ABSPATH' ) || exit;
+}
 
 /**
  * Reads, sanitizes and stores settings.
@@ -31,6 +33,16 @@ final class Settings {
 		'x_forwarded_for'  => 'HTTP_X_FORWARDED_FOR',
 		'x_real_ip'        => 'HTTP_X_REAL_IP',
 	);
+
+	/**
+	 * Security tweaks that work inside WordPress, see Tweaks\Tweaks. The setting is the name with "tweak_" in front.
+	 */
+	const TWEAKS = array( 'xmlrpc', 'file_editor', 'user_names', 'login_errors', 'app_passwords' );
+
+	/**
+	 * What people from blocked countries cannot open: nothing is blocked, the login, or every page.
+	 */
+	const COUNTRY_SCOPES = array( '', 'login', 'site' );
 
 	/**
 	 * Cached settings for the current request.
@@ -52,6 +64,8 @@ final class Settings {
 			'firewall_enabled'       => true,
 			'firewall_log_only'      => false,
 			'ip_list_enabled'        => false,
+			'country_scope'          => '',
+			'country_list'           => array(),
 			'rate_limit_enabled'     => false,
 			'rate_limit_requests'    => 240,
 			'rate_limit_minutes'     => 5,
@@ -64,6 +78,11 @@ final class Settings {
 			'log_retention_days'     => 30,
 			'attack_statistics'      => '', // On, off, or empty: nobody decided yet.
 			'keep_data_on_uninstall' => false,
+			'tweak_xmlrpc'           => false,
+			'tweak_file_editor'      => false,
+			'tweak_user_names'       => false,
+			'tweak_login_errors'     => false,
+			'tweak_app_passwords'    => false,
 		);
 	}
 
@@ -74,7 +93,7 @@ final class Settings {
 	 */
 	public static function all() {
 		if ( null === self::$cache ) {
-			$stored      = get_option( self::OPTION, array() );
+			$stored      = Options::get( self::OPTION, array() );
 			self::$cache = array_merge( self::defaults(), is_array( $stored ) ? $stored : array() );
 		}
 		return self::$cache;
@@ -100,7 +119,7 @@ final class Settings {
 	public static function update( array $values ) {
 		$before   = self::all();
 		$settings = array_merge( $before, self::sanitize( $values ) );
-		update_option( self::OPTION, $settings, false );
+		Options::update( self::OPTION, $settings, false );
 		self::$cache = $settings;
 		self::sync_boot();
 		if ( $before['ip_list_enabled'] && ! $settings['ip_list_enabled'] ) {
@@ -108,6 +127,9 @@ final class Settings {
 		}
 		if ( $before['attack_statistics'] !== $settings['attack_statistics'] ) {
 			\TowerHound\Connect\AttackReports::chosen( $settings['attack_statistics'] );
+		}
+		if ( '' !== $before['country_scope'] && '' === $settings['country_scope'] ) {
+			\TowerHound\Connect\CountryUpdates::forget();
 		}
 		return $settings;
 	}
@@ -159,12 +181,35 @@ final class Settings {
 	}
 
 	/**
-	 * Whether the request firewall, the list of known bad addresses or the request limit runs, but lets through what it would block.
+	 * Which countries are blocked, and where.
+	 *
+	 * @return array {scope, countries}. The scope is one of COUNTRY_SCOPES and empty as long as no country is selected.
+	 */
+	public static function blocked_countries() {
+		$countries = (array) self::get( 'country_list' );
+		return array(
+			'scope'     => $countries ? (string) self::get( 'country_scope' ) : '',
+			'countries' => $countries,
+		);
+	}
+
+	/**
+	 * Whether countries are blocked: some are selected and it is not disabled in wp-config.php.
+	 *
+	 * @return bool
+	 */
+	public static function countries_active() {
+		return '' !== self::blocked_countries()['scope'] && ! ( defined( 'TOWERHOUND_DISABLE_FIREWALL' ) && TOWERHOUND_DISABLE_FIREWALL );
+	}
+
+	/**
+	 * Whether the request firewall, the list of known bad addresses, the blocked countries or the request limit are in use, but let
+	 * through what they would block.
 	 *
 	 * @return bool
 	 */
 	public static function firewall_log_only() {
-		return ( self::firewall_active() || self::ip_list_active() || self::rate_limit_active() ) && self::get( 'firewall_log_only' );
+		return ( self::firewall_active() || self::ip_list_active() || self::countries_active() || self::rate_limit_active() ) && self::get( 'firewall_log_only' );
 	}
 
 	/**
@@ -177,20 +222,39 @@ final class Settings {
 	}
 
 	/**
+	 * Names of the security tweaks that are switched on.
+	 *
+	 * @return string[]
+	 */
+	public static function tweaks() {
+		return array_values(
+			array_filter(
+				self::TWEAKS,
+				function ( $name ) {
+					return self::get( 'tweak_' . $name );
+				}
+			)
+		);
+	}
+
+	/**
 	 * Flags read on every request (autoloaded).
 	 *
-	 * @return array {firewall, login, ip_list, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes}
+	 * @return array {firewall, login, ip_list, country (scope, see blocked_countries()), countries, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes, tweaks (names of those that are on)}
 	 */
 	public static function boot() {
-		$boot = get_option( self::BOOT_OPTION, array() );
+		$boot = Options::get( self::BOOT_OPTION, array() );
 		return array_merge(
 			array(
 				'firewall'     => true,
 				'login'        => true,
 				'ip_list'      => false,
+				'country'      => '',
+				'countries'    => array(),
 				'ip_source'    => 'remote_addr',
 				'rate_limit'   => 0,
 				'rate_minutes' => 0,
+				'tweaks'       => array(),
 			),
 			is_array( $boot ) ? $boot : array()
 		);
@@ -200,17 +264,21 @@ final class Settings {
 	 * Writes the autoloaded boot flags from the full settings.
 	 */
 	public static function sync_boot() {
-		$all  = self::all();
-		$boot = array(
+		$all     = self::all();
+		$country = self::blocked_countries();
+		$boot    = array(
 			'firewall'     => (bool) $all['firewall_enabled'],
 			'login'        => (bool) $all['login_guard_enabled'],
 			'ip_list'      => (bool) $all['ip_list_enabled'],
+			'country'      => $country['scope'],
+			'countries'    => '' === $country['scope'] ? array() : $country['countries'],
 			'ip_source'    => (string) $all['ip_source'],
 			'rate_limit'   => $all['rate_limit_enabled'] ? (int) $all['rate_limit_requests'] : 0,
 			'rate_minutes' => (int) $all['rate_limit_minutes'],
+			'tweaks'       => self::tweaks(),
 		);
-		if ( get_option( self::BOOT_OPTION, null ) !== $boot ) {
-			update_option( self::BOOT_OPTION, $boot, true );
+		if ( Options::get( self::BOOT_OPTION, null ) !== $boot ) {
+			Options::update( self::BOOT_OPTION, $boot, true );
 		}
 	}
 
@@ -250,11 +318,24 @@ final class Settings {
 				case 'rate_limit_enabled':
 				case 'login_guard_enabled':
 				case 'keep_data_on_uninstall':
+				case 'tweak_xmlrpc':
+				case 'tweak_file_editor':
+				case 'tweak_user_names':
+				case 'tweak_login_errors':
+				case 'tweak_app_passwords':
 					$clean[ $key ] = (bool) $value;
 					break;
 
 				case 'attack_statistics':
 					$clean[ $key ] = in_array( $value, array( 'on', 'off' ), true ) ? $value : '';
+					break;
+
+				case 'country_scope':
+					$clean[ $key ] = in_array( $value, self::COUNTRY_SCOPES, true ) ? $value : '';
+					break;
+
+				case 'country_list':
+					$clean[ $key ] = self::sanitize_countries( $value );
 					break;
 
 				case 'rate_limit_requests':
@@ -325,6 +406,24 @@ final class Settings {
 			$paths[] = $line;
 		}
 		return array_values( array_unique( array_slice( $paths, 0, 100 ) ) );
+	}
+
+	/**
+	 * Takes the country codes out of a list. Which countries there are is not known here: a code that means nothing blocks nobody.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string[]
+	 */
+	private static function sanitize_countries( $value ) {
+		$codes = array();
+		foreach ( is_array( $value ) ? $value : array() as $code ) {
+			if ( is_string( $code ) && preg_match( '/^[A-Z]{2}$/D', $code ) ) {
+				$codes[] = $code;
+			}
+		}
+		$codes = array_values( array_unique( $codes ) );
+		sort( $codes, SORT_STRING );
+		return $codes;
 	}
 
 	/**

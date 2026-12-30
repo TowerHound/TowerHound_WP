@@ -25,6 +25,9 @@ final class Log {
 	/** Entries that add_for_each_target() makes for one address and rule. */
 	const MAX_TARGETS = 10;
 
+	/** Entries per hour because of the country. A site can have many visitors from there, who must not push everything else out. */
+	const MAX_COUNTRY = 20;
+
 	/** What happened to a request: it was refused, let through because of the log only mode, or matched a rule that only records. */
 	const REFUSED  = 0;
 	const LOG_ONLY = 1;
@@ -64,15 +67,20 @@ final class Log {
 	 * @param int   $seconds How far to look back.
 	 * @param int   $what    See add().
 	 * @param int   $time    See add().
+	 * @param int   $max     Entries for the same rule in this time, whatever the address, 0 for any number.
 	 */
-	public static function add_once( array $entry, $seconds, $what = self::REFUSED, $time = 0 ) {
+	public static function add_once( array $entry, $seconds, $what = self::REFUSED, $time = 0, $max = 0 ) {
 		global $wpdb;
 		$time  = $time > 0 ? $time : time();
 		$table = esc_sql( Schema::table( 'firewall_log' ) );
 		$known = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND rule_id = %s AND created_at > %d LIMIT 1", $entry['ip'], $entry['rule_id'], $time - $seconds ) );
-		if ( null === $known ) {
-			self::add( $entry, $what, $time );
+		if ( null !== $known ) {
+			return;
 		}
+		if ( $max > 0 && (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE rule_id = %s AND created_at > %d", $entry['rule_id'], $time - $seconds ) ) >= $max ) {
+			return;
+		}
+		self::add( $entry, $what, $time );
 	}
 
 	/**

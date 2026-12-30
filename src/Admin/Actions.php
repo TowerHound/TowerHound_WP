@@ -9,12 +9,14 @@ namespace TowerHound\Admin;
 
 use TowerHound\Connect\AttackReports;
 use TowerHound\Connect\Connection;
+use TowerHound\Connect\CountryUpdates;
 use TowerHound\Connect\IpUpdates;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Sync;
 use TowerHound\Early\Server;
 use TowerHound\Early\Setup;
 use TowerHound\Firewall\Blocks;
+use TowerHound\Firewall\CountryList;
 use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
@@ -24,7 +26,10 @@ use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
+use TowerHound\Tweaks\Tweaks;
+use TowerHound\Tweaks\Uploads;
 use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
@@ -42,7 +47,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability', 'attack_statistics' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability', 'uploads_on', 'uploads_off', 'uploads_check', 'attack_statistics' );
 
 	/**
 	 * Actions after which the panel shows something different.
@@ -64,13 +69,16 @@ final class Actions {
 	}
 
 	/**
-	 * Messages shown after an action: code => {tone, text}.
+	 * Messages shown after an action: code => {tone, text}. The tone is "ok", "error" when nothing was done, or "warning" when
+	 * something was done, but the result is not good.
 	 *
 	 * @return array[]
 	 */
 	public static function messages() {
 		return array(
 			'saved'                  => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
+			'country_left_out'       => array( 'warning', __( 'Settings saved, but the country you are in right now was left out, so that you do not lock yourself out. To block it all the same, select it again and confirm.', 'towerhound' ) ),
+			'country_unknown'        => array( 'error', __( 'Settings saved. There is no country data yet, so nobody is refused for now, and TowerHound could not tell whether you selected the country you are in. Come back here when the data has arrived and check that.', 'towerhound' ) ),
 			'scan_started'           => array( 'ok', __( 'Scan started.', 'towerhound' ) ),
 			'scan_running'           => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
 			'scan_cancel'            => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
@@ -107,7 +115,7 @@ final class Actions {
 			'vulnerability_missing'  => array( 'error', __( 'This warning no longer exists. The version may have changed.', 'towerhound' ) ),
 			'log_cleared'            => array( 'ok', __( 'Firewall log cleared.', 'towerhound' ) ),
 			'unlocked'               => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
-		) + self::early_messages() + self::repair_messages() + self::connect_messages();
+		) + self::early_messages() + self::uploads_messages() + self::repair_messages() + self::connect_messages();
 	}
 
 	/**
@@ -137,6 +145,30 @@ final class Actions {
 			'early_ignored'     => array( 'error', __( 'Nothing was changed. A test in a new folder showed that the server ignores the setting. Your host may have turned off .htaccess or .user.ini files.', 'towerhound' ) ),
 			'early_unchecked'   => array( 'error', __( 'Nothing was changed. TowerHound tries the setting in a new folder in the WordPress folder first, but the server did not run the PHP file there. A rule of the server or of another security plugin may forbid it.', 'towerhound' ) ),
 			'early_undone'      => array( 'error', __( 'Your site did not work as before with this setting, so TowerHound removed it at once. Everything is as it was.', 'towerhound' ) ),
+		);
+	}
+
+	/**
+	 * Messages about PHP files in the uploads folder.
+	 *
+	 * @return array[]
+	 */
+	private static function uploads_messages() {
+		return array(
+			'uploads_on'         => array( 'ok', __( 'Switched on. A test showed that the server no longer runs PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_already'    => array( 'ok', __( 'Nothing was changed. A test showed that your server does not run PHP files in the uploads folder anyway.', 'towerhound' ) ),
+			'uploads_off'        => array( 'ok', __( 'Switched off. The rules are gone from the uploads folder.', 'towerhound' ) ),
+			'uploads_off_server' => array( 'ok', __( 'Switched off. The rules are gone from the uploads folder, but a test showed that your server refuses PHP files there even without them.', 'towerhound' ) ),
+			'uploads_left'       => array( 'error', __( 'Nothing was changed, because the web server is not allowed to change the .htaccess file in the uploads folder. Remove the lines between “BEGIN TowerHound” and “END TowerHound” there yourself.', 'towerhound' ) ),
+			'uploads_safe'       => array( 'ok', __( 'Checked. The server does not run PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_runs'       => array( 'warning', __( 'Checked. The server runs PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_unchecked'  => array( 'warning', __( 'TowerHound could not find out whether the server runs PHP files in the uploads folder, so nothing was changed. For the test it puts a few small files there and opens them. Either the folder is not writable, or your site cannot open its own addresses.', 'towerhound' ) ),
+			'uploads_removed'    => array( 'warning', __( 'Checked. With the rules of TowerHound the server no longer sent files from the uploads folder, so TowerHound removed the rules. Your host may have changed what is allowed in .htaccess.', 'towerhound' ) ),
+			'uploads_ignored'    => array( 'error', __( 'Nothing was changed. TowerHound tried the rules, but the server ignores them and still runs PHP files. Your host may have turned off .htaccess files, or Nginx in front of the server runs the PHP files. Ask your host to refuse PHP files in the uploads folder.', 'towerhound' ) ),
+			'uploads_refused'    => array( 'error', __( 'Nothing was changed. With the rules the server no longer sent files from the uploads folder as it should, so TowerHound removed them at once. Your host may not allow them in .htaccess.', 'towerhound' ) ),
+			'uploads_manual'     => array( 'error', __( 'TowerHound cannot switch this on, because your server does not read .htaccess files.', 'towerhound' ) ),
+			'uploads_place'      => array( 'error', __( 'TowerHound cannot switch this on, because WordPress, plugins or themes are inside the uploads folder of this site and would stop working.', 'towerhound' ) ),
+			'uploads_files'      => array( 'error', __( 'TowerHound cannot switch this on, because the web server is not allowed to write the .htaccess file in the uploads folder, or the folder is a link.', 'towerhound' ) ),
 		);
 	}
 
@@ -294,6 +326,7 @@ final class Actions {
 		if ( 'firewall' === $section ) {
 			$source = $text( 'ip_source' );
 			$list   = $text( 'allowlist_ips' );
+			$before = Settings::blocked_countries();
 			if ( $checked( 'add_my_address' ) ) {
 				$list .= "\n" . Ip::client( $source ); // The button works without JavaScript as well.
 			}
@@ -302,6 +335,7 @@ final class Actions {
 					'firewall_enabled'      => $checked( 'firewall_enabled' ),
 					'firewall_log_only'     => $checked( 'firewall_log_only' ),
 					'ip_list_enabled'       => $checked( 'ip_list_enabled' ),
+					'country_scope'         => $text( 'country_scope' ),
 					'rate_limit_enabled'    => $checked( 'rate_limit_enabled' ),
 					'rate_limit_requests'   => $text( 'rate_limit_requests' ),
 					'rate_limit_minutes'    => $text( 'rate_limit_minutes' ),
@@ -315,7 +349,18 @@ final class Actions {
 				)
 			);
 			IpUpdates::run(); // Asks only when the list is on and not up to date.
-			return self::outcome( 'firewall', 'saved', array( 'view' => 'settings' ) );
+			$countries = isset( $_POST['countries'] ) && is_array( $_POST['countries'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['countries'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+			return self::outcome( 'firewall', self::save_countries( $countries, $before, $text( 'own_country' ) ), array( 'view' => 'settings' ) );
+		}
+		if ( 'tweaks' === $section ) {
+			$values = array();
+			foreach ( Settings::TWEAKS as $name ) {
+				if ( '' === Tweaks::fixed( $name ) ) { // Otherwise there is no switch in the form.
+					$values[ 'tweak_' . $name ] = $checked( 'tweak_' . $name );
+				}
+			}
+			Settings::update( $values );
+			return self::outcome( 'tweaks', 'saved' );
 		}
 		if ( 'scan' === $section ) {
 			// Saving another setting is no answer to a question that was not decided yet.
@@ -332,6 +377,30 @@ final class Actions {
 			);
 		}
 		return self::outcome( 'settings', 'saved' );
+	}
+
+	/**
+	 * Stores which countries are blocked. The country that the administrator is in right now is left out until they say that they
+	 * mean it. That is only known once the data is there, so it comes first.
+	 *
+	 * @param string[] $countries Selected countries.
+	 * @param array    $before    What was blocked before, see Settings::blocked_countries().
+	 * @param string   $confirmed Country that the administrator confirmed.
+	 * @return string Notice, see messages().
+	 */
+	private static function save_countries( array $countries, array $before, $confirmed ) {
+		CountryUpdates::run(); // Asks only when countries are blocked and the data is not up to date.
+		$ip         = Ip::client( (string) Settings::get( 'ip_source' ) );
+		$own        = CountryList::code_of( CountryList::file(), $ip );
+		$was_on     = '' !== $before['scope'] && in_array( $own, $before['countries'], true );
+		$is_allowed = Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) );
+		$is_safe    = '' === $own || $own === $confirmed || $was_on || ! in_array( $own, $countries, true ) || $is_allowed;
+		Settings::update( array( 'country_list' => $is_safe ? $countries : array_diff( $countries, array( $own ) ) ) );
+		if ( ! $is_safe ) {
+			return 'country_left_out';
+		}
+		$head = CountryList::head();
+		return '' === Settings::blocked_countries()['scope'] || $is_allowed || ( $head && CountryList::is_recent( $head ) ) ? 'saved' : 'country_unknown';
 	}
 
 	/**
@@ -491,6 +560,37 @@ final class Actions {
 	private static function early_off() {
 		self::guard( 'towerhound_early' );
 		return self::outcome( 'firewall', Setup::switch_off(), array( 'view' => 'settings' ) );
+	}
+
+	/**
+	 * Has the server refuse PHP files in the uploads folder.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function uploads_on() {
+		self::guard( 'towerhound_uploads' );
+		$code = Confirm::check();
+		return self::outcome( 'tweaks', '' === $code ? Uploads::switch_on() : $code );
+	}
+
+	/**
+	 * Takes that back.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function uploads_off() {
+		self::guard( 'towerhound_uploads' );
+		return self::outcome( 'tweaks', Uploads::switch_off() );
+	}
+
+	/**
+	 * Tests whether the server runs PHP files in the uploads folder.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function uploads_check() {
+		self::guard( 'towerhound_uploads' );
+		return self::outcome( 'tweaks', Uploads::check() );
 	}
 
 	/**
@@ -726,7 +826,7 @@ final class Actions {
 	private static function guard( $action ) {
 		$denied = __( 'You do not have permission to do this.', 'towerhound' );
 		if ( wp_doing_ajax() ) {
-			if ( ! current_user_can( AdminPage::CAP ) ) {
+			if ( ! current_user_can( Network::capability() ) ) {
 				wp_send_json_error( array( 'message' => $denied ), 403 );
 			}
 			if ( ! check_ajax_referer( $action, '_wpnonce', false ) ) {
@@ -735,7 +835,7 @@ final class Actions {
 			Traffic::skip();
 			return;
 		}
-		if ( ! current_user_can( AdminPage::CAP ) ) {
+		if ( ! current_user_can( Network::capability() ) ) {
 			wp_die( esc_html( $denied ), 403 );
 		}
 		check_admin_referer( $action );
@@ -747,7 +847,7 @@ final class Actions {
 	 */
 	private static function ajax_guard() {
 		check_ajax_referer( self::AJAX_NONCE, 'nonce' );
-		if ( ! current_user_can( AdminPage::CAP ) ) {
+		if ( ! current_user_can( Network::capability() ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'towerhound' ) ), 403 );
 		}
 		Traffic::skip();
@@ -781,6 +881,7 @@ final class Actions {
 		wp_send_json_success(
 			array(
 				'message' => $text,
+				'tone'    => 'ok' === $tone ? 'ok' : 'error',
 				'url'     => $args ? AdminPage::url( $tab, $args ) : '',
 			)
 		);

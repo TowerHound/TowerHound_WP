@@ -8,6 +8,7 @@
 namespace TowerHound\Admin;
 
 use TowerHound\Connect\Connection;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,6 +25,7 @@ final class Ui {
 		'search'   => '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
 		'file'     => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
 		'wall'     => '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.3h18M3 14.6h18M9 4v5.3M15 9.3v5.3M9 14.6V20"/>',
+		'shield'   => '<path d="M12 3l8 3v5c0 5-3.3 8.6-8 10-4.7-1.4-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
 		'gear'     => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
 		'play'     => '<path d="M7 4l13 8-13 8z"/>',
 		'stop'     => '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
@@ -153,7 +155,7 @@ final class Ui {
 	 * @param string[] $args  Other query arguments to keep.
 	 */
 	public static function search( $id, $label, $value, array $args ) {
-		echo '<form method="get" class="th-search" role="search" data-th-search action="' . esc_url( admin_url( 'admin.php' ) ) . '">';
+		echo '<form method="get" class="th-search" role="search" data-th-search action="' . esc_url( Network::admin_url( 'admin.php' ) ) . '">';
 		foreach ( array_merge( array( 'page' => AdminPage::SLUG ), $args ) as $name => $arg ) {
 			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $arg ) . '">';
 		}
@@ -176,7 +178,7 @@ final class Ui {
 	 * @param string $css    CSS class.
 	 */
 	public static function form( $action, $nonce, array $fields = array(), $css = 'th-inline-form' ) {
-		echo '<form method="post" class="' . esc_attr( $css ) . '" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<form method="post" class="' . esc_attr( $css ) . '" action="' . esc_url( Network::handler_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( 'towerhound_' . $action ) . '">';
 		foreach ( $fields as $name => $value ) {
 			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '">';
@@ -227,15 +229,32 @@ final class Ui {
 	 * @param string $title Title.
 	 * @param string $help  Explanation.
 	 * @param bool   $label Whether the title is a label for the field. A switch refers to the title by ID instead.
+	 * @param string $risk  What may stop working, empty for nothing to say.
 	 */
-	public static function row( $name, $title, $help, $label = true ) {
+	public static function row( $name, $title, $help, $label = true, $risk = '' ) {
 		echo '<div class="th-row"><div class="th-row-text">';
 		if ( $label ) {
 			echo '<label class="th-row-title" for="' . esc_attr( 'th-' . $name ) . '">' . esc_html( $title ) . '</label>';
 		} else {
 			echo '<span class="th-row-title" id="' . esc_attr( 'th-' . $name . '-title' ) . '">' . esc_html( $title ) . '</span>';
 		}
-		echo '<p class="th-muted" id="' . esc_attr( 'th-' . $name . '-help' ) . '">' . esc_html( $help ) . '</p></div><div class="th-row-field">';
+		if ( '' === $risk ) {
+			echo '<p class="th-muted" id="' . esc_attr( 'th-' . $name . '-help' ) . '">' . esc_html( $help ) . '</p>';
+		} else {
+			echo '<div class="th-row-help" id="' . esc_attr( 'th-' . $name . '-help' ) . '"><p class="th-muted">' . esc_html( $help ) . '</p>';
+			self::risk( $risk );
+			echo '</div>';
+		}
+		echo '</div><div class="th-row-field">';
+	}
+
+	/**
+	 * Prints what may stop working with a setting.
+	 *
+	 * @param string $text Text.
+	 */
+	public static function risk( $text ) {
+		echo '<p class="th-muted th-risk"><b>' . esc_html__( 'What can break:', 'towerhound' ) . '</b> ' . esc_html( $text ) . '</p>';
 	}
 
 	/**

@@ -9,6 +9,7 @@ namespace TowerHound\Firewall;
 
 use TowerHound\Connect\Trust;
 use TowerHound\Rules\Package;
+use TowerHound\Support\Options;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,7 +45,7 @@ final class RuleSet {
 	 * Creates the option when it does not exist, see Blocks::install().
 	 */
 	public static function install() {
-		add_option( self::OPTION, '', '', true );
+		Options::add( self::OPTION, '', true );
 	}
 
 	/**
@@ -74,14 +75,14 @@ final class RuleSet {
 	 */
 	public static function take( $package ) {
 		if ( ! $package ) {
-			if ( '' !== get_option( self::OPTION, '' ) ) {
-				update_option( self::OPTION, '', true );
+			if ( '' !== Options::get( self::OPTION, '' ) ) {
+				Options::update( self::OPTION, '', true );
 				self::forget();
 			}
 			return;
 		}
 		$source = implode( ' ', array( $package['version'], $package['channel'], TOWERHOUND_VERSION, PCRE_VERSION ) );
-		$stored = self::decode( get_option( self::OPTION, '' ) );
+		$stored = self::decode( Options::get( self::OPTION, '' ) );
 		if ( $stored && $stored['source'] === $source ) {
 			return;
 		}
@@ -106,7 +107,7 @@ final class RuleSet {
 			);
 			$text = '' === $text || strlen( $text ) > self::MAX_BYTES ? '' : md5( $text ) . "\n" . $text;
 		}
-		update_option( self::OPTION, $text, true );
+		Options::update( self::OPTION, $text, true );
 		self::forget();
 	}
 
@@ -191,7 +192,7 @@ final class RuleSet {
 	 * @return array|null See active(). Null when the built-in rules are to be used.
 	 */
 	private static function read() {
-		$copy = self::decode( get_option( self::OPTION, '' ) );
+		$copy = self::decode( Options::get( self::OPTION, '' ) );
 		// After an update of the plugin its own rules can be newer than the copy, or it may no longer trust the key of the
 		// package. Only take() can tell, so the copy that another version of the plugin made is not used.
 		if ( ! $copy || $copy['version'] < Trust::RULES_LOWEST || TOWERHOUND_VERSION !== explode( ' ', $copy['source'] )[2] ) {
