@@ -80,6 +80,16 @@ Let nobody reach your server directly. Use a [Cloudflare Tunnel](https://develop
 
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
+== Screenshots ==
+
+1. Dashboard: what needs your attention, which protection is on, and what changed since the last scan.
+2. Scan results: every finding explains why the file was flagged and what to do, and shows the lines in question with passwords masked.
+3. A running scan with its stages. It goes on after you leave the page and can be stopped at any time.
+4. File changes: files that were added, modified or deleted since the scan before, grouped by plugin, theme and folder.
+5. Firewall: blocked requests of the last 24 hours by hour and attack type, and addresses locked out after failed logins.
+6. Firewall settings: request firewall, login limits, visitor addresses behind a proxy and always allowed addresses.
+7. Quick search: press / on any TowerHound page to find a file, a finding, an IP address or a setting.
+
 == Changelog ==
 
 = 0.2.3 =
