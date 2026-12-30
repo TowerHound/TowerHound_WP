@@ -190,7 +190,7 @@ If your site had TowerHound before it became a network, activate it once more fo
 
 = Will the firewall block my own work? =
 
-Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. You can also add your IP address to the always allowed addresses under **Firewall > Firewall settings**.
+Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. On a network that is only network administrators, because the sites share their files and users. You can also add your IP address to the always allowed addresses under **Firewall > Firewall settings**.
 
 = The firewall stops a harmless request. What can I do? =
 

@@ -21,6 +21,7 @@ use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RateLimit;
 use TowerHound\Firewall\RuleSet;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Support\Network;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
 use TowerHound\Support\Settings;
@@ -392,7 +393,10 @@ final class FirewallScreen {
 		echo '<button type="submit" hidden' . $asks . '></button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in confirm_rate_limit().
 
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Requests', 'towerhound' ) . '</h2>';
-		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' ) . ' ' . self::rules_in_use(), false );
+		$help = Network::is_on()
+			? __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in network administrators are never blocked. Here and below, administrators and editors of a single site count as visitors.', 'towerhound' )
+			: __( 'Stops requests that contain SQL injection, cross-site scripting, path traversal or code injection. Logged-in administrators and editors are never blocked.', 'towerhound' );
+		Ui::row( 'firewall_enabled', __( 'Request firewall', 'towerhound' ), $help . ' ' . self::rules_in_use(), false );
 		Ui::toggle( 'firewall_enabled', $s['firewall_enabled'] );
 		Ui::row_end();
 		Ui::row( 'firewall_log_only', __( 'Log only', 'towerhound' ), __( 'Lets requests that look like an attack, are over the request limit or come from a known bad address or a blocked country through and lists them under Activity as “Would have been blocked”. Use it to try out the firewall, then switch it off again. Addresses you blocked and login lockouts stay in force.', 'towerhound' ), false );
