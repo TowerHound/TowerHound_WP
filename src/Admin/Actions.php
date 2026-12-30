@@ -76,6 +76,7 @@ final class Actions {
 		return array(
 			'saved'                  => array( 'ok', __( 'Settings saved.', 'towerhound' ) ),
 			'country_left_out'       => array( 'warning', __( 'Settings saved, but the country you are in right now was left out, so that you do not lock yourself out. To block it all the same, select it again and confirm.', 'towerhound' ) ),
+			'country_unknown'        => array( 'error', __( 'Settings saved. There is no country data yet, so nobody is refused for now, and TowerHound could not tell whether you selected the country you are in. Come back here when the data has arrived and check that.', 'towerhound' ) ),
 			'scan_started'           => array( 'ok', __( 'Scan started.', 'towerhound' ) ),
 			'scan_running'           => array( 'ok', __( 'A scan is already running.', 'towerhound' ) ),
 			'scan_cancel'            => array( 'ok', __( 'Scan stopped. The results of earlier scans are unchanged.', 'towerhound' ) ),
@@ -345,8 +346,7 @@ final class Actions {
 			);
 			IpUpdates::run(); // Asks only when the list is on and not up to date.
 			$countries = isset( $_POST['countries'] ) && is_array( $_POST['countries'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['countries'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
-			$is_saved  = self::save_countries( $countries, $before, $text( 'own_country' ) );
-			return self::outcome( 'firewall', $is_saved ? 'saved' : 'country_left_out', array( 'view' => 'settings' ) );
+			return self::outcome( 'firewall', self::save_countries( $countries, $before, $text( 'own_country' ) ), array( 'view' => 'settings' ) );
 		}
 		if ( 'tweaks' === $section ) {
 			$values = array();
@@ -378,16 +378,21 @@ final class Actions {
 	 * @param string[] $countries Selected countries.
 	 * @param array    $before    What was blocked before, see Settings::blocked_countries().
 	 * @param string   $confirmed Country that the administrator confirmed.
-	 * @return bool Whether all of them were stored.
+	 * @return string Notice, see messages().
 	 */
 	private static function save_countries( array $countries, array $before, $confirmed ) {
 		CountryUpdates::run(); // Asks only when countries are blocked and the data is not up to date.
-		$ip      = Ip::client( (string) Settings::get( 'ip_source' ) );
-		$own     = CountryList::code_of( CountryList::file(), $ip );
-		$was_on  = '' !== $before['scope'] && in_array( $own, $before['countries'], true );
-		$is_safe = '' === $own || $own === $confirmed || $was_on || ! in_array( $own, $countries, true ) || Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) );
+		$ip         = Ip::client( (string) Settings::get( 'ip_source' ) );
+		$own        = CountryList::code_of( CountryList::file(), $ip );
+		$was_on     = '' !== $before['scope'] && in_array( $own, $before['countries'], true );
+		$is_allowed = Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) );
+		$is_safe    = '' === $own || $own === $confirmed || $was_on || ! in_array( $own, $countries, true ) || $is_allowed;
 		Settings::update( array( 'country_list' => $is_safe ? $countries : array_diff( $countries, array( $own ) ) ) );
-		return $is_safe;
+		if ( ! $is_safe ) {
+			return 'country_left_out';
+		}
+		$head = CountryList::head();
+		return '' === Settings::blocked_countries()['scope'] || $is_allowed || ( $head && CountryList::is_recent( $head ) ) ? 'saved' : 'country_unknown';
 	}
 
 	/**

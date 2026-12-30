@@ -320,12 +320,12 @@ final class CountryTest extends TestCase {
 	public function test_the_own_country_is_only_blocked_when_the_administrator_says_so() {
 		Settings::update( array( 'country_list' => array() ) );
 		self::install();
-		$this->assertFalse( self::save( array( 'XA', 'XB' ) ) );
+		$this->assertSame( 'country_left_out', self::save( array( 'XA', 'XB' ) ) );
 		$this->assertSame( array( 'XA' ), Settings::get( 'country_list' ) );
-		$this->assertFalse( self::save( array( 'XA', 'XB' ), 'XA' ), 'another one was confirmed' );
-		$this->assertTrue( self::save( array( 'XA', 'XB' ), 'XB' ) );
+		$this->assertSame( 'country_left_out', self::save( array( 'XA', 'XB' ), 'XA' ), 'another one was confirmed' );
+		$this->assertSame( 'saved', self::save( array( 'XA', 'XB' ), 'XB' ) );
 		$this->assertSame( array( 'XA', 'XB' ), Settings::get( 'country_list' ) );
-		$this->assertTrue( self::save( array( 'XB' ) ), 'it is blocked already' );
+		$this->assertSame( 'saved', self::save( array( 'XB' ) ), 'it is blocked already' );
 		// It was selected while nothing was blocked, so nobody was asked.
 		Settings::update( array( 'country_scope' => '' ) );
 		$before = Settings::blocked_countries();
@@ -333,11 +333,20 @@ final class CountryTest extends TestCase {
 		self::install();
 		$method = new \ReflectionMethod( Actions::class, 'save_countries' );
 		$method->setAccessible( true );
-		$this->assertFalse( $method->invoke( null, array( 'XB' ), $before, '' ) );
+		$this->assertSame( 'country_left_out', $method->invoke( null, array( 'XB' ), $before, '' ) );
 		$this->assertSame( array(), Settings::get( 'country_list' ) );
 		// An address that is always allowed cannot lock itself out.
 		Settings::update( array( 'allowlist_ips' => self::FOREIGN ) );
-		$this->assertTrue( self::save( array( 'XB' ) ) );
+		$this->assertSame( 'saved', self::save( array( 'XB' ) ) );
+	}
+
+	public function test_the_administrator_learns_that_their_country_could_not_be_checked() {
+		Settings::update( array( 'country_list' => array() ) );
+		$this->assertSame( 'saved', self::save( array() ), 'nothing is blocked' );
+		$this->assertSame( 'country_unknown', self::save( array( 'XB' ) ) );
+		$this->assertSame( array( 'XB' ), Settings::get( 'country_list' ) );
+		self::install( self::POINTS, array( 'issued_at' => time() - 31 * DAY_IN_SECONDS ) );
+		$this->assertSame( 'country_unknown', self::save( array( 'XB' ) ) );
 	}
 
 	public function test_every_country_has_a_name() {

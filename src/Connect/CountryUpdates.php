@@ -22,6 +22,7 @@ final class CountryUpdates extends SignedListUpdates {
 	const LOCK       = 'countries';
 	const PATH       = '/countries';
 	const MAX_ANSWER = 9000000;
+	const TIMEOUT    = 30;
 
 	/**
 	 * Whether the owner of the site uses the list.

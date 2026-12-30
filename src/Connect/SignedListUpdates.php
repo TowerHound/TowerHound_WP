@@ -33,6 +33,9 @@ abstract class SignedListUpdates {
 	/** Bytes of the largest answer: a list in base64, in which every slash may be escaped, and a few fields. */
 	const MAX_ANSWER = 0;
 
+	/** Seconds for a request. */
+	const TIMEOUT = 15;
+
 	/** Seconds between two requests: after one that worked, and one that did not. */
 	const WAIT        = 300;
 	const WAIT_FAILED = 3600;
@@ -85,8 +88,8 @@ abstract class SignedListUpdates {
 		if ( ! KnownUpdates::is_due( self::state(), $version, $newest, time() ) ) {
 			return false;
 		}
-		$lock   = new Lock( static::LOCK, 60 );
-		$client = Connection::client( 15 );
+		$lock   = new Lock( static::LOCK, 4 * static::TIMEOUT );
+		$client = Connection::client( static::TIMEOUT );
 		if ( ! $client || ! $lock->take() ) {
 			return false;
 		}
