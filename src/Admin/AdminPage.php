@@ -15,6 +15,7 @@ use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Progress;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
+use TowerHound\Support\Network;
 use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
@@ -28,7 +29,6 @@ defined( 'ABSPATH' ) || exit;
 final class AdminPage {
 
 	const SLUG = 'towerhound';
-	const CAP  = 'manage_options';
 
 	/**
 	 * Page hook suffix.
@@ -38,16 +38,17 @@ final class AdminPage {
 	private static $hook = '';
 
 	/**
-	 * Registers admin hooks.
+	 * Registers admin hooks. In a network the page is in the network admin only.
 	 */
 	public static function register() {
-		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		$start = Network::is_on() ? 'network_' : '';
+		add_action( $start . 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_filter( 'submenu_file', array( __CLASS__, 'current_submenu' ) );
 		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'removable_query_args', array( __CLASS__, 'removable_args' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
-		add_filter( 'plugin_action_links_' . plugin_basename( TOWERHOUND_FILE ), array( __CLASS__, 'action_links' ) );
-		add_action( 'admin_notices', array( Screens\ConnectScreen::class, 'notice' ) );
+		add_filter( ( Network::is_on() ? 'network_admin_' : '' ) . 'plugin_action_links_' . plugin_basename( TOWERHOUND_FILE ), array( __CLASS__, 'action_links' ) );
+		add_action( $start . 'admin_notices', array( Screens\ConnectScreen::class, 'notice' ) );
 		Actions::register();
 	}
 
@@ -72,7 +73,7 @@ final class AdminPage {
 	 */
 	public static function menu() {
 		$title = esc_html__( 'TowerHound', 'towerhound' );
-		if ( current_user_can( self::CAP ) ) {
+		if ( current_user_can( Network::capability() ) ) {
 			$counts = Findings::by_severity();
 			Warnings::catch_up();
 			$urgent = $counts['critical'] + $counts['high'] + count( Warnings::all() );
@@ -86,7 +87,7 @@ final class AdminPage {
 		self::$hook = (string) add_menu_page(
 			__( 'TowerHound', 'towerhound' ),
 			$title,
-			self::CAP,
+			Network::capability(),
 			self::SLUG,
 			array( __CLASS__, 'render' ),
 			self::menu_icon_url(),
@@ -94,9 +95,9 @@ final class AdminPage {
 		);
 		foreach ( self::tabs() as $key => $tab ) {
 			if ( 'dashboard' === $key ) {
-				add_submenu_page( self::SLUG, __( 'TowerHound', 'towerhound' ), $tab[0], self::CAP, self::SLUG, array( __CLASS__, 'render' ) );
+				add_submenu_page( self::SLUG, __( 'TowerHound', 'towerhound' ), $tab[0], Network::capability(), self::SLUG, array( __CLASS__, 'render' ) );
 			} else {
-				add_submenu_page( self::SLUG, $tab[0], $tab[0], self::CAP, self::submenu_slug( $key ) );
+				add_submenu_page( self::SLUG, $tab[0], $tab[0], Network::capability(), self::submenu_slug( $key ) );
 			}
 		}
 	}
@@ -132,7 +133,8 @@ final class AdminPage {
 	 */
 	private static function is_current() {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		return $screen && '' !== self::$hook && $screen->id === self::$hook;
+		// WordPress adds "-network" to the names of all screens of the network admin.
+		return $screen && '' !== self::$hook && $screen->id === self::$hook . ( is_network_admin() ? '-network' : '' );
 	}
 
 	/**
@@ -220,7 +222,7 @@ final class AdminPage {
 	 */
 	public static function assets( $hook ) {
 		$base = plugins_url( 'assets/', TOWERHOUND_FILE );
-		if ( current_user_can( self::CAP ) ) {
+		if ( current_user_can( Network::capability() ) ) {
 			wp_enqueue_style( 'towerhound-menu', $base . 'menu.css', array(), TOWERHOUND_VERSION );
 		}
 		if ( $hook !== self::$hook ) {
@@ -234,7 +236,7 @@ final class AdminPage {
 			'towerhound-admin',
 			'towerhoundAdmin',
 			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'ajaxUrl' => Network::handler_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( Actions::AJAX_NONCE ),
 				'i18n'    => array(
 					'copied'      => __( 'Copied', 'towerhound' ),
@@ -288,7 +290,7 @@ final class AdminPage {
 					$args
 				)
 			),
-			admin_url( 'admin.php' )
+			Network::admin_url( 'admin.php' )
 		);
 	}
 
@@ -296,7 +298,7 @@ final class AdminPage {
 	 * Renders the page.
 	 */
 	public static function render() {
-		if ( ! current_user_can( self::CAP ) ) {
+		if ( ! current_user_can( Network::capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'towerhound' ), 403 );
 		}
 		Traffic::skip();

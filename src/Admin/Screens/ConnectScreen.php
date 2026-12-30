@@ -18,6 +18,7 @@ use TowerHound\Connect\Connection;
 use TowerHound\Connect\KeyPair;
 use TowerHound\Connect\Registration;
 use TowerHound\Connect\Trust;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -333,7 +334,7 @@ final class ConnectScreen {
 	 */
 	public static function notice() {
 		$screen = get_current_screen();
-		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins' ), true ) || ! current_user_can( AdminPage::CAP ) || Connection::can_scan() ) {
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'dashboard-network', 'plugins-network' ), true ) || ! current_user_can( Network::capability() ) || Connection::can_scan() ) {
 			return;
 		}
 		$is_pending = Connection::PENDING === Connection::get()['state'];

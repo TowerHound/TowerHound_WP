@@ -7,6 +7,8 @@
 
 namespace TowerHound\Scanner;
 
+use TowerHound\Support\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -64,7 +66,7 @@ final class CoreChecksums {
 	 */
 	private static function fetch( $version, $locale ) {
 		$key    = self::CACHE_PREFIX . md5( $version . '|' . $locale );
-		$cached = get_transient( $key );
+		$cached = Options::get_cached( $key );
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
@@ -84,7 +86,7 @@ final class CoreChecksums {
 		if ( empty( $checksums ) ) {
 			return null;
 		}
-		set_transient( $key, $checksums, DAY_IN_SECONDS );
+		Options::set_cached( $key, $checksums, DAY_IN_SECONDS );
 		return $checksums;
 	}
 

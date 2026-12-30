@@ -38,7 +38,10 @@ final class Guard {
 	 * The same in wp-admin, without the extension. A file that is missing here is checked twice, which does no harm. The ones for
 	 * the setup and for scripts and styles are not here, because they do not load plugins.
 	 */
-	const ADMIN = array( 'about', 'admin', 'admin-ajax', 'admin-post', 'async-upload', 'authorize-application', 'comment', 'contribute', 'credits', 'customize', 'edit', 'edit-comments', 'edit-tags', 'erase-personal-data', 'export', 'export-personal-data', 'font-library', 'freedoms', 'import', 'index', 'link', 'link-add', 'link-manager', 'media', 'media-new', 'media-upload', 'my-sites', 'nav-menus', 'network', 'options', 'options-connectors', 'options-discussion', 'options-general', 'options-media', 'options-permalink', 'options-privacy', 'options-reading', 'options-writing', 'plugin-editor', 'plugin-install', 'plugins', 'post', 'post-new', 'press-this', 'privacy', 'privacy-policy-guide', 'profile', 'revision', 'site-editor', 'site-health', 'term', 'theme-editor', 'theme-install', 'themes', 'tools', 'update', 'update-core', 'upload', 'user-edit', 'user-new', 'users', 'widgets' );
+	const ADMIN = array( 'about', 'admin', 'admin-ajax', 'admin-post', 'async-upload', 'authorize-application', 'comment', 'contribute', 'credits', 'customize', 'edit', 'edit-comments', 'edit-tags', 'erase-personal-data', 'export', 'export-personal-data', 'font-library', 'freedoms', 'import', 'index', 'link', 'link-add', 'link-manager', 'media', 'media-new', 'media-upload', 'ms-admin', 'ms-delete-site', 'ms-edit', 'ms-options', 'ms-sites', 'ms-themes', 'ms-upgrade-network', 'ms-users', 'my-sites', 'nav-menus', 'network', 'options', 'options-connectors', 'options-discussion', 'options-general', 'options-media', 'options-permalink', 'options-privacy', 'options-reading', 'options-writing', 'plugin-editor', 'plugin-install', 'plugins', 'post', 'post-new', 'press-this', 'privacy', 'privacy-policy-guide', 'profile', 'revision', 'site-editor', 'site-health', 'term', 'theme-editor', 'theme-install', 'themes', 'tools', 'update', 'update-core', 'upload', 'user-edit', 'user-new', 'users', 'widgets' );
+
+	/** The same in wp-admin/network and wp-admin/user. The page that turns this off is one of them in a network. */
+	const NETWORK_ADMIN = array( 'about', 'admin', 'contribute', 'credits', 'edit', 'freedoms', 'index', 'plugin-editor', 'plugin-install', 'plugins', 'privacy', 'profile', 'settings', 'setup', 'site-info', 'site-new', 'site-settings', 'site-themes', 'site-users', 'sites', 'theme-editor', 'theme-install', 'themes', 'update', 'update-core', 'upgrade', 'user-edit', 'user-new', 'users' );
 
 	/**
 	 * Whether the rules were compared with this request. Firewall\Firewall does not do it again then.
@@ -71,7 +74,7 @@ final class Guard {
 			return true;
 		}
 		$path = 0 === strpos( $file, $root . '/' ) ? substr( $file, strlen( $root ) + 1 ) : '';
-		if ( in_array( $path, self::ENTRIES, true ) || ( preg_match( '~^wp-admin/([a-z-]+)\.php$~D', $path, $found ) && in_array( $found[1], self::ADMIN, true ) ) ) {
+		if ( in_array( $path, self::ENTRIES, true ) || ( preg_match( '~^wp-admin/(network/|user/)?([a-z-]+)\.php$~D', $path, $found ) && in_array( $found[2], '' === $found[1] ? self::ADMIN : self::NETWORK_ADMIN, true ) ) ) {
 			return false;
 		}
 		// Up to the WordPress folder. A folder on the way can be a link to a place outside of it.

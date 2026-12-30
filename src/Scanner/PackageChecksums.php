@@ -7,6 +7,8 @@
 
 namespace TowerHound\Scanner;
 
+use TowerHound\Support\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -60,7 +62,7 @@ final class PackageChecksums {
 		if ( self::$last[0] === $key ) {
 			return self::$last[1];
 		}
-		$cached = get_transient( $key );
+		$cached = Options::get_cached( $key );
 		if ( ! is_array( $cached ) ) {
 			return null;
 		}
@@ -88,7 +90,7 @@ final class PackageChecksums {
 			$key        = self::key( $type, $slug, $version );
 			self::$last = array( $key . ( $is_all ? '_all' : '' ), $checksums );
 			if ( ! $is_all ) {
-				set_transient( $key, $checksums, HOUR_IN_SECONDS );
+				Options::set_cached( $key, $checksums, HOUR_IN_SECONDS );
 			}
 		}
 		return $checksums;
@@ -102,7 +104,7 @@ final class PackageChecksums {
 	 * @param string $version Version.
 	 */
 	public static function forget( $type, $slug, $version ) {
-		delete_transient( self::key( $type, $slug, $version ) );
+		Options::delete_cached( self::key( $type, $slug, $version ) );
 	}
 
 	/**

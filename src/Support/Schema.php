@@ -42,7 +42,7 @@ final class Schema {
 	 * Runs the installer when the stored schema version differs.
 	 */
 	public static function maybe_upgrade() {
-		if ( get_option( self::VERSION_OPTION ) !== self::VERSION ) {
+		if ( Options::get( self::VERSION_OPTION ) !== self::VERSION ) {
 			self::install();
 		}
 	}
@@ -242,7 +242,7 @@ final class Schema {
 		Cloudflare::install();
 		Setup::install();
 		Settings::sync_boot();
-		update_option( self::VERSION_OPTION, self::VERSION, true );
+		Options::update( self::VERSION_OPTION, self::VERSION, true );
 	}
 
 	/**
@@ -254,6 +254,6 @@ final class Schema {
 			$table = esc_sql( self::table( $name ) );
 			$wpdb->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- table name built from a constant list.
 		}
-		delete_option( self::VERSION_OPTION );
+		Options::delete( self::VERSION_OPTION );
 	}
 }

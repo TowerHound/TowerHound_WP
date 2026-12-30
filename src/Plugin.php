@@ -30,6 +30,9 @@ use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
+use TowerHound\Support\Network;
+use TowerHound\Support\Options;
+use TowerHound\Support\Schedule;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Settings;
 use TowerHound\Tweaks\Tweaks;
@@ -70,6 +73,34 @@ final class Plugin {
 			LoginGuard::register();
 		}
 
+		Warnings::register();
+		if ( class_exists( Updater::class ) ) { // Not in the build for the WordPress.org directory.
+			Updater::register();
+		}
+		PanelTraffic::register();
+		if ( Network::is_main_site() ) {
+			self::boot_management();
+		}
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command(
+				'towerhound',
+				Command::class,
+				array(
+					'before_invoke' => function () {
+						if ( ! Network::is_main_site() ) {
+							switch_to_blog( Network::main_site() ); // Until the command ends.
+						}
+					},
+				)
+			);
+		}
+	}
+
+	/**
+	 * Everything that manages TowerHound or works for it: scheduled events, scans, the panel and the admin page. In a network that
+	 * is up to the main site. The other sites do not have any of it.
+	 */
+	private static function boot_management() {
 		add_action( self::DAILY_HOOK, array( __CLASS__, 'daily' ) );
 		add_action( ScanRunner::CRON_HOOK, array( ScanRunner::class, 'cron_tick' ) );
 		// Sent by the site to itself without a login and authorized by a token, see ScanRunner::dispatch().
@@ -78,17 +109,9 @@ final class Plugin {
 		add_action( 'wp_ajax_nopriv_' . Probe::ACTION, array( Probe::class, 'answer' ) );
 		add_action( Sync::HOOK, array( Sync::class, 'cron' ) );
 		Wake::register();
-		PanelTraffic::register();
-		Warnings::register();
-		if ( class_exists( Updater::class ) ) { // Not in the build for the WordPress.org directory.
-			Updater::register();
-		}
 
 		if ( is_admin() ) {
 			AdminPage::register();
-		}
-		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			\WP_CLI::add_command( 'towerhound', Command::class );
 		}
 	}
 
@@ -96,12 +119,13 @@ final class Plugin {
 	 * Activation: tables, settings, schedules.
 	 */
 	public static function activate() {
+		Options::adopt();
 		Schema::install();
-		add_option( Settings::OPTION, Settings::defaults(), '', 'no' );
+		Options::add( Settings::OPTION, Settings::defaults(), false );
 		Settings::flush_cache();
 		Settings::sync_boot();
-		if ( ! wp_next_scheduled( self::DAILY_HOOK ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY_HOOK );
+		if ( ! Schedule::next( self::DAILY_HOOK ) ) {
+			Schedule::repeat( time() + HOUR_IN_SECONDS, 'daily', self::DAILY_HOOK );
 		}
 		Sync::maintain();
 	}
@@ -110,12 +134,12 @@ final class Plugin {
 	 * Deactivation: schedules, locks, recorded traffic, request counts and the settings of the web server are removed, other data and the connection stay.
 	 */
 	public static function deactivate() {
-		wp_clear_scheduled_hook( self::DAILY_HOOK );
-		wp_clear_scheduled_hook( ScanRunner::CRON_HOOK );
-		wp_clear_scheduled_hook( Sync::HOOK );
+		Schedule::clear( self::DAILY_HOOK );
+		Schedule::clear( ScanRunner::CRON_HOOK );
+		Schedule::clear( Sync::HOOK );
 		remove_action( 'deactivated_plugin', array( Warnings::class, 'expire' ), 20 ); // It would plan the next one.
-		wp_clear_scheduled_hook( PanelTraffic::HOOK );
-		delete_option( ScanRunner::LOCK_OPTION );
+		Schedule::clear( PanelTraffic::HOOK );
+		ScanRunner::unlock();
 		Traffic::clear();
 		RateLimit::clear();
 		Setup::deactivate();

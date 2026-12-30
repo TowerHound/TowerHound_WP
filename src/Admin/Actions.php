@@ -25,6 +25,7 @@ use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
 use TowerHound\Tweaks\Tweaks;
 use TowerHound\Tweaks\Uploads;
@@ -790,7 +791,7 @@ final class Actions {
 	private static function guard( $action ) {
 		$denied = __( 'You do not have permission to do this.', 'towerhound' );
 		if ( wp_doing_ajax() ) {
-			if ( ! current_user_can( AdminPage::CAP ) ) {
+			if ( ! current_user_can( Network::capability() ) ) {
 				wp_send_json_error( array( 'message' => $denied ), 403 );
 			}
 			if ( ! check_ajax_referer( $action, '_wpnonce', false ) ) {
@@ -799,7 +800,7 @@ final class Actions {
 			Traffic::skip();
 			return;
 		}
-		if ( ! current_user_can( AdminPage::CAP ) ) {
+		if ( ! current_user_can( Network::capability() ) ) {
 			wp_die( esc_html( $denied ), 403 );
 		}
 		check_admin_referer( $action );
@@ -811,7 +812,7 @@ final class Actions {
 	 */
 	private static function ajax_guard() {
 		check_ajax_referer( self::AJAX_NONCE, 'nonce' );
-		if ( ! current_user_can( AdminPage::CAP ) ) {
+		if ( ! current_user_can( Network::capability() ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to do this.', 'towerhound' ) ), 403 );
 		}
 		Traffic::skip();

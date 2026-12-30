@@ -8,6 +8,7 @@
 namespace TowerHound\Connect;
 
 use TowerHound\Support\Lock;
+use TowerHound\Support\Options;
 use TowerHound\Support\Store;
 
 defined( 'ABSPATH' ) || exit;
@@ -74,7 +75,7 @@ abstract class SignedListUpdates {
 	public static function run( $hint = null, array $keys = Trust::RULE_KEYS ) {
 		$list = static::SOURCE;
 		if ( ! static::is_wanted() ) {
-			if ( false !== get_option( $list::OPTION ) ) {
+			if ( false !== Options::get( $list::OPTION ) ) {
 				self::forget(); // It arrived while the setting was switched off.
 			}
 			return false;

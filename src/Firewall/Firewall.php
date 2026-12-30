@@ -11,6 +11,7 @@ use TowerHound\Connect\Wake;
 use TowerHound\Early\Guard;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -100,7 +101,7 @@ final class Firewall {
 			}
 			return;
 		}
-		if ( self::is_exempt( $ip, 'manage_options' ) ) {
+		if ( self::is_exempt( $ip, Network::capability() ) ) {
 			return;
 		}
 		// One entry per minute shows that the address is still trying. A flood must not push everything else out.
@@ -115,7 +116,7 @@ final class Firewall {
 	 * @param string $ip Client IP.
 	 */
 	private static function check_list( $ip ) {
-		if ( ! IpList::has( IpList::file(), $ip ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, 'manage_options' ) || AdminCookie::is_there() ) {
+		if ( ! IpList::has( IpList::file(), $ip ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, Network::capability() ) || AdminCookie::is_there() ) {
 			return;
 		}
 		$log_only = (bool) Settings::get( 'firewall_log_only' );
@@ -137,7 +138,7 @@ final class Firewall {
 	 */
 	private static function is_refused_country( $ip, array $countries, $can_ask_user = true ) {
 		$country = CountryList::code_of( CountryList::file(), $ip );
-		if ( ! in_array( $country, $countries, true ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, $can_ask_user ? 'manage_options' : '' ) || AdminCookie::is_there() ) {
+		if ( ! in_array( $country, $countries, true ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, $can_ask_user ? Network::capability() : '' ) || AdminCookie::is_there() ) {
 			return false;
 		}
 		$log_only = (bool) Settings::get( 'firewall_log_only' );
@@ -224,7 +225,7 @@ final class Firewall {
 		}
 		// An administrator who switches to another user.
 		$visitor = self::$visitor ? get_userdata( self::$visitor ) : false;
-		if ( $visitor && user_can( $visitor, 'manage_options' ) ) {
+		if ( $visitor && user_can( $visitor, Network::capability() ) ) {
 			return;
 		}
 		// The current user is the one who is being logged in, so their rights do not count yet.
@@ -261,7 +262,7 @@ final class Firewall {
 		$boot    = Settings::boot();
 		$ip      = Ip::client( $boot['ip_source'] );
 		$seconds = $boot['rate_minutes'] * MINUTE_IN_SECONDS;
-		if ( ! RateLimit::is_exceeded( $ip, $boot['rate_limit'], $seconds ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, 'manage_options' ) ) {
+		if ( ! RateLimit::is_exceeded( $ip, $boot['rate_limit'], $seconds ) || Ip::in_ranges( $ip, Ip::own() ) || self::is_exempt( $ip, Network::capability() ) ) {
 			return;
 		}
 		$log_only = (bool) Settings::get( 'firewall_log_only' );

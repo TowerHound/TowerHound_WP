@@ -8,6 +8,8 @@
 namespace TowerHound\Connect;
 
 use TowerHound\Scanner\Findings;
+use TowerHound\Support\Network;
+use TowerHound\Support\Schedule;
 use TowerHound\Support\Schema;
 use TowerHound\Support\Store;
 
@@ -59,7 +61,7 @@ final class Connection {
 	);
 
 	/**
-	 * States that this request has read, by table: a network has one for each site.
+	 * States that this request has read, by table.
 	 *
 	 * @var array[]
 	 */
@@ -161,8 +163,12 @@ final class Connection {
 	 */
 	public static function is_home( $site_id ) {
 		$state = self::fresh();
-		wp_cache_delete( 'home', 'options' );
-		wp_cache_delete( 'alloptions', 'options' ); // WordPress reads the address with all autoloaded options at once.
+		Network::on_main_site(
+			function () {
+				wp_cache_delete( 'home', 'options' );
+				wp_cache_delete( 'alloptions', 'options' ); // WordPress reads the address with all autoloaded options at once.
+			}
+		);
 		return self::ACTIVE === $state['state'] && $state['site_id'] === $site_id && Address::same( Address::current(), $state['url'] );
 	}
 
@@ -249,7 +255,7 @@ final class Connection {
 	 * @param string $reason See "lost" in DEFAULTS, empty when the user did it.
 	 */
 	public static function end( $reason = '' ) {
-		wp_clear_scheduled_hook( Sync::HOOK );
+		Schedule::clear( Sync::HOOK );
 		Store::delete( self::NAME );
 		self::fresh();
 		if ( '' !== $reason ) {

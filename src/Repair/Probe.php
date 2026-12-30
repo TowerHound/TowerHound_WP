@@ -8,6 +8,7 @@
 namespace TowerHound\Repair;
 
 use TowerHound\Admin\AdminPage;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -96,7 +97,7 @@ final class Probe {
 			$url             = AdminPage::url( 'settings', $check );
 			$args['cookies'] = array_filter( wp_unslash( $_COOKIE ), array( __CLASS__, 'is_plain' ), ARRAY_FILTER_USE_BOTH );
 		} elseif ( 'ajax' === $page ) {
-			$url = add_query_arg( array( 'action' => self::ACTION ) + $check, admin_url( 'admin-ajax.php' ) );
+			$url = add_query_arg( array( 'action' => self::ACTION ) + $check, Network::handler_url( 'admin-ajax.php' ) );
 		} else {
 			$url = add_query_arg( $check, 'home' === $page ? home_url( '/' ) : wp_login_url() );
 		}

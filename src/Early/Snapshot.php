@@ -15,6 +15,7 @@ use TowerHound\Firewall\RuleSet;
 use TowerHound\Repair\SafeFile;
 use TowerHound\Support\Cloudflare;
 use TowerHound\Support\Ip;
+use TowerHound\Support\Options;
 use TowerHound\Support\Paths;
 use TowerHound\Support\PrivateDir;
 use TowerHound\Support\Settings;
@@ -134,9 +135,7 @@ final class Snapshot {
 	 * @param array $state See Setup::state().
 	 */
 	public static function register( array $state ) {
-		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $hook ) {
-			add_action( $hook, array( __CLASS__, 'changed' ) );
-		}
+		Options::on_change( array( __CLASS__, 'changed' ) );
 		if ( self::basis() !== $state['basis'] && time() >= $state['retry'] ) {
 			self::plan();
 		}
@@ -157,7 +156,7 @@ final class Snapshot {
 	 * @param string $option Name.
 	 */
 	public static function changed( $option ) {
-		if ( in_array( $option, self::sources(), true ) ) {
+		if ( in_array( $option, self::sources(), true ) || 0 === strpos( $option, Cloudflare::OPTION . '_' ) ) {
 			self::plan();
 		}
 	}
@@ -203,10 +202,7 @@ final class Snapshot {
 			return false;
 		}
 		// Another request may have changed something since this one read the options.
-		wp_cache_delete( 'alloptions', 'options' );
-		foreach ( self::sources() as $option ) {
-			wp_cache_delete( $option, 'options' );
-		}
+		Options::forget( self::sources() );
 		Settings::flush_cache();
 		RuleSet::forget();
 		$text = (string) wp_json_encode( self::build() );

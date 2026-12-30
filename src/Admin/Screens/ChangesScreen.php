@@ -14,6 +14,7 @@ use TowerHound\Admin\Ui;
 use TowerHound\Scanner\ChangeGroups;
 use TowerHound\Scanner\Origin;
 use TowerHound\Scanner\Scans;
+use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -70,7 +71,7 @@ final class ChangesScreen {
 	 * @param int     $current ID of the selected scan.
 	 */
 	private static function scan_select( array $scans, $current ) {
-		echo '<form method="get" class="th-scan-select" data-th-autosubmit action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( AdminPage::SLUG ) . '"><input type="hidden" name="tab" value="changes"><label for="th-scan">' . esc_html__( 'Scan', 'towerhound' ) . '</label><span class="th-select"><select id="th-scan" name="scan">';
+		echo '<form method="get" class="th-scan-select" data-th-autosubmit action="' . esc_url( Network::admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( AdminPage::SLUG ) . '"><input type="hidden" name="tab" value="changes"><label for="th-scan">' . esc_html__( 'Scan', 'towerhound' ) . '</label><span class="th-select"><select id="th-scan" name="scan">';
 		foreach ( $scans as $scan ) {
 			$count = $scan['files_added'] + $scan['files_modified'] + $scan['files_deleted'];
 			$label = Format::full( (int) $scan['finished_at'] ) . ', ' . (
