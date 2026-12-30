@@ -12,7 +12,7 @@ define( 'LAB_SITE_ID', '01J9Z3V8QK4T6W2XH5M7N0PRSB' );
 add_action(
 	'http_api_curl',
 	function ( $handle ) {
-		curl_setopt( $handle, CURLOPT_CONNECT_TO, array( '::127.0.0.1:' . getenv( 'LAB_PORT' ) ) );
+		curl_setopt( $handle, CURLOPT_CONNECT_TO, array( '::127.0.0.1:' . ( getenv( 'LAB_PORT' ) + 1 ) ) );
 	}
 );
 

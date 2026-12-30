@@ -7,14 +7,14 @@
 #   WP_CLI       path of wp-cli.phar
 #   WP_SOURCE    folder with WordPress; it is copied
 #   DB_HOST, DB_USER, DB_PASSWORD, DB_NAME   the database, whose tables are deleted
-#   LAB_PORT     port for the test server on 127.0.0.1
+#   LAB_PORT     port for the test server on 127.0.0.1; it takes the next one as well
 set -euo pipefail
 layout=$1
 here=$(cd "$(dirname "$0")" && pwd)
 export LAB_PORT=${LAB_PORT:-8890}
 export LAB; LAB=$(mktemp -d)
-server=
-cleanup() { [ -z "$server" ] || kill "$server" 2>/dev/null || true; [ -n "${KEEP_LAB:-}" ] || rm -rf "$LAB"; }
+servers=()
+cleanup() { [ ${#servers[@]} = 0 ] || kill "${servers[@]}" 2>/dev/null || true; [ -n "${KEEP_LAB:-}" ] || rm -rf "$LAB"; }
 trap cleanup EXIT
 
 wp() { php -d display_errors=0 -d memory_limit=512M -d error_reporting=8191 "$WP_CLI" --path="$LAB/site" "$@"; }
@@ -44,9 +44,12 @@ if [ "$layout" = subdomain ]; then one=http://one.network.test; two=http://two.n
 wp user create anna anna@network.test --role=administrator --user_pass=anna-pass --url=$main >/dev/null
 wp user set-role anna administrator --url=$one >/dev/null
 
-PHP_CLI_SERVER_WORKERS=5 php -d display_errors=0 -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 -d error_reporting=8191 -d memory_limit=256M -S "127.0.0.1:$LAB_PORT" "$here/router.php" >"$LAB/server.log" 2>&1 &
-server=$!
-for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$LAB_PORT/wp-includes/version.php" && break; sleep 0.1; done
+# Two of them: before PHP 7.4 a server answers one request at a time, and the site sends requests to itself.
+for port in "$LAB_PORT" "$((LAB_PORT + 1))"; do
+  PHP_CLI_SERVER_WORKERS=5 php -d display_errors=0 -d opcache.enable_cli=1 -d opcache.revalidate_freq=0 -d error_reporting=8191 -d memory_limit=256M -S "127.0.0.1:$port" "$here/router.php" >"$LAB/server-$port.log" 2>&1 &
+  servers+=($!)
+done
+for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$((LAB_PORT + 1))/wp-includes/version.php" && break; sleep 0.1; done
 
 echo "== $layout, WordPress $(wp core version), PHP $(php -r 'echo PHP_VERSION;')"
 export MAIN=$main ONE=$one TWO=$two

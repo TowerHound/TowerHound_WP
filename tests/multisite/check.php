@@ -276,6 +276,10 @@ foreach ( $url as $address ) {
 foreach ( array_keys( $url ) as $name ) {
 	lab_cron( $name );
 }
+for ( $i = 0; $i < 20 && ! lab_sent( '/sync' ); $i++ ) { // Another request can be at it, and then the report comes later.
+	usleep( 500000 );
+	lab_cron( 'main' );
+}
 $sent = array_unique( array_map( function ( $request ) { return $request['body']['site']['url'] . ' ' . $request['blog']; }, lab_sent( '/sync' ) ) );
 lab_same( 'only the main site reports', array( $url['main'] . ' 1' ), array_values( $sent ) );
 

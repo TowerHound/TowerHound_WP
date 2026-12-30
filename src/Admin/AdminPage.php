@@ -50,7 +50,7 @@ final class AdminPage {
 		add_filter( ( Network::is_on() ? 'network_admin_' : '' ) . 'plugin_action_links_' . plugin_basename( TOWERHOUND_FILE ), array( __CLASS__, 'action_links' ) );
 		add_action( $start . 'admin_notices', array( Screens\ConnectScreen::class, 'notice' ) );
 		if ( Network::is_on() && ! is_network_admin() ) {
-			add_action( 'admin_init', array( __CLASS__, 'to_network_admin' ) );
+			add_action( 'admin_menu', array( __CLASS__, 'to_network_admin' ) ); // Right after that WordPress refuses pages that it does not know.
 		}
 		Actions::register();
 	}
