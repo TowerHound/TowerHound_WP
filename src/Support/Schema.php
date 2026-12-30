@@ -34,8 +34,7 @@ final class Schema {
 	 * @return string
 	 */
 	public static function table( $name ) {
-		global $wpdb;
-		return $wpdb->prefix . 'th_' . $name;
+		return Network::prefix() . 'th_' . $name;
 	}
 
 	/**

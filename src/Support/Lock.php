@@ -59,12 +59,13 @@ final class Lock {
 	 */
 	public function take() {
 		global $wpdb;
+		$table = self::table();
 		$value = $this->value();
-		if ( 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $this->name, $value ) ) ) {
+		if ( 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$table} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $this->name, $value ) ) ) {
 			$this->value = $value;
 			return true;
 		}
-		$old = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $this->name ) );
+		$old = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$table} WHERE option_name = %s", $this->name ) );
 		return '' !== $old && (int) $old < time() && $this->swap( $old, $value );
 	}
 
@@ -83,7 +84,8 @@ final class Lock {
 	public function release() {
 		global $wpdb;
 		if ( '' !== $this->value ) {
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $this->name, $this->value ) );
+			$table = self::table();
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE option_name = %s AND option_value = %s", $this->name, $this->value ) );
 			$this->value = '';
 		}
 	}
@@ -97,9 +99,19 @@ final class Lock {
 	 */
 	private function swap( $old, $new_value ) {
 		global $wpdb;
-		$done        = 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $new_value, $this->name, $old ) );
+		$table       = self::table();
+		$done        = 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET option_value = %s WHERE option_name = %s AND option_value = %s", $new_value, $this->name, $old ) );
 		$this->value = $done ? $new_value : '';
 		return $done;
+	}
+
+	/**
+	 * Options table. A network has one per site, and all sites must see the same lock.
+	 *
+	 * @return string
+	 */
+	private static function table() {
+		return Network::prefix() . 'options';
 	}
 
 	/**
