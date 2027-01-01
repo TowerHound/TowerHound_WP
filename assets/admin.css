@@ -1323,6 +1323,14 @@
 .towerhound-admin .th-table-exceptions th:nth-child(3) { width: 30%; }
 .towerhound-admin .th-table-exceptions th:nth-child(4) { width: 14%; }
 .towerhound-admin .th-table-exceptions th:nth-child(5) { width: 12%; }
+.towerhound-admin .th-table-activity th:nth-child(1) { width: 14%; }
+.towerhound-admin .th-table-activity th:nth-child(2) { width: 48%; }
+.towerhound-admin .th-table-activity th:nth-child(3) { width: 20%; }
+.towerhound-admin .th-table-activity th:nth-child(4) { width: 18%; }
+.towerhound-admin .th-table-sessions th:nth-child(1) { width: 26%; }
+.towerhound-admin .th-table-sessions th:nth-child(2) { width: 16%; }
+.towerhound-admin .th-table-sessions th:nth-child(3) { width: 18%; }
+.towerhound-admin .th-table-sessions th:nth-child(4) { width: 40%; }
 .towerhound-admin .th-table-quarantine th:nth-child(1) { width: 48%; }
 .towerhound-admin .th-table-quarantine th:nth-child(2) { width: 22%; }
 .towerhound-admin .th-table-quarantine th:nth-child(3) { width: 16%; }
@@ -2518,7 +2526,7 @@
 
 /* ---- Narrow screens ---- */
 
-@media (max-width: 1180px) {
+@media (max-width: 1320px) {
 	.towerhound-admin .th-tabs {
 		margin: 0 -16px;
 		padding: 0 16px;
@@ -2529,7 +2537,9 @@
 	.towerhound-admin .th-app .th-tabs a {
 		padding: 0 12px;
 	}
+}
 
+@media (max-width: 1180px) {
 	.towerhound-admin .th-col-8,
 	.towerhound-admin .th-col-7,
 	.towerhound-admin .th-col-5,
@@ -2656,6 +2666,8 @@
 
 	.towerhound-admin .th-table-findings td:nth-child(2),
 	.towerhound-admin .th-table-changes td:nth-child(2),
+	.towerhound-admin .th-table-activity td:nth-child(2),
+	.towerhound-admin .th-table-sessions td:nth-child(4),
 	.towerhound-admin .th-table-requests td:nth-child(3),
 	.towerhound-admin .th-table-requests td:nth-child(4) {
 		flex: 1 1 100%;
