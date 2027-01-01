@@ -47,6 +47,8 @@ class WP_User {
 	public $ID;
 	public $roles;
 	public $user_login = 'somebody';
+	public $user_email = '';
+	public $user_pass  = '';
 	public function __construct( $id, array $roles ) {
 		$this->ID    = $id;
 		$this->roles = $roles;
@@ -79,6 +81,9 @@ $GLOBALS['th_meta']  = array(); // ID => key => values.
 
 function get_userdata( $id ) {
 	return isset( $GLOBALS['th_users'][ $id ] ) ? $GLOBALS['th_users'][ $id ] : false;
+}
+function user_can( $user, $right ) {
+	return (bool) array_intersect( $user->roles, array( 'administrator', 'author' ) );
 }
 function get_user_meta( $id, $key, $single = false ) {
 	$values = isset( $GLOBALS['th_meta'][ $id ][ $key ] ) ? array_values( $GLOBALS['th_meta'][ $id ][ $key ] ) : array();

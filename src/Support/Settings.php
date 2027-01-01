@@ -123,6 +123,7 @@ final class Settings {
 		Options::update( self::OPTION, $settings, false );
 		self::$cache = $settings;
 		self::sync_boot();
+		\TowerHound\Activity\Recorder::own_settings( $before, $settings );
 		if ( $before['ip_list_enabled'] && ! $settings['ip_list_enabled'] ) {
 			\TowerHound\Connect\IpUpdates::forget();
 		}

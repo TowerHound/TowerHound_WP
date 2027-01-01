@@ -19,13 +19,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION        = '13';
+	const VERSION        = '14';
 	const VERSION_OPTION = 'towerhound_db_version';
 
 	/**
 	 * Short table names, without the WordPress prefix.
 	 */
-	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic', 'quarantine', 'commands', 'store', 'rates' );
+	const TABLES = array( 'files', 'scans', 'changes', 'findings', 'firewall_log', 'login_failures', 'lockouts', 'traffic', 'quarantine', 'commands', 'store', 'rates', 'activity' );
 
 	/**
 	 * Returns the full table name.
@@ -231,6 +231,28 @@ final class Schema {
   ends_at bigint(20) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY  (address),
   KEY ends_at (ends_at)
+) $charset;";
+
+		$sql[] = "CREATE TABLE {$t['activity']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  created_at bigint(20) unsigned NOT NULL,
+  last_at bigint(20) unsigned NOT NULL DEFAULT 0,
+  hits int(10) unsigned NOT NULL DEFAULT 1,
+  pool tinyint(1) NOT NULL DEFAULT 0,
+  kind varchar(10) NOT NULL DEFAULT '',
+  event varchar(32) NOT NULL DEFAULT '',
+  user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  user_name varchar(60) NOT NULL DEFAULT '',
+  via varchar(10) NOT NULL DEFAULT '',
+  ip varchar(45) NOT NULL DEFAULT '',
+  user_agent varchar(255) NOT NULL DEFAULT '',
+  site bigint(20) unsigned NOT NULL DEFAULT 0,
+  subject varchar(191) NOT NULL DEFAULT '',
+  detail text NULL,
+  PRIMARY KEY  (id),
+  KEY pool_time (pool,created_at),
+  KEY ip_time (ip,created_at),
+  KEY last_at (last_at)
 ) $charset;";
 
 		dbDelta( $sql );

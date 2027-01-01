@@ -7,6 +7,9 @@
 
 namespace TowerHound;
 
+use TowerHound\Activity\Journal;
+use TowerHound\Activity\Logins;
+use TowerHound\Activity\Recorder;
 use TowerHound\Admin\AdminPage;
 use TowerHound\Admin\Screens\TwoFactorScreen;
 use TowerHound\Cli\Command;
@@ -75,6 +78,8 @@ final class Plugin {
 			LoginGuard::register();
 		}
 		TwoFactorGate::register();
+		Logins::register();
+		Recorder::register();
 		if ( is_admin() ) {
 			TwoFactorScreen::register();
 		}
@@ -162,6 +167,7 @@ final class Plugin {
 
 		Log::prune( $now - $log_days * DAY_IN_SECONDS );
 		LoginGuard::prune( $now - $log_days * DAY_IN_SECONDS );
+		Journal::prune( $now - $log_days * DAY_IN_SECONDS );
 		Blocks::prune();
 		Traffic::prune();
 		RateLimit::prune( PHP_INT_MAX );

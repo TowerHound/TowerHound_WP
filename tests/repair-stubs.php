@@ -243,7 +243,7 @@ function wp_delete_file( $file ) {
 function wp_get_current_user() {
 	return (object) array(
 		'ID'        => 1,
-		'user_pass' => $GLOBALS['th_site']['password'],
+		'user_pass' => isset( $GLOBALS['th_site']['password'] ) ? $GLOBALS['th_site']['password'] : '',
 	);
 }
 function get_current_user_id() {

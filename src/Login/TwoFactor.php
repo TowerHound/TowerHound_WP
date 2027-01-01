@@ -7,6 +7,7 @@
 
 namespace TowerHound\Login;
 
+use TowerHound\Activity\Recorder;
 use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
 use TowerHound\Support\Store;
@@ -111,10 +112,11 @@ final class TwoFactor {
 	 * @return string[] Backup codes. Nobody can read them later.
 	 */
 	public static function enable( $id, $secret, $step ) {
-		self::reset( $id );
+		self::forget( $id );
 		update_user_meta( $id, self::META_STEP, (string) $step );
 		$codes = self::new_backup_codes( $id );
 		update_user_meta( $id, self::META, time() . '|' . $secret );
+		Recorder::about_user( 'two_factor_on', $id, array(), array(), true );
 		return $codes;
 	}
 
@@ -124,6 +126,19 @@ final class TwoFactor {
 	 * @param int $id User.
 	 */
 	public static function reset( $id ) {
+		$had_one = self::since( $id ) > 0;
+		self::forget( $id );
+		if ( $had_one ) {
+			Recorder::about_user( 'two_factor_off', $id );
+		}
+	}
+
+	/**
+	 * Deletes what is stored about a user.
+	 *
+	 * @param int $id User.
+	 */
+	private static function forget( $id ) {
 		foreach ( array( self::META, self::META_STEP, self::META_BACKUP ) as $key ) {
 			delete_user_meta( $id, $key );
 		}

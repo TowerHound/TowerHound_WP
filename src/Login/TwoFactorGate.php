@@ -7,6 +7,8 @@
 
 namespace TowerHound\Login;
 
+use TowerHound\Activity\Logins;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -217,6 +219,27 @@ final class TwoFactorGate {
 	}
 
 	/**
+	 * Whether a login of a user is not finished, because the second step has to follow.
+	 *
+	 * @param \WP_User $user User who just entered the password.
+	 * @return bool
+	 */
+	public static function needs_code( $user ) {
+		return self::$passed !== (int) $user->ID && TwoFactor::concerns( $user );
+	}
+
+	/**
+	 * Whether a session lets its user in. A session that waits for the second step does not.
+	 *
+	 * @param array    $session Session information.
+	 * @param \WP_User $user    User.
+	 * @return bool
+	 */
+	public static function lets_in( array $session, $user ) {
+		return self::is_complete( $session, $user->ID ) || ! TwoFactor::concerns( $user );
+	}
+
+	/**
 	 * Login that waits for the second step.
 	 *
 	 * @return array|null {user, token, session}
@@ -233,6 +256,7 @@ final class TwoFactorGate {
 	 * @param bool     $end_others Whether all other sessions of the user end.
 	 */
 	public static function complete( $user, $end_others = false ) {
+		$is_login = null !== self::$waiting;
 		$sessions = \WP_Session_Tokens::get_instance( $user->ID );
 		$token    = self::$waiting ? self::$waiting['token'] : wp_get_session_token();
 		$session  = (array) $sessions->get( $token );
@@ -253,6 +277,9 @@ final class TwoFactorGate {
 		wp_set_auth_cookie( $user->ID, $remember );
 		remove_action( 'set_logged_in_cookie', $use );
 		wp_set_current_user( $user->ID );
+		if ( $is_login ) {
+			Logins::completed( $user );
+		}
 	}
 
 	/**
@@ -311,6 +338,15 @@ final class TwoFactorGate {
 		}
 		self::$is_refused = true;
 		return new \WP_Error( 'towerhound_two_factor', self::message() );
+	}
+
+	/**
+	 * The same as was_refused(), without ending it.
+	 *
+	 * @return bool
+	 */
+	public static function is_refused() {
+		return self::$is_refused;
 	}
 
 	/**

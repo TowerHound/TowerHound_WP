@@ -7,6 +7,7 @@
 
 namespace TowerHound\Admin;
 
+use TowerHound\Activity\Recorder;
 use TowerHound\Connect\AttackReports;
 use TowerHound\Connect\Connection;
 use TowerHound\Connect\CountryUpdates;
@@ -54,6 +55,27 @@ final class Actions {
 	 * Actions after which the panel shows something different.
 	 */
 	const REPORTED = array( 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'fix_file', 'restore_file', 'ignore_vulnerability' );
+
+	/**
+	 * Results that belong in the activity log and are no setting: notice code => {what, before, after}, see Recorder::own_setting().
+	 */
+	const RECORDED = array(
+		'early_on'           => array( 'early', 'off', 'on' ),
+		'early_manual'       => array( 'early', 'off', 'on' ),
+		'early_off'          => array( 'early', 'on', 'off' ),
+		'early_off_manual'   => array( 'early', 'on', 'off' ),
+		'early_off_file'     => array( 'early', 'on', 'off' ),
+		'early_off_left'     => array( 'early', 'on', 'off' ),
+		'uploads_on'         => array( 'uploads', 'off', 'on' ),
+		'uploads_off'        => array( 'uploads', 'on', 'off' ),
+		'uploads_off_server' => array( 'uploads', 'on', 'off' ),
+		'exception_added'    => array( 'exceptions', '', 'added' ),
+		'exception_removed'  => array( 'exceptions', '', 'removed' ),
+		'log_cleared'        => array( 'firewall_log', '', 'cleared' ),
+		'connected'          => array( 'connection', 'off', 'on' ),
+		'disconnected'       => array( 'connection', 'on', 'off' ),
+		'disconnected_here'  => array( 'connection', 'on', 'off' ),
+	);
 
 	/**
 	 * Registers the handlers.
@@ -274,6 +296,9 @@ final class Actions {
 		list( $tab, $notice, $args ) = call_user_func( array( __CLASS__, $action ) );
 		if ( in_array( $action, self::REPORTED, true ) ) {
 			Sync::soon();
+		}
+		if ( isset( self::RECORDED[ $notice ] ) ) {
+			Recorder::own_setting( ...self::RECORDED[ $notice ] );
 		}
 		if ( wp_doing_ajax() ) {
 			self::answer( $tab, $notice, $args );

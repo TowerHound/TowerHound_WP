@@ -7,6 +7,7 @@
 
 namespace TowerHound\Connect;
 
+use TowerHound\Activity\Journal;
 use TowerHound\Admin\Actions;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Login\LoginGuard;
@@ -123,7 +124,11 @@ final class Commands {
 			return;
 		}
 		try {
-			$result = self::carry_out( $command );
+			$result = Journal::for_panel(
+				function () use ( $command ) {
+					return self::carry_out( $command );
+				}
+			);
 		} catch ( \Throwable $e ) {
 			$result = self::refused( 'failed', 'command_failed' );
 		}
