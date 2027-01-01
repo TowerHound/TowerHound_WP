@@ -285,7 +285,10 @@ final class RecoveryScreen {
 	 * Prints new keys for somebody who changes the file by hand.
 	 */
 	private static function by_hand() {
-		echo '<details class="th-source"><summary class="th-link">' . esc_html__( 'Do it yourself', 'towerhound' ) . '</summary><div class="th-stack th-by-hand"><p class="th-muted">' . esc_html__( 'Make a copy of wp-config.php. Then replace the lines with the same names in it with these, or add them above the line that says “stop editing”. They were made for you just now and are not stored. Everybody has to log in again afterwards, you as well.', 'towerhound' ) . '</p><pre class="th-code" tabindex="0" aria-label="' . esc_attr__( 'New security keys', 'towerhound' ) . '">' . esc_html( Keys::lines() ) . '</pre></div></details>';
+		$lines = Keys::lines();
+		echo '<details class="th-source"><summary class="th-link">' . esc_html__( 'Do it yourself', 'towerhound' ) . '</summary><div class="th-stack th-by-hand"><p class="th-muted">' . esc_html__( 'Make a copy of wp-config.php. Then replace the lines with the same names in it with these, or add them above the line that says “stop editing”. They were made for you just now and are not stored. Everybody has to log in again afterwards, you as well.', 'towerhound' ) . '</p><pre class="th-code" tabindex="0" aria-label="' . esc_attr__( 'New security keys', 'towerhound' ) . '"><span>' . esc_html( rtrim( $lines ) ) . '</span></pre><div><button type="button" class="th-btn th-btn-small" data-th-copy="' . esc_attr( $lines ) . '" hidden>';
+		Ui::icon( 'copy', 16 );
+		echo '<span>' . esc_html__( 'Copy', 'towerhound' ) . '</span><span class="screen-reader-text"> ' . esc_html__( 'the new keys', 'towerhound' ) . '</span></button></div></div></details>';
 	}
 
 	/**
@@ -318,7 +321,7 @@ final class RecoveryScreen {
 			echo '<div class="th-list-foot"><p>' . esc_html( sprintf( __( 'There are more. Only the %s with the most rights are listed. Enter the others below.', 'towerhound' ), Format::number( Recovery::MAX_USERS ) ) ) . '</p></div>';
 		}
 		echo '<div class="th-stack th-stack-16 th-list-text"><div class="th-field"><label for="th-names">' . esc_html__( 'Other users', 'towerhound' ) . '</label><textarea class="th-input th-textarea" id="th-names" name="names" rows="3" aria-describedby="th-names-help" spellcheck="false" autocapitalize="off">' . esc_textarea( $wish['names'] ) . '</textarea><p class="th-muted" id="th-names-help">' . esc_html__( 'User names or email addresses, one per line. For example customers whose accounts were misused.', 'towerhound' ) . '</p></div>';
-		echo '<div><label><input type="checkbox" name="two_factor" value="1" aria-describedby="th-two-factor-help"' . checked( $wish['two_factor'], true, false ) . '> ' . esc_html__( 'Also reset the two-factor login of these users', 'towerhound' ) . '</label><p class="th-muted" id="th-two-factor-help">' . esc_html__( 'Recommended if the attacker could read your database, which is usually the case when malicious PHP code ran on the site. They can then make the same codes as the phones of your users, and new security keys do not change that. Until a user has set it up again, the new password alone is enough.', 'towerhound' ) . '</p></div></div></section>';
+		echo '<div><label class="th-check"><input type="checkbox" name="two_factor" value="1" aria-describedby="th-two-factor-help"' . checked( $wish['two_factor'], true, false ) . '><span>' . esc_html__( 'Also reset the two-factor login of these users', 'towerhound' ) . '</span></label><p class="th-muted" id="th-two-factor-help">' . esc_html__( 'Recommended if the attacker could read your database, which is usually the case when malicious PHP code ran on the site. They can then make the same codes as the phones of your users, and new security keys do not change that. Until a user has set it up again, the new password alone is enough.', 'towerhound' ) . '</p></div></div></section>';
 	}
 
 	/**

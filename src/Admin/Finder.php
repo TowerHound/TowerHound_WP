@@ -23,6 +23,7 @@ defined( 'ABSPATH' ) || exit;
 final class Finder {
 
 	const LIMIT = 5; // Results per group.
+	const ICONS = array( 'gear', 'login', 'wall', 'shield', 'file', 'high', 'medium', 'low', 'info', 'ok', 'close' ); // The page has these ready for the results.
 
 	/**
 	 * Searches everything.

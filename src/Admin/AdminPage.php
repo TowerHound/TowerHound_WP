@@ -470,7 +470,7 @@ final class AdminPage {
 			<p class="th-finder-foot"><?php esc_html_e( 'Press / on any TowerHound page to open this.', 'towerhound' ); ?></p>
 			<template id="th-finder-icons">
 				<?php
-				foreach ( array( 'gear', 'login', 'wall', 'file', 'high', 'medium', 'low', 'info', 'ok', 'close' ) as $icon ) {
+				foreach ( Finder::ICONS as $icon ) {
 					Ui::icon( $icon, 20 );
 				}
 				?>

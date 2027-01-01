@@ -4,6 +4,7 @@ namespace TowerHound\Tests;
 
 use PHPUnit\Framework\TestCase;
 use TowerHound\Admin\Finder;
+use TowerHound\Admin\Ui;
 use TowerHound\Scanner\ChangeGroups;
 use TowerHound\Scanner\Origin;
 use TowerHound\Scanner\Progress;
@@ -135,4 +136,12 @@ final class ScanReportTest extends TestCase {
 		$this->assertCount( 1, Finder::pick( array( $entry( 'Login protection', '', 'password' ) ), 'password login' ) );
 		$this->assertCount( 0, Finder::pick( array( $entry( 'Login protection', '', 'password' ) ), 'login zebra' ) );
 	}
+	/** The script copies the icon of a result from the page. One that is not there stops it, and the search finds nothing. */
+	public function test_the_page_has_every_icon_of_the_search() {
+		preg_match_all( "/'icon'\s*=> '([a-z]+)'/", file_get_contents( dirname( __DIR__, 2 ) . '/src/Admin/Finder.php' ), $used );
+		$this->assertGreaterThan( 5, count( $used[1] ) );
+		$this->assertSame( array(), array_diff( $used[1], Finder::ICONS ) );
+		$this->assertSame( array(), array_diff( Finder::ICONS, array_keys( Ui::ICONS ) ) );
+	}
+
 }

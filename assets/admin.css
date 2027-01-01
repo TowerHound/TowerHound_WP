@@ -1103,12 +1103,29 @@
 	max-width: 86ch;
 }
 
-.towerhound-admin .th-by-hand {
-	margin-top: 12px;
+/* These fields stand below each other, where the width they have side by side would become a height. */
+.towerhound-admin .th-recovery .th-stack > .th-field {
+	flex: none;
 }
 
-.towerhound-admin .th-by-hand .th-code {
-	padding: 12px 14px;
+.towerhound-admin .th-recovery .th-card.th-settings:not(.th-card-list) {
+	padding-top: 6px;
+}
+
+.towerhound-admin .th-recovery .th-check {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-bottom: 4px;
+}
+
+.towerhound-admin .th-app .th-recovery .th-check input {
+	flex: none;
+	margin: 2px 0 0;
+}
+
+.towerhound-admin .th-by-hand {
+	margin-top: 12px;
 }
 
 .towerhound-admin .th-app .th-outcome,
@@ -1121,7 +1138,12 @@
 }
 
 .towerhound-admin .th-app .th-rest {
-	padding-left: 20px;
+	padding-left: 18px;
+	list-style: disc;
+}
+
+.towerhound-admin .th-app .th-rest li {
+	margin: 0;
 }
 
 .towerhound-admin .th-app .th-outcome li {
@@ -1392,6 +1414,7 @@
 .towerhound-admin .th-table-recovery th:nth-child(3) { width: 30%; }
 .towerhound-admin .th-table-recovery th:nth-child(4) { width: 24%; }
 .towerhound-admin .th-table-recovery td { overflow-wrap: anywhere; }
+.towerhound-admin .th-app .th-table-recovery input { margin: 0; }
 .towerhound-admin .th-table-quarantine th:nth-child(1) { width: 48%; }
 .towerhound-admin .th-table-quarantine th:nth-child(2) { width: 22%; }
 .towerhound-admin .th-table-quarantine th:nth-child(3) { width: 16%; }
@@ -2746,7 +2769,7 @@
 
 	.towerhound-admin .th-table-recovery td:nth-child(n+3) {
 		flex: 1 1 100%;
-		margin-left: 36px;
+		margin-left: 37px;
 	}
 
 	.towerhound-admin .th-table-traffic td:nth-child(3),
