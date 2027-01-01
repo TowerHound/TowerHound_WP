@@ -1151,6 +1151,7 @@
 }
 
 .towerhound-admin .th-app .th-own .th-own-code {
+	font-family: var(--th-mono);
 	font-size: 20px;
 	letter-spacing: 0.12em;
 }
