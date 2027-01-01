@@ -138,6 +138,7 @@ If files from the uploads folder no longer open, remove the lines between "BEGIN
 5. Firewall: blocked requests of the last 24 hours by hour and attack type, and addresses locked out after failed logins.
 6. Firewall settings: request firewall, login limits, visitor addresses behind a proxy and always allowed addresses.
 7. Quick search: press / on any TowerHound page to find a file, a finding, an IP address or a setting.
+8. Two-factor login: scan the QR code with an authenticator app, and WordPress asks for a code after the password.
 
 == Frequently Asked Questions ==
 
@@ -211,7 +212,7 @@ If your site had TowerHound before it became a network, activate it once more fo
 
 = How does two-factor login work? =
 
-Open your profile, or **TowerHound > Firewall > Two-factor login**, and click **Set up two-factor login**. Scan the QR code with an authenticator app, enter the code that the app shows, and save the ten backup codes. From then on WordPress asks for a code after the password. Each code works once. Logins on other devices end when you set it up.
+Open **TowerHound > Firewall > Two-factor login** and click **Set up for my account**. Users who do not see TowerHound click **Set up two-factor login** in their profile. Scan the QR code with an authenticator app, enter the code that the app shows, and save the ten backup codes. From then on WordPress asks for a code after the password. Each code works once. Logins on other devices end when you set it up.
 
 Under **Required for** you select the roles that need it. Who has such a role and has not set it up yet does so after the next login. Until then a stolen password is still enough to get in and set it up, so remind everybody to log in soon. The page lists who is missing.
 

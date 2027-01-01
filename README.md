@@ -294,8 +294,13 @@ second factor or a role that needs one, it counts only with the mark `towerhound
   minutes after the login, and is deleted after that. The time of the login is `towerhound_login` in the session information. When
   WordPress renews a session because of its cookie, the time stays the same, and a session from before the second step was needed
   has none: there the user logs in again. So a copied cookie is not enough to set up a second factor.
-- `Login\TwoFactorPages` has these pages: `wp-login.php?action=towerhound_two_factor`. They use the frame of the login page and work
-  without JavaScript. After the code the browser gets a new session and the old one is deleted.
+- `Login\TwoFactorPages` has the pages during the login: `wp-login.php?action=towerhound_two_factor`. They have a frame of their own
+  with the styles of the TowerHound page, so nothing that other plugins add to the login form is loaded there. They work without
+  JavaScript and in the small window over the admin area. After the code the browser gets a new session and the old one is deleted.
+- `Login\TwoFactorAccount` sets up and changes the own second factor, and `Login\TwoFactorView` prints the cards. Who manages TowerHound
+  does that under **Firewall > Two-factor login** (`Admin\Screens\TwoFactorScreen::handle()`, before the page is printed). Everybody
+  else, and every login that waits for the set-up, gets the same cards on the login page. These forms are not among the
+  `Admin\Actions`, because those redirect, and the backup codes would have to be stored readably until the next page.
 - **Without a session.** A password that is checked outside of `wp_signon()`, or during an XML-RPC or REST request, is refused with
   the error `towerhound_two_factor`. `LoginGuard` does not count that as a failure, because the password was right. Application
   passwords are accepted on purpose: only a complete login can make one, and a stolen login password does not help to get one.

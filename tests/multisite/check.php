@@ -61,6 +61,11 @@ function lab_open( $user, $address, $post = null, $ip = '198.51.100.1' ) {
 	return array( (int) curl_getinfo( $curl, CURLINFO_RESPONSE_CODE ), $body );
 }
 
+/** Where the last answer sends the browser. */
+function lab_redirect( $user ) {
+	return (string) curl_getinfo( $GLOBALS['browsers'][ $user ], CURLINFO_REDIRECT_URL );
+}
+
 function lab_login( $user, $address, $password = null, $ip = '198.51.100.1' ) {
 	return lab_open( $user, $address . '/wp-login.php', array( 'log' => $user, 'pwd' => null === $password ? $user . '-pass' : $password ), $ip );
 }
@@ -375,7 +380,7 @@ rmdir( WP_CONTENT_DIR . '/blogs.dir' );
 
 $anna   = get_user_by( 'login', 'anna' );
 $own    = '/wp-login.php?action=towerhound_two_factor';
-$field  = 'id="th-code"';
+$field  = 'id="th-two-factor-code"';
 $secret = Totp::new_secret();
 $codes  = TwoFactor::enable( $anna->ID, $secret, 1 );
 
@@ -399,6 +404,20 @@ lab_same( 'and it is used up on all sites', 9, TwoFactor::backup_codes_left( $an
 lab_check( 'the page of the network shows the account', false !== strpos( lab_open( 'root', $page . '&tab=firewall&view=two-factor' )[1], 'anna@network.test' ) );
 lab_action( 'root', 'main', 'two_factor_reset', 'towerhound_two_factor_reset_' . $anna->ID, array( 'id' => $anna->ID, 'password' => 'root-pass' ) );
 lab_same( 'a network administrator resets it', 0, TwoFactor::since( $anna->ID ) );
+
+$own_page = $page . '&tab=firewall&view=two-factor&own=1';
+$form     = lab_open( 'root', $own_page )[1];
+lab_check( 'the page of the network has the set-up', false !== strpos( $form, $field ) && preg_match( '/id="th-own-key">([A-Z2-7 ]+)</', $form, $key ) && preg_match( '/name="task" value="set_up">.*?name="_wpnonce" value="([^"]+)"/s', $form, $nonce ) );
+lab_open( 'root', $url['one'] . '/wp-login.php?action=towerhound_two_factor' );
+lab_same( 'the page of the login leads there from every site', $own_page, lab_redirect( 'root' ) );
+$answer = lab_open( 'root', $own_page, array( 'task' => 'set_up', '_wpnonce' => $nonce[1], 'password' => 'root-pass', 'code' => Totp::code( str_replace( ' ', '', $key[1] ), Totp::step( time() ) ) ) );
+lab_same( 'which shows ten backup codes', 10, preg_match_all( '/<li><code>([A-Z2-7-]{14})</', $answer[1], $codes ) );
+foreach ( array( 'main', 'one' ) as $name ) {
+	lab_same( "and keeps the login on every site, here $name", 200, lab_open( 'root', $url[ $name ] . '/wp-admin/index.php' )[0] );
+}
+lab_open( 'root', $own_page, array( 'task' => 'off', '_wpnonce' => lab_nonce( 'root', 'towerhound_own_two_factor' ), 'code' => $codes[1][0] ) );
+lab_same( 'a backup code switches it off', 0, TwoFactor::since( get_user_by( 'login', 'root' )->ID ) );
+lab_same( 'who administrates a site does not get that page', 403, lab_open( 'phone', $own_page )[0] );
 
 lab_action( 'root', 'main', 'two_factor_roles', 'towerhound_two_factor', array( 'roles' => array( 'administrator' ) ) );
 lab_same( 'not before they have it themselves', array(), Settings::boot()['two_factor'] );

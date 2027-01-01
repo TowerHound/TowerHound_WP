@@ -1,25 +1,126 @@
-/* TowerHound: pages of the two-factor login in wp-login.php. They keep the look of the login page. */
-.th2-form ol.th2-steps { margin: 0 0 0 1.2em; list-style: decimal; }
-.th2-form .th2-steps > li { margin-bottom: 16px; padding-left: 4px; }
-.th2-form p { margin-bottom: 8px; }
-.login .th2-form .input { margin-right: 0; }
-.th2-form h2 { margin-bottom: 8px; }
-.login .th2-form .th2-field .input { margin-top: 4px; font-family: ui-monospace, Consolas, Monaco, monospace; }
-.th2-qr { max-width: 232px; margin: 0 auto 8px; }
-.th2-qr svg { display: block; width: 100%; height: auto; }
-.th2-key { display: block; padding: 8px; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
-.th2-form .submit .button { float: none; width: 100%; text-align: center; }
-.th2-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
-.th2-codes code { display: block; padding: 6px 2px; font-size: 13px; text-align: center; white-space: nowrap; }
-#login .th2-form .th2-tools { margin-bottom: 16px; }
-.th2-choices { display: grid; gap: 8px; }
-.login .th2-choices .button { float: none; width: 100%; }
-.th2-help { margin-top: 16px; padding: 0 24px; }
-.th2-help code { display: block; margin-top: 8px; padding: 8px; overflow-wrap: anywhere; user-select: all; }
-.login form.th2-cancel { margin: 8px 0 0; padding: 0 24px; border: 0; background: none; box-shadow: none; }
-.th2-cancel .button-link { padding: 4px 0; border: 0; background: none; color: #50575e; font-size: 13px; text-decoration: underline; cursor: pointer; }
-.th2-cancel .button-link:hover { color: #135e96; }
-.th2-cancel .button-link:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+/*
+ * TowerHound: frame of the pages of two-factor login in wp-login.php. The cards in it come from admin.css.
+ */
+
+.towerhound-admin.th2-page {
+	min-height: 100vh;
+	margin: 0;
+	background: var(--th-night);
+}
+
+.th2-page .th-app {
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	max-width: 440px;
+	margin: 0 auto;
+	padding: clamp(24px, 9vh, 96px) 16px 48px;
+	background: none;
+}
+
+.th2-page.th2-wide .th-app {
+	max-width: 920px;
+}
+
+.th2-page .th2-brand {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	color: #fff;
+	text-align: center;
+}
+
+.th2-page .th2-site {
+	max-width: 100%;
+	color: #a9b8ce;
+	overflow-wrap: anywhere;
+}
+
+.th2-page .th2-main {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.th2-page .th-card {
+	padding: 28px;
+	border-color: transparent;
+}
+
+.th2-page:not(.th2-wide) .th-own .th-btn-primary {
+	width: 100%;
+}
+
+.th2-page .th2-links {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px 24px;
+}
+
+.th2-page .th-app .th2-link {
+	display: inline-block;
+	margin: 0;
+	padding: 10px 4px;
+	border: 0;
+	background: none;
+	color: #a9b8ce;
+	font: 500 14px/1.5 var(--th-body);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.th2-page .th-app .th2-link:hover {
+	color: #fff;
+}
+
+.th2-page .th-app .th2-link:focus-visible {
+	outline-color: var(--th-signal);
+}
+
+.th2-page .screen-reader-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* In the small window that WordPress opens over the admin area when a login has ended. */
+.th2-page.interim-login {
+	min-height: 0;
+}
+
+.th2-page.interim-login .th-app {
+	gap: 16px;
+	padding: 20px 12px;
+}
+
+@media (max-width: 600px) {
+	.th2-page .th-app {
+		padding-top: 24px;
+	}
+
+	.th2-page .th-card {
+		padding: 20px;
+	}
+}
+
 @media print {
-	#login > :not(.th2-form), .th2-tools, .th2-form .submit { display: none; }
+	.towerhound-admin.th2-page {
+		background: none;
+	}
+
+	.th2-page .th2-brand {
+		color: inherit;
+	}
+
+	.th2-page .th2-brand .th-logo {
+		display: none;
+	}
 }

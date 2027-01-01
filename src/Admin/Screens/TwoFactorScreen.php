@@ -12,15 +12,17 @@ use TowerHound\Admin\Confirm;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Ui;
 use TowerHound\Login\TwoFactor;
+use TowerHound\Login\TwoFactorAccount;
 use TowerHound\Login\TwoFactorPages;
+use TowerHound\Login\TwoFactorView;
 use TowerHound\Support\Network;
 use TowerHound\Support\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The roles that need it, who has it and who does not, and the reset for somebody who cannot log in any more. Users set it up
- * themselves, see TwoFactorPages.
+ * The roles that need it, who has it and who does not, and the reset for somebody who cannot log in any more. Who can open this page
+ * also sets up and changes their own second factor here. Everybody else does that on the login page, see TwoFactorPages.
  */
 final class TwoFactorScreen {
 
@@ -29,6 +31,13 @@ final class TwoFactorScreen {
 
 	/** Backup codes at which a user is told to make new ones. */
 	const FEW_CODES = 2;
+
+	/**
+	 * What to show about the own account, if that was asked for. See TwoFactorAccount::handle().
+	 *
+	 * @var array|null
+	 */
+	private static $own = null;
 
 	/**
 	 * Registers the section in the profiles. They are on every site of a network.
@@ -40,9 +49,58 @@ final class TwoFactorScreen {
 	}
 
 	/**
+	 * Address where the current user sets up or changes their own second factor.
+	 *
+	 * @return string
+	 */
+	public static function own_url() {
+		return self::view_url( array( 'own' => '1' ) );
+	}
+
+	/**
+	 * Address of the view.
+	 *
+	 * @param array $args More query arguments.
+	 * @return string
+	 */
+	private static function view_url( array $args = array() ) {
+		return AdminPage::url( 'firewall', array( 'view' => self::VIEW ) + $args );
+	}
+
+	/**
+	 * Handles the forms for the own account, before WordPress prints anything: a new second factor replaces the cookies. They are
+	 * not among the Actions, because backup codes are shown in the answer and stored nowhere.
+	 */
+	public static function handle() {
+		if ( 'firewall' !== AdminPage::arg( 'tab' ) || self::VIEW !== AdminPage::arg( 'view' ) || '' === AdminPage::arg( 'own' ) || ! TwoFactor::is_active() || ! current_user_can( Network::capability() ) ) {
+			return;
+		}
+		$own = TwoFactorAccount::handle( wp_get_current_user(), false );
+		if ( in_array( $own['page'], array( 'moving', 'kept', 'off' ), true ) ) {
+			wp_safe_redirect( 'off' === $own['page'] ? self::view_url( array( 'th_notice' => 'two_factor_off' ) ) : self::own_url() );
+			exit;
+		}
+		self::$own = $own;
+	}
+
+	/**
 	 * Prints the view.
 	 */
 	public static function render() {
+		if ( self::$own ) {
+			TwoFactorView::own(
+				wp_get_current_user(),
+				self::$own,
+				array(
+					'url'    => self::own_url(),
+					'fields' => array(),
+					'level'  => 2,
+					'next'   => self::view_url(),
+					'back'   => self::view_url(),
+				)
+			);
+			return;
+		}
 		if ( ! TwoFactor::is_active() ) {
 			Ui::note( 'medium', __( 'Two-factor login is suspended for everybody by the TOWERHOUND_DISABLE_TWO_FACTOR constant in wp-config.php. Passwords alone are enough right now. Remove the line as soon as everybody can log in again.', 'towerhound' ) );
 		}
@@ -64,8 +122,7 @@ final class TwoFactorScreen {
 			echo '<p class="th-muted">' . esc_html( self::codes_left( $user->ID ) ) . '</p>';
 		}
 		if ( TwoFactor::is_active() ) {
-			$url = TwoFactorPages::url( array( 'redirect_to' => AdminPage::url( 'firewall', array( 'view' => self::VIEW ) ) ) );
-			echo '<div class="th-actions"><a class="th-btn' . ( $since > 0 ? '' : ' th-btn-primary' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $since > 0 ? __( 'Change', 'towerhound' ) : __( 'Set up for my account', 'towerhound' ) ) . '</a></div>';
+			echo '<div class="th-actions"><a class="th-btn' . ( $since > 0 ? '' : ' th-btn-primary' ) . '" href="' . esc_url( self::own_url() ) . '">' . esc_html( $since > 0 ? __( 'Change', 'towerhound' ) : __( 'Set up for my account', 'towerhound' ) ) . '</a></div>';
 		}
 		echo '</section>';
 	}
@@ -216,6 +273,16 @@ final class TwoFactorScreen {
 	}
 
 	/**
+	 * Address where the current user sets up or changes their own second factor, for pages that everybody sees.
+	 *
+	 * @param string $back Where to go afterwards if that is not the TowerHound page.
+	 * @return string
+	 */
+	private static function way_to_own( $back ) {
+		return current_user_can( Network::capability() ) ? self::own_url() : TwoFactorPages::url( array( 'redirect_to' => $back ) );
+	}
+
+	/**
 	 * Prints the section in a profile. It has only links, because it is inside the form of WordPress.
 	 *
 	 * @param \WP_User $user User whose profile it is.
@@ -238,9 +305,9 @@ final class TwoFactorScreen {
 		if ( ! TwoFactor::is_active() ) {
 			echo '<p class="description">' . esc_html__( 'Two-factor login is suspended on this site at the moment.', 'towerhound' ) . '</p>';
 		} elseif ( $is_own ) {
-			echo '<p><a class="button" href="' . esc_url( TwoFactorPages::url( array( 'redirect_to' => self_admin_url( 'profile.php' ) ) ) ) . '">' . esc_html( $is_on ? __( 'Change two-factor login', 'towerhound' ) : __( 'Set up two-factor login', 'towerhound' ) ) . '</a></p><p class="description">' . esc_html__( 'With it, your password alone is not enough to log in. You also need a code from an app on your phone.', 'towerhound' ) . '</p>';
+			echo '<p><a class="button" href="' . esc_url( self::way_to_own( self_admin_url( 'profile.php' ) ) ) . '">' . esc_html( $is_on ? __( 'Change two-factor login', 'towerhound' ) : __( 'Set up two-factor login', 'towerhound' ) ) . '</a></p><p class="description">' . esc_html__( 'With it, your password alone is not enough to log in. You also need a code from an app on your phone.', 'towerhound' ) . '</p>';
 		} elseif ( $is_on ) {
-			echo '<p><a href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => self::VIEW ) ) . '#th-two-factor-users' ) . '">' . esc_html__( 'Reset it in TowerHound', 'towerhound' ) . '</a></p>';
+			echo '<p><a href="' . esc_url( self::view_url() . '#th-two-factor-users' ) . '">' . esc_html__( 'Reset it in TowerHound', 'towerhound' ) . '</a></p>';
 		}
 		echo '</td></tr></table>';
 	}
@@ -254,6 +321,6 @@ final class TwoFactorScreen {
 		if ( ! $screen || 'dashboard' !== $screen->id || ! TwoFactor::is_active() || 0 === TwoFactor::since( $id ) || TwoFactor::backup_codes_left( $id ) > self::FEW_CODES ) {
 			return;
 		}
-		echo '<div class="notice notice-warning"><p>' . esc_html( __( 'Two-factor login:', 'towerhound' ) . ' ' . self::codes_left( $id ) . '. ' . __( 'Without one you are locked out if you lose your phone.', 'towerhound' ) ) . ' <a href="' . esc_url( TwoFactorPages::url( array( 'redirect_to' => admin_url() ) ) ) . '">' . esc_html__( 'Make new backup codes', 'towerhound' ) . '</a></p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html( __( 'Two-factor login:', 'towerhound' ) . ' ' . self::codes_left( $id ) . '. ' . __( 'Without one you are locked out if you lose your phone.', 'towerhound' ) ) . ' <a href="' . esc_url( self::way_to_own( admin_url() ) ) . '">' . esc_html__( 'Make new backup codes', 'towerhound' ) . '</a></p></div>';
 	}
 }

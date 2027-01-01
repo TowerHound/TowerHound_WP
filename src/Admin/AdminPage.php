@@ -111,6 +111,7 @@ final class AdminPage {
 			self::menu_icon_url(),
 			80
 		);
+		add_action( 'load-' . self::$hook, array( Screens\TwoFactorScreen::class, 'handle' ) ); // Before anything is printed.
 		foreach ( self::tabs() as $key => $tab ) {
 			if ( 'dashboard' === $key ) {
 				add_submenu_page( self::SLUG, __( 'TowerHound', 'towerhound' ), $tab[0], Network::capability(), self::SLUG, array( __CLASS__, 'render' ) );

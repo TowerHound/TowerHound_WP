@@ -1,8 +1,8 @@
 /*
  * TowerHound admin screens.
  *
- * Loaded on the TowerHound page only. Every rule starts with .towerhound-admin, a body class that is set on that
- * page only, so nothing here can reach the rest of the WordPress admin.
+ * Loaded on the TowerHound page and on the pages of two-factor login only. Every rule starts with .towerhound-admin, a
+ * body class that is set on those pages only, so nothing here can reach the rest of the WordPress admin.
  */
 
 @font-face{font-family:'Space Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -1107,6 +1107,149 @@
 .towerhound-admin .th-reset form {
 	margin-top: 12px;
 	text-align: left;
+}
+
+/* The own account. These cards are also on the login page, see two-factor.css. */
+.towerhound-admin .th-own {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	max-width: 960px;
+}
+
+.towerhound-admin .th-own-head {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.towerhound-admin .th-app .th-own p {
+	max-width: 76ch;
+	text-wrap: pretty;
+}
+
+.towerhound-admin .th-own-columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+	align-items: start;
+	gap: 32px 48px;
+}
+
+.towerhound-admin .th-own-columns > *,
+.towerhound-admin .th-own .th-field {
+	min-width: 0;
+}
+
+.towerhound-admin .th-app .th-own .th-field {
+	flex: none;
+	max-width: 420px;
+}
+
+.towerhound-admin .th-app .th-own .th-input-text {
+	height: 48px;
+	font-size: 16px;
+}
+
+.towerhound-admin .th-app .th-own .th-own-code {
+	font-size: 20px;
+	letter-spacing: 0.12em;
+}
+
+.towerhound-admin .th-app .th-own .th-own-code[aria-invalid] {
+	border-color: var(--th-high);
+}
+
+.towerhound-admin .th-app .th-own .th-btn {
+	height: 44px;
+	padding: 0 18px;
+}
+
+.towerhound-admin .th-app .th-own .th-btn-plain {
+	color: var(--th-slate);
+}
+
+.towerhound-admin .th-own > div > .th-btn-plain {
+	margin-left: -18px;
+}
+
+.towerhound-admin .th-app .th-own .th-flash {
+	align-items: flex-start;
+}
+
+/* White around the code belongs to it, whatever is behind the card. */
+.towerhound-admin .th-own-qr {
+	max-width: 248px;
+	padding: 8px;
+	border: 1px solid var(--th-line);
+	border-radius: 14px;
+	background: #fff;
+}
+
+.towerhound-admin .th-own-qr svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.towerhound-admin .th-own-help {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.towerhound-admin .th-app .th-own code {
+	margin: 0;
+	border-radius: 8px;
+	background: var(--th-line-soft);
+	color: var(--th-night);
+	font-family: var(--th-mono);
+	font-variant-ligatures: none;
+}
+
+.towerhound-admin .th-app .th-own .th-own-key {
+	display: block;
+	max-width: 420px;
+	padding: 10px 12px;
+	font-size: 14px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+	user-select: all;
+}
+
+.towerhound-admin .th-own-codes {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.towerhound-admin .th-app .th-own-codes code {
+	display: block;
+	padding: 10px 4px;
+	font-size: clamp(12px, 3.6vw, 15px);
+	font-weight: 500;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.towerhound-admin .th-own-tools[hidden] {
+	display: none;
+}
+
+.towerhound-admin .th-own-choices {
+	border: 1px solid var(--th-line);
+	border-radius: 14px;
+}
+
+.towerhound-admin .th-own-choices li {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 16px;
+}
+
+.towerhound-admin .th-own-choices li + li {
+	border-top: 1px solid var(--th-line);
 }
 
 /* ---- Tables ---- */
@@ -2577,6 +2720,27 @@
 
 	.towerhound-admin .th-types li {
 		grid-template-columns: 130px minmax(0, 1fr) minmax(20px, auto);
+	}
+}
+
+@media (min-width: 1000px) {
+	.towerhound-admin .th-own-codes {
+		grid-template-columns: repeat(5, 1fr);
+	}
+}
+
+/* Backup codes on paper: the card and nothing else. */
+@media print {
+	.towerhound-admin:has(.th-own-codes) :is(#adminmenumain, #wpadminbar, #wpfooter, .notice, .th-header, .th-page-head, .th-subnav, .th-note, .th-own .th-flash, .th-own .th-actions) {
+		display: none;
+	}
+
+	.towerhound-admin:has(.th-own-codes) #wpcontent {
+		margin: 0;
+	}
+
+	.towerhound-admin .th-app .th-own-codes code {
+		border: 1px solid var(--th-line);
 	}
 }
 

@@ -158,6 +158,7 @@ final class Actions {
 		return array(
 			'two_factor_saved'   => array( 'ok', __( 'Saved. Who needs two-factor login now and does not have it sets it up after the next login.', 'towerhound' ) ),
 			'two_factor_own'     => array( 'error', __( 'Nothing was changed. Set up two-factor login for your own account first. Otherwise you would be logged out right now.', 'towerhound' ) ),
+			'two_factor_off'     => array( 'ok', __( 'Two-factor login is off for your account. Your password alone is enough now.', 'towerhound' ) ),
 			'two_factor_reset'   => array( 'ok', __( 'Two-factor login was reset for this account. It can be set up again after the next login or in the profile.', 'towerhound' ) ),
 			'two_factor_missing' => array( 'error', __( 'This account does not have two-factor login.', 'towerhound' ) ),
 		);

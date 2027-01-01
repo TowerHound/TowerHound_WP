@@ -28,14 +28,25 @@ class TowerHound_Store_Database extends TowerHound_Counting_Database {
 		}
 		return parent::query( $sql );
 	}
+	public function get_var( $sql ) {
+		if ( preg_match( "/^SELECT value FROM \S+store WHERE name = '([^']+)'/", $sql, $m ) ) {
+			return isset( $this->store[ $m[1] ] ) ? (string) $this->store[ $m[1] ] : null;
+		}
+		return parent::get_var( $sql );
+	}
 	public function delete( $table, $where ) {
 		unset( $this->store[ $where['name'] ] );
+	}
+	public function replace( $table, $row ) {
+		$this->store[ $row['name'] ] = $row['value'];
+		return 1;
 	}
 }
 
 class WP_User {
 	public $ID;
 	public $roles;
+	public $user_login = 'somebody';
 	public function __construct( $id, array $roles ) {
 		$this->ID    = $id;
 		$this->roles = $roles;
@@ -60,6 +71,8 @@ class WP_Session_Tokens {
 		unset( self::$sessions[ $this->id ] );
 	}
 }
+
+define( 'LOGGED_IN_COOKIE', 'logged_in' );
 
 $GLOBALS['th_users'] = array(); // ID => WP_User.
 $GLOBALS['th_meta']  = array(); // ID => key => values.
@@ -93,13 +106,30 @@ function delete_user_meta( $id, $key, $value = '' ) {
 function wp_cache_delete( $key, $group = '' ) {}
 function wp_set_auth_cookie( $id, $remember = false ) {
 	$GLOBALS['th_cookie'] = array( $id, $remember );
+	foreach ( isset( $GLOBALS['th_hooks']['set_logged_in_cookie'] ) ? $GLOBALS['th_hooks']['set_logged_in_cookie'] : array() as $hook ) {
+		$hook( 'cookie of the new session' );
+	}
 	WP_Session_Tokens::$sessions[ $id ]['new'] = TowerHound\Login\TwoFactorGate::mark_session( array( 'login' => time() ), $id );
 }
 function wp_set_current_user( $id ) {}
-function wp_get_current_user() {}
+function wp_get_current_user() {
+	return $GLOBALS['th_users'][1];
+}
+function get_current_user_id() {
+	return 1;
+}
 function wp_strip_all_tags( $text ) {
 	return strip_tags( $text );
 }
 function wp_get_session_token() {
-	return 'current';
+	return isset( $GLOBALS['th_token'] ) ? $GLOBALS['th_token'] : 'current';
+}
+function wp_verify_nonce( $nonce, $action ) {
+	return 'nonce-' . $action === $nonce;
+}
+function wp_check_password( $password, $hash, $id ) {
+	return false;
+}
+function do_action( $hook ) {
+	$GLOBALS['th_done'][] = func_get_args();
 }
