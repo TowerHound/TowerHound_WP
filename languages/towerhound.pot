@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T12:15:13+00:00\n"
+"POT-Creation-Date: 2027-01-01T15:40:21+00:00\n"
 "Project-Id-Version: TowerHound 0.21.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -20,8 +20,8 @@ msgstr ""
 #: towerhound.php:9
 #: src/Admin/AdminPage.php:93
 #: src/Admin/AdminPage.php:106
-#: src/Admin/AdminPage.php:116
-#: src/Admin/AdminPage.php:417
+#: src/Admin/AdminPage.php:117
+#: src/Admin/AdminPage.php:418
 msgid "TowerHound"
 msgstr ""
 
@@ -271,302 +271,306 @@ msgid "Nothing was changed. Set up two-factor login for your own account first. 
 msgstr ""
 
 #: src/Admin/Actions.php:161
-msgid "Two-factor login was reset for this account. It can be set up again after the next login or in the profile."
+msgid "Two-factor login is off for your account. Your password alone is enough now."
 msgstr ""
 
 #: src/Admin/Actions.php:162
+msgid "Two-factor login was reset for this account. It can be set up again after the next login or in the profile."
+msgstr ""
+
+#: src/Admin/Actions.php:163
 msgid "This account does not have two-factor login."
 msgstr ""
 
-#: src/Admin/Actions.php:173
+#: src/Admin/Actions.php:174
 msgid "Switched on. A test showed that the server no longer runs PHP files in the uploads folder."
 msgstr ""
 
-#: src/Admin/Actions.php:174
+#: src/Admin/Actions.php:175
 msgid "Nothing was changed. A test showed that your server does not run PHP files in the uploads folder anyway."
 msgstr ""
 
-#: src/Admin/Actions.php:175
+#: src/Admin/Actions.php:176
 msgid "Switched off. The rules are gone from the uploads folder."
 msgstr ""
 
-#: src/Admin/Actions.php:176
+#: src/Admin/Actions.php:177
 msgid "Switched off. The rules are gone from the uploads folder, but a test showed that your server refuses PHP files there even without them."
 msgstr ""
 
-#: src/Admin/Actions.php:177
+#: src/Admin/Actions.php:178
 msgid "Nothing was changed, because the web server is not allowed to change the .htaccess file in the uploads folder. Remove the lines between “BEGIN TowerHound” and “END TowerHound” there yourself."
 msgstr ""
 
-#: src/Admin/Actions.php:178
+#: src/Admin/Actions.php:179
 msgid "Checked. The server does not run PHP files in the uploads folder."
 msgstr ""
 
-#: src/Admin/Actions.php:179
+#: src/Admin/Actions.php:180
 msgid "Checked. The server runs PHP files in the uploads folder."
 msgstr ""
 
-#: src/Admin/Actions.php:180
+#: src/Admin/Actions.php:181
 msgid "TowerHound could not find out whether the server runs PHP files in the uploads folder, so nothing was changed. For the test it puts a few small files there and opens them. Either the folder is not writable, or your site cannot open its own addresses."
 msgstr ""
 
-#: src/Admin/Actions.php:181
+#: src/Admin/Actions.php:182
 msgid "Checked. With the rules of TowerHound the server no longer sent files from the uploads folder, so TowerHound removed the rules. Your host may have changed what is allowed in .htaccess."
 msgstr ""
 
-#: src/Admin/Actions.php:182
+#: src/Admin/Actions.php:183
 msgid "Nothing was changed. TowerHound tried the rules, but the server ignores them and still runs PHP files. Your host may have turned off .htaccess files, or Nginx in front of the server runs the PHP files. Ask your host to refuse PHP files in the uploads folder."
 msgstr ""
 
-#: src/Admin/Actions.php:183
+#: src/Admin/Actions.php:184
 msgid "Nothing was changed. With the rules the server no longer sent files from the uploads folder as it should, so TowerHound removed them at once. Your host may not allow them in .htaccess."
 msgstr ""
 
-#: src/Admin/Actions.php:184
+#: src/Admin/Actions.php:185
 msgid "TowerHound cannot switch this on, because your server does not read .htaccess files."
 msgstr ""
 
-#: src/Admin/Actions.php:185
+#: src/Admin/Actions.php:186
 msgid "TowerHound cannot switch this on, because WordPress, plugins or themes are inside the uploads folder of this site and would stop working."
 msgstr ""
 
-#: src/Admin/Actions.php:186
+#: src/Admin/Actions.php:187
 msgid "TowerHound cannot switch this on, because the web server is not allowed to write the .htaccess file in the uploads folder, or the folder is a link."
 msgstr ""
 
-#: src/Admin/Actions.php:197
+#: src/Admin/Actions.php:198
 msgid "File moved to quarantine. You can put it back under Quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:198
+#: src/Admin/Actions.php:199
 msgid "File replaced with the original from WordPress.org. The earlier version is kept under Quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:199
+#: src/Admin/Actions.php:200
 msgid "File put back as it was."
 msgstr ""
 
-#: src/Admin/Actions.php:200
+#: src/Admin/Actions.php:201
 msgid "File put back as it was. TowerHound could not check whether your site still works, so open it now."
 msgstr ""
 
-#: src/Admin/Actions.php:201
+#: src/Admin/Actions.php:202
 msgid "Your site stopped working after this change, so TowerHound took it back at once. Everything is as it was before."
 msgstr ""
 
-#: src/Admin/Actions.php:202
+#: src/Admin/Actions.php:203
 msgid "Your site stopped working after this change, and the file could not be put back. Try to put it back under Quarantine, or upload a clean copy over SFTP."
 msgstr ""
 
-#: src/Admin/Actions.php:203
+#: src/Admin/Actions.php:204
 msgid "Nothing was changed. TowerHound opens your site after such a change to make sure that it still works, but your site could not open its own pages. Ask your host to allow requests from the site to itself."
 msgstr ""
 
-#: src/Admin/Actions.php:204
+#: src/Admin/Actions.php:205
 msgid "Nothing was changed, because TowerHound is still busy with another file change. Try again in a few minutes."
 msgstr ""
 
-#: src/Admin/Actions.php:205
+#: src/Admin/Actions.php:206
 msgid "Nothing was changed. This server keeps old versions of PHP files in memory (OPcache) and does not let TowerHound clear them, so the change would have no effect and could not be checked. Ask your host to allow opcache_invalidate() for your site."
 msgstr ""
 
-#: src/Admin/Actions.php:206
+#: src/Admin/Actions.php:207
 msgid "Nothing was changed, because no copy of the file could be saved. Check that the uploads folder is writable and that there is enough disk space."
 msgstr ""
 
-#: src/Admin/Actions.php:207
+#: src/Admin/Actions.php:208
 msgid "Nothing was changed. TowerHound found no original of this file on WordPress.org."
 msgstr ""
 
-#: src/Admin/Actions.php:208
+#: src/Admin/Actions.php:209
 msgid "Nothing was changed. The original could not be downloaded from WordPress.org, or the download did not match the official checksum. Try again later."
 msgstr ""
 
-#: src/Admin/Actions.php:209
+#: src/Admin/Actions.php:210
 msgid "Nothing was changed, because the file was changed or locked by something else at the same moment. Check it again."
 msgstr ""
 
-#: src/Admin/Actions.php:210
+#: src/Admin/Actions.php:211
 msgid "File changes are turned off on this site (DISALLOW_FILE_MODS in wp-config.php), and TowerHound respects that."
 msgstr ""
 
-#: src/Admin/Actions.php:211
+#: src/Admin/Actions.php:212
 msgid "wp-config.php holds the database access of your site. Without it your site is down, and WordPress offers every visitor to set it up anew. TowerHound therefore never moves this file. Open it over SFTP and remove only the lines that do not belong there."
 msgstr ""
 
-#: src/Admin/Actions.php:212
+#: src/Admin/Actions.php:213
 msgid "This file belongs to TowerHound itself. To repair it, delete the plugin and install it again."
 msgstr ""
 
-#: src/Admin/Actions.php:213
+#: src/Admin/Actions.php:214
 msgid "PHP may still run this file before every PHP file of the site, and no page would open without it. To get a clean copy, open Firewall settings and switch on the check of PHP files that do not load WordPress. If it is on, switch it off first."
 msgstr ""
 
-#: src/Admin/Actions.php:214
+#: src/Admin/Actions.php:215
 msgid "TowerHound does not change this file, because its path does not lead to a regular file of your site."
 msgstr ""
 
-#: src/Admin/Actions.php:215
+#: src/Admin/Actions.php:216
 msgid "TowerHound does not change this file, because it is a symbolic link or inside a linked folder. The real file may belong to something else."
 msgstr ""
 
-#: src/Admin/Actions.php:216
+#: src/Admin/Actions.php:217
 #: src/Admin/Screens/FindingsScreen.php:303
 msgid "The file is not there any more. Check it again to close this finding."
 msgstr ""
 
-#: src/Admin/Actions.php:217
+#: src/Admin/Actions.php:218
 msgid "The web server is not allowed to read this file, so no copy of it can be saved."
 msgstr ""
 
-#: src/Admin/Actions.php:218
+#: src/Admin/Actions.php:219
 msgid "Nothing was changed, because the web server is not allowed to change files in this folder. Correct the permissions of the folder or ask your host."
 msgstr ""
 
-#: src/Admin/Actions.php:219
+#: src/Admin/Actions.php:220
 msgid "This file is no longer in quarantine."
 msgstr ""
 
-#: src/Admin/Actions.php:220
+#: src/Admin/Actions.php:221
 msgid "The folder of this file does not exist any more, so the file cannot be put back."
 msgstr ""
 
-#: src/Admin/Actions.php:221
+#: src/Admin/Actions.php:222
 msgid "Nothing was changed. There is a different file in this place now, for example from an update, and it would be overwritten."
 msgstr ""
 
-#: src/Admin/Actions.php:222
+#: src/Admin/Actions.php:223
 msgid "Nothing was changed. The saved copy is missing or damaged, or the folder of the file is not writable."
 msgstr ""
 
-#: src/Admin/Actions.php:223
+#: src/Admin/Actions.php:224
 msgid "This did not work, because something else deleted or changed the new file at once, for example a virus scanner of your host."
 msgstr ""
 
-#: src/Admin/Actions.php:224
+#: src/Admin/Actions.php:225
 msgid "Nothing was changed. The password is not correct."
 msgstr ""
 
-#: src/Admin/Actions.php:225
+#: src/Admin/Actions.php:226
 msgid "Nothing was changed. There were too many wrong passwords. Try again in 15 minutes."
 msgstr ""
 
-#: src/Admin/Actions.php:236
+#: src/Admin/Actions.php:237
 msgid "Thank you. This site reports blocked attacks from now on. You can switch it off under Settings."
 msgstr ""
 
-#: src/Admin/Actions.php:237
+#: src/Admin/Actions.php:238
 msgid "This site does not report blocked attacks."
 msgstr ""
 
-#: src/Admin/Actions.php:238
+#: src/Admin/Actions.php:239
 msgid "The email is on its way. Open the link in it to confirm."
 msgstr ""
 
-#: src/Admin/Actions.php:239
-#: src/Admin/AdminPage.php:279
+#: src/Admin/Actions.php:240
+#: src/Admin/AdminPage.php:280
 msgid "This site is connected. Scans can run now."
 msgstr ""
 
-#: src/Admin/Actions.php:240
+#: src/Admin/Actions.php:241
 msgid "This site uses the other key now."
 msgstr ""
 
-#: src/Admin/Actions.php:241
+#: src/Admin/Actions.php:242
 msgid "This site is no longer connected. The firewall and login protection go on."
 msgstr ""
 
-#: src/Admin/Actions.php:242
+#: src/Admin/Actions.php:243
 msgid "This site is no longer connected, but TowerHound could not be reached. If it still shows up in your panel, remove it there."
 msgstr ""
 
-#: src/Admin/Actions.php:243
+#: src/Admin/Actions.php:244
 msgid "Registration cancelled. The link in the email no longer works."
 msgstr ""
 
-#: src/Admin/Actions.php:244
+#: src/Admin/Actions.php:245
 msgid "Not confirmed yet. Open the link in the email and press the button on the page that opens. If there is no email, look in the spam folder or send it again."
 msgstr ""
 
-#: src/Admin/Actions.php:245
+#: src/Admin/Actions.php:246
 msgid "This site is not connected any more. Reload the page to connect it again."
 msgstr ""
 
-#: src/Admin/Actions.php:246
+#: src/Admin/Actions.php:247
 msgid "Nothing was sent. Please accept the terms of service first."
 msgstr ""
 
-#: src/Admin/Actions.php:247
+#: src/Admin/Actions.php:248
 msgid "Enter an email address such as name@example.com."
 msgstr ""
 
-#: src/Admin/Actions.php:248
+#: src/Admin/Actions.php:249
 msgid "This is not a TowerHound key. It starts with th_lic_ and has 32 letters and digits after that."
 msgstr ""
 
-#: src/Admin/Actions.php:249
+#: src/Admin/Actions.php:250
 msgid "TowerHound does not know this key. It may have been replaced by a new one. You find your keys in the TowerHound panel."
 msgstr ""
 
-#: src/Admin/Actions.php:250
+#: src/Admin/Actions.php:251
 msgid "This key does not work yet. Open the link in the email that it came with first."
 msgstr ""
 
-#: src/Admin/Actions.php:251
+#: src/Admin/Actions.php:252
 msgid "The TowerHound account of this key is closed or cannot be changed at the moment."
 msgstr ""
 
-#: src/Admin/Actions.php:252
+#: src/Admin/Actions.php:253
 msgid "The plan of this key already covers as many sites as it can. Remove a site from it or choose a larger plan in the TowerHound panel."
 msgstr ""
 
-#: src/Admin/Actions.php:253
+#: src/Admin/Actions.php:254
 msgid "The key was not changed, because it belongs to another TowerHound account. To move this site there, disconnect it and connect it with that key."
 msgstr ""
 
-#: src/Admin/Actions.php:254
+#: src/Admin/Actions.php:255
 msgid "The key was not changed, because this site is not at the address it is registered with. If the site moved, confirm the new address in the TowerHound panel. If it is a copy, separate it on the TowerHound dashboard and connect it as a site of its own."
 msgstr ""
 
-#: src/Admin/Actions.php:255
+#: src/Admin/Actions.php:256
 msgid "TowerHound cannot use the address of this site. Check the site address under Settings, General."
 msgstr ""
 
-#: src/Admin/Actions.php:256
+#: src/Admin/Actions.php:257
 msgid "There were too many attempts. Try again in an hour."
 msgstr ""
 
-#: src/Admin/Actions.php:257
+#: src/Admin/Actions.php:258
 msgid "The site is already being connected. Wait a moment and reload the page."
 msgstr ""
 
-#: src/Admin/Actions.php:258
+#: src/Admin/Actions.php:259
 msgid "TowerHound did not accept the request because the clock of your server is wrong. Ask your host to correct it."
 msgstr ""
 
-#: src/Admin/Actions.php:259
+#: src/Admin/Actions.php:260
 msgid "TowerHound could not be reached. Try again in a few minutes. If this goes on, ask your host whether the server may send requests to api.towerhound.com."
 msgstr ""
 
-#: src/Admin/Actions.php:260
+#: src/Admin/Actions.php:261
 msgid "The site could not be connected. Try again later."
 msgstr ""
 
-#: src/Admin/Actions.php:261
+#: src/Admin/Actions.php:262
 msgid "This site cannot be connected, because its server cannot sign requests. Update WordPress to 5.2 or newer, or ask your host to turn on the sodium extension of PHP."
 msgstr ""
 
-#: src/Admin/Actions.php:880
-#: src/Admin/Actions.php:904
+#: src/Admin/Actions.php:881
+#: src/Admin/Actions.php:905
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:886
+#: src/Admin/Actions.php:887
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 
 #: src/Admin/AdminPage.php:80
-#: src/Admin/AdminPage.php:231
+#: src/Admin/AdminPage.php:232
 msgid "Dashboard"
 msgstr ""
 
@@ -608,113 +612,113 @@ msgid_plural "%s urgent findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/AdminPage.php:260
-#: src/Login/TwoFactorPages.php:322
+#: src/Admin/AdminPage.php:261
+#: src/Login/TwoFactorView.php:140
 msgid "Copied"
 msgstr ""
 
-#: src/Admin/AdminPage.php:261
+#: src/Admin/AdminPage.php:262
 msgid "Nothing found. Try part of a file name, an IP address or the name of a setting."
 msgstr ""
 
-#: src/Admin/AdminPage.php:262
+#: src/Admin/AdminPage.php:263
 msgid "The search did not work. Reload the page and try again."
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:264
+#: src/Admin/AdminPage.php:265
 #, php-format
 msgid "Scanning, %s%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:265
+#: src/Admin/AdminPage.php:266
 msgid "not sent by your connection"
 msgstr ""
 
-#: src/Admin/AdminPage.php:266
+#: src/Admin/AdminPage.php:267
 #: src/Admin/Screens/TrafficScreen.php:33
 msgid "Recording"
 msgstr ""
 
-#: src/Admin/AdminPage.php:267
+#: src/Admin/AdminPage.php:268
 msgid "Paused"
 msgstr ""
 
-#: src/Admin/AdminPage.php:268
+#: src/Admin/AdminPage.php:269
 msgid "Interrupted. Trying again."
 msgstr ""
 
-#: src/Admin/AdminPage.php:269
+#: src/Admin/AdminPage.php:270
 #: src/Admin/Screens/TrafficScreen.php:34
 msgid "Pause"
 msgstr ""
 
-#: src/Admin/AdminPage.php:270
+#: src/Admin/AdminPage.php:271
 msgid "Resume"
 msgstr ""
 
 #. translators: %s: number of requests.
-#: src/Admin/AdminPage.php:272
+#: src/Admin/AdminPage.php:273
 #, php-format
 msgid "Show new requests (%s)"
 msgstr ""
 
-#: src/Admin/AdminPage.php:273
+#: src/Admin/AdminPage.php:274
 msgid "Enter"
 msgstr ""
 
-#: src/Admin/AdminPage.php:274
-#: src/Admin/AdminPage.php:458
+#: src/Admin/AdminPage.php:275
+#: src/Admin/AdminPage.php:459
 msgid "Close"
 msgstr ""
 
-#: src/Admin/AdminPage.php:275
+#: src/Admin/AdminPage.php:276
 msgid "Your site could not be reached. Check your connection and try again."
 msgstr ""
 
-#: src/Admin/AdminPage.php:276
+#: src/Admin/AdminPage.php:277
 msgid "WordPress did not accept this. You may be logged out. Reload the page and try again."
 msgstr ""
 
 #. translators: %s: HTTP status code, e.g. 500.
-#: src/Admin/AdminPage.php:278
+#: src/Admin/AdminPage.php:279
 #, php-format
 msgid "The server did not answer as expected (status %s), so this may not have been done. Reload the page to see the current state."
 msgstr ""
 
-#: src/Admin/AdminPage.php:280
+#: src/Admin/AdminPage.php:281
 msgid "This was done, but the page could not be updated. Reload it to see the current state."
 msgstr ""
 
-#: src/Admin/AdminPage.php:320
+#: src/Admin/AdminPage.php:321
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: src/Admin/AdminPage.php:389
+#: src/Admin/AdminPage.php:390
 msgid "TowerHound dashboard"
 msgstr ""
 
-#: src/Admin/AdminPage.php:395
-#: src/Admin/AdminPage.php:457
+#: src/Admin/AdminPage.php:396
+#: src/Admin/AdminPage.php:458
 msgid "Find a file, finding, IP or setting"
 msgstr ""
 
-#: src/Admin/AdminPage.php:399
+#: src/Admin/AdminPage.php:400
 msgid "Last scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:399
+#: src/Admin/AdminPage.php:400
 #: src/Admin/Screens/ConnectScreen.php:269
 msgid "Never"
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:404
+#: src/Admin/AdminPage.php:405
 #, php-format
 msgid "Scanning, %s%%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:408
+#: src/Admin/AdminPage.php:409
 #: src/Admin/Screens/ConnectScreen.php:80
 #: src/Admin/Screens/ConnectScreen.php:111
 #: src/Admin/Screens/ConnectScreen.php:316
@@ -723,23 +727,23 @@ msgstr ""
 msgid "Connect this site"
 msgstr ""
 
-#: src/Admin/AdminPage.php:413
+#: src/Admin/AdminPage.php:414
 msgid "Run scan now"
 msgstr ""
 
-#: src/Admin/AdminPage.php:454
+#: src/Admin/AdminPage.php:455
 msgid "Find anything in TowerHound"
 msgstr ""
 
-#: src/Admin/AdminPage.php:460
+#: src/Admin/AdminPage.php:461
 msgid "Results"
 msgstr ""
 
-#: src/Admin/AdminPage.php:462
+#: src/Admin/AdminPage.php:463
 msgid "Press / on any TowerHound page to open this."
 msgstr ""
 
-#: src/Admin/AdminPage.php:475
+#: src/Admin/AdminPage.php:476
 #: src/Admin/Screens/ConnectScreen.php:106
 #: src/Admin/Screens/FixPanel.php:70
 #: src/Admin/Screens/QuarantineScreen.php:94
@@ -1016,7 +1020,6 @@ msgid "You are not asked again for the next %s minutes."
 msgstr ""
 
 #: src/Admin/Confirm.php:86
-#: src/Login/TwoFactorPages.php:283
 msgid "Your WordPress password"
 msgstr ""
 
@@ -1296,8 +1299,10 @@ msgstr ""
 #: src/Admin/Finder.php:179
 #: src/Admin/Screens/DashboardScreen.php:308
 #: src/Admin/Screens/FirewallScreen.php:51
-#: src/Admin/Screens/TwoFactorScreen.php:229
-#: src/Login/TwoFactorPages.php:135
+#: src/Admin/Screens/TwoFactorScreen.php:296
+#: src/Login/TwoFactorPages.php:125
+#: src/Login/TwoFactorPages.php:150
+#: src/Login/TwoFactorPages.php:178
 msgid "Two-factor login"
 msgstr ""
 
@@ -1841,7 +1846,7 @@ msgstr ""
 #: src/Admin/Screens/FirewallScreen.php:380
 #: src/Admin/Screens/QuarantineScreen.php:47
 #: src/Admin/Screens/TrafficScreen.php:39
-#: src/Admin/Screens/TwoFactorScreen.php:123
+#: src/Admin/Screens/TwoFactorScreen.php:180
 msgid "Action"
 msgstr ""
 
@@ -1858,7 +1863,7 @@ msgstr ""
 #. translators: 1: number of rows shown, 2: number of all rows.
 #: src/Admin/Screens/BlocksScreen.php:120
 #: src/Admin/Screens/FirewallScreen.php:305
-#: src/Admin/Screens/TwoFactorScreen.php:141
+#: src/Admin/Screens/TwoFactorScreen.php:198
 #, php-format
 msgid "Showing %1$s of %2$s."
 msgstr ""
@@ -1873,7 +1878,7 @@ msgstr ""
 #: src/Admin/Screens/FindingsScreen.php:103
 #: src/Admin/Screens/FirewallScreen.php:321
 #: src/Admin/Screens/QuarantineScreen.php:74
-#: src/Admin/Screens/TwoFactorScreen.php:147
+#: src/Admin/Screens/TwoFactorScreen.php:204
 msgid "Show more"
 msgstr ""
 
@@ -2017,7 +2022,7 @@ msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:199
 #: src/Admin/Screens/FirewallScreen.php:74
-#: src/Admin/Screens/TwoFactorScreen.php:68
+#: src/Admin/Screens/TwoFactorScreen.php:125
 msgid "Change"
 msgstr ""
 
@@ -2509,9 +2514,9 @@ msgstr ""
 #: src/Admin/Screens/CountryScreen.php:31
 #: src/Admin/Screens/DashboardScreen.php:321
 #: src/Admin/Screens/EarlyScreen.php:32
-#: src/Admin/Screens/TwoFactorScreen.php:61
-#: src/Admin/Screens/TwoFactorScreen.php:233
-#: src/Admin/Screens/TwoFactorScreen.php:235
+#: src/Admin/Screens/TwoFactorScreen.php:119
+#: src/Admin/Screens/TwoFactorScreen.php:300
+#: src/Admin/Screens/TwoFactorScreen.php:302
 #: src/Admin/Ui.php:201
 msgid "Off"
 msgstr ""
@@ -2851,8 +2856,8 @@ msgstr ""
 #: src/Admin/Screens/DashboardScreen.php:321
 #: src/Admin/Screens/EarlyScreen.php:34
 #: src/Admin/Screens/TweaksScreen.php:98
-#: src/Admin/Screens/TwoFactorScreen.php:61
-#: src/Admin/Screens/TwoFactorScreen.php:231
+#: src/Admin/Screens/TwoFactorScreen.php:119
+#: src/Admin/Screens/TwoFactorScreen.php:298
 #: src/Admin/Ui.php:200
 msgid "On"
 msgstr ""
@@ -3004,7 +3009,7 @@ msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:84
 #: src/Admin/Screens/TweaksScreen.php:156
-#: src/Login/TwoFactorPages.php:285
+#: src/Login/TwoFactorView.php:114
 msgid "Switch on"
 msgstr ""
 
@@ -3030,7 +3035,7 @@ msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:111
 #: src/Admin/Screens/TweaksScreen.php:145
-#: src/Login/TwoFactorPages.php:376
+#: src/Login/TwoFactorView.php:171
 msgid "Switch off"
 msgstr ""
 
@@ -3045,7 +3050,7 @@ msgstr ""
 #: src/Admin/Screens/EarlyScreen.php:123
 #: src/Admin/Screens/FindingsScreen.php:264
 #: src/Admin/Screens/TweaksScreen.php:218
-#: src/Login/TwoFactorPages.php:322
+#: src/Login/TwoFactorView.php:140
 msgid "Copy"
 msgstr ""
 
@@ -4402,88 +4407,88 @@ msgstr ""
 msgid "the rules"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:47
+#: src/Admin/Screens/TwoFactorScreen.php:105
 msgid "Two-factor login is suspended for everybody by the TOWERHOUND_DISABLE_TWO_FACTOR constant in wp-config.php. Passwords alone are enough right now. Remove the line as soon as everybody can log in again."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:60
-#: src/Admin/Screens/TwoFactorScreen.php:127
+#: src/Admin/Screens/TwoFactorScreen.php:118
+#: src/Admin/Screens/TwoFactorScreen.php:184
 msgid "Your account"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:62
+#: src/Admin/Screens/TwoFactorScreen.php:120
 msgid "After the password, WordPress asks for a code from an app on your phone. Somebody who steals your password does not get in with it alone."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:68
+#: src/Admin/Screens/TwoFactorScreen.php:125
 msgid "Set up for my account"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:80
+#: src/Admin/Screens/TwoFactorScreen.php:137
 msgid "Network administrator"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:89
+#: src/Admin/Screens/TwoFactorScreen.php:146
 msgid "Required for"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:89
+#: src/Admin/Screens/TwoFactorScreen.php:146
 msgid "Everybody can set it up in their profile. People with a role you select here have to: who has not done so is logged out and sets it up after the next login."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:91
+#: src/Admin/Screens/TwoFactorScreen.php:148
 msgid "A role counts on every site of the network on which somebody has it. Roles that exist only on another site than the main site are not listed."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:98
+#: src/Admin/Screens/TwoFactorScreen.php:155
 msgid "programs that log in with the normal password, for example over XML-RPC. Give them an application password. These work without a code; the security tweak “Block application passwords” turns them off."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:99
+#: src/Admin/Screens/TwoFactorScreen.php:156
 msgid "Save"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:115
+#: src/Admin/Screens/TwoFactorScreen.php:172
 msgid "Accounts with two-factor login"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:117
+#: src/Admin/Screens/TwoFactorScreen.php:174
 msgid "Nobody has set it up yet"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:117
+#: src/Admin/Screens/TwoFactorScreen.php:174
 msgid "Begin with your own account. Before others have it, a stolen password still opens theirs."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:122
+#: src/Admin/Screens/TwoFactorScreen.php:179
 msgid "If somebody lost their phone and their backup codes, reset their account. Then the password alone is enough until they set it up again. Make sure that it is really them who asks you."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:123
+#: src/Admin/Screens/TwoFactorScreen.php:180
 msgid "User"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:123
+#: src/Admin/Screens/TwoFactorScreen.php:180
 msgid "Since"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:123
+#: src/Admin/Screens/TwoFactorScreen.php:180
 msgid "Backup codes"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Screens/TwoFactorScreen.php:131
+#: src/Admin/Screens/TwoFactorScreen.php:188
 msgid "Reset"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Screens/TwoFactorScreen.php:135
+#: src/Admin/Screens/TwoFactorScreen.php:192
 #, php-format
 msgid "Reset two-factor login of %s"
 msgstr ""
 
 #. translators: %s: number of accounts.
-#: src/Admin/Screens/TwoFactorScreen.php:179
+#: src/Admin/Screens/TwoFactorScreen.php:236
 #, php-format
 msgid "%s account needs two-factor login, but has not set it up yet. Until then, whoever has its password can log in and set it up:"
 msgid_plural "%s accounts need two-factor login, but have not set it up yet. Until then, whoever has their password can log in and set it up:"
@@ -4491,54 +4496,55 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of backup codes.
-#: src/Admin/Screens/TwoFactorScreen.php:215
+#: src/Admin/Screens/TwoFactorScreen.php:272
 #, php-format
 msgid "%s backup code left"
 msgid_plural "%s backup codes left"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:229
+#: src/Admin/Screens/TwoFactorScreen.php:296
 msgid "Code after the password"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:233
+#: src/Admin/Screens/TwoFactorScreen.php:300
 msgid "but required for this role"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:239
+#: src/Admin/Screens/TwoFactorScreen.php:306
 msgid "Two-factor login is suspended on this site at the moment."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:241
-#: src/Login/TwoFactorPages.php:367
+#: src/Admin/Screens/TwoFactorScreen.php:308
+#: src/Login/TwoFactorView.php:158
 msgid "Change two-factor login"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:241
-#: src/Login/TwoFactorPages.php:249
-#: src/Login/TwoFactorPages.php:271
+#: src/Admin/Screens/TwoFactorScreen.php:308
+#: src/Login/TwoFactorView.php:47
+#: src/Login/TwoFactorView.php:97
 msgid "Set up two-factor login"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:241
+#: src/Admin/Screens/TwoFactorScreen.php:308
 msgid "With it, your password alone is not enough to log in. You also need a code from an app on your phone."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:243
+#: src/Admin/Screens/TwoFactorScreen.php:310
 msgid "Reset it in TowerHound"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:257
+#: src/Admin/Screens/TwoFactorScreen.php:324
 msgid "Two-factor login:"
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:257
+#: src/Admin/Screens/TwoFactorScreen.php:324
 msgid "Without one you are locked out if you lose your phone."
 msgstr ""
 
-#: src/Admin/Screens/TwoFactorScreen.php:257
-#: src/Login/TwoFactorPages.php:371
+#. translators: %s: number of backup codes.
+#: src/Admin/Screens/TwoFactorScreen.php:324
+#: src/Login/TwoFactorView.php:166
 msgid "Make new backup codes"
 msgstr ""
 
@@ -4811,186 +4817,214 @@ msgstr ""
 msgid "%d failed logins"
 msgstr ""
 
-#: src/Login/TwoFactorGate.php:288
-msgid "<strong>Error:</strong> This account uses two-factor login, so its password is not accepted here. Log in on the login page of the site. For a program, make an application password in your profile."
+#: src/Login/TwoFactorAccount.php:53
+msgid "This page has been open for too long. Please try again."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:90
-msgid "<strong>Error:</strong> This page has been open for too long. Please try again."
+#: src/Login/TwoFactorAccount.php:86
+msgid "There were too many wrong codes, so codes of the app are not accepted for a day. Use a backup code. If that was not you, somebody knows your password: change it after you logged in."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:138
-msgid "Backup code"
+#: src/Login/TwoFactorAccount.php:88
+msgid "This code is not correct or was used already. Wait for the next one in the app, and check that the clock of your phone is right."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:138
-msgid "One of the codes you saved when you set up two-factor login, such as ABCD-EFGH-2345. Each one works once."
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:140
-#: src/Login/TwoFactorPages.php:369
-msgid "Code"
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:140
-msgid "The six digits that your authenticator app shows for this site."
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:142
-msgid "Log in"
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:146
-msgid "No phone and no backup code? Another administrator can reset your account under TowerHound, Firewall, Two-factor login. If there is none, add this line to wp-config.php, log in, reset your account there, and remove the line again:"
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:147
-msgid "No phone and no backup code? Ask an administrator of this site to reset two-factor login for your account."
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:150
-msgid "Use the app instead"
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:150
-msgid "Use a backup code"
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:173
-msgid "<strong>Error:</strong> There were too many wrong codes, so codes of the app are not accepted for a day. Use a backup code. If that was not you, somebody knows your password: change it after you logged in."
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:175
-msgid "<strong>Error:</strong> This code is not correct or was used already. Wait for the next one in the app, and check that the clock of your phone is right."
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:191
-msgid "You have logged in successfully."
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:249
-msgid "<strong>Error:</strong> Two-factor login cannot be set up, because this site keeps its logins in a way that TowerHound does not know."
+#: src/Login/TwoFactorAccount.php:117
+msgid "Two-factor login cannot be set up, because this site keeps its logins in a way that TowerHound does not know."
 msgstr ""
 
 #. translators: %s: time, e.g. 14:05:30.
-#: src/Login/TwoFactorPages.php:259
+#: src/Login/TwoFactorAccount.php:126
 #, php-format
-msgid "<strong>Error:</strong> This code is not correct. Wait for the next one in the app and try again. If that does not help, compare the clocks: this site thinks it is %s UTC."
+msgid "This code is not correct. Wait for the next one in the app and try again. If that does not help, compare the clocks: this site thinks it is %s UTC."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:265
+#: src/Login/TwoFactorAccount.php:136
 msgid "Two-factor login is on. If you were logged in on other devices, you are logged out there."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:270
-msgid "Your account needs two-factor login on this site. Set it up now to go on."
+#: src/Login/TwoFactorAccount.php:168
+msgid "These are your new backup codes. The old ones do not work any more."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:270
+#: src/Login/TwoFactorAccount.php:213
+msgid "There were too many wrong passwords. Try again in 15 minutes."
+msgstr ""
+
+#: src/Login/TwoFactorAccount.php:213
+msgid "The password is not correct."
+msgstr ""
+
+#: src/Login/TwoFactorGate.php:345
+msgid "<strong>Error:</strong> This account uses two-factor login, so its password is not accepted here. Log in on the login page of the site. For a program, make an application password in your profile."
+msgstr ""
+
+#: src/Login/TwoFactorPages.php:127
+msgid "Use the app instead"
+msgstr ""
+
+#: src/Login/TwoFactorPages.php:127
+msgid "Use a backup code"
+msgstr ""
+
+#: src/Login/TwoFactorPages.php:179
+msgid "You have logged in successfully."
+msgstr ""
+
+#: src/Login/TwoFactorPages.php:285
+msgid "Log in with another account"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:63
+msgid "Enter a backup code"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:63
+msgid "Enter your code"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:67
+msgid "Backup code"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:67
+msgid "One of the codes you saved when you set up two-factor login, such as ABCD-EFGH-2345. Each one works once."
+msgstr ""
+
+#: src/Login/TwoFactorView.php:69
+#: src/Login/TwoFactorView.php:162
+msgid "Code"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:69
+msgid "The six digits that your authenticator app shows for this site."
+msgstr ""
+
+#: src/Login/TwoFactorView.php:71
+msgid "Log in"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:75
+msgid "No phone and no backup code? Another administrator can reset your account under TowerHound, Firewall, Two-factor login. If there is none, add this line to wp-config.php, log in, reset your account there, and remove the line again:"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:76
+msgid "No phone and no backup code? Ask an administrator of this site to reset two-factor login for your account."
+msgstr ""
+
+#: src/Login/TwoFactorView.php:91
 msgid "After your password, WordPress will ask for a code from your phone. Somebody who steals only the password does not get in."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:275
+#: src/Login/TwoFactorView.php:93
+msgid "Your old phone works until you enter a code from the new one. Then only the new one does, and you get new backup codes."
+msgstr ""
+
+#: src/Login/TwoFactorView.php:95
+msgid "Your account needs two-factor login on this site. Set it up now to go on."
+msgstr ""
+
+#: src/Login/TwoFactorView.php:97
+#: src/Login/TwoFactorView.php:167
+msgid "Use another phone"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:102
+msgid "1. Scan this code"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:103
 msgid "Open an authenticator app on your phone. Any app that makes six-digit codes works, and so do most password managers."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:276
-msgid "Scan this code with the app."
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:277
+#: src/Login/TwoFactorView.php:104
 msgid "QR code for the authenticator app. The key below does the same."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:278
+#: src/Login/TwoFactorView.php:105
 msgid "Or type this key into the app:"
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:279
+#: src/Login/TwoFactorView.php:105
 msgid "Open the app on this device"
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:280
+#: src/Login/TwoFactorView.php:108
+msgid "2. Enter the code from the app"
+msgstr ""
+
+#: src/Login/TwoFactorView.php:110
 msgid "Code from the app"
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:280
+#: src/Login/TwoFactorView.php:110
 msgid "The six digits that the app shows now."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:305
-msgid "<strong>Error:</strong> There were too many wrong passwords. Try again in 15 minutes."
+#: src/Login/TwoFactorView.php:114
+msgid "Next you get ten backup codes. They let you in when you do not have your phone."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:305
-msgid "<strong>Error:</strong> The password is not correct."
+#: src/Login/TwoFactorView.php:117
+msgid "Keep the old phone"
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:316
-msgid "Your backup codes"
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:317
+#: src/Login/TwoFactorView.php:132
 msgid "Save your backup codes"
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:317
+#: src/Login/TwoFactorView.php:132
 msgid "If you lose your phone, each of these codes lets you in once. They are shown only now. Keep them where you can get at them without your phone, for example in a password manager or on paper."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:322
+#: src/Login/TwoFactorView.php:140
 msgid "Download"
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:322
+#: src/Login/TwoFactorView.php:140
 msgid "Print"
 msgstr ""
 
 #. translators: %s: number of application passwords.
-#: src/Login/TwoFactorPages.php:326
+#: src/Login/TwoFactorView.php:144
 #, php-format
 msgid "Your account has %s application password. Programs log in with it without a code. Delete it in your profile if you do not know what uses it."
 msgid_plural "Your account has %s application passwords. Programs log in with them without a code. Delete those in your profile that you do not know."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Login/TwoFactorPages.php:330
+#: src/Login/TwoFactorView.php:147
 msgid "I have saved the codes"
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:351
-msgid "These are your new backup codes. The old ones do not work any more."
+#: src/Login/TwoFactorView.php:158
+msgid "Two-factor login is on for your account. Enter a code, then choose what to change."
 msgstr ""
 
-#. translators: %s: number of backup codes.
-#: src/Login/TwoFactorPages.php:366
-msgid "Two-factor login is on for your account."
+#: src/Login/TwoFactorView.php:162
+msgid "A code from your app or a backup code."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:366
+#: src/Login/TwoFactorView.php:166
 #, php-format
-msgid "You have %s backup code left."
-msgid_plural "You have %s backup codes left."
+msgid "You have %s backup code left. New ones take the place of the old ones."
+msgid_plural "You have %s backup codes left. New ones take the place of the old ones."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Login/TwoFactorPages.php:369
-msgid "A code from your app or a backup code. Then choose what to change."
+#: src/Login/TwoFactorView.php:167
+msgid "You scan a new code. The phone you have now works until then."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:372
-msgid "Use another phone"
-msgstr ""
-
-#: src/Login/TwoFactorPages.php:374
+#: src/Login/TwoFactorView.php:169
 msgid "You cannot switch it off, because this site requires it for your role."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:500
-msgid "Log in with another account"
+#: src/Login/TwoFactorView.php:171
+msgid "After that your password alone is enough to log in."
 msgstr ""
 
-#: src/Login/TwoFactorPages.php:509
+#: src/Login/TwoFactorView.php:289
 msgid "Go back"
 msgstr ""
 

@@ -245,7 +245,13 @@ final class TwoFactorGate {
 		}
 		self::$waiting = null;
 		self::$passed  = (int) $user->ID;
+		// What this request prints afterwards, such as the nonces of a page, belongs to the new session.
+		$use = function ( $cookie ) {
+			$_COOKIE[ LOGGED_IN_COOKIE ] = $cookie;
+		};
+		add_action( 'set_logged_in_cookie', $use );
 		wp_set_auth_cookie( $user->ID, $remember );
+		remove_action( 'set_logged_in_cookie', $use );
 		wp_set_current_user( $user->ID );
 	}
 

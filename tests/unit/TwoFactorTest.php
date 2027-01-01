@@ -5,6 +5,7 @@ namespace TowerHound\Tests;
 use PHPUnit\Framework\TestCase;
 use TowerHound\Login\Totp;
 use TowerHound\Login\TwoFactor;
+use TowerHound\Login\TwoFactorAccount;
 use TowerHound\Login\TwoFactorGate;
 use TowerHound\Support\Settings;
 
@@ -220,6 +221,7 @@ final class TwoFactorTest extends TestCase {
 		$this->assertArrayNotHasKey( TwoFactorGate::MARK, TwoFactorGate::mark_session( array(), 1 ) );
 		TwoFactorGate::complete( $this->admin );
 		$this->assertSame( array( 1, true ), $GLOBALS['th_cookie'] ); // Still remembered.
+		$this->assertSame( 'cookie of the new session', $_COOKIE[ LOGGED_IN_COOKIE ] ); // The nonces of the page that follows belong to it.
 		$this->assertSame( array( 'other', 'new' ), array_keys( \WP_Session_Tokens::$sessions[1] ) );
 		$this->assertSame( 1, self::visit( 1, 'new' ) );
 		// What WordPress makes later in the same request, such as after a new password, is marked as well. That of others is not.
@@ -228,6 +230,95 @@ final class TwoFactorTest extends TestCase {
 
 		TwoFactorGate::complete( $this->admin, true );
 		$this->assertSame( array( 'new' ), array_keys( \WP_Session_Tokens::$sessions[1] ) );
+	}
+
+	/* ---- The own account ---- */
+
+	/** Sends a form of the page on which users set up and change their second factor. */
+	private function send( array $post, $is_waiting = false ) {
+		$GLOBALS['th_token'] = 't';
+		$_POST = $post + array( '_wpnonce' => 'nonce-' . TwoFactorAccount::NONCE );
+		return TwoFactorAccount::handle( $this->admin, $is_waiting );
+	}
+
+	/** Opens that page. */
+	private function open( $is_waiting = false ) {
+		$_POST               = array();
+		$GLOBALS['th_token'] = 't';
+		return TwoFactorAccount::handle( $this->admin, $is_waiting );
+	}
+
+	private static function password_was_confirmed() {
+		$GLOBALS['wpdb']->store[ 'confirm_' . md5( '1|t' ) ] = '1';
+	}
+
+	public function test_setting_it_up_takes_a_nonce_the_password_and_a_code() {
+		self::session( 1 );
+		$page = $this->open();
+		$this->assertSame( array( 'set_up', true, null ), array( $page['page'], $page['asks_password'], $page['error'] ) );
+		$code = array( 'task' => 'set_up', 'code' => Totp::code( $page['secret'], Totp::step( time() ) ) );
+
+		$this->assertSame( 'towerhound_expired', $this->send( array( '_wpnonce' => 'other' ) + $code )['error']->get_error_code() );
+		$this->assertSame( 'towerhound_password', $this->send( $code )['error']->get_error_code() );
+		self::password_was_confirmed();
+		$this->assertSame( 'towerhound_code', $this->send( array( 'code' => '000000' ) + $code )['error']->get_error_code() );
+		$this->assertSame( 0, TwoFactor::since( 1 ) );
+
+		$page = $this->send( $code );
+		$this->assertSame( array( 'codes', 10 ), array( $page['page'], count( $page['codes'] ) ) );
+		$this->assertGreaterThan( 0, TwoFactor::since( 1 ) );
+		$this->assertSame( array( 'new' ), array_keys( \WP_Session_Tokens::$sessions[1] ) ); // All logins from before have ended.
+	}
+
+	public function test_a_login_that_waits_sets_it_up_without_the_password() {
+		self::session( 1 );
+		$page = $this->open( true );
+		$this->assertFalse( $page['asks_password'] );
+		$this->assertSame( 'codes', $this->send( array( 'task' => 'set_up', 'code' => Totp::code( $page['secret'], Totp::step( time() ) ) ), true )['page'] );
+	}
+
+	public function test_it_is_not_set_up_without_a_session() {
+		$page = $this->open();
+		$this->assertSame( array( 'unknown', '' ), array( $page['page'], $page['secret'] ) );
+	}
+
+	public function test_every_change_takes_a_code() {
+		self::session( 1 );
+		$codes = TwoFactor::enable( 1, self::SECRET, 1 );
+		$since = TwoFactor::since( 1 );
+		self::password_was_confirmed(); // Is not enough.
+		$this->assertSame( 'change', $this->open()['page'] );
+		foreach ( array( 'codes', 'move', 'off' ) as $task ) {
+			$page = $this->send( array( 'task' => $task, 'code' => '000000' ) );
+			$this->assertSame( array( 'change', 'towerhound_code' ), array( $page['page'], $page['error']->get_error_code() ), $task );
+		}
+		$this->assertSame( 'change', $this->send( array( 'task' => 'set_up', 'code' => self::code() ) )['page'] ); // Nothing to set up.
+		$this->assertSame( array( $since, 10 ), array( TwoFactor::since( 1 ), TwoFactor::backup_codes_left( 1 ) ) );
+
+		$page = $this->send( array( 'task' => 'codes', 'code' => $codes[0] ) );
+		$this->assertSame( array( 'codes', 10 ), array( $page['page'], count( $page['codes'] ) ) );
+		$this->assertSame( 'towerhound_code', $this->send( array( 'task' => 'off', 'code' => $codes[1] ) )['error']->get_error_code() ); // An old one.
+		$this->assertSame( 'off', $this->send( array( 'task' => 'off', 'code' => $page['codes'][0] ) )['page'] );
+		$this->assertSame( 0, TwoFactor::since( 1 ) );
+	}
+
+	public function test_another_phone_replaces_the_old_one_only_with_a_code_of_its_own() {
+		self::session( 1 );
+		$codes = TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertSame( 'moving', $this->send( array( 'task' => 'move', 'code' => $codes[0] ) )['page'] );
+		$page = $this->open();
+		$this->assertSame( array( 'set_up', true, false ), array( $page['page'], $page['is_moving'], $page['asks_password'] ) );
+		$this->assertSame( 'towerhound_code', $this->send( array( 'task' => 'set_up', 'code' => self::code() ) )['error']->get_error_code() ); // Of the old phone.
+		$this->assertSame( 'kept', $this->send( array( 'task' => 'keep' ) )['page'] );
+		$this->assertSame( 'change', $this->open()['page'] );
+		$this->assertSame( TwoFactor::RIGHT, TwoFactor::check( 1, self::code() ) );
+	}
+
+	public function test_who_needs_it_cannot_switch_it_off() {
+		Settings::update( array( 'two_factor_roles' => array( 'administrator' ) ) );
+		self::session( 1 );
+		$codes = TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertSame( array( 'change', 10 ), array( $this->send( array( 'task' => 'off', 'code' => $codes[0] ) )['page'], TwoFactor::backup_codes_left( 1 ) ) ); // The code is not even used.
 	}
 
 	/* ---- Passwords ---- */

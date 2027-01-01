@@ -1,11 +1,17 @@
 /**
- * TowerHound: helpers for the page with the backup codes. The page works without them.
+ * TowerHound: helpers for the pages of two-factor login, mostly for the backup codes. The pages work without them.
  */
 ( function () {
 	'use strict';
 
-	var list = document.getElementById( 'th-codes' );
-	var tools = document.querySelector( '.th2-tools' );
+	// Browsers do not obey "autofocus" in the small window that WordPress opens over the admin area.
+	var field = document.querySelector( '.th-own input[autofocus]' );
+	if ( field ) {
+		field.focus();
+	}
+
+	var list = document.getElementById( 'th-own-codes' );
+	var tools = document.querySelector( '.th-own-tools' );
 	if ( ! list || ! tools ) {
 		return;
 	}
