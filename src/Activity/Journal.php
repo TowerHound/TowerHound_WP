@@ -136,10 +136,11 @@ final class Journal {
 	 */
 	public static function add( $event, array $entry = array() ) {
 		global $wpdb;
-		$now   = time();
-		$kind  = isset( $entry['kind'] ) ? $entry['kind'] : self::EVENTS[ $event ];
-		$actor = isset( $entry['actor'] ) ? $entry['actor'] : self::actor();
-		if ( array_key_exists( 'user', $entry ) ) {
+		$now      = time();
+		$kind     = isset( $entry['kind'] ) ? $entry['kind'] : self::EVENTS[ $event ];
+		$is_known = array_key_exists( 'user', $entry );
+		$actor    = isset( $entry['actor'] ) ? $entry['actor'] : self::actor( $is_known );
+		if ( $is_known ) {
 			$actor = self::name( $entry['user'] ) + $actor;
 		}
 		$pool = isset( $entry['pool'] ) ? $entry['pool'] : self::IMPORTANT;
@@ -359,9 +360,10 @@ final class Journal {
 	/**
 	 * Who is doing something right now, and how.
 	 *
+	 * @param bool $is_known Whether the caller knows the user. Then nobody is looked up, and the entry names nobody.
 	 * @return array {user_id, user_name, via, ip}
 	 */
-	public static function actor() {
+	public static function actor( $is_known = false ) {
 		if ( self::$is_panel ) {
 			return array(
 				'via' => 'panel',
@@ -378,7 +380,26 @@ final class Journal {
 		return array(
 			'via' => $via,
 			'ip'  => self::ip(), // Also of who calls wp-cron.php. Mostly that is the server itself.
-		) + self::name( function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null ); // Plugins may change something before WordPress has it.
+		) + self::name( $is_known ? null : self::current_user() );
+	}
+
+	/**
+	 * User who is logged in, as far as WordPress can tell right now.
+	 *
+	 * Plugins may change something before WordPress has the function for that, or while it finds out who the user is: some check a
+	 * password then, or make the account of somebody who comes from a single sign-on. Asking again at that moment would call the same
+	 * plugin again, without an end.
+	 *
+	 * @return \WP_User|null
+	 */
+	private static function current_user() {
+		if ( ! function_exists( 'wp_get_current_user' ) ) {
+			return null;
+		}
+		if ( doing_filter( 'determine_current_user' ) ) {
+			return isset( $GLOBALS['current_user'] ) && $GLOBALS['current_user'] instanceof \WP_User ? $GLOBALS['current_user'] : null;
+		}
+		return wp_get_current_user();
 	}
 
 	/**
@@ -433,7 +454,8 @@ final class Journal {
 	}
 
 	/**
-	 * Detail as it is stored.
+	 * Detail as it is stored. Names can come from a plugin as well. The column holds 64 KB, which is enough for 14 long texts even if each
+	 * character needs 12 bytes.
 	 *
 	 * @param string[] $detail Name => text.
 	 * @return string
@@ -441,7 +463,10 @@ final class Journal {
 	private static function pack( array $detail ) {
 		$clean = array();
 		foreach ( $detail as $name => $text ) {
-			$clean[ $name ] = Log::text( $text, 300 );
+			$name = Log::text( $name, 60 );
+			if ( ! isset( $clean[ $name ] ) ) { // The first ones matter most.
+				$clean[ $name ] = Log::text( $text, 300 );
+			}
 		}
 		return $clean ? (string) wp_json_encode( $clean ) : '';
 	}

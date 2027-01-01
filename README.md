@@ -344,14 +344,16 @@ of it.
   Programs that log in with each request get one entry per hour.
 - `Recorder` has the changes. It looks at what WordPress stores and not at what it reports: the user meta `…capabilities`, and the options
   `active_plugins`, `active_sitewide_plugins`, `site_admins` and `stylesheet`. So a role that is written directly, a single capability
-  and a plugin that is activated silently are noticed too. `Rights` decides what makes an administrator, and such entries are marked. All
+  and a plugin that is activated silently are noticed too. The database takes `wp_càpabilities` or a name with a space at the end for the
+  same row, so for every name that is not plain ASCII it is asked which one it means. `Rights` decides what makes an administrator, and such entries are marked. All
   steps of one request are one entry, and none if the rights are the same in the end, unless somebody was an administrator in
   between. Changed roles are compared once at the end of the request. A new site of a network is not taken for changes of its settings.
 - **What is not stored:** passwords, codes, keys, email addresses (unless one is a user name), and what was typed as the user name when
   there is no such user. `LoginGuard` does keep the latter, for lockouts. Of the settings `OPTIONS` has all that are recorded, so an
   option of another plugin with a secret in it cannot end up in the log.
 - **Who did it.** The current user, or the panel, WP-Cron or the command line. WP-CLI can take any user and picks an administrator
-  itself for some commands, so entries from there name no user.
+  itself for some commands, so entries from there name no user. While WordPress runs `determine_current_user` nobody is looked up, because
+  a plugin that checks a password or makes an account there would be called again without an end.
 - `Sessions` lists the sessions that WordPress keeps in `session_tokens`, without those that wait for the second step. It lists at most
   2,000 users and reads at most 20,000, because many have only expired sessions; those who can administrate come first, then those who can
   write. The database does the search. Sessions get the address of the visitor as `towerhound_ip`, because WordPress stores that of the proxy.

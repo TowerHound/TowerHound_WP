@@ -20,6 +20,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Recorder {
 
+	/** Roles that an entry about changed roles names at most. A longer text might not fit into the table. */
+	const MAX_ROLES = 10;
+
 	/** Options whose changes are recorded => whether the value is shown. Email addresses are not stored. */
 	const OPTIONS = array(
 		'siteurl'            => true,
@@ -203,9 +206,10 @@ final class Recorder {
 	 * @param string    $key Key of the user meta.
 	 */
 	public static function before_rights( $row, $id, $key ) {
-		$site = Rights::site_of( $key );
-		if ( $site > 0 && $id > 0 && ! isset( self::$rights_of[ "$site:$id" ] ) ) {
-			self::$rights_of[ "$site:$id" ] = self::unchanged( Rights::stored( $id, $site ) );
+		foreach ( $id > 0 ? Rights::sites_of( $id, $key ) : array() as $site ) {
+			if ( ! isset( self::$rights_of[ "$site:$id" ] ) ) {
+				self::$rights_of[ "$site:$id" ] = self::unchanged( Rights::stored( $id, $site ) );
+			}
 		}
 	}
 
@@ -234,15 +238,49 @@ final class Recorder {
 	 * @param string    $key Key of the user meta.
 	 */
 	public static function after_rights( $row, $id, $key ) {
-		$site = Rights::site_of( $key );
-		if ( 0 === $site || ! isset( self::$rights_of[ "$site:$id" ] ) ) {
-			return;
+		foreach ( self::noted_sites( $id, $key ) as $site ) {
+			self::compare_on( $site, (int) $id );
 		}
+	}
+
+	/**
+	 * Sites for which before_rights() noted the rights of a user, and that a key may concern. After a deletion the key is gone.
+	 *
+	 * @param int    $id  User.
+	 * @param string $key Key of the user meta.
+	 * @return int[]
+	 */
+	private static function noted_sites( $id, $key ) {
+		$sites = array();
+		if ( Rights::is_plain( (string) $key ) ) {
+			foreach ( Rights::sites_of( $id, $key ) as $site ) {
+				if ( isset( self::$rights_of[ "$site:$id" ] ) ) {
+					$sites[] = $site;
+				}
+			}
+			return $sites;
+		}
+		foreach ( array_keys( self::$rights_of ) as $place ) {
+			list( $site, $user ) = array_map( 'intval', explode( ':', $place ) );
+			if ( (int) $id === $user ) {
+				$sites[] = $site;
+			}
+		}
+		return $sites;
+	}
+
+	/**
+	 * Compares the rights of a user on a site, see compare().
+	 *
+	 * @param int $site Site.
+	 * @param int $id   User.
+	 */
+	private static function compare_on( $site, $id ) {
 		$is_other = get_current_blog_id() !== $site;
 		if ( $is_other ) {
 			switch_to_blog( $site ); // The roles of that site count.
 		}
-		self::compare( $site, (int) $id );
+		self::compare( $site, $id );
 		if ( $is_other ) {
 			restore_current_blog();
 		}
@@ -256,11 +294,13 @@ final class Recorder {
 	 * @param string    $key Key of the user meta.
 	 */
 	public static function after_deleting( $row, $id, $key ) {
-		$place = Rights::site_of( $key ) . ':' . $id;
-		if ( isset( self::$deleted[ (int) $id ] ) || isset( self::$removed[ $place ] ) ) {
-			unset( self::$rights_of[ $place ], self::$removed[ $place ] );
-		} else {
-			self::after_rights( $row, $id, $key );
+		foreach ( self::noted_sites( $id, $key ) as $site ) {
+			$place = $site . ':' . $id;
+			if ( isset( self::$deleted[ (int) $id ] ) || isset( self::$removed[ $place ] ) ) {
+				unset( self::$rights_of[ $place ], self::$removed[ $place ] );
+			} else {
+				self::compare_on( $site, (int) $id );
+			}
 		}
 	}
 
@@ -708,7 +748,7 @@ final class Recorder {
 		if ( wp_installing() ) {
 			return;
 		}
-		$name = strtolower( (string) $name );
+		$name = self::option( (string) $name, true );
 		if ( isset( self::OPTIONS[ $name ] ) ) {
 			self::setting( $name, $old, $value, Journal::IMPORTANT );
 			return;
@@ -742,9 +782,33 @@ final class Recorder {
 	}
 
 	/**
+	 * The option that the database changed for a name, see Rights::is_plain().
+	 *
+	 * @param string $name       Name that was used. There is a row for it now.
+	 * @param bool   $is_network Whether it is an option of the network.
+	 * @return string In lower case, as the database finds it in upper case as well. Empty for one that is not recorded, if it had to ask.
+	 */
+	private static function option( $name, $is_network = false ) {
+		global $wpdb;
+		if ( Rights::is_plain( $name ) ) {
+			return strtolower( $name );
+		}
+		$names = array_keys( self::OPTIONS );
+		$names = array_merge( $names, $is_network ? array( 'active_sitewide_plugins', 'site_admins' ) : array( 'active_plugins', 'stylesheet', 'template', strtolower( $wpdb->get_blog_prefix() ) . 'user_roles' ) );
+		$cases = '';
+		foreach ( $names as $known ) {
+			$cases .= $wpdb->prepare( ' WHEN %s THEN %s', $known, $known );
+		}
+		$table  = $is_network ? $wpdb->sitemeta : $wpdb->options;
+		$column = $is_network ? 'meta_key' : 'option_name';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the parts are prepared, and only the database knows which names are the same to it.
+		return (string) $wpdb->get_var( "SELECT CASE {$column}{$cases} END FROM {$table} WHERE " . $wpdb->prepare( "{$column} = %s", $name ) . ' LIMIT 1' );
+	}
+
+	/**
 	 * An option was changed.
 	 *
-	 * @param string $name  Option. The database finds it in upper case as well.
+	 * @param string $name  Option.
 	 * @param mixed  $old   Value before, null for none.
 	 * @param mixed  $value Value.
 	 */
@@ -752,7 +816,7 @@ final class Recorder {
 		if ( wp_installing() || doing_action( 'wp_initialize_site' ) ) {
 			return; // A new site of a network gets all of its options that way.
 		}
-		$name = strtolower( (string) $name );
+		$name = self::option( (string) $name );
 		if ( isset( self::OPTIONS[ $name ] ) ) {
 			self::setting( $name, $old, $value, Rights::pool_on_site() );
 		} elseif ( 'active_plugins' === $name ) {
@@ -858,7 +922,7 @@ final class Recorder {
 					'roles_edited',
 					array(
 						'actor'   => $change[0],
-						'subject' => implode( ', ', array_keys( $detail ) ),
+						'subject' => implode( ', ', array_diff( array_map( 'strval', array_keys( $detail ) ), array( '' ) ) ),
 						'detail'  => $detail,
 						'pool'    => Rights::pool_on_site(),
 					)
@@ -869,21 +933,33 @@ final class Recorder {
 	}
 
 	/**
-	 * Says which capabilities the roles got and lost.
+	 * Says which capabilities the roles got and lost. Roles that got the rights of an administrator come first, because there can be more
+	 * than are listed.
 	 *
 	 * @param array $before Roles before, as WordPress stores them.
 	 * @param array $after  Roles now.
-	 * @return string[] Role => "+edit_users, -read".
+	 * @return string[] Role => "+edit_users, -read". The empty role has the number of those that are not listed, if there are any.
 	 */
 	public static function compare_rights( array $before, array $after ) {
-		$found = array();
+		$full  = array();
+		$other = array();
 		foreach ( array_unique( array_merge( array_keys( $before ), array_keys( $after ) ) ) as $role ) {
 			$old  = isset( $before[ $role ]['capabilities'] ) ? (array) $before[ $role ]['capabilities'] : array();
 			$new  = isset( $after[ $role ]['capabilities'] ) ? (array) $after[ $role ]['capabilities'] : array();
 			$text = Rights::diff( $old, $new );
 			if ( '' !== $text || isset( $before[ $role ] ) !== isset( $after[ $role ] ) ) {
-				$found[ $role ] = $text;
+				$role = '' === $role ? '?' : $role;
+				if ( Rights::diff_is_full( $text ) ) {
+					$full[ $role ] = $text;
+				} else {
+					$other[ $role ] = $text;
+				}
 			}
+		}
+		$all   = $full + $other;
+		$found = array_slice( $all, 0, self::MAX_ROLES, true );
+		if ( count( $all ) > self::MAX_ROLES ) {
+			$found[''] = (string) ( count( $all ) - self::MAX_ROLES );
 		}
 		return $found;
 	}

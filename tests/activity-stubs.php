@@ -16,6 +16,7 @@ class TowerHound_Activity_Database extends TowerHound_Store_Database {
 	public $insert_id   = 0;
 	public $step        = 1; // By which IDs grow.
 	public $base_prefix = 'wp_';
+	public $options     = 'wp_options';
 	public $refuses     = ''; // Pattern of the characters that the table cannot hold.
 
 	public function insert( $table, $row ) {
@@ -73,6 +74,10 @@ class TowerHound_Activity_Database extends TowerHound_Store_Database {
 		throw new Exception( $sql );
 	}
 	public function get_var( $sql ) {
+		if ( preg_match( "/^SELECT CASE option_name((?: WHEN '\w+' THEN '\w+')+) END FROM wp_options WHERE option_name = '(.*)' LIMIT 1$/", $sql, $m ) ) {
+			$name = rtrim( strtr( $m[2], array( 'ô' => 'o', 'ü' => 'u' ) ) ); // As the database compares.
+			return strpos( $m[1], "WHEN '$name' " ) ? $name : null;
+		}
 		if ( false === strpos( $sql, 'th_activity' ) ) {
 			return parent::get_var( $sql );
 		}
@@ -120,6 +125,10 @@ function is_email( $text ) {
 function wp_parse_auth_cookie( $cookie, $scheme ) {
 	return array( 'token' => substr( $cookie, strlen( 'cookie ' ) ) );
 }
+function doing_filter( $hook ) {
+	return in_array( $hook, $GLOBALS['th_filters'], true );
+}
+$GLOBALS['th_filters'] = array(); // Filters that are running.
 function wp_installing() {
 	return false;
 }

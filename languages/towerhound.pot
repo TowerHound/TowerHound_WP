@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T19:43:05+00:00\n"
+"POT-Creation-Date: 2027-01-01T20:11:28+00:00\n"
 "Project-Id-Version: TowerHound 0.22.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -1454,7 +1454,7 @@ msgid "Unknown user name"
 msgstr ""
 
 #: src/Admin/Events.php:198
-#: src/Admin/Events.php:263
+#: src/Admin/Events.php:268
 msgid "TowerHound panel"
 msgstr ""
 
@@ -1482,82 +1482,94 @@ msgstr ""
 msgid "New administrator"
 msgstr ""
 
-#: src/Admin/Events.php:233
+#. translators: %s: number of roles.
+#: src/Admin/Events.php:235
+msgid "Not listed"
+msgstr ""
+
+#: src/Admin/Events.php:235
+#, php-format
+msgid "%s more role"
+msgid_plural "%s more roles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Events.php:238
 msgid "Role added or removed"
 msgstr ""
 
-#: src/Admin/Events.php:239
+#: src/Admin/Events.php:244
 msgid "Before"
 msgstr ""
 
-#: src/Admin/Events.php:240
+#: src/Admin/Events.php:245
 msgid "After"
 msgstr ""
 
-#: src/Admin/Events.php:247
+#: src/Admin/Events.php:252
 msgid "Single rights"
 msgstr ""
 
-#: src/Admin/Events.php:250
+#: src/Admin/Events.php:255
 msgid "Name"
 msgstr ""
 
-#: src/Admin/Events.php:253
+#: src/Admin/Events.php:258
 msgid "How"
 msgstr ""
 
-#: src/Admin/Events.php:253
+#: src/Admin/Events.php:258
 msgid "With the link from an email"
 msgstr ""
 
-#: src/Admin/Events.php:256
+#: src/Admin/Events.php:261
 msgid "Where"
 msgstr ""
 
-#: src/Admin/Events.php:256
+#: src/Admin/Events.php:261
 msgid "On all sites of the network"
 msgstr ""
 
-#: src/Admin/Events.php:259
+#: src/Admin/Events.php:264
 msgid "Command line (WP-CLI)"
 msgstr ""
 
-#: src/Admin/Events.php:260
+#: src/Admin/Events.php:265
 msgid "Scheduled task of WordPress"
 msgstr ""
 
-#: src/Admin/Events.php:261
+#: src/Admin/Events.php:266
 msgid "XML-RPC"
 msgstr ""
 
-#: src/Admin/Events.php:262
+#: src/Admin/Events.php:267
 msgid "REST API"
 msgstr ""
 
-#: src/Admin/Events.php:266
+#: src/Admin/Events.php:271
 msgid "Over"
 msgstr ""
 
-#: src/Admin/Events.php:271
+#: src/Admin/Events.php:276
 msgid "Site"
 msgstr ""
 
-#: src/Admin/Events.php:274
+#: src/Admin/Events.php:279
 #: src/Admin/Screens/ActivityScreen.php:207
 #: src/Admin/Screens/FirewallScreen.php:338
 #: src/Admin/Screens/TrafficScreen.php:92
 msgid "Browser"
 msgstr ""
 
-#: src/Admin/Events.php:277
+#: src/Admin/Events.php:282
 msgid "First time"
 msgstr ""
 
-#: src/Admin/Events.php:294
+#: src/Admin/Events.php:299
 msgid "Nothing"
 msgstr ""
 
-#: src/Admin/Events.php:295
+#: src/Admin/Events.php:300
 #: src/Admin/Screens/DashboardScreen.php:321
 #: src/Admin/Screens/EarlyScreen.php:34
 #: src/Admin/Screens/TweaksScreen.php:98
@@ -1567,7 +1579,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: src/Admin/Events.php:296
+#: src/Admin/Events.php:301
 #: src/Admin/Screens/CountryScreen.php:31
 #: src/Admin/Screens/DashboardScreen.php:321
 #: src/Admin/Screens/EarlyScreen.php:32
@@ -1578,27 +1590,27 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: src/Admin/Events.php:297
+#: src/Admin/Events.php:302
 msgid "One more"
 msgstr ""
 
-#: src/Admin/Events.php:298
+#: src/Admin/Events.php:303
 msgid "One less"
 msgstr ""
 
-#: src/Admin/Events.php:299
+#: src/Admin/Events.php:304
 msgid "Cleared"
 msgstr ""
 
 #. translators: %s: number of entries in a list.
-#: src/Admin/Events.php:306
+#: src/Admin/Events.php:311
 #, php-format
 msgid "%s entry"
 msgid_plural "%s entries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Events.php:319
+#: src/Admin/Events.php:324
 msgid "No role"
 msgstr ""
 

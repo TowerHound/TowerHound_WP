@@ -37,12 +37,35 @@ final class Rights {
 	const MAX_LISTED = 10;
 
 	/**
+	 * Whether a name of an option or of user meta can only mean itself. The database ignores accents, spaces at the end and some characters
+	 * that nobody sees, so that it finds the row "wp_capabilities" for "wp_càpabilities" as well.
+	 *
+	 * @param string $name Name.
+	 * @return bool False if the database has to be asked.
+	 */
+	public static function is_plain( $name ) {
+		return 1 === preg_match( '/^[\x21-\x7E]+$/D', $name );
+	}
+
+	/**
+	 * Sites whose rights may change with a key of the user meta. If the key is not plain, these are all sites on which the user has some.
+	 *
+	 * @param int    $id  User.
+	 * @param string $key Key.
+	 * @return int[]
+	 */
+	public static function sites_of( $id, $key ) {
+		$keys = self::is_plain( (string) $key ) ? array( $key ) : array_keys( (array) get_user_meta( $id ) );
+		return array_values( array_filter( array_map( array( __CLASS__, 'site_of' ), $keys ) ) );
+	}
+
+	/**
 	 * Site whose rights a key of the user meta has.
 	 *
-	 * @param string $key Key. The database finds it in upper case as well.
+	 * @param string $key Plain key. The database finds it in upper case as well.
 	 * @return int Site, 0 for another key.
 	 */
-	public static function site_of( $key ) {
+	private static function site_of( $key ) {
 		global $wpdb;
 		$key = strtolower( (string) $key );
 		if ( 'capabilities' !== substr( $key, -12 ) ) {

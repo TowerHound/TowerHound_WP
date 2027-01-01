@@ -104,7 +104,10 @@ function get_role( $name ) {
 function get_current_blog_id() {
 	return 1;
 }
-function get_user_meta( $id, $key, $single = false ) {
+function get_user_meta( $id, $key = '', $single = false ) {
+	if ( '' === $key ) {
+		return isset( $GLOBALS['th_meta'][ $id ] ) ? $GLOBALS['th_meta'][ $id ] : array();
+	}
 	$values = isset( $GLOBALS['th_meta'][ $id ][ $key ] ) ? array_values( $GLOBALS['th_meta'][ $id ][ $key ] ) : array();
 	return $single ? ( $values ? $values[0] : '' ) : $values;
 }
@@ -137,6 +140,9 @@ function wp_set_auth_cookie( $id, $remember = false ) {
 }
 function wp_set_current_user( $id ) {}
 function wp_get_current_user() {
+	if ( ! empty( $GLOBALS['th_filters'] ) ) {
+		throw new Exception( 'Asks who the user is while WordPress is finding out.' );
+	}
 	return $GLOBALS['th_users'][1];
 }
 function get_current_user_id() {

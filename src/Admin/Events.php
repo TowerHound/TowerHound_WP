@@ -230,6 +230,11 @@ final class Events {
 		$found  = array();
 		if ( 'roles_edited' === $row['event'] ) {
 			foreach ( $detail as $role => $change ) {
+				if ( '' === (string) $role && ctype_digit( $change ) ) {
+					/* translators: %s: number of roles. */
+					$found[ __( 'Not listed', 'towerhound' ) ] = sprintf( _n( '%s more role', '%s more roles', (int) $change, 'towerhound' ), Format::number( (int) $change ) );
+					continue;
+				}
 				$found[ self::roles( $role ) ] = '' === $change ? __( 'Role added or removed', 'towerhound' ) : $change;
 			}
 			$detail = array();

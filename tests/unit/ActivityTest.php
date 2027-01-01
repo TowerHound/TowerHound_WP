@@ -219,6 +219,9 @@ final class ActivityTest extends TestCase {
 			'single right'                   => array( array( 'subscriber' => true, 'manage_options' => true ), 'rights_changed' ),
 			'right to change users'          => array( array( 'subscriber' => true, 'edit_users' => true ), 'rights_changed' ),
 			'key in upper case'              => array( array( 'administrator' => true ), 'role_changed', 'WP_Capabilities' ),
+			'key with an accent'             => array( array( 'administrator' => true ), 'role_changed', 'wp_càpabilities' ),
+			'key with a space at the end'    => array( array( 'administrator' => true ), 'role_changed', 'wp_capabilities ' ),
+			'key with an invisible sign'     => array( array( 'administrator' => true ), 'role_changed', "wp_cap\x01abilities" ),
 		);
 	}
 
@@ -253,6 +256,14 @@ final class ActivityTest extends TestCase {
 		$this->assertSame( array( Journal::IMPORTANT, '' ), array( self::last()['pool'], Events::warning( self::last() ) ) );
 		Recorder::user_deleted( 2 );
 		$this->assertSame( Journal::VISITORS, self::last()['pool'] );
+	}
+
+	public function test_rights_that_are_deleted_with_another_spelling_are_noticed() {
+		$GLOBALS['th_meta'][2]['wp_capabilities'] = array( array( 'author' => true ) );
+		Recorder::before_rights( 7, 2, 'wp_càpabilities' );
+		$GLOBALS['th_meta'][2] = array();
+		Recorder::after_deleting( 7, 2, 'wp_càpabilities' );
+		$this->assertSame( array( 'from' => 'author', 'to' => '' ), Journal::detail( self::last() ) );
 	}
 
 	public function test_deleting_a_user_is_one_entry() {
@@ -334,6 +345,51 @@ final class ActivityTest extends TestCase {
 		Recorder::option_updated( 'active_plugins', array( 'b/b.php' ), array( 'b/b.php' ) );
 		Recorder::option_updated( 'active_plugins', array( 'b/b.php' ), 'broken' );
 		$this->assertSame( array( array( 'plugin_activated', 'root', 'c/c.php' ), array( 'plugin_deactivated', 'root', 'a/a.php' ), array( 'plugin_deactivated', 'root', 'b/b.php' ) ), self::seen() );
+	}
+
+	public function test_the_database_says_which_option_an_odd_name_means() {
+		Recorder::option_updated( 'default_rôle', 'subscriber', 'administrator' );
+		$this->assertSame( array( array( 'setting_changed', 'root', 'default_role' ), 'Gives the rights of an administrator' ), array( self::seen()[0], Events::warning( self::last() ) ) );
+		Recorder::option_updated( 'active_plügins', array(), array( 'a/a.php' ) );
+		Recorder::option_updated( 'wp_user_rôles', array(), array( 'x' => array( 'capabilities' => array( 'read' => true ) ) ) );
+		Recorder::finish();
+		$this->assertSame( array( 'setting_changed', 'plugin_activated', 'roles_edited' ), array_column( self::seen(), 0 ) );
+		Recorder::option_updated( 'größe', 'a', 'b' );
+		$this->assertCount( 3, self::seen() );
+	}
+
+	public function test_many_roles_do_not_hide_the_one_that_matters() {
+		$roles = array();
+		foreach ( range( 1, 300 ) as $i ) {
+			$roles[ str_repeat( "\u{1F600}", 200 ) . $i ] = array( 'capabilities' => array_fill_keys( array( str_repeat( "\u{1F600}", 300 ), 'x' ), true ) );
+		}
+		$roles['subscriber'] = array( 'capabilities' => array( 'manage_options' => true ) );
+		Recorder::option_updated( 'wp_user_roles', array( 'subscriber' => array( 'capabilities' => array() ) ), $roles );
+		Recorder::finish();
+		$row = self::last();
+		$this->assertLessThan( 65535, strlen( $row['detail'] ) );
+		$this->assertSame( array( 'subscriber', '+manage_options' ), array( key( Journal::detail( $row ) ), current( Journal::detail( $row ) ) ) );
+		$this->assertSame( array( '291', 'Gives the rights of an administrator', 0 ), array( Journal::detail( $row )[''], Events::warning( $row ), strpos( $row['subject'], 'subscriber, ' ) ) );
+	}
+
+	public function test_nobody_is_looked_up_while_wordpress_finds_out_who_the_user_is() {
+		$GLOBALS['th_filters'] = array( 'determine_current_user' );
+		Logins::failed( 'root' ); // A plugin checks a password there.
+		$this->assertSame( array( 'login_failed', 'root', '' ), self::seen()[0] );
+		self::give( 2, array( 'author' => true ) ); // Or changes what it knows about somebody.
+		$this->assertSame( array( 'role_changed', '', 'sue' ), self::seen()[1] );
+		$GLOBALS['current_user'] = $this->admin;
+		self::give( 2, array( 'subscriber' => true, 'publish_pages' => true ) );
+		Recorder::user_deleted( 2 );
+		$this->assertSame( array( 'user_deleted', 'root', 'sue' ), self::seen()[2] );
+	}
+
+	public function test_a_known_user_is_not_looked_up_again() {
+		$GLOBALS['th_filters'] = array( 'another one' ); // So that asking fails.
+		Logins::failed( 'sue' );
+		self::password( $this->admin );
+		Logins::logged_in( 'root', $this->admin );
+		$this->assertSame( array( array( 'login_failed', 'sue', '' ), array( 'login', 'root', '' ) ), self::seen() );
 	}
 
 	public function test_a_theme_is_one_entry() {
