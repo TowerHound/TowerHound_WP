@@ -412,6 +412,7 @@ lab_login( 'anna', $url['one'] );
 lab_same( 'who administrates a site is no network administrator', 200, lab_open( 'anna', $url['one'] . '/wp-admin/index.php' )[0] );
 lab_same( 'who is one has to set it up', 302, lab_open( 'root', $page )[0] );
 Settings::update( array( 'two_factor_roles' => array() ) );
+lab_login( 'root', $url['main'] ); // The session from before it was needed has ended.
 lab_same( 'until nobody has to any more', 200, lab_open( 'root', $page )[0] );
 
 /* ---- Scan, quarantine ---- */

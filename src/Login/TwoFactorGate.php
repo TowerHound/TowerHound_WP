@@ -294,7 +294,7 @@ final class TwoFactorGate {
 		$makes_session       = self::$makes_session;
 		self::$makes_session = false;
 		self::$is_refused    = false;
-		self::$by_password   = $user instanceof \WP_User && '' !== (string) $name && '' !== (string) $password ? (int) $user->ID : 0;
+		self::$by_password   = $user instanceof \WP_User && ! empty( $name ) && ! empty( $password ) ? (int) $user->ID : 0;
 		if ( ! $user instanceof \WP_User || ! TwoFactor::concerns( $user ) || in_array( (int) $user->ID, array( self::$passed, self::$by_application ), true ) ) {
 			return $user;
 		}

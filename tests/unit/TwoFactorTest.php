@@ -184,9 +184,11 @@ final class TwoFactorTest extends TestCase {
 		$login = time() - 1000;
 		self::session( 1, array( TwoFactorGate::LOGIN => $login ) );
 		TwoFactorGate::remember_cookie( array( 'token' => 't' ), $this->admin );
-		TwoFactorGate::remember_signon( false );
-		TwoFactorGate::authenticate( $this->admin, '', '' );
-		$this->assertSame( array( TwoFactorGate::LOGIN => $login ), TwoFactorGate::mark_session( array(), 1 ) );
+		foreach ( array( '', '0' ) as $empty ) { // WordPress takes both for empty and looks for a cookie.
+			TwoFactorGate::remember_signon( false );
+			TwoFactorGate::authenticate( $this->admin, $empty, $empty );
+			$this->assertSame( array( TwoFactorGate::LOGIN => $login ), TwoFactorGate::mark_session( array(), 1 ) );
+		}
 		unset( \WP_Session_Tokens::$sessions[1]['t'][ TwoFactorGate::LOGIN ] );
 		$this->assertSame( array(), TwoFactorGate::mark_session( array(), 1 ) );
 		// The password does.
