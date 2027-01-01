@@ -91,9 +91,6 @@ function delete_user_meta( $id, $key, $value = '' ) {
 	return count( $new ) < count( $old );
 }
 function wp_cache_delete( $key, $group = '' ) {}
-function is_super_admin( $id ) {
-	return 1 === $id;
-}
 function wp_set_auth_cookie( $id, $remember = false ) {
 	$GLOBALS['th_cookie'] = array( $id, $remember );
 	WP_Session_Tokens::$sessions[ $id ]['new'] = TowerHound\Login\TwoFactorGate::mark_session( array( 'login' => time() ), $id );

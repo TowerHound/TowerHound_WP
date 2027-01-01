@@ -83,7 +83,11 @@ final class TwoFactor {
 		if ( ! $roles ) {
 			return false;
 		}
-		return (bool) array_intersect( $roles, (array) $user->roles ) || ( in_array( self::NETWORK_ADMIN, $roles, true ) && Network::is_on() && is_super_admin( $user->ID ) );
+		if ( array_intersect( $roles, (array) $user->roles ) ) {
+			return true;
+		}
+		// Not is_super_admin(): in old versions such as WordPress 4.7 it asks who the current user is, and this is called to find out.
+		return in_array( self::NETWORK_ADMIN, $roles, true ) && Network::is_on() && in_array( $user->user_login, get_super_admins(), true );
 	}
 
 	/**
