@@ -17,6 +17,7 @@ use TowerHound\Firewall\CountryList;
 use TowerHound\Firewall\IpList;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RuleSet;
+use TowerHound\Login\TwoFactor;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
@@ -162,6 +163,55 @@ final class Command {
 			);
 		}
 		\WP_CLI\Utils\format_items( isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table', $out, array( 'severity', 'rule', 'path', 'line' ) );
+	}
+
+	/**
+	 * Shows whether a user has two-factor login, or resets it when they lost their phone and their backup codes.
+	 *
+	 * After a reset the password alone is enough, until the user sets it up again. If their role requires it, they have to do so
+	 * after the next login.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : What to do.
+	 * ---
+	 * options:
+	 *   - status
+	 *   - reset
+	 * ---
+	 *
+	 * <user>
+	 * : User name, email address or ID.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp towerhound two-factor status anna
+	 *     wp towerhound two-factor reset anna
+	 *
+	 * @subcommand two-factor
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 */
+	public function two_factor( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WP-CLI signature.
+		list( $action, $name ) = $args;
+		$user                  = get_user_by( 'login', $name );
+		$user                  = $user ? $user : get_user_by( 'email', $name );
+		$user                  = $user || ! ctype_digit( $name ) ? $user : get_user_by( 'id', (int) $name );
+		if ( ! $user ) {
+			\WP_CLI::error( sprintf( 'There is no user "%s".', $name ) );
+		}
+		$since = TwoFactor::since( $user->ID );
+		if ( 'reset' === $action && $since > 0 ) {
+			TwoFactor::reset( $user->ID );
+			\WP_CLI::success( sprintf( 'Two-factor login of %s was reset.', $user->user_login ) );
+			return;
+		}
+		if ( ! TwoFactor::is_active() ) {
+			\WP_CLI::warning( 'Two-factor login is suspended for everybody by TOWERHOUND_DISABLE_TWO_FACTOR in wp-config.php.' );
+		}
+		\WP_CLI::log( $since > 0 ? sprintf( '%s has two-factor login since %s UTC, %d backup codes left.', $user->user_login, gmdate( 'Y-m-d H:i:s', $since ), TwoFactor::backup_codes_left( $user->ID ) ) : sprintf( '%s does not have two-factor login%s.', $user->user_login, TwoFactor::is_required( $user ) ? ', but the role requires it' : '' ) );
 	}
 
 	/**

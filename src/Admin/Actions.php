@@ -21,6 +21,7 @@ use TowerHound\Firewall\Exceptions;
 use TowerHound\Firewall\Log;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Login\TwoFactor;
 use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -47,7 +48,7 @@ final class Actions {
 	/**
 	 * Actions that change something. Each one is a method of this class that returns an outcome().
 	 */
-	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability', 'uploads_on', 'uploads_off', 'uploads_check', 'attack_statistics' );
+	const CHANGES = array( 'save_settings', 'finding_status', 'recheck', 'scan_start', 'scan_cancel', 'allow_ip', 'block_ip', 'unblock_ip', 'add_exception', 'remove_exception', 'clear_log', 'unlock', 'early_on', 'early_off', 'fix_file', 'restore_file', 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'ignore_vulnerability', 'uploads_on', 'uploads_off', 'uploads_check', 'attack_statistics', 'two_factor_roles', 'two_factor_reset' );
 
 	/**
 	 * Actions after which the panel shows something different.
@@ -115,7 +116,7 @@ final class Actions {
 			'vulnerability_missing'  => array( 'error', __( 'This warning no longer exists. The version may have changed.', 'towerhound' ) ),
 			'log_cleared'            => array( 'ok', __( 'Firewall log cleared.', 'towerhound' ) ),
 			'unlocked'               => array( 'ok', __( 'Lockout removed.', 'towerhound' ) ),
-		) + self::early_messages() + self::uploads_messages() + self::repair_messages() + self::connect_messages();
+		) + self::early_messages() + self::two_factor_messages() + self::uploads_messages() + self::repair_messages() + self::connect_messages();
 	}
 
 	/**
@@ -145,6 +146,20 @@ final class Actions {
 			'early_ignored'     => array( 'error', __( 'Nothing was changed. A test in a new folder showed that the server ignores the setting. Your host may have turned off .htaccess or .user.ini files.', 'towerhound' ) ),
 			'early_unchecked'   => array( 'error', __( 'Nothing was changed. TowerHound tries the setting in a new folder in the WordPress folder first, but the server did not run the PHP file there. A rule of the server or of another security plugin may forbid it.', 'towerhound' ) ),
 			'early_undone'      => array( 'error', __( 'Your site did not work as before with this setting, so TowerHound removed it at once. Everything is as it was.', 'towerhound' ) ),
+		);
+	}
+
+	/**
+	 * Messages about two-factor login.
+	 *
+	 * @return array[]
+	 */
+	private static function two_factor_messages() {
+		return array(
+			'two_factor_saved'   => array( 'ok', __( 'Saved. Who needs two-factor login now and does not have it sets it up after the next login.', 'towerhound' ) ),
+			'two_factor_own'     => array( 'error', __( 'Nothing was changed. Set up two-factor login for your own account first. Otherwise you would be logged out right now.', 'towerhound' ) ),
+			'two_factor_reset'   => array( 'ok', __( 'Two-factor login was reset for this account. It can be set up again after the next login or in the profile.', 'towerhound' ) ),
+			'two_factor_missing' => array( 'error', __( 'This account does not have two-factor login.', 'towerhound' ) ),
 		);
 	}
 
@@ -401,6 +416,44 @@ final class Actions {
 		}
 		$head = CountryList::head();
 		return '' === Settings::blocked_countries()['scope'] || $is_allowed || ( $head && CountryList::is_recent( $head ) ) ? 'saved' : 'country_unknown';
+	}
+
+	/**
+	 * Saves which roles need two-factor login.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function two_factor_roles() {
+		self::guard( 'towerhound_two_factor' );
+		$roles = isset( $_POST['roles'] ) && is_array( $_POST['roles'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['roles'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in guard().
+		$roles = array_values( array_intersect( array_map( 'strval', array_keys( Screens\TwoFactorScreen::choices() ) ), $roles ) );
+		$args  = array( 'view' => Screens\TwoFactorScreen::VIEW );
+		$user  = wp_get_current_user();
+		if ( 0 === TwoFactor::since( $user->ID ) && TwoFactor::is_required( $user, $roles ) ) {
+			return self::outcome( 'firewall', 'two_factor_own', $args );
+		}
+		Settings::update( array( 'two_factor_roles' => $roles ) );
+		return self::outcome( 'firewall', $roles ? 'two_factor_saved' : 'saved', $args );
+	}
+
+	/**
+	 * Takes the second factor from an account whose user cannot log in any more.
+	 *
+	 * @return array See outcome().
+	 */
+	private static function two_factor_reset() {
+		$id = self::posted_id();
+		self::guard( 'towerhound_two_factor_reset_' . $id );
+		$args    = array( 'view' => Screens\TwoFactorScreen::VIEW );
+		$problem = Confirm::check();
+		if ( '' !== $problem ) {
+			return self::outcome( 'firewall', $problem, $args );
+		}
+		if ( 0 === TwoFactor::since( $id ) ) {
+			return self::outcome( 'firewall', 'two_factor_missing', $args );
+		}
+		TwoFactor::reset( $id );
+		return self::outcome( 'firewall', 'two_factor_reset', $args );
 	}
 
 	/**

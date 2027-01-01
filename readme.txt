@@ -4,7 +4,7 @@ Tags: security, malware, scanner, firewall, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.20.0
+Stable tag: 0.21.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
+* **Two-factor login.** After the password, WordPress asks for a code of an authenticator app, or for a backup code that works once. Every user can set it up, and you can require it by role. The QR code is made on your site, and nothing is sent to anybody. Free for everybody.
 * **Security tweaks.** Block XML-RPC, lock the plugin and theme file editor, block application passwords, hide user names from visitors, give no hints when a login fails, and keep the server from running PHP files in the uploads folder. Each one says what it can break, is off until you switch it on, and can be switched off again.
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
@@ -112,6 +113,13 @@ The second line also suspends blocked addresses, the list of known bad addresses
 
 If no page of the site opens after you moved it to another folder or server, remove the lines between "BEGIN TowerHound" and "END TowerHound" from `.htaccess` and `.user.ini` in the WordPress folder. On Nginx, remove the line with `auto_prepend_file` from its configuration, and reload Nginx and PHP-FPM.
 
+If you cannot enter the code of two-factor login, there are four ways back in:
+
+1. Use one of your backup codes: click **Use a backup code** under the field.
+2. Let another administrator reset your account under **TowerHound > Firewall > Two-factor login**. In a network this has to be a network administrator.
+3. Run `wp towerhound two-factor reset <user>` with WP-CLI.
+4. Add `define( 'TOWERHOUND_DISABLE_TWO_FACTOR', true );` to `wp-config.php`. Passwords alone are enough for everybody then, so remove the line right after you reset your account.
+
 If files from the uploads folder no longer open, remove the lines between "BEGIN TowerHound" and "END TowerHound" from `.htaccess` in that folder.
 
 = WP-CLI =
@@ -119,6 +127,7 @@ If files from the uploads folder no longer open, remove the lines between "BEGIN
 * `wp towerhound scan` runs a scan in the foreground. The site has to be connected.
 * `wp towerhound status` shows the connection, known vulnerabilities, the last scan, open findings and firewall activity.
 * `wp towerhound findings` lists open findings.
+* `wp towerhound two-factor status <user>` shows whether an account has two-factor login, and `wp towerhound two-factor reset <user>` takes it away.
 
 == Screenshots ==
 
@@ -199,6 +208,24 @@ Yes, with subdirectories and with subdomains. TowerHound protects the network as
 * An installation with more than one network is protected if TowerHound is active for the main network, but only on the sites of that network.
 
 If your site had TowerHound before it became a network, activate it once more for the network. Your settings and the results so far are kept.
+
+= How does two-factor login work? =
+
+Open your profile, or **TowerHound > Firewall > Two-factor login**, and click **Set up two-factor login**. Scan the QR code with an authenticator app, enter the code that the app shows, and save the ten backup codes. From then on WordPress asks for a code after the password. Each code works once. Logins on other devices end when you set it up.
+
+Under **Required for** you select the roles that need it. Who has such a role and has not set it up yet does so after the next login. Until then a stolen password is still enough to get in and set it up, so remind everybody to log in soon. The page lists who is missing.
+
+Wrong codes count as failed logins, so the login protection locks the address out after a few of them. After 20 wrong codes in a row from any addresses, codes of the app are not accepted for this account for a day. Backup codes still work.
+
+This also holds for the login forms of other plugins and for single sign-on, as long as they use the sessions of WordPress. The login is complete only after the code.
+
+= Can a program still log in to an account with two-factor login? =
+
+Only with an application password. WordPress has them since version 5.6, in the profile of each user. XML-RPC and the REST API refuse the normal password of such an account, because nobody is there who could enter a code. These refusals do not lock the address out.
+
+Application passwords work without a code. That is on purpose: only somebody who has logged in completely can make one, it is long and random, and it works for XML-RPC and the REST API only, not on the login page. If you do not need them, the security tweak **Block application passwords** switches them off for everybody.
+
+A plugin that gives out login tokens of its own decides for itself whom it lets in. TowerHound refuses the password when such a plugin checks it, but a token that exists already keeps working until it expires. Revoke old tokens there after you set up two-factor login.
 
 = Will the firewall block my own work? =
 
@@ -299,6 +326,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.21.0 =
+* New: **Two-factor login** with an authenticator app and backup codes. Every user can set it up in the profile, and administrators can require it by role under **Firewall > Two-factor login**. XML-RPC and the REST API accept only application passwords for these accounts. Nothing changes until somebody sets it up or requires it. See "Recovery" under Installation for the ways back in.
 
 = 0.20.0 =
 * New: a site can report blocked attacks for the public statistics on towerhound.com: once an hour the blocked IP addresses, the types of attack and the numbers of requests. Off until an administrator agrees, on the connect form or in a notice on a site that is connected already. It can be switched off at any time under **Settings > Your data**. Nothing changes for a site that does not take part.

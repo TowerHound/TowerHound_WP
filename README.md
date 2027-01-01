@@ -56,7 +56,7 @@ src/Repair/           quarantine, originals, restoring, check that the site stil
 src/Firewall/         request rules, request inspection, exceptions, blocked addresses and countries, request limit, log, live traffic
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
 src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
-src/Login/            failed login counter and lockouts
+src/Login/            failed login counter and lockouts, two-factor login, one-time codes, QR codes
 src/Tweaks/           security tweaks: hooks in WordPress, and the rules for the uploads folder
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
@@ -282,6 +282,37 @@ The exemptions are those of the list above. Refused requests are counted (`count
 `Admin\Actions::save_countries()` gets the data first and leaves the country of the administrator out until it is confirmed. The licence of the data (CC BY 4.0) and the
 terms of DB-IP want a link on pages that use it: `BlockPage` shows the first of the `sources` in the file, and the setting says so.
 
+### Two-factor login
+
+WordPress checks the password and makes a session as always. What is different is what the session is worth: if the user has a
+second factor or a role that needs one, it counts only with the mark `towerhound_two_factor` in its session information.
+
+- `Login\TwoFactorGate` decides. Without the mark the filter `determine_current_user` says "nobody", so the browser is logged out
+  on pages, in `admin-ajax.php`, `admin-post.php` and the REST API, and the firewall does not take it for an administrator. It does
+  not matter which form or plugin started the login, or what that does afterwards. The mark is the time at which the second factor
+  was set up, so a new one ends all older sessions. A session without the mark can open the page that asks for the code, for 30
+  minutes after the login, and is deleted after that. The time of the login is `towerhound_login` in the session information. When
+  WordPress renews a session because of its cookie, the time stays the same, and a session from before the second step was needed
+  has none: there the user logs in again. So a copied cookie is not enough to set up a second factor.
+- `Login\TwoFactorPages` has these pages: `wp-login.php?action=towerhound_two_factor`. They use the frame of the login page and work
+  without JavaScript. After the code the browser gets a new session and the old one is deleted.
+- **Without a session.** A password that is checked outside of `wp_signon()`, or during an XML-RPC or REST request, is refused with
+  the error `towerhound_two_factor`. `LoginGuard` does not count that as a failure, because the password was right. Application
+  passwords are accepted on purpose: only a complete login can make one, and a stolen login password does not help to get one.
+- `Login\TwoFactor` has the accounts and the codes. Everything is user meta, which the sites of a network share: `_towerhound_two_factor`
+  (time and secret), `_towerhound_two_factor_step` (the last code that was used) and `_towerhound_two_factor_backup` (one row with a
+  checksum for each backup code). A code is used up with one conditional write, so it also works only once for requests at the same time.
+- **Limits.** Wrong codes count as failed logins of the address (`LoginGuard`). For each account, 20 wrong codes of the app in a
+  row stop them for a day, whatever the addresses; backup codes have 60 bits and still work.
+- **Rights.** Setting it up needs the password unless it was entered just before. Changing it needs a code. Administrators can reset the
+  account of somebody else with their own password. Nobody can require it for a role of their own before they have it.
+- `Login\Totp` is RFC 6238 with what every app supports: SHA-1, six digits, 30 seconds, one step of tolerance. `Login\QrCode` makes the
+  code as SVG on the site, so that the secret goes nowhere.
+
+**What it does not cover.** A plugin with login tokens of its own does not use the sessions of WordPress. It gets no new token with
+the password, but tokens from before stay valid. And as long as somebody whose role needs a second factor has not set one up, whoever
+knows the password can do it in their place.
+
 ### What a visitor request costs
 
 Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
@@ -445,11 +476,12 @@ sites of its main network.
 
 ### Data
 
+User meta: `_towerhound_two_factor`, `_towerhound_two_factor_step`, `_towerhound_two_factor_backup` (the `_` keeps them out of the APIs of other plugins), see "Two-factor login".
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
 `quarantine`, `commands`, `rates` (address, count and end of the request limit), `store` (connection: state, site ID, private key of the site, registered address, plan;
-password confirmations).
+password confirmations, secrets of a two-factor login that is being set up, and its wrong codes).
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
-login guard, and the request limit), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
+login guard, the roles that need two-factor login, and the request limit), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
 `towerhound_server` (not autoloaded, latest addresses of the server, so that a command cannot block them),
 `towerhound_cloudflare` (autoloaded, whether the site is behind Cloudflare),
 `towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),

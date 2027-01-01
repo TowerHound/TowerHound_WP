@@ -16,6 +16,7 @@ use TowerHound\Admin\Verdict;
 use TowerHound\Connect\Connection;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Login\TwoFactor;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Settings;
@@ -301,6 +302,13 @@ final class DashboardScreen {
 				sprintf( __( '%1$s tries in %2$s minutes', 'towerhound' ), Format::number( $s['login_max_attempts'] ), Format::number( $s['login_window_minutes'] ) ),
 				Settings::login_guard_active(),
 				$fw,
+			),
+			array(
+				'shield',
+				__( 'Two-factor login', 'towerhound' ),
+				__( 'A code after the password, for your account', 'towerhound' ),
+				TwoFactor::is_active() && TwoFactor::since( get_current_user_id() ) > 0,
+				AdminPage::url( 'firewall', array( 'view' => TwoFactorScreen::VIEW ) ),
 			),
 		);
 

@@ -60,6 +60,8 @@ final class ActionsTest extends TestCase {
 			'uploads_off'    => array( 'uploads_off', 'towerhound_uploads' ),
 			'uploads_check'  => array( 'uploads_check', 'towerhound_uploads' ),
 			'attack_statistics' => array( 'attack_statistics', 'towerhound_connect' ),
+			'two_factor_roles' => array( 'two_factor_roles', 'towerhound_two_factor' ),
+			'two_factor_reset' => array( 'two_factor_reset', 'towerhound_two_factor_reset_7' ),
 		);
 	}
 

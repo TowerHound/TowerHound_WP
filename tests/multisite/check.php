@@ -14,6 +14,8 @@ use TowerHound\Connect\KeyPair;
 use TowerHound\Firewall\Blocks;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Login\Totp;
+use TowerHound\Login\TwoFactor;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
 use TowerHound\Scanner\Scans;
@@ -231,7 +233,7 @@ $fields = array(
 	'op'            => 'step',
 	'after'         => 0,
 );
-$nonces = array( 'save_settings' => 'settings', 'finding_status' => 'finding_1', 'recheck' => 'finding_1', 'allow_ip' => 'allow_203.0.113.50', 'unblock_ip' => 'unblock_203.0.113.50', 'add_exception' => 'add_exception_1', 'remove_exception' => 'remove_exception_' . strtolower( $fields['key'] ), 'unlock' => 'unlock_1', 'early_on' => 'early', 'early_off' => 'early', 'fix_file' => 'fix_1', 'restore_file' => 'restore_1', 'ignore_vulnerability' => 'vulnerability' );
+$nonces = array( 'save_settings' => 'settings', 'finding_status' => 'finding_1', 'recheck' => 'finding_1', 'allow_ip' => 'allow_203.0.113.50', 'unblock_ip' => 'unblock_203.0.113.50', 'add_exception' => 'add_exception_1', 'remove_exception' => 'remove_exception_' . strtolower( $fields['key'] ), 'unlock' => 'unlock_1', 'early_on' => 'early', 'early_off' => 'early', 'fix_file' => 'fix_1', 'restore_file' => 'restore_1', 'ignore_vulnerability' => 'vulnerability', 'two_factor_roles' => 'two_factor', 'two_factor_reset' => 'two_factor_reset_1' );
 $nonces = $nonces + array_fill_keys( array( 'uploads_on', 'uploads_off', 'uploads_check' ), 'uploads' ) + array_fill_keys( array( 'connect_email', 'connect_key', 'connect_check', 'change_key', 'disconnect', 'attack_statistics' ), 'connect' ) + array_fill_keys( array( 'scan', 'find', 'traffic', 'connection' ), 'ajax' );
 $before = lab_state();
 $names  = array_merge( Actions::CHANGES, array( 'scan', 'find', 'traffic', 'connection' ) );
@@ -369,6 +371,50 @@ mkdir( WP_CONTENT_DIR . '/blogs.dir' );
 lab_check( 'and says that an old one is not covered', false !== strpos( lab_open( 'root', $page . '&tab=tweaks' )[1], $text ) );
 rmdir( WP_CONTENT_DIR . '/blogs.dir' );
 
+/* ---- Two-factor login ---- */
+
+$anna   = get_user_by( 'login', 'anna' );
+$own    = '/wp-login.php?action=towerhound_two_factor';
+$field  = 'id="th-code"';
+$secret = Totp::new_secret();
+$codes  = TwoFactor::enable( $anna->ID, $secret, 1 );
+
+/** Logs in as Anna with another browser and types a code. */
+$second_step = function ( $browser, $code ) use ( $url, $own ) {
+	lab_open( $browser, $url['one'] . '/wp-login.php', array( 'log' => 'anna', 'pwd' => 'anna-pass' ) );
+	preg_match( '/name="_wpnonce" value="([^"]+)"/', lab_open( $browser, $url['one'] . $own )[1], $nonce );
+	return lab_open( $browser, $url['one'] . $own, array( 'task' => 'log_in', '_wpnonce' => $nonce ? $nonce[1] : '', 'code' => $code ) )[0];
+};
+lab_same( 'a wrong code does not open an account', 200, $second_step( 'wrong', 'AAAA-AAAA-AAAA' ) );
+foreach ( array( 'main', 'one' ) as $name ) {
+	lab_same( "nor $name without a code", 302, lab_open( 'wrong', $url[ $name ] . '/wp-admin/index.php' )[0] );
+	lab_same( "nor its REST API", 401, lab_open( 'wrong', $url[ $name ] . '/?rest_route=/wp/v2/users/me' )[0] );
+}
+lab_same( 'a code of the app does', 302, $second_step( 'phone', Totp::code( $secret, Totp::step( time() ) ) ) );
+foreach ( array( 'main', 'one' ) as $name ) {
+	lab_same( "on every site, here $name", 200, lab_open( 'phone', $url[ $name ] . '/wp-admin/index.php' )[0] );
+}
+lab_same( 'a backup code as well', 302, $second_step( 'paper', $codes[0] ) );
+lab_same( 'and it is used up on all sites', 9, TwoFactor::backup_codes_left( $anna->ID ) );
+lab_check( 'the page of the network shows the account', false !== strpos( lab_open( 'root', $page . '&tab=firewall&view=two-factor' )[1], 'anna@network.test' ) );
+lab_action( 'root', 'main', 'two_factor_reset', 'towerhound_two_factor_reset_' . $anna->ID, array( 'id' => $anna->ID, 'password' => 'root-pass' ) );
+lab_same( 'a network administrator resets it', 0, TwoFactor::since( $anna->ID ) );
+
+lab_action( 'root', 'main', 'two_factor_roles', 'towerhound_two_factor', array( 'roles' => array( 'administrator' ) ) );
+lab_same( 'not before they have it themselves', array(), Settings::boot()['two_factor'] );
+Settings::update( array( 'two_factor_roles' => array( 'administrator' ) ) );
+foreach ( array( 'main', 'one' ) as $name ) {
+	lab_login( 'anna', $url[ $name ] );
+	lab_check( "an administrator of $name has to set it up", false !== strpos( lab_open( 'anna', $url[ $name ] . $own )[1], $field ) && 302 === lab_open( 'anna', $url[ $name ] . '/wp-admin/index.php' )[0] );
+}
+Settings::update( array( 'two_factor_roles' => array( TwoFactor::NETWORK_ADMIN ) ) );
+lab_login( 'anna', $url['one'] );
+lab_same( 'who administrates a site is no network administrator', 200, lab_open( 'anna', $url['one'] . '/wp-admin/index.php' )[0] );
+lab_same( 'who is one has to set it up', 302, lab_open( 'root', $page )[0] );
+Settings::update( array( 'two_factor_roles' => array() ) );
+lab_login( 'root', $url['main'] ); // The session from before it was needed has ended.
+lab_same( 'until nobody has to any more', 200, lab_open( 'root', $page )[0] );
+
 /* ---- Scan, quarantine ---- */
 
 $bad = array();
@@ -425,5 +471,7 @@ grant_super_admin( get_user_by( 'login', 'anna' )->ID );
 lab_same( 'a new network administrator gets in', 200, lab_open( 'anna', $page )[0] );
 revoke_super_admin( get_user_by( 'login', 'anna' )->ID );
 lab_check( 'and is out again without the right', 200 !== lab_open( 'anna', $page )[0] );
+
+TwoFactor::enable( $anna->ID, $secret, 1 ); // For gone.php.
 
 lab_end();
