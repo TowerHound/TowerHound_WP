@@ -97,6 +97,11 @@ final class TwoFactorGate {
 		add_action( 'admin_init', array( __CLASS__, 'ask' ), -100000, 0 );
 		add_action( 'template_redirect', array( __CLASS__, 'ask' ), -100000, 0 );
 		add_action( 'login_form_' . TwoFactorPages::ACTION, array( TwoFactorPages::class, 'handle' ) );
+
+		// A plugin that was loaded before this one may have asked already who the user is. WordPress has to find out again.
+		if ( ! did_action( 'plugins_loaded' ) && ! empty( $GLOBALS['current_user'] ) ) {
+			$GLOBALS['current_user'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- see above.
+		}
 	}
 
 	/* ---- Sessions ---- */

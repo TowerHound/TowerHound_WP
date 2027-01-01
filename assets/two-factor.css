@@ -2,21 +2,22 @@
 .th2-form ol.th2-steps { margin: 0 0 0 1.2em; list-style: decimal; }
 .th2-form .th2-steps > li { margin-bottom: 16px; padding-left: 4px; }
 .th2-form p { margin-bottom: 8px; }
+.login .th2-form .input { margin-right: 0; }
 .th2-form h2 { margin-bottom: 8px; }
 .login .th2-form .th2-field .input { margin-top: 4px; font-family: ui-monospace, Consolas, Monaco, monospace; }
 .th2-qr { max-width: 232px; margin: 0 auto 8px; }
 .th2-qr svg { display: block; width: 100%; height: auto; }
 .th2-key { display: block; padding: 8px; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
-.th2-form .submit .button { float: none; width: 100%; }
+.th2-form .submit .button { float: none; width: 100%; text-align: center; }
 .th2-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
 .th2-codes code { display: block; padding: 6px 2px; font-size: 13px; text-align: center; white-space: nowrap; }
-.th2-form .th2-tools { margin-bottom: 16px; }
+#login .th2-form .th2-tools { margin-bottom: 16px; }
 .th2-choices { display: grid; gap: 8px; }
 .login .th2-choices .button { float: none; width: 100%; }
 .th2-help { margin-top: 16px; padding: 0 24px; }
 .th2-help code { display: block; margin-top: 8px; padding: 8px; overflow-wrap: anywhere; user-select: all; }
 .login form.th2-cancel { margin: 8px 0 0; padding: 0 24px; border: 0; background: none; box-shadow: none; }
-.th2-cancel .button-link { padding: 4px 0; border: 0; background: none; color: #2271b1; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.th2-cancel .button-link { padding: 4px 0; border: 0; background: none; color: #50575e; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .th2-cancel .button-link:hover { color: #135e96; }
 .th2-cancel .button-link:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
 @media print {
