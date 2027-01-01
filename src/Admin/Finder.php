@@ -211,6 +211,22 @@ final class Finder {
 				'mono'  => false,
 			),
 			array(
+				'title' => __( 'Activity log', 'towerhound' ),
+				'text'  => __( 'Logins and changes that matter for security', 'towerhound' ),
+				'words' => __( 'audit trail history last logins failed who changed user role plugin theme settings', 'towerhound' ),
+				'url'   => AdminPage::url( 'activity' ),
+				'icon'  => 'info',
+				'mono'  => false,
+			),
+			array(
+				'title' => __( 'Logged in now', 'towerhound' ),
+				'text'  => __( 'Activity log. Users with an open session', 'towerhound' ),
+				'words' => __( 'sessions online users', 'towerhound' ),
+				'url'   => AdminPage::url( 'activity', array( 'view' => Screens\ActivityScreen::SESSIONS ) ),
+				'icon'  => 'login',
+				'mono'  => false,
+			),
+			array(
 				'title' => __( 'Live traffic', 'towerhound' ),
 				'text'  => __( 'Firewall. Requests as they arrive', 'towerhound' ),
 				'words' => __( 'visitors realtime requests', 'towerhound' ),
