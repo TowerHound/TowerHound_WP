@@ -139,6 +139,10 @@ function wp_set_auth_cookie( $id, $remember = false ) {
 	WP_Session_Tokens::$sessions[ $id ]['new'] = TowerHound\Login\TwoFactorGate::mark_session( array( 'login' => time() ), $id );
 }
 function wp_set_current_user( $id ) {}
+$GLOBALS['th_filters'] = array(); // Filters that are running.
+function doing_filter( $hook ) {
+	return in_array( $hook, $GLOBALS['th_filters'], true );
+}
 function wp_get_current_user() {
 	if ( ! empty( $GLOBALS['th_filters'] ) ) {
 		throw new Exception( 'Asks who the user is while WordPress is finding out.' );

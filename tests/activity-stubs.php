@@ -125,10 +125,6 @@ function is_email( $text ) {
 function wp_parse_auth_cookie( $cookie, $scheme ) {
 	return array( 'token' => substr( $cookie, strlen( 'cookie ' ) ) );
 }
-function doing_filter( $hook ) {
-	return in_array( $hook, $GLOBALS['th_filters'], true );
-}
-$GLOBALS['th_filters'] = array(); // Filters that are running.
 function wp_installing() {
 	return false;
 }

@@ -240,6 +240,9 @@ function wp_delete_file( $file ) {
 	unlink( $file );
 }
 // Users.
+function doing_filter( $hook ) {
+	return false;
+}
 function wp_get_current_user() {
 	return (object) array(
 		'ID'        => 1,
