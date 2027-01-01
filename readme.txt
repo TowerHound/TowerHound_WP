@@ -17,28 +17,28 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 The firewall and login protection work as soon as you activate the plugin. Scans need a TowerHound key. It is free: enter your email address in the plugin, confirm the email, and the first scan starts.
 
 * **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
-* **Up-to-date signatures.** Connected sites ask TowerHound for new signatures once a day, without an update of the plugin. With the free key a new signature arrives 30 days after its release, with a paid plan right away.
-* **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
-* **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
+* **Up-to-date signatures.** Connected sites get new signatures once a day, without a plugin update: with a paid plan right away, with the free key 30 days after their release.
+* **Changed file detection.** Every scan compares size, modification time and SHA-256 hash of each file with the previous scan and lists added, modified and deleted files.
+* **Core file integrity.** Compares WordPress core files with the official checksums of WordPress.org and reports modified, missing and unknown files.
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported.
 * **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked before you let it block, and an exception takes one click. Connected sites get new firewall rules together with the signatures, on the same terms.
 * **PHP files that do not load WordPress.** An option lets the server run the firewall before every PHP file of the site, so that requests straight to a file of a plugin are checked as well. Off by default.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Known bad addresses.** If you switch it on, requests from addresses that attacked other websites are refused. TowerHound puts the list together from public sources and its own entries, and signs it; your site compares its visitors with it and sends no address anywhere. The list comes with the paid plans. Off by default.
-* **Country blocking.** Refuse logins, or all requests, from the countries you select. Search engines such as Google and Bing get through, and the plugin asks before you block the country you are in. Your site looks up the country itself and sends no address anywhere. The country data comes with the paid plans. Off by default.
-* **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. Off by default.
-* **WordPress networks (multisite).** Activated for the whole network, TowerHound protects all of its sites together, with one scan, one set of settings and one entry in the panel.
+* **Country blocking.** Refuse logins, or all requests, from the countries you select. Search engines such as Google and Bing get through, and you cannot select the country you are in. Your site looks up the country itself and sends no address anywhere. The country data comes with the paid plans. Off by default.
+* **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. You choose how many and how long. Off by default.
+* **WordPress networks (multisite).** Activated for the whole network, TowerHound protects all of its sites together, with one scan, one set of settings and one entry in the panel. Only network administrators see it.
 * **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 * **Two-factor login.** After the password, WordPress asks for a code of an authenticator app, or for a backup code that works once. Every user can set it up, and you can require it by role. The QR code is made on your site, and nothing is sent to anybody. Free for everybody.
 * **Activity log.** See who logged in and who tried to, who added a user or changed a role, which plugins and themes were installed, updated, switched or deleted, when WordPress was updated and which important settings changed. Another list shows who is logged in right now. The log stays on your site and is never sent to TowerHound. Free for everybody.
-* **After an attack.** Lock out whoever broke in: log everybody out except you, reset the passwords of the users you select, delete all application passwords and renew the security keys in `wp-config.php`. Free for everybody.
 * **Security tweaks.** Block XML-RPC, lock the plugin and theme file editor, block application passwords, hide user names from visitors, give no hints when a login fails, and keep the server from running PHP files in the uploads folder. Each one says what it can break, is off until you switch it on, and can be switched off again.
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
+* **After an attack.** Log everybody else out, reset passwords, delete application passwords and renew the security keys.
 * **Quick search.** Press `/` to find a file, a finding, an IP address or a setting.
-* **Panel.** Connected sites are listed in your account at TowerHound. With a paid plan you also see the findings of all your sites there and can start scans, quarantine or repair files and block addresses from it.
+* **Panel.** Connected sites are listed in your TowerHound account. With a paid plan you also see all findings there and can start scans, quarantine or repair files and block addresses.
 
 TowerHound never changes your files on its own. It does so only when an administrator asks for it and confirms it with the password, or when you ask for it in the panel of a paid plan. `define( 'TOWERHOUND_MONITOR_ONLY', true );` in `wp-config.php` turns off all changes from the panel.
 
@@ -303,7 +303,7 @@ The list holds a few thousand addresses that were seen attacking recently. It ta
 
 It is off until you choose what to block under **Firewall > Firewall settings**, and it needs a connected site with a paid plan. **Block logins** refuses the login screen, XML-RPC, application passwords, other login forms, for example those of shops, and logins without a password, for example with a link in an email or through another service. A plugin that has a login of its own, without the login cookies of WordPress, is not covered. Your pages stay open to everyone, visitors can still create an account where your site offers that, for example at the checkout, and nobody who is logged in is logged out. **Block the whole site** refuses every request that reaches WordPress. Pages that a page cache or a CDN answers do not reach it and are still shown.
 
-Logged-in administrators, always allowed addresses and the site itself get through, and so does a browser in which an administrator was logged in within the last 90 days. If you select the country you are in, the plugin asks first. If you lock yourself out all the same, see "Recovery" under Installation.
+Logged-in administrators, always allowed addresses and the site itself get through, and so does a browser in which an administrator was logged in within the last 90 days. The country you are in cannot be selected, also not with **Select all**. If you selected it earlier from somewhere else, it is taken out when you save the settings. If you lock yourself out all the same, see "Recovery" under Installation.
 
 The addresses that Google, Bing, Apple, DuckDuckGo and Yandex publish for their search engines, and those of Cloudflare, have no country in the data, so they are never refused because of it. Other search engines do not publish their addresses. An address whose country is not known is let through, and so is everyone when the data is missing or older than 30 days.
 
@@ -370,6 +370,8 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 
 = 0.22.0 =
 * New: **Activity log** with logins, failed logins, changes to users and roles, plugins, themes, WordPress and important settings, and a list of who is logged in. It stays on your site, is kept as long as the firewall log (30 days unless you changed it) and has no passwords in it.
+* Country blocking: the countries are listed by continent, and every continent has **Select all** and **Select none**.
+* Country blocking: the country you are in can no longer be selected, so that you do not lock yourself out. If it is blocked already, it is taken out the next time you save the firewall settings.
 
 = 0.21.0 =
 * New: **Two-factor login** with an authenticator app and backup codes. Every user can set it up in the profile, and administrators can require it by role under **Firewall > Two-factor login**. XML-RPC and the REST API accept only application passwords for these accounts. Nothing changes until somebody sets it up or requires it. See "Recovery" under Installation for the ways back in.
