@@ -20,6 +20,8 @@ defined( 'ABSPATH' ) || exit;
  * with the user. The secret is stored as it is: a key for it could only come from wp-config.php, and when the keys there are
  * renewed, as one does after an attack, nobody could log in any more. Of the backup codes only checksums are stored.
  *
+ * The names of the meta begin with "_", because other plugins show and change what does not, WooCommerce for example over its API.
+ *
  * Each code works once. That is up to the database, so it also holds for requests at the same moment.
  *
  * Recovery: a backup code; another administrator, or WP-CLI, who resets the account; or
@@ -28,13 +30,13 @@ defined( 'ABSPATH' ) || exit;
 final class TwoFactor {
 
 	/** User meta: when it was set up and the secret, with "|" between them. */
-	const META = 'towerhound_two_factor';
+	const META = '_towerhound_two_factor';
 
 	/** User meta: step of the last code that was used, see Totp. */
-	const META_STEP = 'towerhound_two_factor_step';
+	const META_STEP = '_towerhound_two_factor_step';
 
 	/** User meta, one row per code: checksum of a backup code. */
-	const META_BACKUP = 'towerhound_two_factor_backup';
+	const META_BACKUP = '_towerhound_two_factor_backup';
 
 	/** Role that stands for the administrators of a network. */
 	const NETWORK_ADMIN = 'super_admin';

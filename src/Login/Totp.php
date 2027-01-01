@@ -58,7 +58,7 @@ final class Totp {
 	 * @return string Six digits.
 	 */
 	public static function code( $secret, $step ) {
-		$hash   = hash_hmac( 'sha1', pack( 'N2', (int) floor( $step / 4294967296 ), $step % 4294967296 ), self::decode( $secret ), true );
+		$hash   = hash_hmac( 'sha1', pack( 'N2', 0, $step ), self::decode( $secret ), true );
 		$offset = ord( $hash[19] ) & 15;
 		$number = unpack( 'N', substr( $hash, $offset, 4 ) )[1] & 0x7fffffff;
 		return str_pad( (string) ( $number % pow( 10, self::DIGITS ) ), self::DIGITS, '0', STR_PAD_LEFT );
