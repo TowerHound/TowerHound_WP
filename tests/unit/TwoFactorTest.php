@@ -41,7 +41,7 @@ final class TwoFactorTest extends TestCase {
 	}
 
 	private static function session( $id, array $more = array() ) {
-		\WP_Session_Tokens::$sessions[ $id ]['t'] = $more + array( 'login' => time() - 60, 'expiration' => time() + 2 * DAY_IN_SECONDS );
+		\WP_Session_Tokens::$sessions[ $id ]['t'] = $more + array( 'login' => time() - 60, TwoFactorGate::LOGIN => time() - 60, 'expiration' => time() + 2 * DAY_IN_SECONDS );
 	}
 
 	/* ---- Codes ---- */
@@ -162,10 +162,43 @@ final class TwoFactorTest extends TestCase {
 
 	public function test_a_login_waits_for_half_an_hour() {
 		TwoFactor::enable( 1, self::SECRET, 1 );
-		self::session( 1, array( 'login' => time() - TwoFactorGate::PATIENCE - 1 ) );
+		self::session( 1, array( TwoFactorGate::LOGIN => time() - TwoFactorGate::PATIENCE - 1 ) ); // However new the session is.
 		$this->assertFalse( self::visit( 1, 't' ) );
 		$this->assertNull( TwoFactorGate::waiting() );
 		$this->assertSame( array(), \WP_Session_Tokens::$sessions[1] );
+	}
+
+	public function test_a_session_from_before_it_was_needed_does_not_wait() {
+		$this->assertSame( array(), TwoFactorGate::mark_session( array(), 1 ) );
+		\WP_Session_Tokens::$sessions[1]['t'] = array( 'login' => time() );
+		Settings::update( array( 'two_factor_roles' => array( 'administrator' ) ) );
+		$this->assertFalse( self::visit( 1, 't' ) );
+		$this->assertNull( TwoFactorGate::waiting() );
+		$this->assertSame( array(), \WP_Session_Tokens::$sessions[1] );
+		// Whoever logs in by something else than a cookie in the same request gets a new start.
+		$this->assertEqualsWithDelta( time(), TwoFactorGate::mark_session( array(), 1 )[ TwoFactorGate::LOGIN ], 2 );
+	}
+
+	public function test_a_cookie_does_not_renew_the_time_of_the_login() {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		$login = time() - 1000;
+		self::session( 1, array( TwoFactorGate::LOGIN => $login ) );
+		TwoFactorGate::remember_cookie( array( 'token' => 't' ), $this->admin );
+		TwoFactorGate::remember_signon( false );
+		TwoFactorGate::authenticate( $this->admin, '', '' );
+		$this->assertSame( array( TwoFactorGate::LOGIN => $login ), TwoFactorGate::mark_session( array(), 1 ) );
+		unset( \WP_Session_Tokens::$sessions[1]['t'][ TwoFactorGate::LOGIN ] );
+		$this->assertSame( array(), TwoFactorGate::mark_session( array(), 1 ) );
+		// The password does.
+		TwoFactorGate::remember_signon( false );
+		TwoFactorGate::authenticate( $this->admin, 'root', 'x' );
+		$this->assertEqualsWithDelta( time(), TwoFactorGate::mark_session( array(), 1 )[ TwoFactorGate::LOGIN ], 2 );
+	}
+
+	public function test_other_plugins_do_not_show_the_meta() {
+		foreach ( array( TwoFactor::META, TwoFactor::META_STEP, TwoFactor::META_BACKUP ) as $key ) {
+			$this->assertSame( '_', $key[0] ); // See is_protected_meta().
+		}
 	}
 
 	public function test_who_is_logged_in_by_something_else_than_a_cookie_is_left_alone() {
@@ -182,7 +215,7 @@ final class TwoFactorTest extends TestCase {
 		self::session( 1, array( 'expiration' => time() + 14 * DAY_IN_SECONDS ) );
 		\WP_Session_Tokens::$sessions[1]['other'] = array( 'login' => 1 );
 		self::visit( 1, 't' );
-		$this->assertSame( array( 'x' => 1 ), TwoFactorGate::mark_session( array( 'x' => 1 ), 1 ) );
+		$this->assertArrayNotHasKey( TwoFactorGate::MARK, TwoFactorGate::mark_session( array(), 1 ) );
 		TwoFactorGate::complete( $this->admin );
 		$this->assertSame( array( 1, true ), $GLOBALS['th_cookie'] ); // Still remembered.
 		$this->assertSame( array( 'other', 'new' ), array_keys( \WP_Session_Tokens::$sessions[1] ) );

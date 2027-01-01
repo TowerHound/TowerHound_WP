@@ -30,6 +30,9 @@ final class TwoFactorGate {
 	/** Session information: when the second factor was set up with which the login was completed. */
 	const MARK = 'towerhound_two_factor';
 
+	/** Session information: when somebody really logged in, if the second step has to follow. */
+	const LOGIN = 'towerhound_login';
+
 	/** Seconds in which the second step has to follow the password. Setting it up takes longer than typing a code. */
 	const PATIENCE = 1800;
 
@@ -39,6 +42,20 @@ final class TwoFactorGate {
 	 * @var array|null
 	 */
 	private static $cookie = null;
+
+	/**
+	 * Sessions whose cookies were valid in this request: user ID => token.
+	 *
+	 * @var string[]
+	 */
+	private static $sessions = array();
+
+	/**
+	 * User whose password was just right.
+	 *
+	 * @var int
+	 */
+	private static $by_password = 0;
 
 	/**
 	 * Login of this request that waits for the second step: {user, token, session}.
@@ -88,12 +105,12 @@ final class TwoFactorGate {
 
 		add_filter( 'secure_signon_cookie', array( __CLASS__, 'remember_signon' ), PHP_INT_MAX );
 		add_action( 'application_password_did_authenticate', array( __CLASS__, 'remember_application' ) );
-		add_filter( 'authenticate', array( __CLASS__, 'authenticate' ), PHP_INT_MAX );
+		add_filter( 'authenticate', array( __CLASS__, 'authenticate' ), PHP_INT_MAX, 3 );
 		add_filter( 'xmlrpc_login_error', array( __CLASS__, 'explain' ), 10, 2 );
 
 		add_action( 'wp_login', array( __CLASS__, 'after_password' ), PHP_INT_MAX, 2 );
 		add_action( 'login_init', array( __CLASS__, 'on_login_page' ) );
-		add_action( 'auth_redirect', array( __CLASS__, 'ask' ), -100000, 0 );
+		add_action( 'auth_redirect', array( __CLASS__, 'check_cookie' ), -100000 );
 		add_action( 'admin_init', array( __CLASS__, 'ask' ), -100000, 0 );
 		add_action( 'template_redirect', array( __CLASS__, 'ask' ), -100000, 0 );
 		add_action( 'login_form_' . TwoFactorPages::ACTION, array( TwoFactorPages::class, 'handle' ) );
@@ -115,6 +132,8 @@ final class TwoFactorGate {
 	 */
 	public static function remember_cookie( $cookie, $user ) {
 		self::$cookie = array( (int) $user->ID, isset( $cookie['token'] ) ? (string) $cookie['token'] : '' );
+
+		self::$sessions[ self::$cookie[0] ] = self::$cookie[1];
 	}
 
 	/**
@@ -136,12 +155,11 @@ final class TwoFactorGate {
 		}
 		$sessions = \WP_Session_Tokens::get_instance( $user->ID );
 		$session  = (array) $sessions->get( $cookie[1] );
-		$since    = TwoFactor::since( $user->ID );
-		if ( $since > 0 && isset( $session[ self::MARK ] ) && (int) $session[ self::MARK ] === $since ) {
+		if ( self::is_complete( $session, $user->ID ) ) {
 			self::$passed = $user->ID;
 			return $id;
 		}
-		if ( isset( $session['login'] ) && $session['login'] > time() - self::PATIENCE ) {
+		if ( isset( $session[ self::LOGIN ] ) && $session[ self::LOGIN ] > time() - self::PATIENCE ) {
 			self::$waiting = array(
 				'user'    => $user,
 				'token'   => $cookie[1],
@@ -149,13 +167,30 @@ final class TwoFactorGate {
 			);
 		} else {
 			$sessions->destroy( $cookie[1] );
+			unset( self::$sessions[ $user->ID ] );
 		}
 		return false;
 	}
 
 	/**
+	 * Whether the second step of a session was completed with the second factor that the user has now.
+	 *
+	 * @param array $session Session information.
+	 * @param int   $id      User.
+	 * @return bool
+	 */
+	private static function is_complete( array $session, $id ) {
+		$since = TwoFactor::since( $id );
+		return $since > 0 && isset( $session[ self::MARK ] ) && (int) $session[ self::MARK ] === $since;
+	}
+
+	/**
 	 * Marks a new session of somebody who completed the second step. WordPress makes one not only after a login, but also when
 	 * somebody who is logged in changes their password or opens the login page.
+	 *
+	 * Otherwise it notes the time of the login, if the second step has to follow. A session that WordPress makes only because of the
+	 * cookie of another one is no login: it takes over the time of that one. If that has none, because the second step was not needed
+	 * then, the user has to log in again. A copied cookie must not be enough to set up a second factor.
 	 *
 	 * @param array $session Session information.
 	 * @param int   $id      User.
@@ -164,6 +199,19 @@ final class TwoFactorGate {
 	public static function mark_session( $session, $id ) {
 		if ( self::$passed > 0 && self::$passed === (int) $id ) {
 			$session[ self::MARK ] = TwoFactor::since( $id );
+			return $session;
+		}
+		$user = get_userdata( $id );
+		if ( ! $user || ! TwoFactor::concerns( $user ) ) {
+			return $session;
+		}
+		if ( self::$by_password === (int) $id || ! isset( self::$sessions[ $id ] ) ) {
+			$session[ self::LOGIN ] = time();
+			return $session;
+		}
+		$old = (array) \WP_Session_Tokens::get_instance( $id )->get( self::$sessions[ $id ] );
+		if ( isset( $old[ self::LOGIN ] ) ) {
+			$session[ self::LOGIN ] = $old[ self::LOGIN ];
 		}
 		return $session;
 	}
@@ -237,13 +285,16 @@ final class TwoFactorGate {
 	/**
 	 * Refuses a right password where nobody can be asked for the code. Where a session is made, that one waits for the second step.
 	 *
-	 * @param \WP_User|\WP_Error|null $user Result so far.
+	 * @param \WP_User|\WP_Error|null $user     Result so far.
+	 * @param string                  $name     User name, empty when WordPress looks for a cookie.
+	 * @param string                  $password Password.
 	 * @return \WP_User|\WP_Error|null
 	 */
-	public static function authenticate( $user ) {
+	public static function authenticate( $user, $name = '', $password = '' ) {
 		$makes_session       = self::$makes_session;
 		self::$makes_session = false;
 		self::$is_refused    = false;
+		self::$by_password   = $user instanceof \WP_User && '' !== (string) $name && '' !== (string) $password ? (int) $user->ID : 0;
 		if ( ! $user instanceof \WP_User || ! TwoFactor::concerns( $user ) || in_array( (int) $user->ID, array( self::$passed, self::$by_application ), true ) ) {
 			return $user;
 		}
@@ -324,9 +375,39 @@ final class TwoFactorGate {
 		if ( wp_doing_ajax() || ! self::waiting() || ( self::is_post() && ! is_admin() ) ) {
 			return;
 		}
+		TwoFactorPages::open( array( 'redirect_to' => self::address() ) );
+	}
+
+	/**
+	 * The same where a plugin or WordPress calls auth_redirect(). That looks only at a cookie and not at the current user, so the
+	 * session of this cookie has to be complete, whatever kind of request it is.
+	 *
+	 * @param int $id User of the cookie.
+	 */
+	public static function check_cookie( $id ) {
+		$cookie       = self::$cookie;
+		self::$cookie = null;
+		$user         = get_userdata( $id );
+		if ( ! $cookie || (int) $id !== $cookie[0] || ! $user || ! TwoFactor::concerns( $user ) || self::is_complete( (array) \WP_Session_Tokens::get_instance( $id )->get( $cookie[1] ), $id ) ) {
+			return;
+		}
+		if ( self::waiting() ) {
+			TwoFactorPages::open( array( 'redirect_to' => self::address() ) );
+		}
+		nocache_headers();
+		wp_safe_redirect( wp_login_url( self::address(), true ) );
+		exit;
+	}
+
+	/**
+	 * Where to go on after the login: this page. What a form in the admin area sent is lost, so that leads to the dashboard.
+	 *
+	 * @return string
+	 */
+	private static function address() {
 		$host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
 		$path = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		TwoFactorPages::open( array( 'redirect_to' => self::is_post() ? admin_url() : set_url_scheme( 'http://' . $host . $path ) ) );
+		return self::is_post() && is_admin() ? admin_url() : set_url_scheme( 'http://' . $host . $path );
 	}
 
 	/**

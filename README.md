@@ -291,14 +291,16 @@ second factor or a role that needs one, it counts only with the mark `towerhound
   on pages, in `admin-ajax.php`, `admin-post.php` and the REST API, and the firewall does not take it for an administrator. It does
   not matter which form or plugin started the login, or what that does afterwards. The mark is the time at which the second factor
   was set up, so a new one ends all older sessions. A session without the mark can open the page that asks for the code, for 30
-  minutes after the login, and is deleted after that.
+  minutes after the login, and is deleted after that. The time of the login is `towerhound_login` in the session information. When
+  WordPress renews a session because of its cookie, the time stays the same, and a session from before the second step was needed
+  has none: there the user logs in again. So a copied cookie is not enough to set up a second factor.
 - `Login\TwoFactorPages` has these pages: `wp-login.php?action=towerhound_two_factor`. They use the frame of the login page and work
   without JavaScript. After the code the browser gets a new session and the old one is deleted.
 - **Without a session.** A password that is checked outside of `wp_signon()`, or during an XML-RPC or REST request, is refused with
   the error `towerhound_two_factor`. `LoginGuard` does not count that as a failure, because the password was right. Application
   passwords are accepted on purpose: only a complete login can make one, and a stolen login password does not help to get one.
-- `Login\TwoFactor` has the accounts and the codes. Everything is user meta, which the sites of a network share: `towerhound_two_factor`
-  (time and secret), `towerhound_two_factor_step` (the last code that was used) and `towerhound_two_factor_backup` (one row with a
+- `Login\TwoFactor` has the accounts and the codes. Everything is user meta, which the sites of a network share: `_towerhound_two_factor`
+  (time and secret), `_towerhound_two_factor_step` (the last code that was used) and `_towerhound_two_factor_backup` (one row with a
   checksum for each backup code). A code is used up with one conditional write, so it also works only once for requests at the same time.
 - **Limits.** Wrong codes count as failed logins of the address (`LoginGuard`). For each account, 20 wrong codes of the app in a
   row stop them for a day, whatever the addresses; backup codes have 60 bits and still work.
@@ -474,7 +476,7 @@ sites of its main network.
 
 ### Data
 
-User meta: `towerhound_two_factor`, `towerhound_two_factor_step`, `towerhound_two_factor_backup`, see "Two-factor login".
+User meta: `_towerhound_two_factor`, `_towerhound_two_factor_step`, `_towerhound_two_factor_backup` (the `_` keeps them out of the APIs of other plugins), see "Two-factor login".
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
 `quarantine`, `commands`, `rates` (address, count and end of the request limit), `store` (connection: state, site ID, private key of the site, registered address, plan;
 password confirmations, secrets of a two-factor login that is being set up, and its wrong codes).
