@@ -399,6 +399,7 @@ final class ActivityTest extends TestCase {
 		$this->assertSame( array( 'user', 'user', 'login' ), array_values( array_column( $more, 'kind' ) ) );
 		$this->assertSame( 300 - Journal::MAX_OWN_PER_HOUR, array_sum( array_column( $more, 'hits' ) ) );
 		$this->assertSame( array( 'Only counted, because it happened so often: Added an application password for root', 'root', '' ), array( Events::title( reset( $more ) ), reset( $more )['user_name'], reset( $more )['ip'] ) );
+		$this->assertSame( array( array( '', '', '' ), array( '', '', '' ) ), array( array_values( array_column( $more, 'detail' ) ), array_values( array_column( $more, 'user_agent' ) ) ) );
 		Recorder::app_password_added( 2, array( 'name' => 'Phone' ) ); // Somebody else has their own limit.
 		Recorder::own_setting( 'allowlist_ips' );
 		self::give( 1, array() );

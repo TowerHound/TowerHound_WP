@@ -152,7 +152,7 @@ final class Journal {
 			'site'       => Network::is_on() ? get_current_blog_id() : 0,
 			'subject'    => Log::text( isset( $entry['subject'] ) ? $entry['subject'] : '', 191 ),
 			'detail'     => self::pack( isset( $entry['detail'] ) ? $entry['detail'] : array() ),
-			'user_agent' => 'login' === $kind || 'failed' === $kind ? self::browser() : '',
+			'user_agent' => ( 'login' === $kind || 'failed' === $kind ) && 'more' !== $event && 'failed_more' !== $event ? self::browser() : '',
 		);
 		if ( ! self::insert( $row ) ) {
 			return 0;
@@ -206,6 +206,7 @@ final class Journal {
 				'user'    => $user,
 				'subject' => $event,
 				'kind'    => self::EVENTS[ $event ],
+				'detail'  => array(), // That of the first one would say nothing about the others.
 			);
 			self::add( 'more', $more + $entry );
 		}
