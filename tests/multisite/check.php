@@ -434,6 +434,86 @@ Settings::update( array( 'two_factor_roles' => array() ) );
 lab_login( 'root', $url['main'] ); // The session from before it was needed has ended.
 lab_same( 'until nobody has to any more', 200, lab_open( 'root', $page )[0] );
 
+/* ---- The activity log ---- */
+
+/** Entries since the last call: event, who, what, number of the site. */
+function lab_activity() {
+	static $last = 0;
+	$rows = $GLOBALS['wpdb']->get_results( "SELECT * FROM wp_th_activity WHERE id > $last ORDER BY id", ARRAY_A );
+	$last = $rows ? (int) end( $rows )['id'] : $last;
+	return array_map( function ( $row ) { return $row['event'] . '|' . ( $row['user_name'] ? $row['user_name'] : $row['via'] ) . '|' . $row['subject'] . '|' . $row['site']; }, $rows );
+}
+$events = lab_activity();
+lab_check( 'the log of the network has the logins of every site', in_array( 'login|anna||1', $events, true ) && in_array( 'login|anna||2', $events, true ), $events );
+lab_check( 'and says when a code was missing or wrong', preg_grep( '/^code_failed\|anna\|/', $events ) && in_array( 'two_factor_off|root|anna|1', $events, true ), $events );
+lab_check( 'changes of settings name who made them', (bool) preg_grep( '/^towerhound_changed\|root\|/', $events ), $events );
+$pools = $wpdb->get_results( "SELECT user_name, GROUP_CONCAT(DISTINCT pool) AS pools FROM wp_th_activity WHERE event = 'login' AND user_name IN ('root', 'anna') GROUP BY user_name", OBJECT_K );
+lab_same( 'who administrates only a site cannot push out entries about the network', array( '0', '3' ), array( $pools['root']->pools, $pools['anna']->pools ) );
+$lena = wp_insert_user( array( 'user_login' => 'lena', 'user_pass' => 'lena-pass', 'user_email' => 'lena@network.test', 'role' => 'editor' ) );
+lab_same( 'a new user is one entry', array( 'user_created|cli|lena|1' ), lab_activity() );
+add_user_to_blog( 2, $lena, 'author' );
+switch_to_blog( 2 );
+get_userdata( $lena )->set_role( 'administrator' );
+restore_current_blog();
+$rows = $wpdb->get_col( 'SELECT detail FROM wp_th_activity ORDER BY id DESC LIMIT 1' );
+lab_same( 'roles belong to a site', array( 'role_changed|cli|lena|2' ), array_values( array_unique( lab_activity() ) ) );
+lab_check( 'the last one is an administrator now', false !== strpos( $rows[0], '"to":"administrator"' ), $rows );
+update_user_meta( $lena, 'wp_3_capabilities', array( 'administrator' => true ) );
+get_userdata( $lena )->add_cap( 'manage_options' );
+$rows = $wpdb->get_col( "SELECT detail FROM wp_th_activity WHERE subject = 'lena' AND (site = 3 OR event = 'user_created') ORDER BY id" );
+lab_same( 'rights that are written directly are noticed for every site', array( 'role_changed|cli|lena|3' ), lab_activity() );
+lab_same( 'and say that this makes an administrator', array( '{"to":"editor","rights":"+manage_options","is_full":"1"}', '{"from":"","to":"administrator","is_full":"1"}' ), $rows );
+delete_user_meta( $lena, 'wp_3_capabilities' );
+get_userdata( $lena )->remove_cap( 'manage_options' );
+lab_activity();
+grant_super_admin( $lena );
+revoke_super_admin( $lena );
+lab_same( 'so do the rights for the network', array( 'super_admin_added|cli|lena|1', 'super_admin_removed|cli|lena|1' ), lab_activity() );
+remove_user_from_blog( $lena, 2 );
+lab_same( 'removing a user from a site is noticed', array( 'user_removed|cli|lena|2' ), lab_activity() );
+$all = get_site_option( 'site_admins' );
+update_site_option( 'site_admins', array_merge( $all, array( 'lena' ) ) );
+update_site_option( 'site_admins', $all );
+lab_same( 'and a list of network administrators that is written directly', array( 'super_admin_added|cli|lena|1', 'super_admin_removed|cli|lena|1' ), lab_activity() );
+update_site_option( 'site_admïns', array_merge( $all, array( 'lena' ) ) );
+update_user_meta( $anna->ID, 'wp_2_càpabilities', array( 'administrator' => true, 'edit_files' => true ) );
+lab_same( 'also when the name is written with an accent, which the database ignores', array( 'super_admin_added|cli|lena|1', 'rights_changed|cli|anna|2' ), lab_activity() );
+wp_cache_flush(); // WordPress still has the list from before under its real name.
+update_site_option( 'site_admins', $all );
+update_user_meta( $anna->ID, 'wp_2_capabilities', array( 'administrator' => true ) );
+lab_activity();
+$all = get_site_option( 'active_sitewide_plugins' );
+update_site_option( 'active_sitewide_plugins', array( 'hello.php' => 1 ) + $all );
+update_site_option( 'active_sitewide_plugins', $all );
+switch_to_blog( 2 );
+$all = get_option( 'active_plugins' );
+update_option( 'active_plugins', array_merge( $all, array( 'hello.php' ) ) );
+update_option( 'active_plugins', $all );
+restore_current_blog();
+$events = preg_replace( '/\|cli\|[^|]*/', '', lab_activity() );
+lab_same( 'plugins that are switched on without a word', array( 'plugin_activated|1', 'plugin_deactivated|1', 'plugin_activated|2', 'plugin_deactivated|2' ), $events );
+require_once ABSPATH . 'wp-admin/includes/ms.php';
+require_once ABSPATH . 'wp-admin/includes/user.php';
+wpmu_delete_user( $lena );
+lab_same( 'deleting one from the network is one entry', array( 'user_deleted|cli|lena|1' ), lab_activity() );
+update_site_option( 'registration', 'all' );
+update_site_option( 'registration', 'none' );
+switch_to_blog( 2 );
+update_option( 'default_role', 'editor' );
+update_option( 'default_role', 'subscriber' );
+restore_current_blog();
+lab_same( 'settings of the network and of a site', array( 'setting_changed|cli|registration|1', 'setting_changed|cli|registration|1', 'setting_changed|cli|default_role|2', 'setting_changed|cli|default_role|2' ), lab_activity() );
+require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+$new = wpmu_create_blog( parse_url( $url['main'], PHP_URL_HOST ), '/brand-new/', 'New', $anna->ID );
+lab_same( 'a new site is not taken for a change of its settings', array(), preg_grep( '/^(setting|roles)/', lab_activity() ) );
+wpmu_delete_blog( $new, true );
+lab_activity();
+$answer = lab_open( 'root', $page . '&tab=activity' );
+lab_check( 'the page of the network shows all of it', 200 === $answer[0] && false !== strpos( $answer[1], 'Added the user lena' ) && false === strpos( $answer[1], 'lena@network.test' ), $answer[0] );
+$answer = lab_open( 'root', $page . '&tab=activity&view=sessions' );
+lab_check( 'and who is logged in', 200 === $answer[0] && preg_match( '/user is logged in|users are logged in/', $answer[1] ) && false !== strpos( $answer[1], 'Network administrator' ), $answer[0] );
+lab_same( 'who administrates a site does not see that', 403, lab_open( 'anna', $page . '&tab=activity' )[0] );
+
 /* ---- Scan, quarantine ---- */
 
 $bad = array();

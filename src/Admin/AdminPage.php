@@ -81,6 +81,7 @@ final class AdminPage {
 			'findings'  => array( __( 'Scan results', 'towerhound' ), 'search' ),
 			'changes'   => array( __( 'File changes', 'towerhound' ), 'file' ),
 			'firewall'  => array( __( 'Firewall', 'towerhound' ), 'wall' ),
+			'activity'  => array( __( 'Activity log', 'towerhound' ), 'clock' ),
 			'tweaks'    => array( __( 'Security tweaks', 'towerhound' ), 'shield' ),
 			'settings'  => array( __( 'Settings', 'towerhound' ), 'gear' ),
 		);
@@ -357,6 +358,9 @@ final class AdminPage {
 				break;
 			case 'firewall':
 				Screens\FirewallScreen::render();
+				break;
+			case 'activity':
+				Screens\ActivityScreen::render();
 				break;
 			case 'tweaks':
 				Screens\TweaksScreen::render();

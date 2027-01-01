@@ -453,7 +453,7 @@ final class FirewallScreen {
 		Ui::icon( 'added', 16 );
 		echo esc_html__( 'Add my address', 'towerhound' ) . '</button></div>';
 		Ui::row_end();
-		Ui::row( 'log_retention_days', __( 'Keep log entries for', 'towerhound' ), __( 'Older entries are deleted automatically.', 'towerhound' ) );
+		Ui::row( 'log_retention_days', __( 'Keep log entries for', 'towerhound' ), __( 'For the firewall log and the activity log. Older entries are deleted automatically.', 'towerhound' ) );
 		echo '<div class="th-inline">';
 		Ui::number( 'log_retention_days', $s['log_retention_days'], 1, 365, __( 'Keep log entries for this many days', 'towerhound' ) );
 		echo '<span>' . esc_html__( 'days', 'towerhound' ) . '</span></div>';

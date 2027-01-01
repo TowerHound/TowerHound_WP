@@ -4,7 +4,7 @@ Tags: security, malware, firewall, two-factor authentication, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.21.0
+Stable tag: 0.22.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,6 +32,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Live traffic.** See the requests that reach WordPress as they arrive. Requests are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 * **Two-factor login.** After the password, WordPress asks for a code of an authenticator app, or for a backup code that works once. Every user can set it up, and you can require it by role. The QR code is made on your site, and nothing is sent to anybody. Free for everybody.
+* **Activity log.** See who logged in and who tried to, who added a user or changed a role, which plugins and themes were installed, updated, switched or deleted, when WordPress was updated and which important settings changed. Another list shows who is logged in right now. The log stays on your site and is never sent to TowerHound. Free for everybody.
 * **Security tweaks.** Block XML-RPC, lock the plugin and theme file editor, block application passwords, hide user names from visitors, give no hints when a login fails, and keep the server from running PHP files in the uploads folder. Each one says what it can break, is off until you switch it on, and can be switched off again.
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
@@ -87,7 +88,7 @@ When you switch on the block for PHP files in the uploads folder or test it, and
 
 While a scan runs, the site also sends requests to itself (`wp-admin/admin-ajax.php`) so that the scan goes on after you leave the page. They go to your own site address only. When you fix a file or put one back, the site opens three of its own pages before and after the change: the home page, the login page and, with your login, the TowerHound page. For a change from the panel there is no login; `wp-admin/admin-ajax.php` is opened instead.
 
-The firewall log stays in the database of your site, and so do the live traffic you watch in WordPress and the addresses that the request limit counts. The daily cleanup deletes such an address when its time is over. While the list of known bad addresses or country blocking is switched on, the browsers of administrators get a cookie that lasts 90 days (`towerhound_admin_…`), so that an administrator can log in even if their address is on the list or in a blocked country. Visitors get no cookie. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
+The firewall log and the activity log stay in the database of your site, and so do the live traffic you watch in WordPress and the addresses that the request limit counts. The daily cleanup deletes such an address when its time is over. While the list of known bad addresses or country blocking is switched on, the browsers of administrators get a cookie that lasts 90 days (`towerhound_admin_…`), so that an administrator can log in even if their address is on the list or in a blocked country. Visitors get no cookie. The fonts of the admin pages (Inter, Space Grotesk and JetBrains Mono, all under the SIL Open Font License) are part of the plugin.
 
 == Installation ==
 
@@ -228,6 +229,30 @@ Application passwords work without a code. That is on purpose: only somebody who
 
 A plugin that gives out login tokens of its own decides for itself whom it lets in. TowerHound refuses the password when such a plugin checks it, but a token that exists already keeps working until it expires. Revoke old tokens there after you set up two-factor login.
 
+= What is in the activity log? =
+
+Open **TowerHound > Activity log**. It has:
+
+* logins: with the login form, with a code of two-factor login, of programs over XML-RPC or the REST API, and sessions that something else made without a login;
+* failed logins, and whether the password was right and only the code was missing or wrong. Attempts on the same account from the same address within an hour share an entry with a number;
+* new, changed and deleted users, roles and single rights, passwords, email addresses and application passwords. Whoever becomes an administrator is marked, also when a plugin gives them only the rights of one;
+* plugins and themes that were installed, updated, activated, deactivated, switched or deleted, and updates of WordPress, with the versions;
+* changes of the site address, the registration, the role of new users, the administration email address, of what roles may do, and of the settings of TowerHound.
+
+Each entry has the time, the user, the IP address and, for logins, the browser. Passwords, codes and keys are never stored, and for passwords and email addresses it says only that they changed. What somebody typed as the user name is not stored in this log when there is no such user, because people type their password there by mistake. If your users log in with their email address as the user name, that name is in the log. The login protection keeps what was typed for lockouts in its own list, as before.
+
+**Logged in now** lists everybody whose login has not ended, with the time, address and browser. These people may not be on your site at the moment. On a site with very many users it lists up to 2,000 of them, administrators first, and says so.
+
+= How long is the activity log kept? =
+
+30 days. **Keep log entries for** under **Firewall > Firewall settings** changes that for this log and the firewall log. There is also a limit for the number of entries: 10,000 for what administrators do and for changes of plugins, themes and settings, 5,000 for others who can write, 5,000 for all other users and 5,000 for failed logins. So neither many failed logins nor a user with few rights can push out what matters. After 30 logins and changes to their own account in an hour, more of the same user are only counted. On a network, 10,000 is for the network administrators, and who administrates a single site belongs to those who can write. Nobody can clear the log in TowerHound, because somebody who broke in would do that first.
+
+The log stays in the database of your site. Nothing of it is sent to TowerHound or shown in the panel. It has the IP addresses of people who log in, so mention it in the privacy policy of your site.
+
+= Is there anything that the activity log does not see? =
+
+Yes. It sees what goes through WordPress, also when a plugin gives somebody rights or switches on another plugin without telling WordPress. It does not see who changes the database or files directly, for example over phpMyAdmin or FTP; changed files are reported by the scan. Deleted themes are noticed since WordPress 5.8. Somebody who can run code of their own on your site can also change the log.
+
 = Will the firewall block my own work? =
 
 Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. On a network that is only network administrators, because the sites share their files and users. You can also add your IP address to the always allowed addresses under **Firewall > Firewall settings**.
@@ -327,6 +352,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.22.0 =
+* New: **Activity log** with logins, failed logins, changes to users and roles, plugins, themes, WordPress and important settings, and a list of who is logged in. It stays on your site, is kept as long as the firewall log (30 days unless you changed it) and has no passwords in it.
 
 = 0.21.0 =
 * New: **Two-factor login** with an authenticator app and backup codes. Every user can set it up in the profile, and administrators can require it by role under **Firewall > Two-factor login**. XML-RPC and the REST API accept only application passwords for these accounts. Nothing changes until somebody sets it up or requires it. See "Recovery" under Installation for the ways back in.
