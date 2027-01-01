@@ -8,7 +8,6 @@
 namespace TowerHound\Activity;
 
 use TowerHound\Login\TwoFactorGate;
-use TowerHound\Support\Network;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -87,38 +86,14 @@ final class Sessions {
 	 */
 	private static function find( $search ) {
 		global $wpdb;
-		$full  = array_merge( array( 'administrator', Rights::USERS ), Rights::FULL );
-		$write = array( 'edit_posts' );
-		foreach ( array_map( 'strval', array_keys( wp_roles()->roles ) ) as $role ) {
-			$pool = Rights::pool( array( $role => true ) );
-			if ( Journal::IMPORTANT === $pool ) {
-				$full[] = $role;
-			} elseif ( Journal::STAFF === $pool ) {
-				$write[] = $role;
-			}
-		}
-		$has = function ( array $names ) use ( $wpdb ) {
-			$tests = array();
-			foreach ( array_unique( $names ) as $name ) {
-				$tests[] = $wpdb->prepare( 'c.meta_value LIKE %s', '%"' . $wpdb->esc_like( $name ) . '"%' );
-			}
-			return implode( ' OR ', $tests );
-		};
-		$key = $wpdb->prepare( 'c.meta_key = %s', $wpdb->get_blog_prefix() . 'capabilities' );
-		$top = '';
-		if ( Network::is_on() ) { // Rights on any of the sites count.
-			$admins = array_map( 'strval', get_super_admins() );
-			$key    = $wpdb->prepare( 'c.meta_key LIKE %s', $wpdb->esc_like( $wpdb->base_prefix ) . '%capabilities' );
-			$top    = $admins ? $wpdb->prepare( 'u.user_login IN (' . implode( ', ', array_fill( 0, count( $admins ), '%s' ) ) . ') DESC, ', $admins ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- only placeholders.
-		}
-		// Made once and then joined, which takes half as long on a large shop as looking up the rights of each user.
-		$rights = "SELECT c.user_id, MAX(CASE WHEN {$has( $full )} THEN 2 WHEN {$has( $write )} THEN 1 ELSE 0 END) AS level FROM {$wpdb->usermeta} c WHERE {$key} GROUP BY c.user_id HAVING level > 0";
-		$like   = '%' . $wpdb->esc_like( $search ) . '%';
-		$name   = $wpdb->prepare( 'u.user_login LIKE %s', $like );
-		$both   = $wpdb->prepare( '(u.user_login LIKE %s OR s.meta_value LIKE %s)', $like, $like );
-		$limit  = self::MAX_READ + 1;
+		list( $rights, $top ) = Rights::ranking();
+
+		$like  = '%' . $wpdb->esc_like( $search ) . '%';
+		$name  = $wpdb->prepare( 'u.user_login LIKE %s', $like );
+		$both  = $wpdb->prepare( '(u.user_login LIKE %s OR s.meta_value LIKE %s)', $like, $like );
+		$limit = self::MAX_READ + 1;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the parts are prepared above.
-		return (array) $wpdb->get_results( "SELECT s.umeta_id, s.user_id, {$name} AS is_name FROM {$wpdb->usermeta} s INNER JOIN {$wpdb->users} u ON u.ID = s.user_id LEFT JOIN ({$rights}) r ON r.user_id = s.user_id WHERE s.meta_key = 'session_tokens' AND {$both} ORDER BY {$top}r.level DESC, s.umeta_id DESC LIMIT {$limit}", ARRAY_A );
+		return (array) $wpdb->get_results( "SELECT s.umeta_id, s.user_id, {$name} AS is_name FROM {$wpdb->usermeta} s INNER JOIN {$wpdb->users} u ON u.ID = s.user_id LEFT JOIN ({$rights}) r ON r.user_id = s.user_id WHERE s.meta_key = 'session_tokens' AND {$both} ORDER BY {$top} DESC, r.level DESC, s.umeta_id DESC LIMIT {$limit}", ARRAY_A );
 	}
 
 	/**

@@ -467,7 +467,7 @@ final class Recorder {
 	 * @param int      $id     User.
 	 * @param string[] $detail See Journal::add().
 	 */
-	private static function password_changed( $id, array $detail = array() ) {
+	public static function password_changed( $id, array $detail = array() ) {
 		if ( ! isset( self::$passwords[ $id ] ) ) {
 			self::$passwords[ $id ] = self::about_user( 'password_changed', $id, $detail );
 		} elseif ( $detail ) {

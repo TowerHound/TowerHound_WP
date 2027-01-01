@@ -102,6 +102,8 @@ final class Journal {
 		'email_changed'        => 'user',
 		'app_password_added'   => 'user',
 		'app_password_deleted' => 'user',
+		'all_apps_deleted'     => 'user',
+		'sessions_ended'       => 'user',
 		'two_factor_on'        => 'user',
 		'two_factor_off'       => 'user',
 		'plugin_installed'     => 'software',
@@ -115,6 +117,7 @@ final class Journal {
 		'theme_deleted'        => 'software',
 		'core_updated'         => 'software',
 		'setting_changed'      => 'setting',
+		'keys_renewed'         => 'setting',
 		'roles_edited'         => 'setting',
 		'towerhound_changed'   => 'setting',
 	);

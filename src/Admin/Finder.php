@@ -227,6 +227,14 @@ final class Finder {
 				'mono'  => false,
 			),
 			array(
+				'title' => __( 'After an attack', 'towerhound' ),
+				'text'  => __( 'Scan results. Log everybody out, reset passwords, renew the security keys', 'towerhound' ),
+				'words' => __( 'hacked recovery end sessions force password reset application passwords salts secret keys wp-config', 'towerhound' ),
+				'url'   => Screens\RecoveryScreen::url(),
+				'icon'  => 'shield',
+				'mono'  => false,
+			),
+			array(
 				'title' => __( 'Live traffic', 'towerhound' ),
 				'text'  => __( 'Firewall. Requests as they arrive', 'towerhound' ),
 				'words' => __( 'visitors realtime requests', 'towerhound' ),

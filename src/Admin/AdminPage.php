@@ -113,6 +113,7 @@ final class AdminPage {
 			80
 		);
 		add_action( 'load-' . self::$hook, array( Screens\TwoFactorScreen::class, 'handle' ) ); // Before anything is printed.
+		add_action( 'load-' . self::$hook, array( Screens\RecoveryScreen::class, 'handle' ) );
 		foreach ( self::tabs() as $key => $tab ) {
 			if ( 'dashboard' === $key ) {
 				add_submenu_page( self::SLUG, __( 'TowerHound', 'towerhound' ), $tab[0], Network::capability(), self::SLUG, array( __CLASS__, 'render' ) );
@@ -347,6 +348,8 @@ final class AdminPage {
 					Screens\QuarantineScreen::render();
 				} elseif ( Screens\VulnerabilitiesScreen::VIEW === self::arg( 'view' ) ) {
 					Screens\VulnerabilitiesScreen::render();
+				} elseif ( Screens\RecoveryScreen::VIEW === self::arg( 'view' ) ) {
+					Screens\RecoveryScreen::render();
 				} elseif ( $running && 'list' !== self::arg( 'view' ) ) {
 					Screens\ScanScreen::render( $running );
 				} else {

@@ -144,6 +144,43 @@ final class Rights {
 	}
 
 	/**
+	 * SQL that puts users in the order of their rights: first who can take over the site, then others who can write.
+	 *
+	 * @return string[] {statement with the columns user_id and level (2 or 1) for users who have such rights, condition for the
+	 *                  administrators of the network on the table of users with the name "u"}
+	 */
+	public static function ranking() {
+		global $wpdb;
+		$full  = array_merge( array( 'administrator', self::USERS ), self::FULL );
+		$write = array( 'edit_posts' );
+		foreach ( array_map( 'strval', array_keys( wp_roles()->roles ) ) as $role ) {
+			$pool = self::pool( array( $role => true ) );
+			if ( Journal::IMPORTANT === $pool ) {
+				$full[] = $role;
+			} elseif ( Journal::STAFF === $pool ) {
+				$write[] = $role;
+			}
+		}
+		$has = function ( array $names ) use ( $wpdb ) {
+			$tests = array();
+			foreach ( array_unique( $names ) as $name ) {
+				$tests[] = $wpdb->prepare( 'c.meta_value LIKE %s', '%"' . $wpdb->esc_like( $name ) . '"%' );
+			}
+			return implode( ' OR ', $tests );
+		};
+		$key = $wpdb->prepare( 'c.meta_key = %s', $wpdb->get_blog_prefix() . 'capabilities' );
+		$top = 'u.ID = 0';
+		if ( Network::is_on() ) { // Rights on any of the sites count.
+			$admins = array_map( 'strval', get_super_admins() );
+			$key    = $wpdb->prepare( 'c.meta_key LIKE %s', $wpdb->esc_like( $wpdb->base_prefix ) . '%capabilities' );
+			$top    = $admins ? $wpdb->prepare( 'u.user_login IN (' . implode( ', ', array_fill( 0, count( $admins ), '%s' ) ) . ')', $admins ) : $top; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- only placeholders.
+		}
+		// Made once and then joined, which takes half as long on a large shop as looking up the rights of each user.
+		$rights = "SELECT c.user_id, MAX(CASE WHEN {$has( $full )} THEN 2 WHEN {$has( $write )} THEN 1 ELSE 0 END) AS level FROM {$wpdb->usermeta} c WHERE {$key} GROUP BY c.user_id HAVING level > 0";
+		return array( $rights, '(' . $top . ')' );
+	}
+
+	/**
 	 * Pool of the log for what concerns a user. On a network only its administrators count as such: who administrates one of its sites
 	 * must not be able to push out what happened to the network.
 	 *

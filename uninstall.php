@@ -21,6 +21,9 @@ require_once __DIR__ . '/src/autoload.php';
 // The rules for the uploads folder go as well. The other security tweaks changed nothing that stays.
 \TowerHound\Tweaks\Uploads::remove();
 
+// A copy of wp-config.php, if the server stopped while the security keys were renewed.
+\TowerHound\Recovery\Keys::settle();
+
 $towerhound_settings = \TowerHound\Support\Options::get( 'towerhound_settings', array() );
 
 \TowerHound\Support\Schedule::clear( 'towerhound_daily' );
