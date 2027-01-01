@@ -15,10 +15,11 @@ Scans need a free key, which connects the site to TowerHound. The plugin contain
 - **Blocked addresses**: IP addresses and CIDR ranges, for a limited time or permanently.
 - **Live traffic**: requests that reach WordPress, recorded only while the screen is open.
 - **Login protection**: lockout after repeated failed logins (login form, XML-RPC, application passwords).
+- **Activity log**: logins, changes to users, plugins, themes, WordPress and important settings, and who is logged in. Local only.
 - **Security tweaks**, all off by default: XML-RPC, file editor, application passwords, user names, login errors, PHP files
   in uploads.
 - **Admin pages** (TowerHound menu): dashboard, scan results with explanations and code preview, file changes,
-  firewall activity, security tweaks, settings, and a search over all of them. WP-CLI: `wp towerhound scan|status|findings`.
+  firewall activity, activity log, security tweaks, settings, and a search over all of them. WP-CLI: `wp towerhound scan|status|findings`.
 - **Connection to TowerHound**: registration by e-mail or key, reports to the panel, and signed commands from it.
 
 User documentation is in [`readme.txt`](readme.txt). Architecture and roadmap: [design document](docs/design.md).
@@ -57,6 +58,7 @@ src/Firewall/         request rules, request inspection, exceptions, blocked add
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
 src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
 src/Login/            failed login counter and lockouts, two-factor login, one-time codes, QR codes
+src/Activity/         activity log: storage, logins, changes, open sessions
 src/Tweaks/           security tweaks: hooks in WordPress, and the rules for the uploads folder
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
@@ -318,6 +320,33 @@ second factor or a role that needs one, it counts only with the mark `towerhound
 the password, but tokens from before stay valid. And as long as somebody whose role needs a second factor has not set one up, whoever
 knows the password can do it in their place.
 
+### Activity log
+
+`src/Activity` notes who did what. Nothing in `src/Connect` reads it, which `tests/unit/ActivityTest.php` checks; the panel gets nothing
+of it.
+
+- `Journal` is the table `th_activity`. Texts go through `Log::text()`. Each entry belongs to one of three pools with a limit of its
+  own: what people with rights do (10,000 rows), logins and accounts of everybody else (5,000), failed logins (5,000). So a wave of
+  failed logins or registrations cannot push out the entry about a new administrator. The time is `log_retention_days`, as for the
+  firewall log.
+- `Logins` works with the sessions that are made, the cookies that came with the request and the passwords that were checked, and not
+  only with the hook `wp_login`: WordPress calls that one also when somebody who is logged in opens the login page, and malicious code
+  that makes a session does not call it. A right password without the second step is `login_waiting` under the failed logins; the
+  right code turns that entry into a login. Some of the hooks run while WordPress finds out who the user is, so they only take notes, and
+  the entries are written on `shutdown`.
+- **Failed logins.** The same account and address share a row for an hour. After 200 new rows in an hour one row counts the rest.
+  Programs that log in with each request get one entry per hour.
+- `Recorder` has the changes. WordPress reports one change of a role up to three times; that is one entry, and none if the role is the
+  same in the end. Changed capabilities are compared once at the end of the request. A new site of a network is not taken for changes
+  of its settings.
+- **What is not stored:** passwords, codes, keys, email addresses, and what was typed as the user name when there is no such user. Of
+  the settings `OPTIONS` has all that are recorded, so an option of another plugin with a secret in it cannot end up in the log.
+- **Who did it.** The current user, or the panel, WP-Cron or the command line. WP-CLI can take any user and picks an administrator
+  itself for some commands, so entries from there name no user.
+- `Sessions` lists the sessions that WordPress keeps in `session_tokens`, without those that wait for the second step. It reads at most 2,000
+  users. Sessions get the address of the visitor as `towerhound_ip`, because WordPress stores that of the proxy.
+- There is no action that clears the log. Who can run code on the site can change it all the same; it is no proof.
+
 ### What a visitor request costs
 
 Everything that is needed on every request is an autoloaded option, which WordPress loads with its own options:
@@ -483,7 +512,7 @@ sites of its main network.
 
 User meta: `_towerhound_two_factor`, `_towerhound_two_factor_step`, `_towerhound_two_factor_backup` (the `_` keeps them out of the APIs of other plugins), see "Two-factor login".
 Tables (`{prefix}th_*`): `files`, `scans`, `changes`, `findings`, `firewall_log`, `login_failures`, `lockouts`, `traffic`,
-`quarantine`, `commands`, `rates` (address, count and end of the request limit), `store` (connection: state, site ID, private key of the site, registered address, plan;
+`quarantine`, `commands`, `activity`, `rates` (address, count and end of the request limit), `store` (connection: state, site ID, private key of the site, registered address, plan;
 password confirmations, secrets of a two-factor login that is being set up, and its wrong codes).
 Options: `towerhound_settings` (not autoloaded), `towerhound_boot` (autoloaded on/off flags for the firewall and the
 login guard, the roles that need two-factor login, and the request limit), `towerhound_db_version`, `towerhound_vault` (name of the quarantine directory),
@@ -493,6 +522,6 @@ login guard, the roles that need two-factor login, and the request limit), `towe
 `towerhound_ip_list_dir` and `towerhound_countries_dir` (autoloaded, names of the directories of the list of known bad addresses and of the country data),
 `towerhound_exceptions` (not autoloaded, read only after a rule matched),
 `towerhound_early` (autoloaded, state of the firewall that runs before WordPress), `towerhound_early_dir` (name of its directory),
-`towerhound_early_passes` (checksums of logins that it does not check), `towerhound_early_left` (when the loader may be deleted). Firewall
-log entries are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
+`towerhound_early_passes` (checksums of logins that it does not check), `towerhound_early_left` (when the loader may be deleted). Entries of the
+firewall log and the activity log are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they
 expire.

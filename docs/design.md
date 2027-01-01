@@ -61,6 +61,7 @@ TowerHound panel and get new signatures at once.
 | **Quarantine and restore** of a flagged file, on explicit user action | ✅ | | | Required for a scanner to be actionable; kept manual by design goal 3. |
 | **Repair**: replace a modified core / WordPress.org plugin file with the original | | ✅ | | Needs a safe download-verify-replace path and a backup of the replaced file; built on top of v1 quarantine. |
 | **Two-factor login** (TOTP + backup codes, per-role enforcement) | ✅ (0.21) | | | Free for everybody. It got its own release and test cycle, because recovery that goes wrong locks admins out of their own site. Recovery: backup code, another administrator, WP-CLI, `wp-config.php`. |
+| **Activity log** (logins, users, roles, plugins, themes, core, settings) and open sessions | ✅ (0.22) | | | Free for everybody and local only. It names users and addresses, so nothing of it goes to the panel (§6.4). |
 | **License key registration** (free e-mail key or paid key) | ✅ | | | Owner decision Q9: every site is bound to a key (§6). |
 | **Panel reporting** for paid sites (site in panel, findings, history) | ✅ | | | Paid value is delivered as a service (§3, §7). |
 | **Remote actions from the panel** (start scan, quarantine, restore) | | ✅ | | Needs the site command channel (§6.5); in v1 paid sites only report. |
@@ -227,7 +228,7 @@ docs/                     this document, later site-protocol.md
 | Scans, findings | tables `wp_th_scans`, `wp_th_findings` | queryable history, statuses |
 | Login attempts, lockouts | table `wp_th_login_events` | fast counters; pruned after 30 days |
 | Second factor: secret, last used code, checksums of the backup codes | user meta `_towerhound_two_factor*` | belongs to the user, holds on all sites of a network, and WordPress deletes it with the user. The secret is not encrypted: a key could only come from `wp-config.php`, and renewing the keys there, which is the right thing to do after an attack, would lock everybody out. Whoever can read the database can read the secrets, as with every plugin that does not ask another server. Renewing the keys of `wp-config.php` does not help then: after somebody read the database, the second factors of all users have to be reset and set up again. The names begin with `_`, because WooCommerce hands out other user meta to its API keys |
-| Audit log (who ignored, quarantined, restored, registered, key changed) | table `wp_th_audit` | accountability; never deleted by the plugin except on uninstall |
+| Activity log (logins, changes to users, software and settings, also those of TowerHound) | table `wp_th_activity` | accountability; kept as long as the firewall log and at most 20,000 rows, because it has personal data. What matters cannot be pushed out by failed logins |
 | Blocked addresses (max. 1,000) and the end of the live traffic recording | options `towerhound_blocks`, `towerhound_live`, autoloaded | needed on every request without an additional query; `towerhound_live_panel` is the same for the panel |
 | Live traffic (path without query string, no body, no cookies) | table `wp_th_traffic` | recorded only while the screen is open; deleted within 48 hours |
 | Verified rule bundle | `wp-content/uploads/towerhound/signatures-<random>/` (highest version in `wp_th_store`) | the plugin directory is replaced on every update, so data cannot live there |
@@ -468,6 +469,7 @@ besides the e-mail verification link.
 | Last scan time and finding counts by severity (no paths); WordPress, plugins and themes in a version with a known vulnerability: name, slug, version, active flag, records (since 0.15.0, for the panel) | Hardening check results | Database contents, posts, options, `wp-config.php` |
 | | Login protection counters (failed attempts, lockouts per day) | WordPress user names, e-mail addresses of site users, the user list |
 | | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; since 0.20.0, only if an administrator agreed, blocked attackers for the public statistics, see below) |
+| | | The activity log of the site and who is logged in (since 0.22.0) |
 | | | Passwords, salts, API keys, cookies, the full license key after registration |
 
 Every site matches vulnerabilities locally against the downloaded list, so its plugin inventory stays on the site; only what
@@ -567,7 +569,7 @@ username can never be changed later, the display name can), with 2FA, opened bef
 | 8a | **Two-factor login cannot be skipped or locked shut**: a session without the second step counts as logged out everywhere, whichever plugin made it; XML-RPC and REST refuse the password; codes work once and guessing is limited by address and by account. An administrator cannot require it for a role of their own before they have it; recovery via backup code, another administrator, WP-CLI or `define( 'TOWERHOUND_DISABLE_TWO_FACTOR', true );`. | 4, stolen password |
 | 9 | **No automatic destructive action**; quarantine keeps the file restorable; repair (v1.1) backs up the replaced file. | 4 |
 | 10 | **Self-integrity**: TowerHound verifies its own files against the WordPress.org plugin checksums at each scan and reports tampering as critical; rule bundle hash is stored and re-verified before use; deactivation by another plugin or file change is logged and, for paid sites, reported. | 5 |
-| 11 | **Data minimization and retention**: login events 30 days, findings and scans 90 days locally (configurable), audit log kept; `uninstall.php` removes everything unless "keep data on uninstall" is set. | privacy |
+| 11 | **Data minimization and retention**: login events 30 days, findings and scans 90 days locally (configurable), activity log as long as the firewall log (30 days); `uninstall.php` removes everything unless "keep data on uninstall" is set. | privacy |
 | 12 | **Registration abuse**: `register` rate-limited per IP and e-mail, e-mail verification before a free key activates, disposable-domain check, seats enforced server-side; the full license key is not stored in the site after registration. | key theft, mass sign-ups |
 | 13 | **Development**: PHPStan (level ≥ 6), PHPCS WordPress-Extra, Plugin Check, PHPUnit on the §4.2 matrix (WordPress 4.7 + PHP 7.3 up to latest), a security review before each release, `SECURITY.md` with a disclosure address. | all |
 
