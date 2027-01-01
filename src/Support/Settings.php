@@ -73,6 +73,7 @@ final class Settings {
 			'login_max_attempts'     => 5,
 			'login_window_minutes'   => 15,
 			'login_lockout_minutes'  => 30,
+			'two_factor_roles'       => array(),
 			'ip_source'              => 'remote_addr',
 			'allowlist_ips'          => array(),
 			'log_retention_days'     => 30,
@@ -240,7 +241,7 @@ final class Settings {
 	/**
 	 * Flags read on every request (autoloaded).
 	 *
-	 * @return array {firewall, login, ip_list, country (scope, see blocked_countries()), countries, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes, tweaks (names of those that are on)}
+	 * @return array {firewall, login, two_factor (roles that need a second factor), ip_list, country (scope, see blocked_countries()), countries, ip_source, rate_limit (requests per minute, 0 for no limit), rate_minutes, tweaks (names of those that are on)}
 	 */
 	public static function boot() {
 		$boot = Options::get( self::BOOT_OPTION, array() );
@@ -248,6 +249,7 @@ final class Settings {
 			array(
 				'firewall'     => true,
 				'login'        => true,
+				'two_factor'   => array(),
 				'ip_list'      => false,
 				'country'      => '',
 				'countries'    => array(),
@@ -269,6 +271,7 @@ final class Settings {
 		$boot    = array(
 			'firewall'     => (bool) $all['firewall_enabled'],
 			'login'        => (bool) $all['login_guard_enabled'],
+			'two_factor'   => $all['two_factor_roles'],
 			'ip_list'      => (bool) $all['ip_list_enabled'],
 			'country'      => $country['scope'],
 			'countries'    => '' === $country['scope'] ? array() : $country['countries'],
@@ -324,6 +327,10 @@ final class Settings {
 				case 'tweak_login_errors':
 				case 'tweak_app_passwords':
 					$clean[ $key ] = (bool) $value;
+					break;
+
+				case 'two_factor_roles':
+					$clean[ $key ] = array_values( array_unique( array_filter( (array) $value, 'is_string' ) ) );
 					break;
 
 				case 'attack_statistics':

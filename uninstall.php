@@ -50,6 +50,7 @@ if ( is_array( $towerhound_settings ) && ! empty( $towerhound_settings['keep_dat
 
 \TowerHound\Repair\Vault::destroy();
 \TowerHound\Support\Schema::drop();
+\TowerHound\Login\TwoFactor::destroy();
 \TowerHound\Support\Options::delete( 'towerhound_settings' );
 \TowerHound\Support\Options::delete( 'towerhound_boot' );
 \TowerHound\Support\Options::delete( 'towerhound_blocks' );

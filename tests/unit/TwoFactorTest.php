@@ -1,0 +1,235 @@
+<?php
+
+namespace TowerHound\Tests;
+
+use PHPUnit\Framework\TestCase;
+use TowerHound\Login\Totp;
+use TowerHound\Login\TwoFactor;
+use TowerHound\Login\TwoFactorGate;
+use TowerHound\Support\Settings;
+
+/**
+ * Who needs a second step, which codes are right, and what a session is worth without one.
+ *
+ * @runTestsInSeparateProcesses
+ * @preserveGlobalState disabled
+ */
+final class TwoFactorTest extends TestCase {
+
+	const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+
+	private $admin;
+	private $author;
+
+	protected function setUp(): void {
+		require_once dirname( __DIR__ ) . '/two-factor-stubs.php';
+		$GLOBALS['th_options'] = array();
+		$GLOBALS['wpdb']       = new \TowerHound_Store_Database();
+		$this->admin           = new \WP_User( 1, array( 'administrator' ) );
+		$this->author          = new \WP_User( 2, array( 'author' ) );
+		$GLOBALS['th_users']   = array( 1 => $this->admin, 2 => $this->author );
+	}
+
+	private static function code( $steps = 0 ) {
+		return Totp::code( self::SECRET, Totp::step( time() ) + $steps );
+	}
+
+	/** Opens a page with a session and returns who is logged in there. */
+	private static function visit( $id, $token ) {
+		TwoFactorGate::remember_cookie( array( 'token' => $token ), $GLOBALS['th_users'][ $id ] );
+		return TwoFactorGate::current_user( $id );
+	}
+
+	private static function session( $id, array $more = array() ) {
+		\WP_Session_Tokens::$sessions[ $id ]['t'] = $more + array( 'login' => time() - 60, 'expiration' => time() + 2 * DAY_IN_SECONDS );
+	}
+
+	/* ---- Codes ---- */
+
+	public function test_nobody_is_concerned_until_somebody_sets_it_up() {
+		$this->assertSame( array(), Settings::boot()['two_factor'] );
+		$this->assertFalse( TwoFactor::concerns( $this->admin ) );
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertTrue( TwoFactor::concerns( $this->admin ) );
+		$this->assertFalse( TwoFactor::concerns( $this->author ) );
+	}
+
+	public function test_a_code_of_the_app_works_once_and_older_ones_not_after_it() {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, '' ) );
+		$code = self::code();
+		$this->assertSame( TwoFactor::RIGHT, TwoFactor::check( 1, substr( $code, 0, 3 ) . ' ' . substr( $code, 3 ) ) );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, $code ) );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, self::code( -1 ) ) );
+	}
+
+	public function test_the_code_of_the_set_up_is_used_up() {
+		TwoFactor::enable( 1, self::SECRET, Totp::step( time() ) );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, self::code() ) );
+	}
+
+	public function test_a_clock_that_was_wrong_does_not_lock_out_for_good() {
+		TwoFactor::enable( 1, self::SECRET, Totp::step( time() ) + 100000 );
+		$this->assertSame( TwoFactor::RIGHT, TwoFactor::check( 1, self::code() ) );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, self::code() ) );
+	}
+
+	public function test_a_backup_code_works_once() {
+		$codes = TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertCount( 10, array_unique( $codes ) );
+		$this->assertStringNotContainsString( str_replace( '-', '', $codes[0] ), json_encode( $GLOBALS['th_meta'] ) );
+		$this->assertSame( TwoFactor::RIGHT, TwoFactor::check( 1, ' ' . strtolower( str_replace( '-', ' ', $codes[3] ) ) ) );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, $codes[3] ) );
+		$this->assertSame( 9, TwoFactor::backup_codes_left( 1 ) );
+		TwoFactor::new_backup_codes( 1 );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, $codes[4] ) );
+		$this->assertSame( 10, TwoFactor::backup_codes_left( 1 ) );
+	}
+
+	public function test_codes_of_somebody_else_do_not_work() {
+		$codes = TwoFactor::enable( 1, self::SECRET, 1 );
+		TwoFactor::enable( 2, Totp::new_secret(), 1 );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 2, $codes[0] ) );
+		$this->assertSame( 10, TwoFactor::backup_codes_left( 1 ) );
+	}
+
+	public function test_guessing_ends_after_twenty_codes_but_a_backup_code_still_works() {
+		$codes = TwoFactor::enable( 1, self::SECRET, 1 );
+		$right = array( self::code( -1 ), self::code(), self::code( 1 ), self::code( 2 ) );
+		$wrong = array_values( array_diff( array( '000000', '000001', '000002', '000003', '000004' ), $right ) )[0];
+		for ( $i = 0; $i < TwoFactor::MAX_TRIES; $i++ ) {
+			$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, $wrong ) );
+		}
+		$this->assertSame( TwoFactor::WAIT, TwoFactor::check( 1, self::code() ) );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, 'AAAA-AAAA-AAAA' ) );
+		$this->assertSame( TwoFactor::WAIT, TwoFactor::check( 1, self::code() ) );
+		$this->assertSame( TwoFactor::RIGHT, TwoFactor::check( 1, $codes[0] ) );
+		$this->assertSame( TwoFactor::RIGHT, TwoFactor::check( 1, self::code() ) );
+	}
+
+	public function test_a_reset_leaves_nothing() {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		TwoFactor::check( 1, '000000' );
+		TwoFactor::reset( 1 );
+		$this->assertSame( array(), array_filter( $GLOBALS['th_meta'][1] ) );
+		$this->assertSame( array(), $GLOBALS['wpdb']->store );
+		$this->assertSame( TwoFactor::WRONG, TwoFactor::check( 1, self::code() ) );
+	}
+
+	/* ---- Roles ---- */
+
+	public function test_a_role_can_need_it() {
+		Settings::update( array( 'two_factor_roles' => array( 'administrator', array( 'x' ), 'administrator' ) ) );
+		$this->assertSame( array( 'administrator' ), Settings::boot()['two_factor'] );
+		$this->assertTrue( TwoFactor::concerns( $this->admin ) );
+		$this->assertFalse( TwoFactor::concerns( $this->author ) );
+		// There is no network here, so nobody is its administrator.
+		$this->assertFalse( TwoFactor::is_required( $this->admin, array( TwoFactor::NETWORK_ADMIN ) ) );
+	}
+
+	public function test_wp_config_suspends_it_for_everybody() {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		Settings::update( array( 'two_factor_roles' => array( 'author' ) ) );
+		define( 'TOWERHOUND_DISABLE_TWO_FACTOR', true );
+		$this->assertFalse( TwoFactor::concerns( $this->admin ) );
+		$this->assertFalse( TwoFactor::concerns( $this->author ) );
+		TwoFactorGate::register();
+		$this->assertSame( array(), $GLOBALS['th_hooks'] );
+	}
+
+	/* ---- Sessions ---- */
+
+	public function test_a_session_counts_only_with_the_mark_of_this_second_factor() {
+		self::session( 1 );
+		$this->assertSame( 1, self::visit( 1, 't' ) );
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertFalse( self::visit( 1, 't' ) );
+		$this->assertSame( 't', TwoFactorGate::waiting()['token'] );
+		foreach ( array( true, 0, TwoFactor::since( 1 ) - 1 ) as $mark ) { // Not the one of an earlier second factor either.
+			self::session( 1, array( TwoFactorGate::MARK => $mark ) );
+			$this->assertFalse( self::visit( 1, 't' ) );
+		}
+		self::session( 1, array( TwoFactorGate::MARK => TwoFactor::since( 1 ) ) );
+		$this->assertSame( 1, self::visit( 1, 't' ) );
+		$this->assertNull( TwoFactorGate::waiting() );
+	}
+
+	public function test_a_mark_without_a_second_factor_is_worth_nothing() {
+		Settings::update( array( 'two_factor_roles' => array( 'administrator' ) ) );
+		self::session( 1, array( TwoFactorGate::MARK => 0 ) );
+		$this->assertFalse( self::visit( 1, 't' ) );
+	}
+
+	public function test_a_login_waits_for_half_an_hour() {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		self::session( 1, array( 'login' => time() - TwoFactorGate::PATIENCE - 1 ) );
+		$this->assertFalse( self::visit( 1, 't' ) );
+		$this->assertNull( TwoFactorGate::waiting() );
+		$this->assertSame( array(), \WP_Session_Tokens::$sessions[1] );
+	}
+
+	public function test_who_is_logged_in_by_something_else_than_a_cookie_is_left_alone() {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertSame( 1, TwoFactorGate::current_user( 1 ) ); // An application password.
+		$this->assertFalse( TwoFactorGate::current_user( false ) );
+		// The cookie of one account says nothing about another.
+		TwoFactorGate::remember_cookie( array( 'token' => 't' ), $this->admin );
+		$this->assertSame( 2, TwoFactorGate::current_user( 2 ) );
+	}
+
+	public function test_the_second_step_replaces_the_session() {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		self::session( 1, array( 'expiration' => time() + 14 * DAY_IN_SECONDS ) );
+		\WP_Session_Tokens::$sessions[1]['other'] = array( 'login' => 1 );
+		self::visit( 1, 't' );
+		$this->assertSame( array( 'x' => 1 ), TwoFactorGate::mark_session( array( 'x' => 1 ), 1 ) );
+		TwoFactorGate::complete( $this->admin );
+		$this->assertSame( array( 1, true ), $GLOBALS['th_cookie'] ); // Still remembered.
+		$this->assertSame( array( 'other', 'new' ), array_keys( \WP_Session_Tokens::$sessions[1] ) );
+		$this->assertSame( 1, self::visit( 1, 'new' ) );
+		// What WordPress makes later in the same request, such as after a new password, is marked as well. That of others is not.
+		$this->assertArrayHasKey( TwoFactorGate::MARK, TwoFactorGate::mark_session( array(), 1 ) );
+		$this->assertSame( array(), TwoFactorGate::mark_session( array(), 2 ) );
+
+		TwoFactorGate::complete( $this->admin, true );
+		$this->assertSame( array( 'new' ), array_keys( \WP_Session_Tokens::$sessions[1] ) );
+	}
+
+	/* ---- Passwords ---- */
+
+	public function test_a_password_counts_only_where_a_session_follows() {
+		$this->assertSame( $this->admin, TwoFactorGate::authenticate( $this->admin ) );
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		$this->assertSame( $this->author, TwoFactorGate::authenticate( $this->author ) );
+		$this->assertNull( TwoFactorGate::authenticate( null ) );
+
+		$this->assertSame( 'towerhound_two_factor', TwoFactorGate::authenticate( $this->admin )->get_error_code() );
+		$this->assertTrue( TwoFactorGate::was_refused() ); // So it does not count as a wrong password,
+		$this->assertFalse( TwoFactorGate::was_refused() ); // but the next one does.
+		TwoFactorGate::authenticate( $this->admin );
+		TwoFactorGate::authenticate( null );
+		$this->assertFalse( TwoFactorGate::was_refused() );
+
+		$this->assertTrue( TwoFactorGate::remember_signon( true ) );
+		$this->assertSame( $this->admin, TwoFactorGate::authenticate( $this->admin ) );
+		$this->assertInstanceOf( \WP_Error::class, TwoFactorGate::authenticate( $this->admin ) ); // Only the one that wp_signon() checks.
+	}
+
+	public function interfaces() {
+		return array( array( 'XMLRPC_REQUEST' ), array( 'REST_REQUEST' ) );
+	}
+
+	/**
+	 * @dataProvider interfaces
+	 */
+	public function test_over_an_interface_only_an_application_password_counts( $name ) {
+		TwoFactor::enable( 1, self::SECRET, 1 );
+		TwoFactor::enable( 2, self::SECRET, 1 );
+		define( $name, true );
+		TwoFactorGate::remember_signon( false );
+		$this->assertInstanceOf( \WP_Error::class, TwoFactorGate::authenticate( $this->admin ) );
+		TwoFactorGate::remember_application( $this->admin );
+		$this->assertSame( $this->admin, TwoFactorGate::authenticate( $this->admin ) );
+		$this->assertInstanceOf( \WP_Error::class, TwoFactorGate::authenticate( $this->author ) );
+	}
+}

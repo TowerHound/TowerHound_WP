@@ -8,6 +8,7 @@
 namespace TowerHound;
 
 use TowerHound\Admin\AdminPage;
+use TowerHound\Admin\Screens\TwoFactorScreen;
 use TowerHound\Cli\Command;
 use TowerHound\Connect\Commands;
 use TowerHound\Connect\CountryUpdates;
@@ -25,6 +26,7 @@ use TowerHound\Firewall\Log;
 use TowerHound\Firewall\RateLimit;
 use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
+use TowerHound\Login\TwoFactorGate;
 use TowerHound\Repair\Probe;
 use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
@@ -71,6 +73,10 @@ final class Plugin {
 		Tweaks::register( $boot['tweaks'] );
 		if ( $boot['login'] ) {
 			LoginGuard::register();
+		}
+		TwoFactorGate::register();
+		if ( is_admin() ) {
+			TwoFactorScreen::register();
 		}
 
 		Warnings::register();

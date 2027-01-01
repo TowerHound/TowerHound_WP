@@ -48,6 +48,7 @@ final class FirewallScreen {
 			'live'       => __( 'Live traffic', 'towerhound' ),
 			'blocked'    => __( 'Blocked addresses', 'towerhound' ),
 			'exceptions' => __( 'Exceptions', 'towerhound' ),
+			'two-factor' => __( 'Two-factor login', 'towerhound' ),
 			'settings'   => __( 'Firewall settings', 'towerhound' ),
 		);
 		$current = AdminPage::arg( 'view' );
@@ -86,6 +87,9 @@ final class FirewallScreen {
 				break;
 			case 'exceptions':
 				ExceptionsScreen::render();
+				break;
+			case 'two-factor':
+				TwoFactorScreen::render();
 				break;
 			case 'settings':
 				self::settings();

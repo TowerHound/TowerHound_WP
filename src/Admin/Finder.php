@@ -176,6 +176,14 @@ final class Finder {
 				'mono'  => false,
 			),
 			array(
+				'title' => __( 'Two-factor login', 'towerhound' ),
+				'text'  => __( 'Firewall, Two-factor login', 'towerhound' ),
+				'words' => __( '2fa mfa totp authenticator app code backup codes second factor phone role required reset', 'towerhound' ),
+				'url'   => AdminPage::url( 'firewall', array( 'view' => Screens\TwoFactorScreen::VIEW ) ),
+				'icon'  => 'login',
+				'mono'  => false,
+			),
+			array(
 				'title' => __( 'Firewall log', 'towerhound' ),
 				/* translators: %s: number of requests. */
 				'text'  => $logged > 0 ? sprintf( _n( 'Firewall, Activity. %s request', 'Firewall, Activity. %s requests', $logged, 'towerhound' ), Format::number( $logged ) ) : $none,

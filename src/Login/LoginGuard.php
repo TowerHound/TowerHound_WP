@@ -21,8 +21,8 @@ defined( 'ABSPATH' ) || exit;
  * Counts failed logins per IP and locks the IP out for a while after too many failures.
  *
  * Covers every path that authenticates through wp_authenticate(): wp-login.php, XML-RPC (including many
- * attempts batched into a single XML-RPC request) and application passwords. The hooks only run when
- * someone logs in, so normal page views cost nothing.
+ * attempts batched into a single XML-RPC request) and application passwords. Wrong codes of the second step count as well, see
+ * TwoFactorPages. The hooks only run when someone logs in, so normal page views cost nothing.
  *
  * Recovery: define( 'TOWERHOUND_DISABLE_LOGIN_GUARD', true ); in wp-config.php.
  */
@@ -73,7 +73,7 @@ final class LoginGuard {
 	public static function login_failed( $username ) {
 		global $wpdb;
 		$ip = self::ip();
-		if ( '' === $ip || self::is_allowlisted( $ip ) || self::locked_until( $ip ) > 0 ) {
+		if ( TwoFactorGate::was_refused() || '' === $ip || self::is_allowlisted( $ip ) || self::locked_until( $ip ) > 0 ) {
 			return;
 		}
 
