@@ -235,23 +235,23 @@ Open **TowerHound > Activity log**. It has:
 
 * logins: with the login form, with a code of two-factor login, of programs over XML-RPC or the REST API, and sessions that something else made without a login;
 * failed logins, and whether the password was right and only the code was missing or wrong. Attempts on the same account from the same address within an hour share an entry with a number;
-* new, changed and deleted users, roles, passwords, email addresses and application passwords;
+* new, changed and deleted users, roles and single rights, passwords, email addresses and application passwords. Whoever becomes an administrator is marked, also when a plugin gives them only the rights of one;
 * plugins and themes that were installed, updated, activated, deactivated, switched or deleted, and updates of WordPress, with the versions;
 * changes of the site address, the registration, the role of new users, the administration email address, of what roles may do, and of the settings of TowerHound.
 
-Each entry has the time, the user, the IP address and, for logins, the browser. Passwords, codes and keys are never stored, and for passwords and email addresses it says only that they changed. What somebody typed as the user name is not stored when there is no such user, because people type their password there by mistake.
+Each entry has the time, the user, the IP address and, for logins, the browser. Passwords, codes and keys are never stored, and for passwords and email addresses it says only that they changed. What somebody typed as the user name is not stored in this log when there is no such user, because people type their password there by mistake. If your users log in with their email address as the user name, that name is in the log. The login protection keeps what was typed for lockouts in its own list, as before.
 
-**Logged in now** lists everybody whose login has not ended, with the time, address and browser. These people may not be on your site at the moment.
+**Logged in now** lists everybody whose login has not ended, with the time, address and browser. These people may not be on your site at the moment. On a site with very many users it lists up to 2,000 of them, administrators first, and says so.
 
 = How long is the activity log kept? =
 
-30 days. **Keep log entries for** under **Firewall > Firewall settings** changes that for this log and the firewall log. There is also a limit for the number of entries: 10,000 for what people with rights do, 5,000 for logins of other users and 5,000 for failed logins. So many failed logins do not push out the rest. Nobody can clear the log in TowerHound, because somebody who broke in would do that first.
+30 days. **Keep log entries for** under **Firewall > Firewall settings** changes that for this log and the firewall log. There is also a limit for the number of entries: 10,000 for what administrators do and for changes of plugins, themes and settings, 5,000 for others who can write, 5,000 for all other users and 5,000 for failed logins. So neither many failed logins nor a user with few rights can push out what matters. After 30 logins and changes to their own account in an hour, more of the same user are only counted. On a network, 10,000 is for the network administrators, and who administrates a single site belongs to those who can write. Nobody can clear the log in TowerHound, because somebody who broke in would do that first.
 
 The log stays in the database of your site. Nothing of it is sent to TowerHound or shown in the panel. It has the IP addresses of people who log in, so mention it in the privacy policy of your site.
 
 = Is there anything that the activity log does not see? =
 
-Yes. It sees what goes through WordPress. It does not see who changes the database or files directly, for example over phpMyAdmin or FTP; changed files are reported by the scan. Deleted themes are noticed since WordPress 5.8. Somebody who can run code of their own on your site can also change the log.
+Yes. It sees what goes through WordPress, also when a plugin gives somebody rights or switches on another plugin without telling WordPress. It does not see who changes the database or files directly, for example over phpMyAdmin or FTP; changed files are reported by the scan. Deleted themes are noticed since WordPress 5.8. Somebody who can run code of their own on your site can also change the log.
 
 = Will the firewall block my own work? =
 

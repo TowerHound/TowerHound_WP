@@ -26,6 +26,9 @@ final class Logins {
 	/** Session information: address of the visitor. WordPress stores only that of the connection, which can be a proxy. */
 	const ADDRESS = 'towerhound_ip';
 
+	/** Session information: entry of a login that waits for the second step. */
+	const ENTRY = 'towerhound_entry';
+
 	/**
 	 * Users who came with a valid cookie: ID => true.
 	 *
@@ -55,6 +58,13 @@ final class Logins {
 	private static $sessions = array();
 
 	/**
+	 * Sessions that were made in this request: user ID => token of the last one.
+	 *
+	 * @var string[]
+	 */
+	private static $tokens = array();
+
+	/**
 	 * Application passwords that were used: {user, name}.
 	 *
 	 * @var array[]
@@ -75,6 +85,7 @@ final class Logins {
 		add_action( 'auth_cookie_valid', array( __CLASS__, 'remember_cookie' ), 10, 2 );
 		add_filter( 'authenticate', array( __CLASS__, 'remember_password' ), PHP_INT_MAX, 3 );
 		add_filter( 'attach_session_information', array( __CLASS__, 'remember_session' ), PHP_INT_MAX, 2 );
+		add_action( 'set_logged_in_cookie', array( __CLASS__, 'remember_token' ), 10, 4 );
 		add_action( 'application_password_did_authenticate', array( __CLASS__, 'remember_app' ), 10, 2 );
 		add_action( 'application_password_failed_authentication', array( __CLASS__, 'remember_wrong_app' ) );
 		add_action( 'wp_login', array( __CLASS__, 'logged_in' ), -100000, 2 );
@@ -123,6 +134,20 @@ final class Logins {
 		}
 		$session[ self::ADDRESS ] = Journal::ip();
 		return $session;
+	}
+
+	/**
+	 * Notes the token of a new session. Old versions of WordPress have it only in the cookie.
+	 *
+	 * @param string $cookie     Cookie.
+	 * @param int    $expire     Unused.
+	 * @param int    $expiration Unused.
+	 * @param int    $id         User.
+	 */
+	public static function remember_token( $cookie, $expire = 0, $expiration = 0, $id = 0 ) {
+		$parts = wp_parse_auth_cookie( $cookie, 'logged_in' );
+
+		self::$tokens[ (int) $id ] = isset( $parts['token'] ) ? $parts['token'] : '';
 	}
 
 	/**
@@ -195,42 +220,58 @@ final class Logins {
 	 * @param string   $event Key of Journal::EVENTS.
 	 */
 	private static function add( $user, $event ) {
-		if ( TwoFactorGate::needs_code( $user ) ) {
-			if ( Journal::count_again( 'login_waiting', $user ) ) {
-				return;
-			}
-			$event = 'login_waiting';
-		}
 		$entry = array(
 			'user' => $user,
-			'pool' => Journal::pool_of( $user ),
+			'pool' => Rights::pool_of( $user ),
 		);
+		if ( TwoFactorGate::needs_code( $user ) ) {
+			self::link( $user->ID, Journal::add_own( 'login_waiting', $user, $entry ) );
+			return;
+		}
 		// Somebody else was logged in before, for example an administrator with a plugin that switches between users.
 		$others = array_diff( array_keys( self::$by_cookie ), array( (int) $user->ID ) );
 		if ( 'login_other' === $event && $others ) {
 			$other            = get_userdata( reset( $others ) );
 			$entry['subject'] = $other ? $other->user_login : '';
 		}
-		Journal::add( $event, $entry );
+		Journal::add_own( $event, $user, $entry );
+	}
+
+	/**
+	 * Notes in a new session which entry it has, so that the code completes only that one. Somebody else may know the password and be
+	 * waiting at the same address.
+	 *
+	 * @param int $id  User.
+	 * @param int $row Entry, 0 for none.
+	 */
+	private static function link( $id, $row ) {
+		$sessions = \WP_Session_Tokens::get_instance( $id );
+		$session  = $row > 0 && ! empty( self::$tokens[ $id ] ) ? $sessions->get( self::$tokens[ $id ] ) : null;
+		if ( $session ) {
+			$session[ self::ENTRY ] = $row;
+			$sessions->update( self::$tokens[ $id ], $session );
+		}
 	}
 
 	/**
 	 * Completes the entry of a login after the code. Called by TwoFactorGate.
 	 *
-	 * @param \WP_User $user User.
+	 * @param \WP_User $user    User.
+	 * @param array    $session Information of the session that waited.
 	 */
-	public static function completed( $user ) {
-		// Only from the same address: somebody else may know the password and be waiting as well.
-		$id = Journal::find( 'login_waiting', $user, '', TwoFactorGate::PATIENCE );
-		if ( $id > 0 ) {
-			Journal::change( $id, 'login' );
-			return;
+	public static function completed( $user, array $session = array() ) {
+		$row = isset( $session[ self::ENTRY ] ) ? (int) $session[ self::ENTRY ] : 0;
+		if ( $row > 0 ) {
+			if ( ! Journal::is_too_much( 'login', $user ) && Journal::change( $row, 'login', array(), 'login_waiting' ) ) {
+				return;
+			}
+			Journal::remove( $row, 'login_waiting' );
 		}
 		$entry = array(
 			'user' => $user,
-			'pool' => Journal::pool_of( $user ),
+			'pool' => Rights::pool_of( $user ),
 		);
-		Journal::add( 'login', $entry );
+		Journal::add_own( 'login', $user, $entry );
 	}
 
 	/**
@@ -304,9 +345,9 @@ final class Logins {
 			$entry = array(
 				'user'    => $user,
 				'subject' => $subject,
-				'pool'    => Journal::pool_of( $user ),
+				'pool'    => Rights::pool_of( $user ),
 			);
-			Journal::add( $event, $entry );
+			Journal::add_own( $event, $user, $entry );
 		}
 	}
 }

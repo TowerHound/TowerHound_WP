@@ -252,6 +252,7 @@ final class Schema {
   PRIMARY KEY  (id),
   KEY pool_time (pool,created_at),
   KEY ip_time (ip,created_at),
+  KEY user_time (user_id,created_at),
   KEY last_at (last_at)
 ) $charset;";
 

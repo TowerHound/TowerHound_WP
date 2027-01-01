@@ -116,7 +116,7 @@ final class TwoFactor {
 		update_user_meta( $id, self::META_STEP, (string) $step );
 		$codes = self::new_backup_codes( $id );
 		update_user_meta( $id, self::META, time() . '|' . $secret );
-		Recorder::about_user( 'two_factor_on', $id, array(), array(), true );
+		Recorder::about_user( 'two_factor_on', $id, array(), true );
 		return $codes;
 	}
 

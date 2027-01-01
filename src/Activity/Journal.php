@@ -24,14 +24,15 @@ defined( 'ABSPATH' ) || exit;
  * It stays in the database of the site. Nothing in Connect reads this table, so it is never sent to TowerHound.
  *
  * Whoever calls add() must not pass passwords, keys, codes or session tokens, nor what somebody typed as their user name: people
- * type their password there by mistake. Email addresses are not stored either.
+ * type their password there by mistake. Email addresses are not stored either, unless one is the user name of an account.
  *
  * The table cannot grow without a limit. Entries are deleted after the time that the settings name for logs, and each pool has a
- * highest number of rows. There are three pools, so that a wave of failed logins or registrations does not push out what matters.
+ * highest number of rows. There are four pools, so that neither a wave of failed logins or registrations nor somebody with few rights
+ * can push out what matters. What a single account can add in an hour is limited as well, see add_own().
  */
 final class Journal {
 
-	/** What people with rights did, and what happened to them, to the software and to the settings. */
+	/** What administrators did, and what happened to them, to the software and to the settings. */
 	const IMPORTANT = 0;
 
 	/** Logins and accounts of people who can only read, such as customers of a shop. */
@@ -40,18 +41,39 @@ final class Journal {
 	/** Failed logins. */
 	const FAILED = 2;
 
+	/** Logins and accounts of people who can write, but not administrate. */
+	const STAFF = 3;
+
 	/** Most rows per pool. */
 	const MAX_ROWS = array(
 		self::IMPORTANT => 10000,
 		self::VISITORS  => 5000,
 		self::FAILED    => 5000,
+		self::STAFF     => 5000,
 	);
 
-	/** New rows after which a pool is checked. Until the next check it can have that many more. */
+	/** New rows after which a pool is checked, on average. Until the next check it can have some more than its limit. */
 	const CHECK_EVERY = 50;
 
 	/** New rows for failed logins per hour. What comes on top of that is only counted, see add_failed(). */
 	const MAX_FAILED_PER_HOUR = 200;
+
+	/** The same for each account: logins and what its user changes about it. */
+	const MAX_OWN_PER_HOUR = 30;
+
+	/** The same for each account: somebody had the right password and did not get in. */
+	const MAX_KNOWN_PER_HOUR = 10;
+
+	/** Events of that kind. They do not count for MAX_FAILED_PER_HOUR, so that a wave of wrong passwords does not hide them. */
+	const KNOWN = array( 'login_waiting', 'login_refused', 'code_failed' );
+
+	/** Actor of an entry that stands for many requests. */
+	const NOWHERE = array(
+		'user_id'   => 0,
+		'user_name' => '',
+		'via'       => '',
+		'ip'        => '',
+	);
 
 	/** Kinds of events that can be listed on their own. */
 	const KINDS = array( 'login', 'failed', 'user', 'software', 'setting' );
@@ -68,10 +90,12 @@ final class Journal {
 		'code_failed'          => 'failed',
 		'app_failed'           => 'failed',
 		'failed_more'          => 'failed',
+		'more'                 => 'login', // Or the kind of the event that it stands for, see add_own().
 		'user_created'         => 'user',
 		'user_deleted'         => 'user',
 		'user_removed'         => 'user',
 		'role_changed'         => 'user',
+		'rights_changed'       => 'user',
 		'super_admin_added'    => 'user',
 		'super_admin_removed'  => 'user',
 		'password_changed'     => 'user',
@@ -106,14 +130,14 @@ final class Journal {
 	 * Adds an entry.
 	 *
 	 * @param string $event Key of EVENTS.
-	 * @param array  $entry What is known about it, all of it optional: subject (what it happened to), detail (name => text), pool,
+	 * @param array  $entry What is known about it, all of it optional: subject (what it happened to), detail (name => text), pool, kind,
 	 *                      user (WP_User who did it, or whose login it is; null for nobody; the current user by default).
 	 * @return int ID of the row, 0 if it could not be stored.
 	 */
 	public static function add( $event, array $entry = array() ) {
 		global $wpdb;
 		$now   = time();
-		$kind  = self::EVENTS[ $event ];
+		$kind  = isset( $entry['kind'] ) ? $entry['kind'] : self::EVENTS[ $event ];
 		$actor = isset( $entry['actor'] ) ? $entry['actor'] : self::actor();
 		if ( array_key_exists( 'user', $entry ) ) {
 			$actor = self::name( $entry['user'] ) + $actor;
@@ -130,14 +154,80 @@ final class Journal {
 			'detail'     => self::pack( isset( $entry['detail'] ) ? $entry['detail'] : array() ),
 			'user_agent' => 'login' === $kind || 'failed' === $kind ? self::browser() : '',
 		);
-		if ( ! $wpdb->insert( Schema::table( 'activity' ), $row ) ) {
+		if ( ! self::insert( $row ) ) {
 			return 0;
 		}
 		$id = (int) $wpdb->insert_id;
-		if ( 0 === $id % self::CHECK_EVERY ) {
+		// Not simply every 50th number: some databases count in steps, and then there may be none that can be divided by 50.
+		if ( 0 === crc32( (string) $id ) % self::CHECK_EVERY ) {
 			self::trim( $pool );
 		}
 		return $id;
+	}
+
+	/**
+	 * Stores a row. WordPress refuses one with characters that the table cannot hold, such as an emoji in the name of a browser where the
+	 * database still uses three bytes per character. So these are replaced, and nobody can stay out of the log that way.
+	 *
+	 * @param array $row Row.
+	 * @return bool
+	 */
+	private static function insert( array $row ) {
+		global $wpdb;
+		$table = Schema::table( 'activity' );
+		if ( $wpdb->insert( $table, $row ) ) {
+			return true;
+		}
+		foreach ( array( '/[\x{10000}-\x{10FFFF}]/u', '/[^\x20-\x7E]/' ) as $pattern ) {
+			$clean = preg_replace( $pattern, '?', $row );
+			if ( array_map( 'strval', $row ) !== $clean && $wpdb->insert( $table, $clean ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Adds an entry that the user of an account, or somebody with its password, can cause as often as they like. After a number of them
+	 * in an hour, one row per event counts the rest.
+	 *
+	 * @param string   $event Key of EVENTS.
+	 * @param \WP_User $user  Account.
+	 * @param array    $entry See add().
+	 * @return int ID of the row, 0 if it was only counted or could not be stored.
+	 */
+	public static function add_own( $event, $user, array $entry ) {
+		if ( ! self::is_too_much( $event, $user ) ) {
+			return self::add( $event, $entry );
+		}
+		if ( ! self::raise( self::find( 'more', $user, $event, HOUR_IN_SECONDS, '' ) ) ) {
+			$more = array(
+				'actor'   => self::NOWHERE,
+				'user'    => $user,
+				'subject' => $event,
+				'kind'    => self::EVENTS[ $event ],
+			);
+			self::add( 'more', $more + $entry );
+		}
+		return 0;
+	}
+
+	/**
+	 * Whether an account has as many entries of the last hour as it can get.
+	 *
+	 * @param string   $event Event that comes next.
+	 * @param \WP_User $user  Account.
+	 * @return bool
+	 */
+	public static function is_too_much( $event, $user ) {
+		global $wpdb;
+		$table = esc_sql( Schema::table( 'activity' ) );
+		$since = time() - HOUR_IN_SECONDS;
+		if ( in_array( $event, self::KNOWN, true ) ) {
+			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE user_id = %d AND created_at > %d AND event IN ('login_waiting', 'login_refused', 'code_failed')", $user->ID, $since ) ) >= self::MAX_KNOWN_PER_HOUR;
+		}
+		// What was changed about the account by somebody who is not logged in counts too: that is how a password is reset.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE user_id IN (0, %d) AND created_at > %d AND event <> 'more' AND ((kind = 'login' AND user_id = %d) OR (kind = 'user' AND subject = %s))", $user->ID, $since, $user->ID, Log::text( $user->user_login, 191 ) ) ) >= self::MAX_OWN_PER_HOUR;
 	}
 
 	/**
@@ -150,7 +240,16 @@ final class Journal {
 	public static function add_failed( $event, $user, $subject = '' ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'activity' ) );
-		if ( self::count_again( $event, $user, $subject ) ) {
+		if ( self::raise( self::find( $event, $user, $subject, HOUR_IN_SECONDS ) ) ) {
+			return;
+		}
+		if ( $user && in_array( $event, self::KNOWN, true ) ) {
+			$entry = array(
+				'user'    => $user,
+				'subject' => $subject,
+				'pool'    => Rights::pool_of( $user ),
+			);
+			self::add_own( $event, $user, $entry );
 			return;
 		}
 		$new = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE pool = %d AND created_at > %d", self::FAILED, time() - HOUR_IN_SECONDS ) );
@@ -164,10 +263,9 @@ final class Journal {
 			return;
 		}
 		// From many addresses at once. One row stands for all of them.
-		$last = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE event = 'failed_more' AND created_at > %d ORDER BY id DESC LIMIT 1", time() - HOUR_IN_SECONDS ) );
-		if ( ! self::raise( $last ) ) {
+		if ( ! self::raise( self::find( 'failed_more', null, '', HOUR_IN_SECONDS, '' ) ) ) {
 			$entry = array(
-				'actor' => array_fill_keys( array( 'user_name', 'via', 'ip' ), '' ) + array( 'user_id' => 0 ),
+				'actor' => self::NOWHERE,
 				'pool'  => self::FAILED,
 			);
 			self::add( 'failed_more', $entry );
@@ -175,30 +273,19 @@ final class Journal {
 	}
 
 	/**
-	 * Adds one to the entry for the same event, account, subject and address of the last hour.
-	 *
-	 * @param string        $event   Key of EVENTS.
-	 * @param \WP_User|null $user    Account.
-	 * @param string        $subject Subject.
-	 * @return bool False when there is none.
-	 */
-	public static function count_again( $event, $user, $subject = '' ) {
-		return self::raise( self::find( $event, $user, $subject, HOUR_IN_SECONDS ) );
-	}
-
-	/**
-	 * Finds the last entry for an event, account, subject and the address of this request.
+	 * Finds the last entry for an event, account, subject and address.
 	 *
 	 * @param string        $event   Key of EVENTS.
 	 * @param \WP_User|null $user    Account.
 	 * @param string        $subject Subject.
 	 * @param int           $seconds How far to look back.
+	 * @param string|null   $ip      Address, null for that of this request.
 	 * @return int ID, 0 for none.
 	 */
-	public static function find( $event, $user, $subject, $seconds ) {
+	public static function find( $event, $user, $subject, $seconds, $ip = null ) {
 		global $wpdb;
 		$table = esc_sql( Schema::table( 'activity' ) );
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND created_at > %d AND event = %s AND user_id = %d AND subject = %s ORDER BY id DESC LIMIT 1", self::ip(), time() - $seconds, $event, $user ? $user->ID : 0, Log::text( $subject, 191 ) ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE ip = %s AND created_at > %d AND event = %s AND user_id = %d AND subject = %s ORDER BY id DESC LIMIT 1", null === $ip ? self::ip() : $ip, time() - $seconds, $event, $user ? $user->ID : 0, Log::text( $subject, 191 ) ) );
 	}
 
 	/**
@@ -216,31 +303,41 @@ final class Journal {
 	/**
 	 * Turns an entry into another event, when what follows in the same request or login says more about it.
 	 *
-	 * @param int        $id     Row.
-	 * @param string     $event  Key of EVENTS.
-	 * @param array|null $detail New detail, null to keep it.
+	 * @param int    $id    Row.
+	 * @param string $event Key of EVENTS.
+	 * @param array  $entry What else changes: detail, pool.
+	 * @param string $from  Event that the entry must have so far, empty for any.
+	 * @return bool Whether there was such an entry.
 	 */
-	public static function change( $id, $event, $detail = null ) {
+	public static function change( $id, $event, array $entry = array(), $from = '' ) {
 		global $wpdb;
 		$row = array(
 			'event'   => $event,
 			'kind'    => self::EVENTS[ $event ],
 			'last_at' => time(),
 		);
-		if ( null !== $detail ) {
-			$row['detail'] = self::pack( $detail );
+		if ( isset( $entry['detail'] ) ) {
+			$row['detail'] = self::pack( $entry['detail'] );
 		}
-		$wpdb->update( Schema::table( 'activity' ), $row, array( 'id' => $id ) );
+		if ( isset( $entry['pool'] ) ) {
+			$row['pool'] = $entry['pool'];
+		}
+		return (bool) $wpdb->update( Schema::table( 'activity' ), $row, array( 'id' => $id ) + ( '' === $from ? array() : array( 'event' => $from ) ) );
 	}
 
 	/**
 	 * Takes back an entry when it turned out that nothing changed.
 	 *
-	 * @param int $id Row.
+	 * @param int    $id    Row.
+	 * @param string $event Event that it must have.
 	 */
-	public static function remove( $id ) {
+	public static function remove( $id, $event ) {
 		global $wpdb;
-		$wpdb->delete( Schema::table( 'activity' ), array( 'id' => $id ) );
+		$row = array(
+			'id'    => $id,
+			'event' => $event,
+		);
+		$wpdb->delete( Schema::table( 'activity' ), $row );
 	}
 
 	/**
@@ -279,7 +376,7 @@ final class Journal {
 		}
 		return array(
 			'via' => $via,
-			'ip'  => 'cron' === $via ? '' : self::ip(),
+			'ip'  => self::ip(), // Also of who calls wp-cron.php. Mostly that is the server itself.
 		) + self::name( function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null ); // Plugins may change something before WordPress has it.
 	}
 
@@ -357,24 +454,6 @@ final class Journal {
 	public static function detail( array $row ) {
 		$detail = json_decode( (string) $row['detail'], true );
 		return is_array( $detail ) ? array_map( 'strval', array_filter( $detail, 'is_scalar' ) ) : array();
-	}
-
-	/**
-	 * Pool for what concerns a user.
-	 *
-	 * @param \WP_User|null $user  User.
-	 * @param string[]      $roles More roles that count, for example those they had before.
-	 * @return int
-	 */
-	public static function pool_of( $user, array $roles = array() ) {
-		foreach ( $roles as $role ) {
-			$role = get_role( $role );
-			if ( $role && $role->has_cap( 'edit_posts' ) ) {
-				return self::IMPORTANT;
-			}
-		}
-		$is_staff = $user && ( user_can( $user, 'edit_posts' ) || ( Network::is_on() && in_array( $user->user_login, get_super_admins(), true ) ) );
-		return $is_staff ? self::IMPORTANT : self::VISITORS;
 	}
 
 	/**

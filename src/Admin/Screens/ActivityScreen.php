@@ -117,7 +117,7 @@ final class ActivityScreen {
 		$text = sprintf( __( 'Showing %1$s of %2$s.', 'towerhound' ), Format::number( count( $rows ) ), Format::number( $counts[ $kind ] ) );
 		/* translators: %s: number of days. */
 		$text .= ' ' . sprintf( _n( 'Entries are kept for %s day.', 'Entries are kept for %s days.', $days, 'towerhound' ), Format::number( $days ) );
-		$text .= ' ' . __( 'If there are very many, the oldest ones go earlier. What was typed as the user name or password of a failed login is not stored.', 'towerhound' );
+		$text .= ' ' . __( 'If there are very many, the oldest ones go earlier. What was typed as the user name or password of a failed login is not stored in this log.', 'towerhound' );
 		echo '<div class="th-list-foot"><p>' . esc_html( $text ) . ' <a class="th-link" href="' . esc_url( AdminPage::url( 'firewall', array( 'view' => 'settings' ) ) . '#th-log_retention_days' ) . '">' . esc_html__( 'Change the number of days', 'towerhound' ) . '</a></p>';
 		if ( $counts[ $kind ] > $show ) {
 			$args = array(
@@ -195,8 +195,12 @@ final class ActivityScreen {
 		);
 		Ui::search( 'th-search', __( 'Search by user or IP', 'towerhound' ), $search, $args );
 		echo '</div>';
+		$cut = $open['is_cut'] ? __( 'There are so many that not all of them were looked at. Administrators come first, then others who can write.', 'towerhound' ) : '';
 		if ( ! $all ) {
 			Ui::nothing( __( 'Nobody matches', 'towerhound' ), __( 'Try part of a user name or of an IP address.', 'towerhound' ) );
+			if ( '' !== $cut ) {
+				echo '<div class="th-list-foot"><p>' . esc_html( $cut ) . '</p></div>';
+			}
 			echo '</section>';
 			return;
 		}
@@ -212,11 +216,7 @@ final class ActivityScreen {
 		/* translators: 1: number of rows shown, 2: number of all rows. */
 		$text  = sprintf( __( 'Showing %1$s of %2$s.', 'towerhound' ), Format::number( min( $show, count( $all ) ) ), Format::number( count( $all ) ) );
 		$text .= ' ' . __( 'Everybody who logged in and did not log out since is listed, once for each browser. They may not be on your site right now. To end the sessions of a user, open their profile.', 'towerhound' );
-		if ( $open['is_cut'] ) {
-			/* translators: %s: number of users. */
-			$text .= ' ' . sprintf( __( 'Only %s users are looked at, because there are so many.', 'towerhound' ), Format::number( Sessions::MAX_USERS ) );
-		}
-		echo '<div class="th-list-foot"><p>' . esc_html( $text ) . '</p>';
+		echo '<div class="th-list-foot"><p>' . esc_html( trim( $text . ' ' . $cut ) ) . '</p>';
 		if ( count( $all ) > $show ) {
 			$args = array(
 				'view' => self::SESSIONS,

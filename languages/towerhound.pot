@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T18:28:59+00:00\n"
+"POT-Creation-Date: 2027-01-01T19:43:05+00:00\n"
 "Project-Id-Version: TowerHound 0.22.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -1031,513 +1031,533 @@ msgstr ""
 msgid "Your WordPress password"
 msgstr ""
 
-#: src/Admin/Events.php:44
-#: src/Admin/Screens/ActivityScreen.php:203
+#. translators: %s: what happened, for example "Logged in".
+#: src/Admin/Events.php:33
+#, php-format
+msgid "Only counted, because it happened so often: %s"
+msgstr ""
+
+#: src/Admin/Events.php:53
+#: src/Admin/Screens/ActivityScreen.php:207
 msgid "Logged in"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:46
+#: src/Admin/Events.php:55
 msgid "Logged in without the login page"
 msgstr ""
 
-#: src/Admin/Events.php:46
+#: src/Admin/Events.php:55
 #, php-format
 msgid "Logged in from the account %s"
 msgstr ""
 
-#: src/Admin/Events.php:47
+#: src/Admin/Events.php:56
 msgid "A program used the password"
 msgstr ""
 
 #. translators: %s: name of the application password.
-#: src/Admin/Events.php:49
+#: src/Admin/Events.php:58
 msgid "A program used an application password"
 msgstr ""
 
-#: src/Admin/Events.php:49
+#: src/Admin/Events.php:58
 #, php-format
 msgid "A program used the application password “%s”"
 msgstr ""
 
-#: src/Admin/Events.php:50
+#: src/Admin/Events.php:59
 msgid "Right password, but no code"
 msgstr ""
 
-#: src/Admin/Events.php:51
+#: src/Admin/Events.php:60
 msgid "Failed login"
 msgstr ""
 
-#: src/Admin/Events.php:52
+#: src/Admin/Events.php:61
 msgid "Right password, refused for lack of a code"
 msgstr ""
 
-#: src/Admin/Events.php:53
+#: src/Admin/Events.php:62
 msgid "Right password, wrong code"
 msgstr ""
 
-#: src/Admin/Events.php:54
+#: src/Admin/Events.php:63
 msgid "Wrong application password"
 msgstr ""
 
-#: src/Admin/Events.php:55
+#: src/Admin/Events.php:64
 msgid "More failed logins from many addresses"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:57
+#: src/Admin/Events.php:66
 #, php-format
 msgid "Added the user %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:59
+#: src/Admin/Events.php:68
 #, php-format
 msgid "Deleted the user %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:61
+#: src/Admin/Events.php:70
 #, php-format
 msgid "Removed the user %s from the site"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:63
+#: src/Admin/Events.php:72
 #, php-format
 msgid "Changed the role of %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:65
+#: src/Admin/Events.php:74
+#, php-format
+msgid "Changed what %s may do"
+msgstr ""
+
+#. translators: %s: user name.
+#: src/Admin/Events.php:76
 #, php-format
 msgid "Made %s a network administrator"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:67
+#: src/Admin/Events.php:78
 #, php-format
 msgid "Took the rights of a network administrator from %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:69
+#: src/Admin/Events.php:80
 #, php-format
 msgid "Changed the password of %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:71
+#: src/Admin/Events.php:82
 #, php-format
 msgid "Changed the email address of %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:73
+#: src/Admin/Events.php:84
 #, php-format
 msgid "Added an application password for %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:75
+#: src/Admin/Events.php:86
 #, php-format
 msgid "Deleted an application password of %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:77
+#: src/Admin/Events.php:88
 #, php-format
 msgid "Set up two-factor login for %s"
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Events.php:79
+#: src/Admin/Events.php:90
 #, php-format
 msgid "Turned off two-factor login for %s"
 msgstr ""
 
 #. translators: %s: name of the plugin.
-#: src/Admin/Events.php:81
+#: src/Admin/Events.php:92
 #, php-format
 msgid "Installed the plugin %s"
 msgstr ""
 
 #. translators: %s: name of the plugin.
-#: src/Admin/Events.php:83
+#: src/Admin/Events.php:94
 #, php-format
 msgid "Updated the plugin %s"
 msgstr ""
 
 #. translators: %s: name of the plugin.
-#: src/Admin/Events.php:85
+#: src/Admin/Events.php:96
 #, php-format
 msgid "Activated the plugin %s"
 msgstr ""
 
 #. translators: %s: name of the plugin.
-#: src/Admin/Events.php:87
+#: src/Admin/Events.php:98
 #, php-format
 msgid "Deactivated the plugin %s"
 msgstr ""
 
 #. translators: %s: name of the plugin.
-#: src/Admin/Events.php:89
+#: src/Admin/Events.php:100
 #, php-format
 msgid "Deleted the plugin %s"
 msgstr ""
 
 #. translators: %s: name of the theme.
-#: src/Admin/Events.php:91
+#: src/Admin/Events.php:102
 #, php-format
 msgid "Installed the theme %s"
 msgstr ""
 
 #. translators: %s: name of the theme.
-#: src/Admin/Events.php:93
+#: src/Admin/Events.php:104
 #, php-format
 msgid "Updated the theme %s"
 msgstr ""
 
 #. translators: %s: name of the theme.
-#: src/Admin/Events.php:95
+#: src/Admin/Events.php:106
 #, php-format
 msgid "Switched to the theme %s"
 msgstr ""
 
 #. translators: %s: name of the theme.
-#: src/Admin/Events.php:97
+#: src/Admin/Events.php:108
 #, php-format
 msgid "Deleted the theme %s"
 msgstr ""
 
-#: src/Admin/Events.php:98
+#: src/Admin/Events.php:109
 msgid "Updated WordPress"
 msgstr ""
 
 #. translators: %s: name of the setting.
-#: src/Admin/Events.php:100
+#: src/Admin/Events.php:111
 #, php-format
 msgid "Changed the setting “%s”"
 msgstr ""
 
 #. translators: %s: names of roles.
-#: src/Admin/Events.php:102
+#: src/Admin/Events.php:113
 #, php-format
 msgid "Changed what these roles may do: %s"
 msgstr ""
 
 #. translators: %s: name of the setting.
-#: src/Admin/Events.php:104
+#: src/Admin/Events.php:115
 #, php-format
 msgid "Changed in TowerHound: %s"
 msgstr ""
 
-#: src/Admin/Events.php:130
+#: src/Admin/Events.php:141
 msgid "WordPress address"
 msgstr ""
 
-#: src/Admin/Events.php:131
+#: src/Admin/Events.php:142
 msgid "Site address"
 msgstr ""
 
-#: src/Admin/Events.php:132
+#: src/Admin/Events.php:143
 msgid "Anyone can register"
 msgstr ""
 
-#: src/Admin/Events.php:133
+#: src/Admin/Events.php:144
 msgid "Registration on the network"
 msgstr ""
 
-#: src/Admin/Events.php:134
+#: src/Admin/Events.php:145
 msgid "Role of new users"
 msgstr ""
 
-#: src/Admin/Events.php:135
+#: src/Admin/Events.php:146
 msgid "Administration email address"
 msgstr ""
 
-#: src/Admin/Events.php:136
+#: src/Admin/Events.php:147
 #: src/Admin/Finder.php:128
 #: src/Admin/Screens/SettingsScreen.php:46
 msgid "Automatic scan"
 msgstr ""
 
-#: src/Admin/Events.php:137
+#: src/Admin/Events.php:148
 #: src/Admin/Finder.php:129
 #: src/Admin/Screens/SettingsScreen.php:50
 msgid "Skip these paths"
 msgstr ""
 
-#: src/Admin/Events.php:138
+#: src/Admin/Events.php:149
 #: src/Admin/Finder.php:130
 #: src/Admin/Screens/SettingsScreen.php:59
 msgid "Largest file to check"
 msgstr ""
 
-#: src/Admin/Events.php:139
+#: src/Admin/Events.php:150
 #: src/Admin/Finder.php:112
 #: src/Admin/Screens/DashboardScreen.php:293
 #: src/Admin/Screens/FirewallScreen.php:403
 msgid "Request firewall"
 msgstr ""
 
-#: src/Admin/Events.php:140
+#: src/Admin/Events.php:151
 #: src/Admin/Finder.php:113
 #: src/Admin/Screens/FirewallScreen.php:406
 msgid "Log only"
 msgstr ""
 
-#: src/Admin/Events.php:141
+#: src/Admin/Events.php:152
 #: src/Admin/Finder.php:114
 #: src/Admin/Screens/FirewallScreen.php:474
 msgid "Known bad addresses"
 msgstr ""
 
-#: src/Admin/Events.php:142
+#: src/Admin/Events.php:153
 #: src/Admin/Finder.php:115
 #: src/Admin/Screens/CountryScreen.php:37
 msgid "Country blocking"
 msgstr ""
 
-#: src/Admin/Events.php:143
+#: src/Admin/Events.php:154
 #: src/Admin/Screens/CountryScreen.php:115
 msgid "Blocked countries"
 msgstr ""
 
-#: src/Admin/Events.php:144
+#: src/Admin/Events.php:155
 #: src/Admin/Finder.php:116
 #: src/Admin/Screens/FirewallScreen.php:415
 msgid "Request limit"
 msgstr ""
 
-#: src/Admin/Events.php:145
+#: src/Admin/Events.php:156
 #: src/Admin/Finder.php:117
 #: src/Admin/Screens/FirewallScreen.php:419
 #: src/Admin/Screens/FirewallScreen.php:421
 msgid "Requests allowed per minute"
 msgstr ""
 
-#: src/Admin/Events.php:146
+#: src/Admin/Events.php:157
 #: src/Admin/Finder.php:118
 #: src/Admin/Screens/FirewallScreen.php:424
 msgid "Waiting time"
 msgstr ""
 
-#: src/Admin/Events.php:147
+#: src/Admin/Events.php:158
 #: src/Admin/Finder.php:109
 #: src/Admin/Screens/DashboardScreen.php:300
 #: src/Admin/Screens/FirewallScreen.php:432
 msgid "Login protection"
 msgstr ""
 
-#: src/Admin/Events.php:148
+#: src/Admin/Events.php:159
 #: src/Admin/Finder.php:110
 msgid "Failed login attempts allowed"
 msgstr ""
 
-#: src/Admin/Events.php:149
+#: src/Admin/Events.php:160
 msgid "Minutes in which failed logins count"
 msgstr ""
 
-#: src/Admin/Events.php:150
+#: src/Admin/Events.php:161
 #: src/Admin/Finder.php:111
 #: src/Admin/Screens/FirewallScreen.php:442
 msgid "Lockout duration"
 msgstr ""
 
-#: src/Admin/Events.php:151
+#: src/Admin/Events.php:162
 msgid "Roles that need two-factor login"
 msgstr ""
 
-#: src/Admin/Events.php:152
+#: src/Admin/Events.php:163
 #: src/Admin/Finder.php:119
 #: src/Admin/Screens/FirewallScreen.php:597
 msgid "Where to read the visitor’s IP"
 msgstr ""
 
-#: src/Admin/Events.php:153
+#: src/Admin/Events.php:164
 #: src/Admin/Finder.php:120
 #: src/Admin/Screens/FirewallScreen.php:451
 msgid "Always allowed addresses"
 msgstr ""
 
-#: src/Admin/Events.php:154
+#: src/Admin/Events.php:165
 #: src/Admin/Finder.php:121
 #: src/Admin/Screens/FirewallScreen.php:456
 msgid "Keep log entries for"
 msgstr ""
 
-#: src/Admin/Events.php:155
+#: src/Admin/Events.php:166
 #: src/Admin/Finder.php:132
 #: src/Admin/Screens/ConnectScreen.php:190
 #: src/Admin/Screens/SettingsScreen.php:70
 msgid "Report blocked attacks"
 msgstr ""
 
-#: src/Admin/Events.php:156
+#: src/Admin/Events.php:167
 #: src/Admin/Finder.php:131
 #: src/Admin/Screens/SettingsScreen.php:67
 msgid "Keep data after uninstalling"
 msgstr ""
 
-#: src/Admin/Events.php:157
+#: src/Admin/Events.php:168
 #: src/Admin/Finder.php:122
 #: src/Admin/Screens/TweaksScreen.php:42
 msgid "Block XML-RPC"
 msgstr ""
 
-#: src/Admin/Events.php:158
+#: src/Admin/Events.php:169
 #: src/Admin/Finder.php:123
 #: src/Admin/Screens/TweaksScreen.php:49
 msgid "Lock the file editor"
 msgstr ""
 
-#: src/Admin/Events.php:159
+#: src/Admin/Events.php:170
 #: src/Admin/Finder.php:125
 #: src/Admin/Screens/TweaksScreen.php:66
 msgid "Hide user names"
 msgstr ""
 
-#: src/Admin/Events.php:160
+#: src/Admin/Events.php:171
 #: src/Admin/Finder.php:126
 #: src/Admin/Screens/TweaksScreen.php:72
 msgid "Same message for every failed login"
 msgstr ""
 
-#: src/Admin/Events.php:161
+#: src/Admin/Events.php:172
 #: src/Admin/Finder.php:124
 #: src/Admin/Screens/TweaksScreen.php:56
 msgid "Block application passwords"
 msgstr ""
 
-#: src/Admin/Events.php:162
+#: src/Admin/Events.php:173
 msgid "Firewall for PHP files that do not load WordPress"
 msgstr ""
 
-#: src/Admin/Events.php:163
+#: src/Admin/Events.php:174
 msgid "Block PHP files in the uploads folder"
 msgstr ""
 
-#: src/Admin/Events.php:164
+#: src/Admin/Events.php:175
 msgid "Exceptions from the firewall rules"
 msgstr ""
 
-#: src/Admin/Events.php:165
+#: src/Admin/Events.php:176
 #: src/Admin/Finder.php:187
 #: src/Admin/Screens/FirewallScreen.php:248
 msgid "Firewall log"
 msgstr ""
 
-#: src/Admin/Events.php:166
+#: src/Admin/Events.php:177
 #: src/Admin/Screens/ConnectScreen.php:312
 msgid "Connection to TowerHound"
 msgstr ""
 
-#: src/Admin/Events.php:181
+#: src/Admin/Events.php:192
 msgid "Several"
 msgstr ""
 
-#: src/Admin/Events.php:184
+#: src/Admin/Events.php:195
 msgid "Unknown user name"
 msgstr ""
 
-#: src/Admin/Events.php:187
-#: src/Admin/Events.php:251
+#: src/Admin/Events.php:198
+#: src/Admin/Events.php:263
 msgid "TowerHound panel"
 msgstr ""
 
-#: src/Admin/Events.php:188
+#: src/Admin/Events.php:199
 msgid "Command line"
 msgstr ""
 
-#: src/Admin/Events.php:189
+#: src/Admin/Events.php:200
 msgid "WordPress, on its own"
 msgstr ""
 
-#: src/Admin/Events.php:191
+#: src/Admin/Events.php:202
 msgid "Not logged in"
 msgstr ""
 
-#: src/Admin/Events.php:202
+#: src/Admin/Events.php:213
 msgid "Somebody knows the password"
 msgstr ""
 
-#: src/Admin/Events.php:210
+#: src/Admin/Events.php:217
+msgid "Gives the rights of an administrator"
+msgstr ""
+
+#: src/Admin/Events.php:219
 msgid "New administrator"
 msgstr ""
 
-#: src/Admin/Events.php:224
+#: src/Admin/Events.php:233
 msgid "Role added or removed"
 msgstr ""
 
-#: src/Admin/Events.php:230
+#: src/Admin/Events.php:239
 msgid "Before"
 msgstr ""
 
-#: src/Admin/Events.php:231
+#: src/Admin/Events.php:240
 msgid "After"
 msgstr ""
 
-#: src/Admin/Events.php:238
-msgid "Name"
-msgstr ""
-
-#: src/Admin/Events.php:241
-msgid "How"
-msgstr ""
-
-#: src/Admin/Events.php:241
-msgid "With the link from an email"
-msgstr ""
-
-#: src/Admin/Events.php:244
-msgid "Where"
-msgstr ""
-
-#: src/Admin/Events.php:244
-msgid "On all sites of the network"
-msgstr ""
-
 #: src/Admin/Events.php:247
-msgid "Command line (WP-CLI)"
-msgstr ""
-
-#: src/Admin/Events.php:248
-msgid "Scheduled task of WordPress"
-msgstr ""
-
-#: src/Admin/Events.php:249
-msgid "XML-RPC"
+msgid "Single rights"
 msgstr ""
 
 #: src/Admin/Events.php:250
-msgid "REST API"
+msgid "Name"
 msgstr ""
 
-#: src/Admin/Events.php:254
-msgid "Over"
+#: src/Admin/Events.php:253
+msgid "How"
+msgstr ""
+
+#: src/Admin/Events.php:253
+msgid "With the link from an email"
+msgstr ""
+
+#: src/Admin/Events.php:256
+msgid "Where"
+msgstr ""
+
+#: src/Admin/Events.php:256
+msgid "On all sites of the network"
 msgstr ""
 
 #: src/Admin/Events.php:259
-msgid "Site"
+msgid "Command line (WP-CLI)"
+msgstr ""
+
+#: src/Admin/Events.php:260
+msgid "Scheduled task of WordPress"
+msgstr ""
+
+#: src/Admin/Events.php:261
+msgid "XML-RPC"
 msgstr ""
 
 #: src/Admin/Events.php:262
-#: src/Admin/Screens/ActivityScreen.php:203
+msgid "REST API"
+msgstr ""
+
+#: src/Admin/Events.php:266
+msgid "Over"
+msgstr ""
+
+#: src/Admin/Events.php:271
+msgid "Site"
+msgstr ""
+
+#: src/Admin/Events.php:274
+#: src/Admin/Screens/ActivityScreen.php:207
 #: src/Admin/Screens/FirewallScreen.php:338
 #: src/Admin/Screens/TrafficScreen.php:92
 msgid "Browser"
 msgstr ""
 
-#: src/Admin/Events.php:265
+#: src/Admin/Events.php:277
 msgid "First time"
 msgstr ""
 
-#: src/Admin/Events.php:282
+#: src/Admin/Events.php:294
 msgid "Nothing"
 msgstr ""
 
-#: src/Admin/Events.php:283
+#: src/Admin/Events.php:295
 #: src/Admin/Screens/DashboardScreen.php:321
 #: src/Admin/Screens/EarlyScreen.php:34
 #: src/Admin/Screens/TweaksScreen.php:98
@@ -1547,7 +1567,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: src/Admin/Events.php:284
+#: src/Admin/Events.php:296
 #: src/Admin/Screens/CountryScreen.php:31
 #: src/Admin/Screens/DashboardScreen.php:321
 #: src/Admin/Screens/EarlyScreen.php:32
@@ -1558,27 +1578,27 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: src/Admin/Events.php:285
+#: src/Admin/Events.php:297
 msgid "One more"
 msgstr ""
 
-#: src/Admin/Events.php:286
+#: src/Admin/Events.php:298
 msgid "One less"
 msgstr ""
 
-#: src/Admin/Events.php:287
+#: src/Admin/Events.php:299
 msgid "Cleared"
 msgstr ""
 
 #. translators: %s: number of entries in a list.
-#: src/Admin/Events.php:294
+#: src/Admin/Events.php:306
 #, php-format
 msgid "%s entry"
 msgid_plural "%s entries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Events.php:307
+#: src/Admin/Events.php:319
 msgid "No role"
 msgstr ""
 
@@ -2303,7 +2323,7 @@ msgid "Who"
 msgstr ""
 
 #: src/Admin/Screens/ActivityScreen.php:105
-#: src/Admin/Screens/ActivityScreen.php:203
+#: src/Admin/Screens/ActivityScreen.php:207
 #: src/Admin/Screens/FirewallScreen.php:285
 #: src/Admin/Screens/FirewallScreen.php:380
 #: src/Admin/Screens/TrafficScreen.php:39
@@ -2312,7 +2332,7 @@ msgstr ""
 
 #. translators: 1: number of rows shown, 2: number of all rows.
 #: src/Admin/Screens/ActivityScreen.php:117
-#: src/Admin/Screens/ActivityScreen.php:213
+#: src/Admin/Screens/ActivityScreen.php:217
 #: src/Admin/Screens/BlocksScreen.php:120
 #: src/Admin/Screens/FirewallScreen.php:305
 #: src/Admin/Screens/TwoFactorScreen.php:198
@@ -2330,7 +2350,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/ActivityScreen.php:120
-msgid "If there are very many, the oldest ones go earlier. What was typed as the user name or password of a failed login is not stored."
+msgid "If there are very many, the oldest ones go earlier. What was typed as the user name or password of a failed login is not stored in this log."
 msgstr ""
 
 #: src/Admin/Screens/ActivityScreen.php:121
@@ -2375,36 +2395,34 @@ msgstr[1] ""
 msgid "Search by user or IP"
 msgstr ""
 
-#: src/Admin/Screens/ActivityScreen.php:199
+#: src/Admin/Screens/ActivityScreen.php:198
+msgid "There are so many that not all of them were looked at. Administrators come first, then others who can write."
+msgstr ""
+
+#: src/Admin/Screens/ActivityScreen.php:200
 msgid "Nobody matches"
 msgstr ""
 
-#: src/Admin/Screens/ActivityScreen.php:199
+#: src/Admin/Screens/ActivityScreen.php:200
 msgid "Try part of a user name or of an IP address."
 msgstr ""
 
-#: src/Admin/Screens/ActivityScreen.php:203
+#: src/Admin/Screens/ActivityScreen.php:207
 #: src/Admin/Screens/TwoFactorScreen.php:180
 msgid "User"
 msgstr ""
 
-#: src/Admin/Screens/ActivityScreen.php:206
+#: src/Admin/Screens/ActivityScreen.php:210
 #: src/Admin/Screens/TwoFactorScreen.php:137
 msgid "Network administrator"
 msgstr ""
 
-#: src/Admin/Screens/ActivityScreen.php:207
+#: src/Admin/Screens/ActivityScreen.php:211
 msgid "(you)"
 msgstr ""
 
-#: src/Admin/Screens/ActivityScreen.php:214
+#: src/Admin/Screens/ActivityScreen.php:218
 msgid "Everybody who logged in and did not log out since is listed, once for each browser. They may not be on your site right now. To end the sessions of a user, open their profile."
-msgstr ""
-
-#. translators: %s: number of users.
-#: src/Admin/Screens/ActivityScreen.php:217
-#, php-format
-msgid "Only %s users are looked at, because there are so many."
 msgstr ""
 
 #: src/Admin/Screens/BlocksScreen.php:39
@@ -5404,7 +5422,7 @@ msgstr ""
 msgid "The password is not correct."
 msgstr ""
 
-#: src/Login/TwoFactorGate.php:381
+#: src/Login/TwoFactorGate.php:384
 msgid "<strong>Error:</strong> This account uses two-factor login, so its password is not accepted here. Log in on the login page of the site. For a program, make an application password in your profile."
 msgstr ""
 

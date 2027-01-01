@@ -14,8 +14,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Notices changes to users, plugins, themes, WordPress and important settings.
  *
- * It sees what goes through the functions of WordPress. Who writes to the database or to the files directly is not noticed here;
- * changed files are up to the scanner.
+ * It sees what goes through the functions of WordPress, and looks at what they store rather than at what they report: a role that is
+ * written as user meta and a plugin that is switched on silently are noticed as well. Who writes to the database or to the files
+ * directly is not noticed here; changed files are up to the scanner.
  */
 final class Recorder {
 
@@ -29,15 +30,13 @@ final class Recorder {
 		'admin_email'        => false,
 	);
 
-	/** Capabilities that an entry about changed roles names at most, for each role. */
-	const MAX_CAPS = 10;
-
 	/**
-	 * Entries about roles in this request: "site:user" => {row, roles before}.
+	 * Users whose rights change in this request: "site:user" => {row: entry about that, event: its event, is_new: whether the user is new,
+	 * is_full: whether they became an administrator, before and now: see Rights::stored()}.
 	 *
 	 * @var array[]
 	 */
-	private static $roles = array();
+	private static $rights_of = array();
 
 	/**
 	 * Entries about passwords in this request: user => row.
@@ -52,6 +51,20 @@ final class Recorder {
 	 * @var bool[]
 	 */
 	private static $deleted = array();
+
+	/**
+	 * Users who are being taken off a site, or deleted where there is only one: "site:user" => true.
+	 *
+	 * @var bool[]
+	 */
+	private static $removed = array();
+
+	/**
+	 * Theme that the files of the current one build on, if that was changed: {before, now}.
+	 *
+	 * @var string[]
+	 */
+	private static $parent = array();
 
 	/**
 	 * Plugins and themes before they are replaced or deleted: "plugin:file" or "theme:folder" => {name, version}.
@@ -81,33 +94,33 @@ final class Recorder {
 		self::$core = (string) $GLOBALS['wp_version'];
 		$hooks      = array(
 			'user_register'                  => array( 'user_created', 1 ),
-			'set_user_role'                  => array( 'role_set', 3 ),
-			'add_user_role'                  => array( 'role_added', 2 ),
-			'remove_user_role'               => array( 'role_removed', 2 ),
+			'add_user_meta'                  => array( 'before_adding', 2 ),
+			'update_user_meta'               => array( 'before_rights', 3 ),
+			'delete_user_meta'               => array( 'before_rights', 3 ),
+			'added_user_meta'                => array( 'after_rights', 3 ),
+			'updated_user_meta'              => array( 'after_rights', 3 ),
+			'deleted_user_meta'              => array( 'after_deleting', 3 ),
 			'delete_user'                    => array( 'user_deleted', 1 ),
 			'wpmu_delete_user'               => array( 'network_user_deleted', 1 ),
 			'remove_user_from_blog'          => array( 'user_removed', 2 ),
-			'granted_super_admin'            => array( 'super_admin_added', 1 ),
-			'revoked_super_admin'            => array( 'super_admin_removed', 1 ),
 			'profile_update'                 => array( 'profile_updated', 2 ),
 			'after_password_reset'           => array( 'password_reset', 1 ),
 			'wp_set_password'                => array( 'password_set', 3 ),
 			'wp_create_application_password' => array( 'app_password_added', 2 ),
 			'wp_delete_application_password' => array( 'app_password_deleted', 2 ),
-			'activated_plugin'               => array( 'plugin_activated', 2 ),
-			'deactivated_plugin'             => array( 'plugin_deactivated', 2 ),
 			'delete_plugin'                  => array( 'remember_plugin', 1 ),
 			'deleted_plugin'                 => array( 'plugin_deleted', 2 ),
-			'switch_theme'                   => array( 'theme_switched', 3 ),
 			'delete_theme'                   => array( 'remember_theme', 1 ),
 			'deleted_theme'                  => array( 'theme_deleted', 2 ),
 			'_core_updated_successfully'     => array( 'core_updated', 1 ),
 			'added_option'                   => array( 'option_added', 2 ),
 			'updated_option'                 => array( 'option_updated', 3 ),
-			'add_site_option'                => array( 'option_added', 2 ),
-			'update_site_option'             => array( 'site_option_updated', 3 ),
 			'shutdown'                       => array( 'finish', 0 ),
 		);
+		if ( Network::is_on() ) { // Elsewhere these are options like all others, and WordPress reports them twice.
+			$hooks['add_site_option']    = array( 'site_option_added', 2 );
+			$hooks['update_site_option'] = array( 'site_option_updated', 3 );
+		}
 		foreach ( $hooks as $hook => $handler ) {
 			add_action( $hook, array( __CLASS__, $handler[0] ), 10, $handler[1] );
 		}
@@ -133,26 +146,27 @@ final class Recorder {
 	}
 
 	/**
-	 * Adds an entry about a user.
+	 * Adds an entry about a user. What somebody changes about their own account is limited, see Journal::add_own().
 	 *
 	 * @param string   $event  Key of Journal::EVENTS.
 	 * @param int      $id     User that it is about.
 	 * @param string[] $detail See Journal::add().
-	 * @param string[] $roles  More roles that count, see Journal::pool_of().
 	 * @param bool     $is_own Whether the user did it. During a login nobody is logged in yet.
 	 * @return int Row.
 	 */
-	public static function about_user( $event, $id, array $detail = array(), array $roles = array(), $is_own = false ) {
+	public static function about_user( $event, $id, array $detail = array(), $is_own = false ) {
 		$user  = self::user( $id );
 		$entry = array(
 			'subject' => $user ? $user->user_login : '#' . (int) $id,
 			'detail'  => $detail,
-			'pool'    => Journal::pool_of( $user, $roles ),
+			'pool'    => Rights::pool_of( $user ),
 		);
 		if ( $is_own ) {
 			$entry['user'] = $user;
 		}
-		return Journal::add( $event, $entry );
+		// Nobody is logged in while a password is reset.
+		$is_own = $is_own || in_array( Journal::actor()['user_id'], array( 0, (int) $id ), true );
+		return $user && $is_own ? Journal::add_own( $event, $user, $entry ) : Journal::add( $event, $entry );
 	}
 
 	/**
@@ -161,95 +175,172 @@ final class Recorder {
 	 * @param int $id User.
 	 */
 	public static function user_created( $id ) {
-		$user   = self::user( $id );
-		$detail = array( 'to' => $user ? implode( ', ', $user->roles ) : '' );
-		$key    = get_current_blog_id() . ':' . $id;
-		if ( ! empty( self::$roles[ $key ][0] ) ) {
-			Journal::change( self::$roles[ $key ][0], 'user_created', $detail );
-		} else {
-			self::about_user( 'user_created', $id, $detail );
+		$site  = get_current_blog_id();
+		$place = "$site:$id";
+		if ( ! isset( self::$rights_of[ $place ] ) ) {
+			self::$rights_of[ $place ] = self::unchanged( array() );
 		}
-		unset( self::$roles[ $key ] ); // What comes later is a change.
+		self::$rights_of[ $place ]['is_new'] = true;
+		self::compare( $site, (int) $id );
 	}
 
 	/**
-	 * All roles of a user were replaced.
+	 * Notes the rights of a user before they get new ones.
 	 *
-	 * @param int      $id     User.
-	 * @param string   $role   New role.
-	 * @param string[] $before Roles before.
+	 * @param int    $id  User.
+	 * @param string $key Key of the user meta.
 	 */
-	public static function role_set( $id, $role, $before = array() ) {
-		self::roles_changed( $id, (array) $before, true );
+	public static function before_adding( $id, $key ) {
+		self::before_rights( 0, $id, $key );
 	}
 
 	/**
-	 * A user got another role.
+	 * Notes the rights of a user before they change. This looks at what WordPress stores, and not at the hooks for roles: a plugin, or
+	 * malicious code, can write the rights without these, and a single capability has no hook.
 	 *
-	 * @param int    $id   User.
-	 * @param string $role Role.
+	 * @param int|int[] $row Unused.
+	 * @param int       $id  User.
+	 * @param string    $key Key of the user meta.
 	 */
-	public static function role_added( $id, $role ) {
-		self::roles_changed( $id, array_diff( self::roles_of( $id ), array( $role ) ), false );
-	}
-
-	/**
-	 * A user lost a role.
-	 *
-	 * @param int    $id   User.
-	 * @param string $role Role.
-	 */
-	public static function role_removed( $id, $role ) {
-		self::roles_changed( $id, array_merge( self::roles_of( $id ), array( $role ) ), false );
-	}
-
-	/**
-	 * Roles that a user has now.
-	 *
-	 * @param int $id User.
-	 * @return string[]
-	 */
-	private static function roles_of( $id ) {
-		$user = self::user( $id );
-		return $user ? array_values( $user->roles ) : array();
-	}
-
-	/**
-	 * Adds an entry about the roles of a user, or corrects the one that is there. New versions of WordPress also report each single
-	 * role when they replace all of them.
-	 *
-	 * @param int      $id       User.
-	 * @param string[] $before   Roles before.
-	 * @param bool     $is_exact Whether these are known from WordPress and not worked out.
-	 */
-	private static function roles_changed( $id, array $before, $is_exact ) {
-		$key = get_current_blog_id() . ':' . $id;
-		$row = 0;
-		if ( isset( self::$roles[ $key ] ) ) {
-			list( $row, $first ) = self::$roles[ $key ];
-			$before              = $is_exact && $row > 0 ? $before : $first;
+	public static function before_rights( $row, $id, $key ) {
+		$site = Rights::site_of( $key );
+		if ( $site > 0 && $id > 0 && ! isset( self::$rights_of[ "$site:$id" ] ) ) {
+			self::$rights_of[ "$site:$id" ] = self::unchanged( Rights::stored( $id, $site ) );
 		}
-		$before = array_values( array_unique( array_filter( $before ) ) );
-		$after  = self::roles_of( $id );
-		sort( $before );
-		sort( $after );
-		$detail = array(
-			'from' => implode( ', ', $before ),
-			'to'   => implode( ', ', $after ),
+	}
+
+	/**
+	 * Start of an entry about rights, see $rights_of.
+	 *
+	 * @param bool[] $now See Rights::stored().
+	 * @return array
+	 */
+	private static function unchanged( array $now ) {
+		return array(
+			'row'     => 0,
+			'event'   => '',
+			'is_new'  => false,
+			'is_full' => false,
+			'before'  => $now,
+			'now'     => $now,
 		);
-		if ( $before === $after ) {
-			if ( $row > 0 ) {
-				Journal::remove( $row );
-			}
-			unset( self::$roles[ $key ] );
+	}
+
+	/**
+	 * The rights of a user changed.
+	 *
+	 * @param int|int[] $row Unused.
+	 * @param int       $id  User.
+	 * @param string    $key Key of the user meta.
+	 */
+	public static function after_rights( $row, $id, $key ) {
+		$site = Rights::site_of( $key );
+		if ( 0 === $site || ! isset( self::$rights_of[ "$site:$id" ] ) ) {
 			return;
 		}
-		if ( $row > 0 ) {
-			Journal::change( $row, 'role_changed', $detail );
-		} else {
-			$row = self::about_user( 'role_changed', $id, $detail, $before );
+		$is_other = get_current_blog_id() !== $site;
+		if ( $is_other ) {
+			switch_to_blog( $site ); // The roles of that site count.
 		}
-		self::$roles[ $key ] = array( $row, $before );
+		self::compare( $site, (int) $id );
+		if ( $is_other ) {
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * The rest of a user who was deleted or taken off a site goes. That is no change of their rights.
+	 *
+	 * @param int|int[] $row Unused.
+	 * @param int       $id  User.
+	 * @param string    $key Key of the user meta.
+	 */
+	public static function after_deleting( $row, $id, $key ) {
+		$place = Rights::site_of( $key ) . ':' . $id;
+		if ( isset( self::$deleted[ (int) $id ] ) || isset( self::$removed[ $place ] ) ) {
+			unset( self::$rights_of[ $place ], self::$removed[ $place ] );
+		} else {
+			self::after_rights( $row, $id, $key );
+		}
+	}
+
+	/**
+	 * Adds an entry about the rights of a user on the current site, or corrects the one of this request. WordPress and plugins often
+	 * need several steps for one change.
+	 *
+	 * @param int $site Site.
+	 * @param int $id   User.
+	 */
+	private static function compare( $site, $id ) {
+		$entry = self::$rights_of[ "$site:$id" ];
+		$now   = Rights::stored( $id, $site );
+		if ( $entry['is_full'] && ! Rights::are_full( $now ) ) {
+			$entry = self::unchanged( $entry['now'] ); // That somebody was an administrator stays in the log, however short it was.
+		}
+		$before           = $entry['before'];
+		$entry['now']     = $now;
+		$entry['is_full'] = Rights::are_full( $now ) && ! Rights::are_full( $before );
+
+		$roles  = array(
+			'from' => implode( ', ', Rights::roles( $before ) ),
+			'to'   => implode( ', ', Rights::roles( $now ) ),
+		);
+		$single = Rights::diff( array_diff_key( $before, array_flip( Rights::roles( $before ) ) ), array_diff_key( $now, array_flip( Rights::roles( $now ) ) ) );
+		$detail = $roles['from'] !== $roles['to'] ? $roles : array();
+		$event  = $detail ? 'role_changed' : 'rights_changed';
+		if ( $entry['is_new'] ) {
+			$detail = array( 'to' => $roles['to'] );
+			$event  = 'user_created';
+		}
+		if ( '' !== $single ) {
+			$detail['rights'] = $single;
+		}
+		if ( $entry['is_full'] ) {
+			$detail['is_full'] = '1';
+		}
+		if ( ! $detail ) {
+			Journal::remove( $entry['row'], $entry['event'] );
+			unset( self::$rights_of[ "$site:$id" ] );
+			return;
+		}
+		$user = self::user( $id );
+		$row  = array(
+			'subject' => $user ? $user->user_login : '#' . $id,
+			'detail'  => $detail,
+			'pool'    => Rights::pool_on_site( self::more_important( Rights::pool( $before ), Rights::pool( $now ) ) ),
+		);
+		if ( 0 === $entry['row'] || ! Journal::change( $entry['row'], $event, $row ) ) {
+			$entry['row'] = Journal::add( $event, $row );
+		}
+		$entry['event'] = $event;
+
+		self::$rights_of[ "$site:$id" ] = $entry;
+	}
+
+	/**
+	 * The pool of two that is pushed out later.
+	 *
+	 * @param int $one   Pool.
+	 * @param int $other Pool.
+	 * @return int
+	 */
+	private static function more_important( $one, $other ) {
+		foreach ( array( Journal::IMPORTANT, Journal::STAFF ) as $pool ) {
+			if ( $one === $pool || $other === $pool ) {
+				return $pool;
+			}
+		}
+		return Journal::VISITORS;
+	}
+
+	/**
+	 * Roles that a user has on the current site.
+	 *
+	 * @param int $id User.
+	 * @return string
+	 */
+	private static function roles_of( $id ) {
+		return implode( ', ', Rights::roles( Rights::stored( $id, get_current_blog_id() ) ) );
 	}
 
 	/**
@@ -258,7 +349,8 @@ final class Recorder {
 	 * @param int $id User.
 	 */
 	public static function user_deleted( $id ) {
-		self::about_user( Network::is_on() ? 'user_removed' : 'user_deleted', $id, array( 'from' => implode( ', ', self::roles_of( $id ) ) ) );
+		self::$removed[ get_current_blog_id() . ':' . $id ] = true;
+		self::about_user( Network::is_on() ? 'user_removed' : 'user_deleted', $id, array( 'from' => self::roles_of( $id ) ) );
 	}
 
 	/**
@@ -268,7 +360,7 @@ final class Recorder {
 	 */
 	public static function network_user_deleted( $id ) {
 		self::$deleted[ (int) $id ] = true;
-		self::about_user( 'user_deleted', $id, array( 'from' => implode( ', ', self::roles_of( $id ) ) ) );
+		self::about_user( 'user_deleted', $id, array( 'from' => self::roles_of( $id ) ) );
 	}
 
 	/**
@@ -278,30 +370,13 @@ final class Recorder {
 	 * @param int $site Site.
 	 */
 	public static function user_removed( $id, $site ) {
-		if ( isset( self::$deleted[ (int) $id ] ) ) {
-			return; // From all of them, and there is an entry for that.
+		if ( isset( self::$deleted[ (int) $id ] ) || isset( self::$removed[ "$site:$id" ] ) ) {
+			return; // From all of them, or by deleting them there, and there is an entry for that.
 		}
+		self::$removed[ "$site:$id" ] = true;
 		switch_to_blog( $site );
-		self::about_user( 'user_removed', $id, array( 'from' => implode( ', ', self::roles_of( $id ) ) ) );
+		self::about_user( 'user_removed', $id, array( 'from' => self::roles_of( $id ) ) );
 		restore_current_blog();
-	}
-
-	/**
-	 * Somebody became a network administrator.
-	 *
-	 * @param int $id User.
-	 */
-	public static function super_admin_added( $id ) {
-		self::about_user( 'super_admin_added', $id );
-	}
-
-	/**
-	 * Somebody is no network administrator any more.
-	 *
-	 * @param int $id User.
-	 */
-	public static function super_admin_removed( $id ) {
-		self::about_user( 'super_admin_removed', $id );
 	}
 
 	/**
@@ -353,10 +428,10 @@ final class Recorder {
 	 * @param string[] $detail See Journal::add().
 	 */
 	private static function password_changed( $id, array $detail = array() ) {
-		if ( empty( self::$passwords[ $id ] ) ) {
+		if ( ! isset( self::$passwords[ $id ] ) ) {
 			self::$passwords[ $id ] = self::about_user( 'password_changed', $id, $detail );
 		} elseif ( $detail ) {
-			Journal::change( self::$passwords[ $id ], 'password_changed', $detail );
+			Journal::change( self::$passwords[ $id ], 'password_changed', array( 'detail' => $detail ) );
 		}
 	}
 
@@ -488,13 +563,15 @@ final class Recorder {
 	 * @param string   $event  Key of Journal::EVENTS.
 	 * @param string   $name   Name of the plugin or theme.
 	 * @param string[] $detail See Journal::add().
+	 * @param int      $pool   Pool.
 	 */
-	private static function about_software( $event, $name, array $detail = array() ) {
+	private static function about_software( $event, $name, array $detail = array(), $pool = Journal::IMPORTANT ) {
 		Journal::add(
 			$event,
 			array(
 				'subject' => $name,
 				'detail'  => $detail,
+				'pool'    => $pool,
 			)
 		);
 	}
@@ -518,23 +595,24 @@ final class Recorder {
 	}
 
 	/**
-	 * A plugin was activated.
+	 * The list of active plugins changed. This does not wait for the hooks of each plugin, because WordPress leaves them out when it is
+	 * asked to be silent, and the list can be written directly.
 	 *
-	 * @param string $file       Plugin.
-	 * @param bool   $is_network Whether for all sites of the network.
+	 * @param string[] $before     Plugins before.
+	 * @param string[] $after      Plugins now.
+	 * @param bool     $is_network Whether these are the plugins for all sites of the network.
 	 */
-	public static function plugin_activated( $file, $is_network = false ) {
-		self::about_software( 'plugin_activated', self::read( 'plugin', $file )[0], $is_network ? array( 'where' => 'network' ) : array() );
-	}
-
-	/**
-	 * A plugin was deactivated.
-	 *
-	 * @param string $file       Plugin.
-	 * @param bool   $is_network Whether for all sites of the network.
-	 */
-	public static function plugin_deactivated( $file, $is_network = false ) {
-		self::about_software( 'plugin_deactivated', self::read( 'plugin', $file )[0], $is_network ? array( 'where' => 'network' ) : array() );
+	private static function plugins_changed( array $before, array $after, $is_network ) {
+		$before = array_filter( $before, 'is_string' );
+		$after  = array_filter( $after, 'is_string' );
+		foreach ( array(
+			'plugin_activated'   => array_diff( $after, $before ),
+			'plugin_deactivated' => array_diff( $before, $after ),
+		) as $event => $files ) {
+			foreach ( array_unique( $files ) as $file ) {
+				self::about_software( $event, self::read( 'plugin', $file )[0], $is_network ? array( 'where' => 'network' ) : array(), $is_network ? Journal::IMPORTANT : Rights::pool_on_site() );
+			}
+		}
 	}
 
 	/**
@@ -575,12 +653,12 @@ final class Recorder {
 	/**
 	 * Another theme is used.
 	 *
-	 * @param string         $name  Name.
-	 * @param \WP_Theme      $theme Theme.
-	 * @param \WP_Theme|null $old   Theme before.
+	 * @param string $from Folder of the theme before.
+	 * @param string $to   Folder of the theme.
 	 */
-	public static function theme_switched( $name, $theme = null, $old = null ) {
-		self::about_software( 'theme_switched', $name, array( 'from' => $old instanceof \WP_Theme ? $old->get( 'Name' ) : '' ) );
+	private static function theme_switched( $from, $to ) {
+		self::$parent = array();
+		self::about_software( 'theme_switched', self::read( 'theme', $to )[0], array( 'from' => '' === $from ? '' : self::read( 'theme', $from )[0] ), Rights::pool_on_site() );
 	}
 
 	/**
@@ -610,6 +688,16 @@ final class Recorder {
 	}
 
 	/**
+	 * A network option was added.
+	 *
+	 * @param string $name  Option.
+	 * @param mixed  $value Value.
+	 */
+	public static function site_option_added( $name, $value ) {
+		self::site_option_updated( $name, $value );
+	}
+
+	/**
 	 * A network option was changed.
 	 *
 	 * @param string $name  Option.
@@ -617,7 +705,40 @@ final class Recorder {
 	 * @param mixed  $old   Value before.
 	 */
 	public static function site_option_updated( $name, $value, $old = null ) {
-		self::option_updated( $name, $old, $value );
+		if ( wp_installing() ) {
+			return;
+		}
+		$name = strtolower( (string) $name );
+		if ( isset( self::OPTIONS[ $name ] ) ) {
+			self::setting( $name, $old, $value, Journal::IMPORTANT );
+			return;
+		}
+		$old   = is_array( $old ) ? $old : array();
+		$value = is_array( $value ) ? $value : array();
+		if ( 'active_sitewide_plugins' === $name ) {
+			self::plugins_changed( array_map( 'strval', array_keys( $old ) ), array_map( 'strval', array_keys( $value ) ), true );
+		} elseif ( 'site_admins' === $name ) {
+			self::network_admins_changed( $old, $value );
+		}
+	}
+
+	/**
+	 * The list of network administrators changed.
+	 *
+	 * @param string[] $before User names before.
+	 * @param string[] $after  User names now.
+	 */
+	private static function network_admins_changed( array $before, array $after ) {
+		$before = array_filter( $before, 'is_string' );
+		$after  = array_filter( $after, 'is_string' );
+		foreach ( array(
+			'super_admin_added'   => array_diff( $after, $before ),
+			'super_admin_removed' => array_diff( $before, $after ),
+		) as $event => $names ) {
+			foreach ( $names as $name ) {
+				Journal::add( $event, array( 'subject' => $name ) );
+			}
+		}
 	}
 
 	/**
@@ -633,11 +754,13 @@ final class Recorder {
 		}
 		$name = strtolower( (string) $name );
 		if ( isset( self::OPTIONS[ $name ] ) ) {
-			$detail = ! self::OPTIONS[ $name ] ? array() : array(
-				'from' => is_scalar( $old ) ? $old : '',
-				'to'   => is_scalar( $value ) ? $value : '',
-			);
-			self::setting( $name, $detail );
+			self::setting( $name, $old, $value, Rights::pool_on_site() );
+		} elseif ( 'active_plugins' === $name ) {
+			self::plugins_changed( is_array( $old ) ? $old : array(), is_array( $value ) ? $value : array(), false );
+		} elseif ( 'stylesheet' === $name ) {
+			self::theme_switched( self::in_words( $old ), self::in_words( $value ) );
+		} elseif ( 'template' === $name ) {
+			self::$parent = array( self::in_words( $old ), self::in_words( $value ) ); // Mostly the theme itself is next.
 		} elseif ( 'user_roles' === substr( $name, -10 ) && is_array( $value ) && strtolower( $GLOBALS['wpdb']->get_blog_prefix() . 'user_roles' ) === $name ) {
 			$site = get_current_blog_id();
 			if ( ! isset( self::$rights[ $site ] ) ) {
@@ -650,15 +773,25 @@ final class Recorder {
 	/**
 	 * Adds an entry about a setting of WordPress.
 	 *
-	 * @param string   $name   Option.
-	 * @param string[] $detail See Journal::add().
+	 * @param string $name  Option, a key of OPTIONS.
+	 * @param mixed  $old   Value before.
+	 * @param mixed  $value Value.
+	 * @param int    $pool  Pool.
 	 */
-	private static function setting( $name, array $detail ) {
+	private static function setting( $name, $old, $value, $pool ) {
+		$detail = ! self::OPTIONS[ $name ] ? array() : array(
+			'from' => is_scalar( $old ) ? $old : '',
+			'to'   => is_scalar( $value ) ? $value : '',
+		);
+		if ( 'default_role' === $name && is_scalar( $value ) && Rights::are_full( array( (string) $value => true ) ) ) {
+			$detail['is_full'] = '1'; // Whoever registers is an administrator then.
+		}
 		Journal::add(
 			'setting_changed',
 			array(
 				'subject' => $name,
 				'detail'  => $detail,
+				'pool'    => $pool,
 			)
 		);
 	}
@@ -712,9 +845,12 @@ final class Recorder {
 	}
 
 	/**
-	 * Adds the entries about changed roles.
+	 * Adds the entries about changed roles, and about a theme of which only the files it builds on were changed.
 	 */
 	public static function finish() {
+		if ( self::$parent ) {
+			self::theme_switched( ...self::$parent );
+		}
 		foreach ( self::$rights as $site => $change ) {
 			$detail = self::compare_rights( $change[1], $change[2] );
 			if ( $detail ) {
@@ -724,6 +860,7 @@ final class Recorder {
 						'actor'   => $change[0],
 						'subject' => implode( ', ', array_keys( $detail ) ),
 						'detail'  => $detail,
+						'pool'    => Rights::pool_on_site(),
 					)
 				);
 			}
@@ -741,11 +878,11 @@ final class Recorder {
 	public static function compare_rights( array $before, array $after ) {
 		$found = array();
 		foreach ( array_unique( array_merge( array_keys( $before ), array_keys( $after ) ) ) as $role ) {
-			$old = isset( $before[ $role ]['capabilities'] ) ? array_keys( array_filter( (array) $before[ $role ]['capabilities'] ) ) : array();
-			$new = isset( $after[ $role ]['capabilities'] ) ? array_keys( array_filter( (array) $after[ $role ]['capabilities'] ) ) : array();
-			$all = array_merge( preg_replace( '/^/', '+', array_diff( $new, $old ) ), preg_replace( '/^/', '-', array_diff( $old, $new ) ) );
-			if ( $all || isset( $before[ $role ] ) !== isset( $after[ $role ] ) ) {
-				$found[ $role ] = implode( ', ', array_slice( $all, 0, self::MAX_CAPS ) ) . ( count( $all ) > self::MAX_CAPS ? ' …' : '' );
+			$old  = isset( $before[ $role ]['capabilities'] ) ? (array) $before[ $role ]['capabilities'] : array();
+			$new  = isset( $after[ $role ]['capabilities'] ) ? (array) $after[ $role ]['capabilities'] : array();
+			$text = Rights::diff( $old, $new );
+			if ( '' !== $text || isset( $before[ $role ] ) !== isset( $after[ $role ] ) ) {
+				$found[ $role ] = $text;
 			}
 		}
 		return $found;

@@ -12,25 +12,40 @@ require_once __DIR__ . '/login-stubs.php';
  * Keeps the rows of the table "activity". It knows the statements of Journal and fails for others on that table.
  */
 class TowerHound_Activity_Database extends TowerHound_Store_Database {
-	public $rows      = array(); // ID => row.
-	public $insert_id = 0;
+	public $rows        = array(); // ID => row.
+	public $insert_id   = 0;
+	public $step        = 1; // By which IDs grow.
+	public $base_prefix = 'wp_';
+	public $refuses     = ''; // Pattern of the characters that the table cannot hold.
 
-	public function get_blog_prefix() {
-		return $this->prefix;
-	}
 	public function insert( $table, $row ) {
 		if ( 'wp_th_activity' !== $table ) {
 			return parent::insert( $table, $row );
 		}
-		$this->rows[ ++$this->insert_id ] = $row + array( 'hits' => 1 );
+		if ( '' !== $this->refuses && preg_grep( $this->refuses, $row ) ) {
+			return false;
+		}
+		$this->insert_id += $this->step;
+
+		$this->rows[ $this->insert_id ] = $row + array( 'hits' => 1 );
 		return 1;
 	}
 	public function update( $table, $row, $where ) {
+		if ( ! $this->has( $where ) ) {
+			return 0;
+		}
 		$this->rows[ $where['id'] ] = $row + $this->rows[ $where['id'] ];
+		return 1;
+	}
+	private function has( $where ) {
+		$row = isset( $this->rows[ $where['id'] ] ) ? $this->rows[ $where['id'] ] : null;
+		return $row && ( ! isset( $where['event'] ) || $where['event'] === $row['event'] );
 	}
 	public function delete( $table, $where ) {
 		if ( 'wp_th_activity' === $table ) {
-			unset( $this->rows[ $where['id'] ] );
+			if ( $this->has( $where ) ) {
+				unset( $this->rows[ $where['id'] ] );
+			}
 		} else {
 			parent::delete( $table, $where );
 		}
@@ -67,8 +82,14 @@ class TowerHound_Activity_Database extends TowerHound_Store_Database {
 		if ( preg_match( '/^SELECT COUNT\(\*\) FROM wp_th_activity WHERE pool = (\d) AND created_at > (\d+)$/', $sql, $m ) ) {
 			return count( array_filter( $this->rows, function ( $row ) use ( $m ) { return (int) $m[1] === $row['pool'] && $row['created_at'] > $m[2]; } ) );
 		}
-		if ( preg_match( "/^SELECT id FROM wp_th_activity WHERE event = 'failed_more' AND created_at > (\d+) ORDER BY id DESC LIMIT 1$/", $sql, $m ) ) {
-			return $this->last( function ( $row ) use ( $m ) { return 'failed_more' === $row['event'] && $row['created_at'] > $m[1]; } );
+		if ( preg_match( "/^SELECT COUNT\(\*\) FROM wp_th_activity WHERE user_id = (\d+) AND created_at > (\d+) AND event IN \('login_waiting', 'login_refused', 'code_failed'\)$/", $sql, $m ) ) {
+			return count( array_filter( $this->rows, function ( $row ) use ( $m ) { return (int) $m[1] === $row['user_id'] && $row['created_at'] > $m[2] && in_array( $row['event'], array( 'login_waiting', 'login_refused', 'code_failed' ), true ); } ) );
+		}
+		if ( preg_match( "/^SELECT COUNT\(\*\) FROM wp_th_activity WHERE user_id IN \(0, (\d+)\) AND created_at > (\d+) AND event <> 'more' AND \(\(kind = 'login' AND user_id = (\d+)\) OR \(kind = 'user' AND subject = '(.*)'\)\)$/", $sql, $m ) ) {
+			return count( array_filter( $this->rows, function ( $row ) use ( $m ) {
+				return in_array( $row['user_id'], array( 0, (int) $m[1] ), true ) && $row['created_at'] > $m[2] && 'more' !== $row['event']
+					&& ( ( 'login' === $row['kind'] && (int) $m[3] === $row['user_id'] ) || ( 'user' === $row['kind'] && $m[4] === $row['subject'] ) );
+			} ) );
 		}
 		if ( preg_match( '/^SELECT id FROM wp_th_activity WHERE pool = (\d) ORDER BY id DESC LIMIT 1 OFFSET (\d+)$/', $sql, $m ) ) {
 			$ids = array_reverse( array_keys( array_filter( $this->rows, function ( $row ) use ( $m ) { return (int) $m[1] === $row['pool']; } ) ) );
@@ -96,13 +117,8 @@ function get_user_by( $field, $value ) {
 function is_email( $text ) {
 	return false !== strpos( $text, '@' );
 }
-function get_role( $name ) {
-	return 'administrator' === $name || 'author' === $name ? new TowerHound_Role() : null;
-}
-class TowerHound_Role {
-	public function has_cap( $right ) {
-		return true;
-	}
+function wp_parse_auth_cookie( $cookie, $scheme ) {
+	return array( 'token' => substr( $cookie, strlen( 'cookie ' ) ) );
 }
 function wp_installing() {
 	return false;
@@ -110,6 +126,7 @@ function wp_installing() {
 function doing_action( $hook ) {
 	return false;
 }
-function get_current_blog_id() {
-	return 1;
+define( 'WP_PLUGIN_DIR', '/nowhere/plugins' ); // So plugins and themes have the name of their files.
+function get_theme_root( $folder ) {
+	return '/nowhere/themes';
 }

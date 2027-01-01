@@ -325,26 +325,36 @@ knows the password can do it in their place.
 `src/Activity` notes who did what. Nothing in `src/Connect` reads it, which `tests/unit/ActivityTest.php` checks; the panel gets nothing
 of it.
 
-- `Journal` is the table `th_activity`. Texts go through `Log::text()`. Each entry belongs to one of three pools with a limit of its
-  own: what people with rights do (10,000 rows), logins and accounts of everybody else (5,000), failed logins (5,000). So a wave of
-  failed logins or registrations cannot push out the entry about a new administrator. The time is `log_retention_days`, as for the
-  firewall log.
+- `Journal` is the table `th_activity`. Texts go through `Log::text()`. Each entry belongs to one of four pools with a limit of its
+  own: administrators, software and settings (10,000 rows), others who can write (5,000), everybody else (5,000), failed logins (5,000).
+  So neither a wave of failed logins or registrations nor a contributor can push out the entry about a new administrator. On a network
+  only its administrators count as such, and what the administrator of one site changes there goes to the second pool. The time is
+  `log_retention_days`, as for the firewall log.
+- **Limits for an account.** Logins and what somebody changes about their own account get 30 rows in an hour, and a right password that did
+  not lead to a login gets 10. After that one row per event (`more`) counts the rest.
+- A table that cannot hold a character, such as an emoji in the name of a browser, gets the row with a question mark instead.
 - `Logins` works with the sessions that are made, the cookies that came with the request and the passwords that were checked, and not
   only with the hook `wp_login`: WordPress calls that one also when somebody who is logged in opens the login page, and malicious code
-  that makes a session does not call it. A right password without the second step is `login_waiting` under the failed logins; the
-  right code turns that entry into a login. Some of the hooks run while WordPress finds out who the user is, so they only take notes, and
+  that makes a session does not call it. A right password without the second step is `login_waiting` under the failed logins. The
+  session that waits has the number of that entry (`towerhound_entry`), so the right code turns only this one into a login, even if somebody
+  else is waiting at the same address. Some of the hooks run while WordPress finds out who the user is, so they only take notes, and
   the entries are written on `shutdown`.
 - **Failed logins.** The same account and address share a row for an hour. After 200 new rows in an hour one row counts the rest.
+  Right passwords that were refused are not part of that, so a wave of wrong ones does not hide them.
   Programs that log in with each request get one entry per hour.
-- `Recorder` has the changes. WordPress reports one change of a role up to three times; that is one entry, and none if the role is the
-  same in the end. Changed capabilities are compared once at the end of the request. A new site of a network is not taken for changes
-  of its settings.
-- **What is not stored:** passwords, codes, keys, email addresses, and what was typed as the user name when there is no such user. Of
-  the settings `OPTIONS` has all that are recorded, so an option of another plugin with a secret in it cannot end up in the log.
+- `Recorder` has the changes. It looks at what WordPress stores and not at what it reports: the user meta `…capabilities`, and the options
+  `active_plugins`, `active_sitewide_plugins`, `site_admins` and `stylesheet`. So a role that is written directly, a single capability
+  and a plugin that is activated silently are noticed too. `Rights` decides what makes an administrator, and such entries are marked. All
+  steps of one request are one entry, and none if the rights are the same in the end, unless somebody was an administrator in
+  between. Changed roles are compared once at the end of the request. A new site of a network is not taken for changes of its settings.
+- **What is not stored:** passwords, codes, keys, email addresses (unless one is a user name), and what was typed as the user name when
+  there is no such user. `LoginGuard` does keep the latter, for lockouts. Of the settings `OPTIONS` has all that are recorded, so an
+  option of another plugin with a secret in it cannot end up in the log.
 - **Who did it.** The current user, or the panel, WP-Cron or the command line. WP-CLI can take any user and picks an administrator
   itself for some commands, so entries from there name no user.
-- `Sessions` lists the sessions that WordPress keeps in `session_tokens`, without those that wait for the second step. It reads at most 2,000
-  users. Sessions get the address of the visitor as `towerhound_ip`, because WordPress stores that of the proxy.
+- `Sessions` lists the sessions that WordPress keeps in `session_tokens`, without those that wait for the second step. It lists at most
+  2,000 users and reads at most 20,000, because many have only expired sessions; those who can administrate come first, then those who can
+  write. The database does the search. Sessions get the address of the visitor as `towerhound_ip`, because WordPress stores that of the proxy.
 - There is no action that clears the log. Who can run code on the site can change it all the same; it is no proof.
 
 ### What a visitor request costs

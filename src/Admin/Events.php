@@ -8,6 +8,7 @@
 namespace TowerHound\Admin;
 
 use TowerHound\Activity\Journal;
+use TowerHound\Activity\Rights;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,6 +24,14 @@ final class Events {
 	 * @return string
 	 */
 	public static function title( array $row ) {
+		if ( 'more' === $row['event'] ) {
+			$event = array(
+				'event'   => $row['subject'],
+				'subject' => 'user' === $row['kind'] ? $row['user_name'] : '',
+			);
+			/* translators: %s: what happened, for example "Logged in". */
+			return sprintf( __( 'Only counted, because it happened so often: %s', 'towerhound' ), self::title( $event ) );
+		}
 		$texts = self::texts();
 		if ( ! isset( $texts[ $row['event'] ] ) ) {
 			return (string) $row['event'];
@@ -61,6 +70,8 @@ final class Events {
 			'user_removed'         => __( 'Removed the user %s from the site', 'towerhound' ),
 			/* translators: %s: user name. */
 			'role_changed'         => __( 'Changed the role of %s', 'towerhound' ),
+			/* translators: %s: user name. */
+			'rights_changed'       => __( 'Changed what %s may do', 'towerhound' ),
 			/* translators: %s: user name. */
 			'super_admin_added'    => __( 'Made %s a network administrator', 'towerhound' ),
 			/* translators: %s: user name. */
@@ -198,16 +209,14 @@ final class Events {
 	 * @return string Empty for nothing.
 	 */
 	public static function warning( array $row ) {
-		if ( in_array( $row['event'], array( 'login_waiting', 'login_refused', 'code_failed' ), true ) ) {
+		if ( in_array( 'more' === $row['event'] ? $row['subject'] : $row['event'], Journal::KNOWN, true ) ) {
 			return __( 'Somebody knows the password', 'towerhound' );
 		}
-		$detail = Journal::detail( $row ) + array(
-			'from' => '',
-			'to'   => '',
-		);
-		$is_new = in_array( $row['event'], array( 'role_changed', 'user_created' ), true )
-			&& in_array( 'administrator', explode( ', ', $detail['to'] ), true ) && ! in_array( 'administrator', explode( ', ', $detail['from'] ), true );
-		return $is_new || 'super_admin_added' === $row['event'] ? __( 'New administrator', 'towerhound' ) : '';
+		$detail = Journal::detail( $row );
+		if ( 'roles_edited' === $row['event'] ? array_filter( $detail, array( Rights::class, 'diff_is_full' ) ) : 'setting' === $row['kind'] && isset( $detail['is_full'] ) ) {
+			return __( 'Gives the rights of an administrator', 'towerhound' );
+		}
+		return 'super_admin_added' === $row['event'] || ( 'user' === $row['kind'] && isset( $detail['is_full'] ) ) ? __( 'New administrator', 'towerhound' ) : '';
 	}
 
 	/**
@@ -233,6 +242,9 @@ final class Events {
 			if ( isset( $detail[ $key ] ) && array( '', '' ) !== array( isset( $detail['from'] ) ? $detail['from'] : '', isset( $detail['to'] ) ? $detail['to'] : '' ) ) {
 				$found[ $name ] = $is_user ? self::roles( $detail[ $key ] ) : self::value( $detail[ $key ], (string) $row['subject'] );
 			}
+		}
+		if ( isset( $detail['rights'] ) ) {
+			$found[ __( 'Single rights', 'towerhound' ) ] = $detail['rights'];
 		}
 		if ( isset( $detail['name'] ) ) {
 			$found[ __( 'Name', 'towerhound' ) ] = $detail['name'];

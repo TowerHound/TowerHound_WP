@@ -214,6 +214,9 @@ final class TwoFactorGate {
 		$old = (array) \WP_Session_Tokens::get_instance( $id )->get( self::$sessions[ $id ] );
 		if ( isset( $old[ self::LOGIN ] ) ) {
 			$session[ self::LOGIN ] = $old[ self::LOGIN ];
+			if ( isset( $old[ Logins::ENTRY ] ) ) {
+				$session[ Logins::ENTRY ] = $old[ Logins::ENTRY ];
+			}
 		}
 		return $session;
 	}
@@ -278,7 +281,7 @@ final class TwoFactorGate {
 		remove_action( 'set_logged_in_cookie', $use );
 		wp_set_current_user( $user->ID );
 		if ( $is_login ) {
-			Logins::completed( $user );
+			Logins::completed( $user, $session );
 		}
 	}
 

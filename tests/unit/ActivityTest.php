@@ -7,6 +7,7 @@ use TowerHound\Activity\Journal;
 use TowerHound\Activity\Logins;
 use TowerHound\Activity\Recorder;
 use TowerHound\Activity\Sessions;
+use TowerHound\Admin\Events;
 use TowerHound\Login\TwoFactorGate;
 use TowerHound\Support\Settings;
 
@@ -35,6 +36,7 @@ final class ActivityTest extends TestCase {
 		$this->sue->user_email      = 'sue@example.test';
 		$this->sue->user_pass       = 'hash 2';
 		$GLOBALS['th_users']        = array( 1 => $this->admin, 2 => $this->sue );
+		$GLOBALS['th_meta']         = array( 1 => array( 'wp_capabilities' => array( array( 'administrator' => true ) ) ), 2 => array( 'wp_capabilities' => array( array( 'subscriber' => true ) ) ) );
 		$_SERVER['REMOTE_ADDR']     = '192.0.2.1';
 		$_SERVER['HTTP_USER_AGENT'] = 'Browser';
 	}
@@ -50,6 +52,26 @@ final class ActivityTest extends TestCase {
 
 	private static function password( $user, $password = 'right' ) {
 		Logins::remember_password( $user, $user->user_login, $password );
+	}
+
+	/** Stores the rights of a user as WordPress does, with the hooks around it. */
+	private static function give( $id, array $rights, $key = 'wp_capabilities' ) {
+		Recorder::before_rights( 7, $id, $key );
+		$GLOBALS['th_meta'][ $id ]['wp_capabilities'] = array( $rights );
+		Recorder::after_rights( 7, $id, $key );
+	}
+
+	/** A login with the right password that waits for the code: gets a session with this token. */
+	private function wait( $token, $user = null ) {
+		$user = $user ? $user : $this->admin;
+		self::password( $user );
+		\WP_Session_Tokens::$sessions[ $user->ID ][ $token ] = Logins::remember_session( array( 'login' => time() ), $user->ID );
+		Logins::remember_token( 'cookie ' . $token, 0, 0, $user->ID );
+		Logins::logged_in( $user->user_login, $user );
+	}
+
+	private static function session( $token ) {
+		return \WP_Session_Tokens::$sessions[1][ $token ];
 	}
 
 	/* ---- Logins ---- */
@@ -88,23 +110,25 @@ final class ActivityTest extends TestCase {
 
 	public function test_a_password_alone_is_no_login_when_a_code_is_needed() {
 		$this->needs_code();
-		self::password( $this->admin );
-		Logins::logged_in( 'root', $this->admin );
+		$this->wait( 'one' );
 		$this->assertSame( array( array( 'login_waiting', 'root', '' ) ), self::seen() );
 		$this->assertSame( 'failed', self::last()['kind'] );
-		Logins::completed( $this->admin );
+		Logins::completed( $this->admin, self::session( 'one' ) );
 		$this->assertSame( array( array( 'login', 'root', '' ) ), self::seen() );
 		$this->assertSame( 'login', self::last()['kind'] );
 	}
 
-	public function test_the_code_does_not_hide_that_somebody_else_has_the_password() {
+	public function test_the_code_completes_only_the_login_of_its_own_session() {
 		$this->needs_code();
-		self::password( $this->admin );
-		$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
-		Logins::logged_in( 'root', $this->admin );
-		$_SERVER['REMOTE_ADDR'] = '192.0.2.1';
-		Logins::completed( $this->admin );
-		$this->assertSame( array( array( 'login_waiting', 'root', '' ), array( 'login', 'root', '' ) ), self::seen() );
+		$_SERVER['HTTP_USER_AGENT'] = 'Browser of somebody else'; // At the same address.
+		$this->wait( 'theirs' );
+		$_SERVER['HTTP_USER_AGENT'] = 'Browser';
+		$this->wait( 'mine' );
+		Logins::completed( $this->admin, self::session( 'mine' ) );
+		$this->assertSame( array( array( 'login_waiting', 'Browser of somebody else', 1 ), array( 'login', 'Browser', 1 ) ), array_map( function ( $row ) { return array( $row['event'], $row['user_agent'], $row['hits'] ); }, array_values( $GLOBALS['wpdb']->rows ) ) );
+		Logins::completed( $this->admin, self::session( 'mine' ) ); // Its entry is no waiting one any more.
+		Logins::completed( $this->admin, array() );
+		$this->assertSame( array( 'login_waiting', 'login', 'login', 'login' ), array_column( self::seen(), 0 ) );
 	}
 
 	private function needs_code() {
@@ -164,36 +188,93 @@ final class ActivityTest extends TestCase {
 
 	/* ---- Users ---- */
 
-	public function test_changing_a_role_is_one_entry_however_wordpress_reports_it() {
-		$this->sue->roles = array( 'administrator' ); // WordPress has changed it when it reports.
-		Recorder::role_removed( 2, 'subscriber' );
-		Recorder::role_added( 2, 'administrator' );
-		Recorder::role_set( 2, 'administrator', array( 'subscriber' ) );
+	public function test_changing_a_role_in_several_steps_is_one_entry() {
+		self::give( 2, array() );
+		self::give( 2, array( 'author' => true ) );
 		$this->assertSame( array( array( 'role_changed', 'root', 'sue' ) ), self::seen() );
-		$this->assertSame( array( 'from' => 'subscriber', 'to' => 'administrator' ), Journal::detail( self::last() ) );
+		$this->assertSame( array( 'from' => 'subscriber', 'to' => 'author' ), Journal::detail( self::last() ) );
+		$this->assertSame( Journal::STAFF, self::last()['pool'] );
+		$this->assertSame( '', Events::warning( self::last() ) );
 	}
 
-	public function test_saving_the_same_role_is_no_change() {
-		Recorder::role_removed( 2, 'subscriber' );
-		$this->sue->roles = array();
-		Recorder::role_removed( 2, 'subscriber' );
-		$this->sue->roles = array( 'subscriber' );
-		Recorder::role_set( 2, 'subscriber', array( 'subscriber' ) );
+	public function test_the_same_role_in_the_end_is_no_change() {
+		self::give( 2, array() );
+		self::give( 2, array( 'subscriber' => true ) );
 		$this->assertSame( array(), self::seen() );
 	}
 
-	public function test_losing_rights_is_kept_as_long_as_what_people_with_rights_do() {
-		Recorder::role_set( 2, 'subscriber', array( 'administrator' ) );
-		$this->assertSame( Journal::IMPORTANT, self::last()['pool'] );
+	/** @dataProvider ways_to_all_rights */
+	public function test_whoever_gets_all_rights_is_marked( array $rights, $event, $key = 'wp_capabilities' ) {
+		self::give( 2, $rights, $key );
+		$this->assertSame( array( array( $event, 'root', 'sue' ) ), self::seen() );
+		$this->assertSame( array( 'New administrator', Journal::IMPORTANT ), array( Events::warning( self::last() ), self::last()['pool'] ) );
+	}
+
+	public static function ways_to_all_rights() {
+		return array(
+			'role'                           => array( array( 'administrator' => true ), 'role_changed' ),
+			'role next to another'           => array( array( 'subscriber' => true, 'administrator' => true ), 'role_changed' ),
+			'role that is there but refused' => array( array( 'administrator' => false ), 'role_changed' ), // WordPress grants it.
+			'role of a plugin'               => array( array( 'helper' => true ), 'role_changed' ),
+			'single right'                   => array( array( 'subscriber' => true, 'manage_options' => true ), 'rights_changed' ),
+			'right to change users'          => array( array( 'subscriber' => true, 'edit_users' => true ), 'rights_changed' ),
+			'key in upper case'              => array( array( 'administrator' => true ), 'role_changed', 'WP_Capabilities' ),
+		);
+	}
+
+	public function test_other_rights_are_recorded_but_not_marked() {
+		self::give( 2, array( 'subscriber' => true, 'publish_pages' => true, 'read' => false ) );
+		$this->assertSame( array( 'rights' => '+publish_pages, -read' ), Journal::detail( self::last() ) );
+		$this->assertSame( array( 'rights_changed', '', Journal::VISITORS ), array( self::last()['event'], Events::warning( self::last() ), self::last()['pool'] ) );
+		self::give( 1, array( 'administrator' => true, 'manage_options' => true ) ); // Could do that before.
+		$this->assertSame( '', Events::warning( self::last() ) );
+		self::give( 2, array( 'shop_manager' => true ) );
+		$this->assertSame( '', Events::warning( self::last() ) );
+	}
+
+	public function test_a_short_time_as_administrator_stays_in_the_log() {
+		self::give( 2, array( 'administrator' => true ) );
+		self::give( 2, array( 'subscriber' => true ) );
+		$this->assertSame( array( 'role_changed', 'role_changed' ), array_column( self::seen(), 0 ) );
+		$this->assertSame( array( 'New administrator', '' ), array_map( array( Events::class, 'warning' ), array_values( $GLOBALS['wpdb']->rows ) ) );
+		$this->assertSame( array( 'from' => 'administrator', 'to' => 'subscriber' ), Journal::detail( self::last() ) );
+	}
+
+	public function test_other_user_meta_is_left_alone() {
+		foreach ( array( 'session_tokens', 'my_capabilities', 'wp_user_level' ) as $key ) {
+			self::give( 2, array( 'administrator' => true ), $key );
+		}
+		$this->assertSame( array(), self::seen() );
+	}
+
+	public function test_losing_rights_is_kept_as_long_as_what_administrators_do() {
+		$GLOBALS['th_meta'][2]['wp_capabilities'] = array( array( 'administrator' => true ) );
+		self::give( 2, array( 'subscriber' => true ) );
+		$this->assertSame( array( Journal::IMPORTANT, '' ), array( self::last()['pool'], Events::warning( self::last() ) ) );
 		Recorder::user_deleted( 2 );
 		$this->assertSame( Journal::VISITORS, self::last()['pool'] );
 	}
 
+	public function test_deleting_a_user_is_one_entry() {
+		Recorder::user_deleted( 2 );
+		Recorder::before_rights( 7, 2, 'wp_capabilities' );
+		$GLOBALS['th_meta'][2] = array();
+		Recorder::after_deleting( 7, 2, 'wp_capabilities' );
+		$this->assertSame( array( array( 'user_deleted', 'root', 'sue' ) ), self::seen() );
+		$this->assertSame( array( 'from' => 'subscriber' ), Journal::detail( self::last() ) );
+	}
+
 	public function test_a_new_user_is_one_entry() {
-		Recorder::role_set( 2, 'subscriber', array() );
+		$GLOBALS['th_meta'][2] = array();
+		Recorder::before_adding( 2, 'wp_capabilities' );
+		$GLOBALS['th_meta'][2]['wp_capabilities'] = array( array( 'subscriber' => true ) );
+		Recorder::after_rights( 7, 2, 'wp_capabilities' );
 		Recorder::user_created( 2 );
 		$this->assertSame( array( array( 'user_created', 'root', 'sue' ) ), self::seen() );
 		$this->assertSame( array( 'to' => 'subscriber' ), Journal::detail( self::last() ) );
+		self::give( 2, array( 'administrator' => true ) );
+		$this->assertSame( array( array( 'user_created', 'root', 'sue' ) ), self::seen() );
+		$this->assertSame( array( 'New administrator', Journal::IMPORTANT ), array( Events::warning( self::last() ), self::last()['pool'] ) );
 	}
 
 	public function test_a_profile_says_what_changed_without_the_values() {
@@ -235,6 +316,36 @@ final class ActivityTest extends TestCase {
 		$this->assertCount( 1, self::seen() );
 	}
 
+	public function test_rights_for_a_whole_role_are_marked() {
+		$role = function ( array $rights ) { return array( 'editor' => array( 'name' => 'Editor', 'capabilities' => array_fill_keys( $rights, true ) ) ); };
+		foreach ( array( '' => array( 'x' ), 'Gives the rights of an administrator' => array_merge( range( 'a', 'z' ), array( 'install_plugins' ) ) ) as $warning => $rights ) {
+			Recorder::option_updated( 'wp_user_roles', $role( array( 'read' ) ), $role( $rights ) );
+			Recorder::finish();
+			$this->assertSame( $warning, Events::warning( self::last() ) );
+		}
+		Recorder::option_updated( 'default_role', 'subscriber', 'author' );
+		$this->assertSame( '', Events::warning( self::last() ) );
+		Recorder::option_updated( 'default_role', 'subscriber', 'administrator' );
+		$this->assertSame( 'Gives the rights of an administrator', Events::warning( self::last() ) );
+	}
+
+	public function test_active_plugins_are_compared_and_not_what_wordpress_reports() {
+		Recorder::option_updated( 'active_plugins', array( 'a/a.php', 'b/b.php' ), array( 'b/b.php', 'c/c.php' ) );
+		Recorder::option_updated( 'active_plugins', array( 'b/b.php' ), array( 'b/b.php' ) );
+		Recorder::option_updated( 'active_plugins', array( 'b/b.php' ), 'broken' );
+		$this->assertSame( array( array( 'plugin_activated', 'root', 'c/c.php' ), array( 'plugin_deactivated', 'root', 'a/a.php' ), array( 'plugin_deactivated', 'root', 'b/b.php' ) ), self::seen() );
+	}
+
+	public function test_a_theme_is_one_entry() {
+		Recorder::option_updated( 'template', 'old', 'parent' );
+		Recorder::option_updated( 'stylesheet', 'old', 'child' );
+		Recorder::finish();
+		$this->assertSame( array( array( 'theme_switched', 'root', 'child' ) ), self::seen() );
+		Recorder::option_updated( 'template', 'parent', 'evil' );
+		Recorder::finish();
+		$this->assertSame( array( 'theme_switched', 'root', 'evil' ), self::seen()[1] );
+	}
+
 	public function test_settings_of_towerhound_are_recorded_when_they_change() {
 		Settings::update( array( 'firewall_enabled' => true ) );
 		$this->assertSame( array(), self::seen() );
@@ -261,6 +372,113 @@ final class ActivityTest extends TestCase {
 		}
 		Journal::prune( time() - DAY_IN_SECONDS );
 		$this->assertSame( array( Journal::IMPORTANT => 20, Journal::VISITORS => Journal::MAX_ROWS[ Journal::VISITORS ] ), array_count_values( array_column( $GLOBALS['wpdb']->rows, 'pool' ) ) );
+	}
+
+	public function test_only_administrators_write_to_the_important_pool() {
+		$author = new \WP_User( 3, array( 'author' ) );
+
+		$author->user_login                       = 'al';
+		$GLOBALS['th_users'][3]                   = $author;
+		$GLOBALS['th_meta'][3]['wp_capabilities'] = array( array( 'author' => true ) );
+		foreach ( array( $this->admin, $author, $this->sue ) as $user ) {
+			self::password( $user );
+			Logins::logged_in( $user->user_login, $user );
+		}
+		$this->assertSame( array( Journal::IMPORTANT, Journal::STAFF, Journal::VISITORS ), array_column( $GLOBALS['wpdb']->rows, 'pool' ) );
+	}
+
+	public function test_what_somebody_does_to_their_own_account_is_only_counted_after_a_while() {
+		for ( $i = 0; $i < 100; $i++ ) { // Root is logged in.
+			Recorder::app_password_added( 1, array( 'name' => "No. $i" ) );
+			Recorder::app_password_deleted( 1, array( 'name' => "No. $i" ) );
+			Logins::logged_in( 'root', $this->admin );
+		}
+		$count = array_count_values( array_column( self::seen(), 0 ) );
+		$this->assertSame( array( Journal::MAX_OWN_PER_HOUR, 3 ), array( array_sum( $count ) - $count['more'], $count['more'] ) );
+		$more = array_filter( $GLOBALS['wpdb']->rows, function ( $row ) { return 'more' === $row['event']; } );
+		$this->assertSame( array( 'user', 'user', 'login' ), array_values( array_column( $more, 'kind' ) ) );
+		$this->assertSame( 300 - Journal::MAX_OWN_PER_HOUR, array_sum( array_column( $more, 'hits' ) ) );
+		$this->assertSame( array( 'Only counted, because it happened so often: Added an application password for root', 'root', '' ), array( Events::title( reset( $more ) ), reset( $more )['user_name'], reset( $more )['ip'] ) );
+		Recorder::app_password_added( 2, array( 'name' => 'Phone' ) ); // Somebody else has their own limit.
+		Recorder::own_setting( 'allowlist_ips' );
+		self::give( 1, array() );
+		$this->assertSame( array( 'app_password_added', 'towerhound_changed', 'role_changed' ), array_slice( array_column( self::seen(), 0 ), -3 ) );
+	}
+
+	public function test_what_an_administrator_does_to_others_is_not_limited() {
+		for ( $i = 0; $i < 100; $i++ ) {
+			Recorder::app_password_added( 2, array( 'name' => "No. $i" ) );
+		}
+		$this->assertCount( 100, self::seen() );
+		Logins::logged_in( 'root', $this->admin );
+		$this->assertSame( 'login_other', self::last()['event'] );
+	}
+
+	public function test_waiting_for_the_code_from_many_addresses_is_only_counted() {
+		$this->needs_code();
+		for ( $i = 0; $i < 50; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '10.0.0.' . $i;
+			$this->wait( "token $i" );
+		}
+		$this->assertSame( array( 'login_waiting' => Journal::MAX_KNOWN_PER_HOUR, 'more' => 1 ), array_count_values( array_column( self::seen(), 0 ) ) );
+		$this->assertSame( array( 50 - Journal::MAX_KNOWN_PER_HOUR, 'failed', 'Somebody knows the password' ), array( self::last()['hits'], self::last()['kind'], Events::warning( self::last() ) ) );
+		Logins::completed( $this->admin, self::session( 'token 49' ) ); // Has no entry, so it gets one now.
+		$this->assertSame( array( 'login', '10.0.0.49' ), array( self::last()['event'], self::last()['ip'] ) );
+		for ( $i = 0; $i < 50; $i++ ) { // Completing each one is no way around the limit for logins.
+			$this->wait( 'next' );
+			Logins::completed( $this->admin, self::session( 'next' ) );
+		}
+		$this->assertLessThanOrEqual( Journal::MAX_OWN_PER_HOUR + Journal::MAX_KNOWN_PER_HOUR + 2, count( self::seen() ) );
+	}
+
+	public function test_a_wave_of_wrong_passwords_does_not_hide_a_right_one() {
+		for ( $i = 0; $i < Journal::MAX_FAILED_PER_HOUR + 1; $i++ ) {
+			$_SERVER['REMOTE_ADDR'] = '10.0.' . (int) ( $i / 250 ) . '.' . ( $i % 250 );
+			Logins::failed( 'root' );
+		}
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+		Logins::failed( 'root', new \WP_Error( 'towerhound_code' ) );
+		Logins::failed( 'root', new \WP_Error( 'towerhound_code' ) );
+		$this->assertSame( array( 'code_failed', '203.0.113.9', 2, Journal::IMPORTANT ), array( self::last()['event'], self::last()['ip'], self::last()['hits'], self::last()['pool'] ) );
+	}
+
+	/** @dataProvider steps_of_ids */
+	public function test_a_pool_is_trimmed_during_the_day_however_the_database_counts( $step, $first ) {
+		$GLOBALS['wpdb']->step      = $step;
+		$GLOBALS['wpdb']->insert_id = $first - $step;
+		$row                        = array( 'created_at' => 1, 'last_at' => time(), 'hits' => 1, 'event' => 'x', 'kind' => 'login', 'ip' => '', 'user_id' => 0, 'subject' => '', 'pool' => Journal::STAFF );
+		for ( $i = 0; $i < Journal::MAX_ROWS[ Journal::STAFF ]; $i++ ) {
+			$GLOBALS['wpdb']->insert( 'wp_th_activity', $row );
+		}
+		$most = 0;
+		for ( $i = 0; $i < 1000; $i++ ) {
+			Journal::add( 'login', array( 'pool' => Journal::STAFF ) );
+			$most = max( $most, count( $GLOBALS['wpdb']->rows ) );
+		}
+		$this->assertLessThan( Journal::MAX_ROWS[ Journal::STAFF ] + 10 * Journal::CHECK_EVERY, $most );
+	}
+
+	public static function steps_of_ids() {
+		return array( array( 1, 1 ), array( 2, 1 ), array( 3, 2 ), array( 10, 2 ), array( 50, 7 ), array( 100, 1 ) );
+	}
+
+	public function test_characters_that_the_table_cannot_hold_keep_nobody_out() {
+		$_SERVER['HTTP_USER_AGENT'] = "Br\u{00F6}wser \u{1F600}";
+
+		$GLOBALS['wpdb']->refuses = '/[\x{10000}-\x{10FFFF}]/u';
+		Logins::failed( 'root' );
+		$this->assertSame( array( 1, "Br\u{00F6}wser ?" ), array( count( self::seen() ), self::last()['user_agent'] ) );
+		$GLOBALS['wpdb']->refuses = '/[^\x00-\x7F]/';
+		Logins::failed( 'sue' );
+		$this->assertSame( array( 2, 'Br??wser ?' ), array( count( self::seen() ), str_replace( '????', '?', self::last()['user_agent'] ) ) );
+		$GLOBALS['wpdb']->refuses = '/./'; // Not there at all.
+		$this->assertSame( 0, Journal::add( 'login' ) );
+	}
+
+	public function test_a_scheduled_task_has_the_address_of_who_started_it() {
+		define( 'DOING_CRON', true );
+		Recorder::own_setting( 'allowlist_ips' );
+		$this->assertSame( array( 'cron', '192.0.2.1' ), array( self::last()['via'], self::last()['ip'] ) );
 	}
 
 	public function test_old_entries_are_deleted() {

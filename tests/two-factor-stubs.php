@@ -14,6 +14,9 @@ require_once __DIR__ . '/tweaks-stubs.php';
 class TowerHound_Store_Database extends TowerHound_Counting_Database {
 	public $store = array();
 
+	public function get_blog_prefix() {
+		return $this->prefix;
+	}
 	public function query( $sql ) {
 		if ( preg_match( "/^INSERT IGNORE INTO \S+store .* VALUES \('([^']+)', '0'/", $sql, $m ) ) {
 			$this->store += array( $m[1] => 0 );
@@ -66,6 +69,9 @@ class WP_Session_Tokens {
 	public function get( $token ) {
 		return isset( self::$sessions[ $this->id ][ $token ] ) ? self::$sessions[ $this->id ][ $token ] : null;
 	}
+	public function update( $token, $session ) {
+		self::$sessions[ $this->id ][ $token ] = $session;
+	}
 	public function destroy( $token ) {
 		unset( self::$sessions[ $this->id ][ $token ] );
 	}
@@ -84,6 +90,19 @@ function get_userdata( $id ) {
 }
 function user_can( $user, $right ) {
 	return (bool) array_intersect( $user->roles, array( 'administrator', 'author' ) );
+}
+function get_role( $name ) {
+	$roles = array(
+		'administrator' => array( 'read', 'edit_posts', 'edit_users', 'manage_options' ),
+		'shop_manager'  => array( 'read', 'edit_posts', 'edit_users' ),
+		'author'        => array( 'read', 'edit_posts' ),
+		'subscriber'    => array( 'read' ),
+		'helper'        => array( 'read', 'install_plugins' ),
+	);
+	return isset( $roles[ $name ] ) ? (object) array( 'capabilities' => array_fill_keys( $roles[ $name ], true ) ) : null;
+}
+function get_current_blog_id() {
+	return 1;
 }
 function get_user_meta( $id, $key, $single = false ) {
 	$values = isset( $GLOBALS['th_meta'][ $id ][ $key ] ) ? array_values( $GLOBALS['th_meta'][ $id ][ $key ] ) : array();
