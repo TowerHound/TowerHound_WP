@@ -571,6 +571,38 @@ lab_same( 'a new network administrator gets in', 200, lab_open( 'anna', $page )[
 revoke_super_admin( get_user_by( 'login', 'anna' )->ID );
 lab_check( 'and is out again without the right', 200 !== lab_open( 'anna', $page )[0] );
 
+/* ---- After an attack. Comes last, because this process goes on with the old security keys ---- */
+
+lab_same( 'who administrates a site does not see the page for the time after an attack', 403, lab_open( 'anna', $page . '&tab=findings&view=recovery' )[0] );
+lab_login( 'anna', $url['one'] );
+lab_same( 'anna is in on her site', 200, lab_open( 'anna', $url['one'] . '/wp-admin/index.php' )[0] );
+TwoFactor::enable( $anna->ID, $secret, 1 );
+$config = ABSPATH . 'wp-config.php';
+$before = file_get_contents( $config );
+$hash   = get_userdata( $anna->ID )->user_pass;
+$answer = lab_open( 'root', $page . '&tab=findings&view=recovery' );
+lab_check( 'the network administrator does, with the administrators of all sites', 200 === $answer[0] && false !== strpos( $answer[1], 'anna@network.test' ) && false === strpos( $answer[1], 'root@network.test' ) && false !== strpos( $answer[1], 'name="keys"' ), $answer[0] );
+preg_match( '/class="th-stack th-stack-20 th-recovery".*?name="_wpnonce" value="([^"]+)"/s', $answer[1], $nonce );
+$fields = array( 'towerhound_recovery' => 1, '_wpnonce' => $nonce[1], 'sessions' => 1, 'keys' => 1, 'two_factor' => 1, 'users' => array( $anna->ID ) );
+$answer = lab_open( 'root', $page . '&tab=findings&view=recovery', $fields + array( 'password' => 'wrong' ) );
+lab_check( 'nothing happens without the password', false !== strpos( $answer[1], 'not the password of your account' ) && file_get_contents( $config ) === $before && get_userdata( $anna->ID )->user_pass === $hash, $answer[0] );
+lab_activity();
+$answer = lab_open( 'root', $page . '&tab=findings&view=recovery', $fields + array( 'password' => 'root-pass' ) );
+preg_match( '/<ul class="th-outcome">.*?<\/ul>/s', $answer[1], $outcome );
+clearstatcache();
+$after = file_get_contents( $config );
+$plain = function ( $code ) { return preg_replace( "/(define\( *'(?:AUTH|SECURE_AUTH|LOGGED_IN|NONCE)_(?:KEY|SALT)', *)'.*' *\);/", '$1);', $code ); };
+lab_check( 'the security keys are new, and nothing else in the file', $after !== $before && $plain( $after ) === $plain( $before ) && 8 === preg_match_all( "/'[0-9a-f]{64}'/", $after ), $outcome );
+lab_same( 'no copy is left', array(), glob( ABSPATH . '.towerhound-*' ) );
+lab_same( 'the network administrator stays in', 200, lab_open( 'root', $page )[0] );
+lab_check( 'anna is out', 200 !== lab_open( 'anna', $url['one'] . '/wp-admin/index.php' )[0] );
+lab_login( 'anna', $url['one'] );
+lab_check( 'and her old password does not work', 200 !== lab_open( 'anna', $url['one'] . '/wp-admin/index.php' )[0] && get_userdata( $anna->ID )->user_pass !== $hash );
+lab_same( 'her second factor is reset', 0, TwoFactor::since( $anna->ID ) );
+$events = lab_activity();
+lab_same( 'all of it is in the log', array( 'password_changed|root|anna|1', 'two_factor_off|root|anna|1', 'sessions_ended|root||1', 'keys_renewed|root||1' ), array_values( preg_grep( '/^(password|two|sess|keys|all)/', $events ) ) );
+wp_set_password( 'anna-pass', $anna->ID );
+
 TwoFactor::enable( $anna->ID, $secret, 1 ); // For gone.php.
 
 lab_end();
