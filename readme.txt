@@ -1,6 +1,6 @@
 === TowerHound ===
 Contributors: towerhound
-Tags: security, malware, scanner, firewall, file integrity
+Tags: security, malware, firewall, two-factor authentication, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
@@ -8,7 +8,7 @@ Stable tag: 0.21.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Malware scanning, changed file detection and a basic firewall for WordPress.
+Malware scanning, changed file detection, a firewall and two-factor login for WordPress.
 
 == Description ==
 

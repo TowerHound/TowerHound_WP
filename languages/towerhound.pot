@@ -33,7 +33,7 @@ msgstr ""
 #. Description of the plugin
 #: towerhound.php:5
 #: src/Update/Updater.php:123
-msgid "Malware scanning, changed file detection and a basic firewall for WordPress."
+msgid "Malware scanning, changed file detection, a firewall and two-factor login for WordPress."
 msgstr ""
 
 #. Author URI of the plugin

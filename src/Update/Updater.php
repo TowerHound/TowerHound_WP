@@ -120,7 +120,7 @@ final class Updater {
 			'download_link' => $release['url'],
 			'external'      => true,
 			'sections'      => array(
-				'description' => '<p>' . esc_html__( 'Malware scanning, changed file detection and a basic firewall for WordPress.', 'towerhound' ) . '</p>',
+				'description' => '<p>' . esc_html__( 'Malware scanning, changed file detection, a firewall and two-factor login for WordPress.', 'towerhound' ) . '</p>',
 				'changelog'   => '<h4>' . esc_html( $release['version'] ) . '</h4><ul>' . $changes . '</ul>',
 			),
 		);
