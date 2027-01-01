@@ -489,10 +489,18 @@
 		var status = find( '[data-th-chosen]', box );
 		var names = findAll( 'input:checked', find( '.th-country-list', box ) ).map( function ( input ) {
 			return input.nextElementSibling.firstChild.textContent.trim();
+		} ).sort( function ( a, b ) {
+			return a.localeCompare( b );
 		} );
 		var text = names.length ? status.getAttribute( 'data-th-chosen' ).replace( '%1$s', names.length ).replace( '%2$s', names.join( ', ' ) ) : status.getAttribute( 'data-th-none' );
 		box.hidden = '' === select.value;
 		find( '[data-th-filter]', box ).hidden = false;
+		findAll( '.th-continent', box ).forEach( function ( continent ) {
+			var count = find( '[data-th-count]', continent );
+			count.textContent = count.getAttribute( 'data-th-count' ).replace( '%1$s', findAll( 'input:checked', continent ).length ).replace( '%2$s', findAll( 'input', continent ).length );
+			// While a search hides countries, a button would change some that nobody sees.
+			find( '.th-continent-all', continent ).hidden = '' !== find( '[data-th-filter]', box ).value.trim();
+		} );
 		if ( status.textContent !== text ) {
 			status.textContent = text;
 		}
@@ -514,6 +522,10 @@
 			label.hidden = plain( label.getAttribute( 'data-th-words' ) ).indexOf( words ) < 0;
 			found += label.hidden ? 0 : 1;
 		} );
+		findAll( '.th-continent' ).forEach( function ( continent ) {
+			continent.hidden = ! find( 'label:not([hidden])', continent );
+		} );
+		showCountries();
 		var status = find( '[data-th-no-match]' );
 		status.textContent = found ? '' : status.getAttribute( 'data-th-no-match' );
 	} );
@@ -526,17 +538,16 @@
 	} );
 
 	app.addEventListener( 'click', function ( event ) {
-		var box = event.target;
-		if ( ! box.hasAttribute( 'data-th-ask' ) || ! box.checked ) {
+		var button = event.target.closest( '[data-th-select]' );
+		if ( ! button ) {
 			return;
 		}
-		event.preventDefault(); // Takes the tick back until the answer is there.
-		ask( box, 'data-th-ask', function () {
-			box.checked = true;
-			find( '[data-th-own]' ).value = box.value;
-			showCountries();
-			showDirty();
+		// The country the administrator is in is disabled and stays as it is.
+		findAll( 'input:not(:disabled)', button.closest( '.th-continent' ) ).forEach( function ( input ) {
+			input.checked = '' !== button.getAttribute( 'data-th-select' );
 		} );
+		showCountries();
+		showDirty();
 	} );
 
 	window.addEventListener( 'beforeunload', function ( event ) {
