@@ -583,10 +583,26 @@ $hash   = get_userdata( $anna->ID )->user_pass;
 $answer = lab_open( 'root', $page . '&tab=findings&view=recovery' );
 lab_check( 'the network administrator does, with the administrators of all sites', 200 === $answer[0] && false !== strpos( $answer[1], 'anna@network.test' ) && false === strpos( $answer[1], 'root@network.test' ) && false !== strpos( $answer[1], 'name="keys"' ), $answer[0] );
 preg_match( '/class="th-stack th-stack-20 th-recovery".*?name="_wpnonce" value="([^"]+)"/s', $answer[1], $nonce );
-$fields = array( 'towerhound_recovery' => 1, '_wpnonce' => $nonce[1], 'sessions' => 1, 'keys' => 1, 'two_factor' => 1, 'users' => array( $anna->ID ) );
+$fields = array( 'towerhound_recovery' => 1, '_wpnonce' => $nonce[1], 'sessions' => 1, 'apps' => 1, 'keys' => 1, 'two_factor' => 1, 'users' => array( $anna->ID ) );
+
+// Somebody who could write to the database can store a name in a way in which only PHP reads it, or a right without a role.
+$hidden = wp_insert_user( array( 'user_login' => 'hidden', 'user_pass' => 'hidden-pass', 'user_email' => 'hidden@network.test' ) );
+foreach ( array(
+	array( 'a:1:{S:13:"\\61dministrator";b:1;}', true, 'an administrator with a hidden name' ),
+	array( 'a:1:{s:18:"edit_theme_options";b:1;}', true, 'somebody with a single right' ),
+	array( 'a:1:{s:10:"subscriber";b:1;}', false, 'but no subscriber' ),
+) as $case ) {
+	$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->usermeta} SET meta_value = %s WHERE user_id = %d AND meta_key = %s", $case[0], $hidden, $wpdb->base_prefix . 'capabilities' ) );
+	lab_same( 'the page lists ' . $case[2], $case[1], false !== strpos( lab_open( 'root', $page . '&tab=findings&view=recovery' )[1], 'hidden@network.test' ) );
+}
+$answer = lab_open( 'root', $page . '&tab=findings&view=recovery', $fields + array( 'password' => 'root-pass' ) );
+lab_check( 'nothing happens until something is said about the own password', false !== strpos( $answer[1], 'Enter a new password for yourself' ) && get_userdata( $anna->ID )->user_pass === $hash, $answer[0] );
+$fields += array( 'own' => 'root-pass-after', 'repeat' => 'root-pass-after' );
 $answer = lab_open( 'root', $page . '&tab=findings&view=recovery', $fields + array( 'password' => 'wrong' ) );
 lab_check( 'nothing happens without the password', false !== strpos( $answer[1], 'not the password of your account' ) && file_get_contents( $config ) === $before && get_userdata( $anna->ID )->user_pass === $hash, $answer[0] );
 lab_activity();
+$wpdb->update( $wpdb->users, array( 'user_activation_key' => '2100000000:planted' ), array( 'ID' => $hidden ) );
+file_put_contents( LAB . '/late.txt', $anna->ID );
 $answer = lab_open( 'root', $page . '&tab=findings&view=recovery', $fields + array( 'password' => 'root-pass' ) );
 preg_match( '/<ul class="th-outcome">.*?<\/ul>/s', $answer[1], $outcome );
 clearstatcache();
@@ -595,13 +611,19 @@ $plain = function ( $code ) { return preg_replace( "/(define\( *'(?:AUTH|SECURE_
 lab_check( 'the security keys are new, and nothing else in the file', $after !== $before && $plain( $after ) === $plain( $before ) && 8 === preg_match_all( "/'[0-9a-f]{64}'/", $after ), $outcome );
 lab_same( 'no copy is left', array(), glob( ABSPATH . '.towerhound-*' ) );
 lab_same( 'the network administrator stays in', 200, lab_open( 'root', $page )[0] );
+$stored = $wpdb->get_row( $wpdb->prepare( "SELECT (SELECT user_pass FROM {$wpdb->users} WHERE ID = %d) AS late, (SELECT user_pass FROM {$wpdb->users} WHERE user_login = 'root') AS own, (SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = '_application_passwords') AS apps, (SELECT COUNT(*) FROM {$wpdb->users} WHERE user_activation_key LIKE '%%planted') AS links", $anna->ID ) );
+lab_check( 'what a request wrote that was still running is undone', ! is_file( LAB . '/late.txt' ) && md5( 'late-pass' ) !== $stored->late && '0' === $stored->apps && false !== strpos( $answer[1], 'TowerHound undid that' ), array( $stored, $outcome ) );
+lab_same( 'links from earlier emails are dead', '0', $stored->links );
+lab_check( 'the own password is the new one', wp_check_password( 'root-pass-after', $stored->own ) );
 lab_check( 'anna is out', 200 !== lab_open( 'anna', $url['one'] . '/wp-admin/index.php' )[0] );
 lab_login( 'anna', $url['one'] );
 lab_check( 'and her old password does not work', 200 !== lab_open( 'anna', $url['one'] . '/wp-admin/index.php' )[0] && get_userdata( $anna->ID )->user_pass !== $hash );
 lab_same( 'her second factor is reset', 0, TwoFactor::since( $anna->ID ) );
 $events = lab_activity();
-lab_same( 'all of it is in the log', array( 'password_changed|root|anna|1', 'two_factor_off|root|anna|1', 'sessions_ended|root||1', 'keys_renewed|root||1' ), array_values( preg_grep( '/^(password|two|sess|keys|all)/', $events ) ) );
+lab_same( 'all of it is in the log', array( 'password_changed|root|root|1', 'password_changed|root|anna|1', 'two_factor_off|root|anna|1', 'all_apps_deleted|root||1', 'sessions_ended|root||1', 'keys_renewed|root||1' ), array_values( preg_grep( '/^(password|two|sess|keys|all)/', $events ) ) );
 wp_set_password( 'anna-pass', $anna->ID );
+wp_set_password( 'root-pass', get_user_by( 'login', 'root' )->ID );
+wpmu_delete_user( $hidden );
 
 TwoFactor::enable( $anna->ID, $secret, 1 ); // For gone.php.
 

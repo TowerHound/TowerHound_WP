@@ -258,7 +258,8 @@ Yes. It sees what goes through WordPress, also when a plugin gives somebody righ
 
 Open **TowerHound > Scan results > After an attack**. Malicious files are often only half of it: the attacker may still be logged in, know passwords or have an application password. There you can, with your password:
 
-* **log everybody out** except you, on all devices;
+* **change your own password** first, because an attacker who knows it would log in again at once;
+* **log everybody out** except you, on all devices. Links for a new password from earlier emails stop working as well;
 * **reset the passwords** of the users you select. They get an email with a link to choose a new one. Check their email addresses first, because an attacker may have changed one. If you wish, their two-factor login is reset as well;
 * **delete all application passwords**;
 * **renew the security keys** of WordPress. This is off until you switch it on, because plugins that encrypt something with these keys need it again afterwards. TowerHound copies `wp-config.php` first, opens your site with the new keys, and puts the old file back if something does not work. If it cannot change the file safely, it changes nothing and shows you the lines to put in yourself.
@@ -366,7 +367,7 @@ It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file 
 == Changelog ==
 
 = 0.23.0 =
-* New: **After an attack**, a page under **Scan results** that locks out whoever broke in: it logs everybody out except you, resets the passwords of the users you select, deletes all application passwords and, if you wish, renews the security keys in `wp-config.php`. It asks for your password every time.
+* New: **After an attack**, a page under **Scan results** that locks out whoever broke in: it changes your own password, logs everybody else out, resets the passwords of the users you select, deletes all application passwords and, if you wish, renews the security keys in `wp-config.php`. It asks for your password every time.
 
 = 0.22.0 =
 * New: **Activity log** with logins, failed logins, changes to users and roles, plugins, themes, WordPress and important settings, and a list of who is logged in. It stays on your site, is kept as long as the firewall log (30 days unless you changed it) and has no passwords in it.

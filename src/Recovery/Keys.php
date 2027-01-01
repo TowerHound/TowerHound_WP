@@ -24,7 +24,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * The file is the heart of the site: a mistake in it takes the site down, and without it WordPress offers its setup to every visitor.
  * So there is never a moment without it, a copy is made first, and if the site does not work with the new one, the copy takes its
- * place at once. The copy holds the password of the database. It is deleted as soon as it is not needed any more.
+ * place at once. The copy holds the password of the database. It is deleted as soon as it is not needed any more. Only if PHP was
+ * killed in between, or the way back failed, it stays until the administrator has looked at the site.
  *
  * If anything about the file is unusual, nothing is changed, and the page shows lines that can be put into it by hand.
  */
@@ -36,7 +37,7 @@ final class Keys {
 	/** What WordPress signs with them: a key and a salt each. */
 	const SCHEMES = array( 'auth', 'secure_auth', 'logged_in', 'nonce' );
 
-	/** Option with the names of the files that exist only during a change. */
+	/** Option with the names of the files that exist only during a change: the new version, the copy. */
 	const OPTION = 'towerhound_keys';
 
 	/**
@@ -116,6 +117,9 @@ final class Keys {
 	 */
 	public static function problem() {
 		clearstatcache();
+		if ( '' !== self::kept() ) {
+			return 'kept';
+		}
 		if ( ! self::are_used() ) {
 			return 'other';
 		}
@@ -221,6 +225,7 @@ final class Keys {
 	 * @return string
 	 */
 	private static function change( callable $sign ) {
+		self::settle_now();
 		$problem = self::problem(); // Again, because somebody else may have changed the file by now.
 		if ( '' !== $problem ) {
 			return $problem;
@@ -362,31 +367,88 @@ final class Keys {
 			$wait = SafeFile::refresh( $undo['file'] );
 			sleep( (int) $wait );
 		}
-		self::settle_now();
+		self::clean_up( dirname( $undo['file'] ), (array) Options::get( self::OPTION, array() ) );
 		return true;
 	}
 
 	/**
-	 * Deletes what a change left behind that was interrupted, for example because the server was restarted. The site works, or this
-	 * would not run.
+	 * Copy of the old file that is still there although no change is running: PHP was killed after the new file took its place, or the old
+	 * one could not be put back. TowerHound cannot know whether the site works, so this is for the administrator to decide.
+	 *
+	 * @return string Name of the copy, empty if there is none or if it is not needed.
+	 */
+	private static function kept() {
+		$names = array_values( (array) Options::get( self::OPTION, array() ) );
+		$file  = self::file();
+		if ( '' === $file || 2 !== count( $names ) || ! self::is_ours( $names[0] ) || ! self::is_ours( $names[1] ) ) {
+			return '';
+		}
+		clearstatcache();
+		$dir = dirname( $file ) . '/';
+		if ( is_file( $dir . $names[0] ) || ! is_file( $dir . $names[1] ) ) {
+			return ''; // The new version never took its place, or the copy is gone.
+		}
+		return SafeFile::sha256( $file ) === SafeFile::sha256( $dir . $names[1] ) ? '' : $names[1];
+	}
+
+	/**
+	 * Whether a change is running or was interrupted.
+	 *
+	 * @return bool
+	 */
+	public static function is_open() {
+		return null !== Options::get( self::OPTION, null );
+	}
+
+	/**
+	 * Deletes what an interrupted change left behind, except for a copy that may still be needed.
+	 *
+	 * @return string Name of that copy, "fix_busy" while a change is running or for ten minutes after PHP was killed, otherwise empty.
 	 */
 	public static function settle() {
-		if ( null !== Options::get( self::OPTION, null ) ) {
-			Repairs::alone( array( __CLASS__, 'settle_now' ) );
-		}
+		return self::is_open() ? Repairs::alone( array( __CLASS__, 'settle_now' ) ) : '';
 	}
 
 	/**
 	 * See settle().
 	 *
-	 * @return string Empty.
+	 * @return string
 	 */
 	public static function settle_now() {
+		$kept = self::kept();
+		return '' === $kept ? self::forget_now() : $kept;
+	}
+
+	/**
+	 * Deletes the copy as well, because the administrator said that the site works, or because the plugin is deleted.
+	 */
+	public static function forget() {
+		if ( self::is_open() ) {
+			Repairs::alone( array( __CLASS__, 'forget_now' ) );
+		}
+	}
+
+	/**
+	 * See forget().
+	 *
+	 * @return string Empty.
+	 */
+	public static function forget_now() {
 		$file = self::file();
 		if ( '' !== $file ) {
 			self::clean_up( dirname( $file ), (array) Options::get( self::OPTION, array() ) );
 		}
 		return '';
+	}
+
+	/**
+	 * Whether a file has a name that this class gives.
+	 *
+	 * @param mixed $name Name.
+	 * @return bool
+	 */
+	private static function is_ours( $name ) {
+		return is_string( $name ) && 1 === preg_match( '/^\.towerhound-[a-f0-9]{32}\.tmp$/D', $name );
 	}
 
 	/**
@@ -398,8 +460,7 @@ final class Keys {
 	private static function clean_up( $dir, array $names ) {
 		clearstatcache();
 		foreach ( $names as $name ) {
-			$is_ours = is_string( $name ) && preg_match( '/^\.towerhound-[a-f0-9]{32}\.tmp$/D', $name );
-			if ( $is_ours && is_file( $dir . '/' . $name ) && ! @unlink( $dir . '/' . $name ) ) {
+			if ( self::is_ours( $name ) && is_file( $dir . '/' . $name ) && ! @unlink( $dir . '/' . $name ) ) {
 				return;
 			}
 		}

@@ -17,6 +17,7 @@ use TowerHound\Connect\Connection;
 use TowerHound\Firewall\Log;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Login\TwoFactor;
+use TowerHound\Recovery\Keys;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Settings;
@@ -52,6 +53,9 @@ final class DashboardScreen {
 		echo '</div><div class="th-col-4">';
 		self::protection();
 		echo '</div></div>';
+		if ( Keys::is_open() ) {
+			Ui::note( 'medium', __( 'Renewing the security keys did not get to its end. Open “After an attack” under Scan results to see what is left to do.', 'towerhound' ) );
+		}
 		if ( ! Connection::can_scan() ) {
 			ConnectScreen::sent();
 			if ( ! $last ) {

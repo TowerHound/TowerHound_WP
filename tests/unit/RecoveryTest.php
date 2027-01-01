@@ -306,6 +306,60 @@ final class RecoveryTest extends TestCase {
 		$this->assertNothingIsLeft( $code );
 	}
 
+	/** As if PHP had been killed after the new file took its place: nothing of this process runs any more. Returns the name of the copy. */
+	private function interrupted( $old, $new ) {
+		$names = array( '.towerhound-' . str_repeat( 'a', 32 ) . '.tmp', '.towerhound-' . str_repeat( 'b', 32 ) . '.tmp' );
+		file_put_contents( $this->file, $new );
+		file_put_contents( ABSPATH . $names[1], $old );
+		update_option( Keys::OPTION, $names, false );
+		return $names[1];
+	}
+
+	public function test_the_old_file_stays_until_the_administrator_decides() {
+		$old  = $this->config( self::all() );
+		$new  = str_replace( 'old AUTH_KEY', 'new', $old );
+		$copy = $this->interrupted( $old, $new );
+
+		$this->assertSame( $copy, Keys::settle() );
+		$this->assertSame( $copy, Keys::settle(), 'nor does the daily cleanup delete it later' );
+		$this->assertSame( $old, file_get_contents( ABSPATH . $copy ) );
+		$this->assertSame( array( 'kept', 0 ), $this->renew(), 'another change would forget its name' );
+
+		Keys::forget();
+		$this->assertNothingIsLeft( $new );
+		$this->assertSame( '', Keys::settle() );
+	}
+
+	public function test_the_old_file_goes_once_it_is_back_in_its_place() {
+		$old = $this->config( self::all() );
+		$this->interrupted( $old, $old );
+		$this->assertSame( '', Keys::settle() );
+		$this->assertNothingIsLeft( $old );
+	}
+
+	public function test_the_old_file_stays_if_it_cannot_be_put_back() {
+		$old = $this->config( self::all() );
+
+		$GLOBALS['th_site']['page'] = function ( $page ) use ( $old ) {
+			if ( file_get_contents( $this->file ) === $old ) {
+				return self::healthy( $page );
+			}
+			chmod( ABSPATH, 0555 );
+			return array( 500, '' );
+		};
+		$code = $this->renew();
+		chmod( ABSPATH, 0755 );
+		if ( 'undone' === $code[0] ) {
+			$this->markTestSkipped( 'Runs as root.' );
+		}
+		$this->assertSame( array( 'undo_failed', 2 ), $code );
+		$copy = Keys::settle();
+		$this->assertSame( $old, file_get_contents( ABSPATH . $copy ) );
+		$this->assertSame( 0600, fileperms( ABSPATH . $copy ) & 0777 );
+		Keys::forget();
+		$this->assertSame( array(), glob( ABSPATH . '.towerhound-*' ) );
+	}
+
 	public function test_lines_for_somebody_who_does_it_by_hand() {
 		$values = KeyFile::values( '<?php ' . Keys::lines(), Keys::NAMES );
 		$this->assertSame( Keys::NAMES, array_keys( $values ) );

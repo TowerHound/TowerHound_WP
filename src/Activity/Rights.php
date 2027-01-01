@@ -33,6 +33,61 @@ final class Rights {
 	/** The same, but shops give it to a role for everyday work and limit it on their own. So having it does not make an administrator. */
 	const USERS = 'edit_users';
 
+	/** Capabilities with which somebody can write or manage something: all others of WordPress, except that to read. */
+	const WRITE = array(
+		'edit_users',
+		'list_users',
+		'add_users',
+		'remove_users',
+		'delete_users',
+		'edit_posts',
+		'edit_others_posts',
+		'edit_published_posts',
+		'edit_private_posts',
+		'publish_posts',
+		'delete_posts',
+		'delete_others_posts',
+		'delete_published_posts',
+		'delete_private_posts',
+		'read_private_posts',
+		'edit_pages',
+		'edit_others_pages',
+		'edit_published_pages',
+		'edit_private_pages',
+		'publish_pages',
+		'delete_pages',
+		'delete_others_pages',
+		'delete_published_pages',
+		'delete_private_pages',
+		'read_private_pages',
+		'upload_files',
+		'unfiltered_html',
+		'moderate_comments',
+		'manage_categories',
+		'manage_links',
+		'import',
+		'export',
+		'edit_dashboard',
+		'edit_theme_options',
+		'switch_themes',
+		'delete_themes',
+		'delete_plugins',
+		'update_core',
+		'update_plugins',
+		'update_themes',
+		'manage_woocommerce',
+		'manage_network',
+		'manage_network_options',
+		'manage_network_plugins',
+		'manage_network_themes',
+		'manage_network_users',
+		'manage_sites',
+		'create_sites',
+		'delete_sites',
+		'setup_network',
+		'upgrade_network',
+	);
+
 	/** Capabilities that a text names at most. */
 	const MAX_LISTED = 10;
 
@@ -140,26 +195,31 @@ final class Rights {
 		if ( self::are_full( $stored ) ) {
 			return Journal::IMPORTANT;
 		}
-		return self::have( $stored, array( 'edit_posts' ) ) ? Journal::STAFF : Journal::VISITORS;
+		return self::have( $stored, self::WRITE ) ? Journal::STAFF : Journal::VISITORS;
 	}
 
 	/**
-	 * SQL that puts users in the order of their rights: first who can take over the site, then others who can write.
+	 * SQL that puts users in the order of their rights: first who can take over the site, then others who can write or manage something.
 	 *
 	 * @return string[] {statement with the columns user_id and level (2 or 1) for users who have such rights, condition for the
 	 *                  administrators of the network on the table of users with the name "u"}
 	 */
 	public static function ranking() {
 		global $wpdb;
-		$full  = array_merge( array( 'administrator', self::USERS ), self::FULL );
-		$write = array( 'edit_posts' );
+		$full   = array_merge( array( 'administrator', self::USERS ), self::FULL );
+		$write  = self::WRITE;
+		$others = array();
+		$has_id = false;
 		foreach ( array_map( 'strval', array_keys( wp_roles()->roles ) ) as $role ) {
 			$pool = self::pool( array( $role => true ) );
 			if ( Journal::IMPORTANT === $pool ) {
 				$full[] = $role;
 			} elseif ( Journal::STAFF === $pool ) {
 				$write[] = $role;
+			} elseif ( self::is_plain( $role ) ) {
+				$others[] = $wpdb->prepare( '%s', serialize( array( $role => true ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- to compare it with what WordPress stores.
 			}
+			$has_id = $has_id || (string) (int) $role === $role;
 		}
 		$has = function ( array $names ) use ( $wpdb ) {
 			$tests = array();
@@ -175,9 +235,41 @@ final class Rights {
 			$key    = $wpdb->prepare( 'c.meta_key LIKE %s', $wpdb->esc_like( $wpdb->base_prefix ) . '%capabilities' );
 			$top    = $admins ? $wpdb->prepare( 'u.user_login IN (' . implode( ', ', array_fill( 0, count( $admins ), '%s' ) ) . ')', $admins ) : $top; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- only placeholders.
 		}
+		if ( $others ) { // Saves the long comparison for the customers of a shop. To the byte, because "Customer" can be another role.
+			$key .= ' AND CAST(c.meta_value AS BINARY) NOT IN (' . implode( ', ', $others ) . ')';
+		}
+
+		$test = array( $has( $full ), $has( $write ) );
+		foreach ( self::unusual( $key, $has_id ) as $level => $rows ) {
+			$test[ $level ] .= $rows ? ' OR c.umeta_id IN (' . implode( ', ', $rows ) . ')' : '';
+		}
 		// Made once and then joined, which takes half as long on a large shop as looking up the rights of each user.
-		$rights = "SELECT c.user_id, MAX(CASE WHEN {$has( $full )} THEN 2 WHEN {$has( $write )} THEN 1 ELSE 0 END) AS level FROM {$wpdb->usermeta} c WHERE {$key} GROUP BY c.user_id HAVING level > 0";
+		$rights = "SELECT c.user_id, MAX(CASE WHEN {$test[0]} THEN 2 WHEN {$test[1]} THEN 1 ELSE 0 END) AS level FROM {$wpdb->usermeta} c WHERE {$key} GROUP BY c.user_id HAVING level > 0";
 		return array( $rights, '(' . $top . ')' );
+	}
+
+	/**
+	 * Finds rights that are stored in a way in which the database does not find their names. PHP also reads names with characters that are
+	 * written as numbers (S:5:"\61dmin"). WordPress never writes that, but somebody who wants to hide an account can. And a role with a
+	 * number for a name has no quotes around it.
+	 *
+	 * @param string $where  Condition for the rows, prepared, on the table of user meta with the name "c".
+	 * @param bool   $has_id Whether there is a role with a number for a name.
+	 * @return array[] {rows with which somebody can take over the site, rows with other rights to write or manage something}
+	 */
+	private static function unusual( $where, $has_id ) {
+		global $wpdb;
+		$found = array( array(), array() );
+		$test  = $wpdb->prepare( 'CAST(c.meta_value AS BINARY) LIKE %s', '%S:%' ) . ( $has_id ? $wpdb->prepare( ' OR c.meta_value LIKE %s', '%i:%' ) : '' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- both parts are prepared.
+		foreach ( (array) $wpdb->get_results( "SELECT c.umeta_id, c.meta_value FROM {$wpdb->usermeta} c WHERE {$where} AND ({$test})", ARRAY_A ) as $row ) {
+			$stored = is_serialized( $row['meta_value'] ) ? @unserialize( trim( $row['meta_value'] ), array( 'allowed_classes' => false ) ) : ''; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions, WordPress.PHP.NoSilencedErrors -- WordPress reads it in the same way.
+			$pool   = self::pool( array_map( 'boolval', is_array( $stored ) ? $stored : array() ) );
+			if ( Journal::VISITORS !== $pool ) {
+				$found[ Journal::IMPORTANT === $pool ? 0 : 1 ][] = (int) $row['umeta_id'];
+			}
+		}
+		return $found;
 	}
 
 	/**

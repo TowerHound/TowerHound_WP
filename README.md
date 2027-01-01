@@ -330,19 +330,25 @@ knows the password can do it in their place.
 is printed, because the browser gets new cookies and the answer names users. It is not among the `Admin\Actions`, and there is no way to it
 from WP-CLI, the panel or an API. It needs the capability to manage TowerHound and `edit_users`, a nonce, and the password every time:
 that it was confirmed a moment ago does not count here. The form is checked as a whole first. If anything in it is wrong, such as
-a user name that nobody has, nothing is done.
+a user name that nobody has, nothing is done. Either a new password of one's own is entered, or a box says that it was changed since the
+attack: who knows the old one would log in again right after everybody was logged out, and could make an application password.
 
 `Recovery\Recovery::run()` then goes through these steps. What a step did stays, whatever happens to the next one.
 
-1. **Application passwords and sessions** go first, and once more after the passwords: setting many of them takes some seconds, and until
-   then an old one still opens the account. All sessions end with `WP_Session_Tokens::destroy_all_for_all_users()`, that of the
+1. **The own password** is changed first, if a new one was entered.
+2. **Application passwords and sessions** are next, and once more after the passwords: setting many of them takes some seconds, and until
+   then an old one still opens the account. Links for a new password from earlier emails lose their validity with the sessions, because
+   who could write to the database can have made one that is valid for years. All sessions end with `WP_Session_Tokens::destroy_all_for_all_users()`, that of the
    administrator too, because it may have been copied. They get a new one, which the rest of the request uses by way of `$_COOKIE`. The
    browser gets the cookies at the end, once.
-2. **Passwords** of the selected users become random. The own account is refused: nobody should lock themselves out, or depend on an email.
+3. **Passwords** of the selected users become random. The own account is refused here: nobody should depend on an email.
    If it was asked for, the second factor is reset in the same step, never without a new password. An attacker who could read the
    database has the secrets of two-factor login, and new security keys do not change that.
-3. **Security keys**, see below.
-4. **Emails** with the link of WordPress for a new password, at most for 20 seconds. Who did not get one is named on the page.
+4. **Security keys**, see below.
+5. **A second look.** A request that was let in before the sessions ended goes on, and can set a password or make an application password
+   after all that. So after 3 seconds the stored passwords are compared with those that were set, the application passwords counted and
+   the sessions ended again. If somebody did something, it is undone and looked at again, at most four times. The page says so.
+6. **Emails** with the link of WordPress for a new password, at most for 20 seconds. Who did not get one is named on the page.
 
 Every step is in the activity log.
 
@@ -359,9 +365,12 @@ placeholder, an option that WordPress made. Options are simply written. For the 
   So there is no moment without `wp-config.php`. Permissions and group stay the same.
 - After that, this request signs with the new keys as well (filter `salt`), and `Repair\Probe` opens the TowerHound page, the start page
   and the login page. The first one only opens if WordPress accepts a cookie that was signed with the new keys. If a page is worse than
-  before, or PHP stops, the copy takes its place again and the options get their old values.
-- The copy has the password of the database, so it is deleted right away. If the server was switched off in between, the next visit
-  to the page or the daily cleanup does that (option `towerhound_keys`). If even the way back fails, the copy stays, and the page says where.
+  before, or PHP stops with an error or `exit`, the copy takes its place again and the options get their old values.
+- The copy has the password of the database, so it is deleted right away. There are two cases in which it stays as
+  `.towerhound-<32 characters>.tmp` (option `towerhound_keys`): the way back failed, or PHP was killed (`SIGKILL`, power loss, a limit of
+  the web server) before it could go back. In the second case nobody checked the new file, and if the site does not work with it, the
+  old one has to be renamed over SFTP. The page names the file and keeps it until an administrator says that the site works; the
+  dashboard points to the page. Until then the keys cannot be renewed again. Deleting the plugin deletes the copy too.
 
 `Support\Lock` is the same as for other files. Changes to files that others make in the same second are noticed by their checksum.
 
@@ -390,7 +399,9 @@ of it.
 - `Recorder` has the changes. It looks at what WordPress stores and not at what it reports: the user meta `…capabilities`, and the options
   `active_plugins`, `active_sitewide_plugins`, `site_admins` and `stylesheet`. So a role that is written directly, a single capability
   and a plugin that is activated silently are noticed too. The database takes `wp_càpabilities` or a name with a space at the end for the
-  same row, so for every name that is not plain ASCII it is asked which one it means. `Rights` decides what makes an administrator, and such entries are marked. All
+  same row, so for every name that is not plain ASCII it is asked which one it means. `Rights` decides what makes an administrator, and such entries
+  are marked. For the lists of users the database looks for the names of rights in what is stored. PHP also reads names that are written
+  in another way (`S:5:"\61dmin"`), so it looks at such rows itself (`Rights::ranking()`). All
   steps of one request are one entry, and none if the rights are the same in the end, unless somebody was an administrator in
   between. Changed roles are compared once at the end of the request. A new site of a network is not taken for changes of its settings.
 - **What is not stored:** passwords, codes, keys, email addresses (unless one is a user name), and what was typed as the user name when
