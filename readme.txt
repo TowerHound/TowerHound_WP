@@ -4,7 +4,7 @@ Tags: security, malware, firewall, two-factor authentication, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.21.0
+Stable tag: 0.21.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **PHP files that do not load WordPress.** An option lets the server run the firewall before every PHP file of the site, so that requests straight to a file of a plugin are checked as well. It is off by default.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Known bad addresses.** If you switch it on, requests from addresses that attacked other websites are refused. TowerHound puts the list together from public sources and its own entries, and signs it; your site compares its visitors with it and sends no address anywhere. The list comes with the paid plans. Off by default.
-* **Country blocking.** Refuse logins, or all requests, from the countries you select. Search engines such as Google and Bing get through, and the plugin asks before you block the country you are in. Your site looks up the country itself and sends no address anywhere. The country data comes with the paid plans. Off by default.
+* **Country blocking.** Refuse logins, or all requests, from the countries you select. Search engines such as Google and Bing get through, and you cannot select the country you are in. Your site looks up the country itself and sends no address anywhere. The country data comes with the paid plans. Off by default.
 * **Request limit.** If you switch it on, an address that sends too many requests in a minute has to wait. You choose how many and how long. Off by default.
 * **WordPress networks (multisite).** Activated for the whole network, TowerHound protects all of its sites together, with one scan, one set of settings and one entry in the panel. Only network administrators see it.
 * **Known vulnerabilities.** Warns when WordPress, a plugin or a theme is installed in a version that is known to be vulnerable, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
@@ -266,7 +266,7 @@ The list holds a few thousand addresses that were seen attacking recently. It ta
 
 It is off until you choose what to block under **Firewall > Firewall settings**, and it needs a connected site with a paid plan. **Block logins** refuses the login screen, XML-RPC, application passwords, other login forms, for example those of shops, and logins without a password, for example with a link in an email or through another service. A plugin that has a login of its own, without the login cookies of WordPress, is not covered. Your pages stay open to everyone, visitors can still create an account where your site offers that, for example at the checkout, and nobody who is logged in is logged out. **Block the whole site** refuses every request that reaches WordPress. Pages that a page cache or a CDN answers do not reach it and are still shown.
 
-Logged-in administrators, always allowed addresses and the site itself get through, and so does a browser in which an administrator was logged in within the last 90 days. If you select the country you are in, the plugin asks first. If you lock yourself out all the same, see "Recovery" under Installation.
+Logged-in administrators, always allowed addresses and the site itself get through, and so does a browser in which an administrator was logged in within the last 90 days. The country you are in cannot be selected, also not with **Select all**. If you selected it earlier from somewhere else, it is taken out when you save the settings. If you lock yourself out all the same, see "Recovery" under Installation.
 
 The addresses that Google, Bing, Apple, DuckDuckGo and Yandex publish for their search engines, and those of Cloudflare, have no country in the data, so they are never refused because of it. Other search engines do not publish their addresses. An address whose country is not known is let through, and so is everyone when the data is missing or older than 30 days.
 
@@ -327,6 +327,10 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.21.1 =
+* Country blocking: the countries are listed by continent, and every continent has **Select all** and **Select none**.
+* Country blocking: the country you are in can no longer be selected, so that you do not lock yourself out. If it is blocked already, it is taken out the next time you save the firewall settings.
 
 = 0.21.0 =
 * New: **Two-factor login** with an authenticator app and backup codes. Every user can set it up in the profile, and administrators can require it by role under **Firewall > Two-factor login**. XML-RPC and the REST API accept only application passwords for these accounts. Nothing changes until somebody sets it up or requires it. See "Recovery" under Installation for the ways back in.

@@ -56,7 +56,7 @@ final class CountryScreen {
 			self::problems( $ip, $own );
 			FirewallScreen::list_state( CountryUpdates::state(), $head );
 		}
-		self::picker( $own, Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) ) );
+		self::picker( $own );
 		echo '<ul class="th-muted th-country-notes">';
 		foreach ( array(
 			__( 'Block logins: the login screen, the login forms of shops, logins with a link or through another service, XML-RPC and application passwords are refused. The pages of your site stay open to everyone, and nobody who is logged in is logged out.', 'towerhound' ),
@@ -93,41 +93,58 @@ final class CountryScreen {
 		if ( in_array( Ip::source_problem( (string) Settings::get( 'ip_source' ), $_SERVER ), array( 'shared', 'unknown' ), true ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only valid IP addresses are used.
 			Ui::note( 'medium', __( 'Your site seems to be behind a proxy, and TowerHound reads the address of the proxy instead of the visitor’s. Every visitor then has the country of the proxy. Change “Where to read the visitor’s IP” first.', 'towerhound' ) );
 		}
-		if ( in_array( $own, (array) Settings::get( 'country_list' ), true ) && ! Ip::in_ranges( $ip, (array) Settings::get( 'allowlist_ips' ) ) ) {
+		// Selected from elsewhere, or before the data was there.
+		if ( in_array( $own, (array) Settings::get( 'country_list' ), true ) ) {
 			/* translators: 1: IP address, 2: country. */
-			Ui::note( 'medium', sprintf( __( 'Your own address %1$s belongs to %2$s, which you block. You get through because you are logged in, and this browser gets through for 90 days after that. Add the address to the always allowed ones below if it is yours for good.', 'towerhound' ), $ip, Countries::name( $own ) ) );
+			Ui::note( 'medium', sprintf( __( 'Your own address %1$s belongs to %2$s, which is blocked. You still get through, because you are logged in. Nobody can select the country they are in, so %2$s is no longer blocked once you save these settings.', 'towerhound' ), $ip, Countries::name( $own ) ) );
 		}
 	}
 
 	/**
 	 * Prints the list of countries.
 	 *
-	 * @param string $own        Country of the administrator, empty when it is not known.
-	 * @param bool   $is_allowed Whether their address is always allowed.
+	 * @param string $own Country of the administrator, which cannot be selected. Empty when it is not known.
 	 */
-	private static function picker( $own, $is_allowed ) {
-		$chosen = (array) Settings::get( 'country_list' );
-		$names  = Countries::all();
-		$asks   = '';
-		if ( '' !== $own && ! $is_allowed ) {
-			$asks = ' data-th-ask="' . esc_attr__( 'Block the country you are in?', 'towerhound' ) . '" data-th-ask-text="' . esc_attr__( 'You are in this country right now. When you are logged out, you only get in with a browser in which you were logged in within the last 90 days. If you lose that one, add define( \'TOWERHOUND_DISABLE_FIREWALL\', true ); to wp-config.php to get in.', 'towerhound' ) . '" data-th-ask-ok="' . esc_attr__( 'Block it anyway', 'towerhound' ) . '"';
-		}
+	private static function picker( $own ) {
+		$chosen = array_diff( (array) Settings::get( 'country_list' ), array( $own ) );
+		$listed = array_intersect_key( Countries::all(), array_flip( $chosen ) );
 		echo '<fieldset class="th-countries"><legend class="th-row-title">' . esc_html__( 'Blocked countries', 'towerhound' ) . '</legend>';
 		/* translators: 1: number of countries, 2: their names. */
 		echo '<p class="th-muted" role="status" data-th-chosen="' . esc_attr__( '%1$s selected: %2$s', 'towerhound' ) . '" data-th-none="' . esc_attr__( 'None selected yet, so nobody is blocked.', 'towerhound' ) . '">';
-		$listed = array_intersect_key( $names, array_flip( $chosen ) );
 		/* translators: 1: number of countries, 2: their names. */
 		echo esc_html( $listed ? sprintf( __( '%1$s selected: %2$s', 'towerhound' ), Format::number( count( $listed ) ), implode( ', ', $listed ) ) : __( 'None selected yet, so nobody is blocked.', 'towerhound' ) ) . '</p>';
+		if ( '' !== $own ) {
+			/* translators: %s: country. */
+			echo '<p class="th-muted" id="th-own-country">' . esc_html( sprintf( __( 'You are in %s right now. You cannot select this country, so that you do not lock yourself out.', 'towerhound' ), Countries::name( $own ) ) ) . '</p>';
+		}
 		echo '<input type="search" class="th-input th-country-search" autocomplete="off" hidden data-th-filter placeholder="' . esc_attr__( 'Find a country', 'towerhound' ) . '" aria-label="' . esc_attr__( 'Find a country', 'towerhound' ) . '">';
-		echo '<input type="hidden" name="own_country" value="" data-th-own><div class="th-country-list" tabindex="-1">';
-		foreach ( $names as $code => $name ) {
+		echo '<div class="th-country-list" tabindex="-1">';
+		foreach ( Countries::by_continent() as $key => $continent ) {
+			self::continent( 'th-continent-' . $key, $continent['name'], $continent['countries'], $listed, $own );
+		}
+		echo '</div><p class="th-muted" role="status" data-th-no-match="' . esc_attr__( 'No country with this name.', 'towerhound' ) . '"></p></fieldset>';
+	}
+
+	/**
+	 * Prints the countries of a continent. Its buttons need JavaScript, which shows them.
+	 *
+	 * @param string   $id        ID of the name in the page.
+	 * @param string   $name      Name of the continent.
+	 * @param string[] $countries Code => name.
+	 * @param string[] $listed    Selected countries, by code.
+	 * @param string   $own       See picker().
+	 */
+	private static function continent( $id, $name, array $countries, array $listed, $own ) {
+		/* translators: 1: number of selected countries, 2: number of all countries of a continent. */
+		$count = __( '%1$s of %2$s selected', 'towerhound' );
+		echo '<div class="th-continent" role="group" aria-labelledby="' . esc_attr( $id ) . '"><div class="th-continent-head"><b id="' . esc_attr( $id ) . '">' . esc_html( $name ) . '</b>';
+		echo '<span class="th-muted" data-th-count="' . esc_attr( $count ) . '">' . esc_html( sprintf( $count, Format::number( count( array_intersect_key( $countries, $listed ) ) ), Format::number( count( $countries ) ) ) ) . '</span>';
+		echo '<span class="th-continent-all" hidden><button type="button" class="th-link" data-th-select="1" aria-describedby="' . esc_attr( $id ) . '">' . esc_html__( 'Select all', 'towerhound' ) . '</button>';
+		echo '<button type="button" class="th-link" data-th-select="" aria-describedby="' . esc_attr( $id ) . '">' . esc_html__( 'Select none', 'towerhound' ) . '</button></span></div><div class="th-continent-list">';
+		foreach ( $countries as $code => $country ) {
 			$is_own = $code === $own;
-			echo '<label data-th-words="' . esc_attr( $code . ' ' . $name . ' ' . Countries::NAMES[ $code ] ) . '"><input type="checkbox" name="countries[]" value="' . esc_attr( $code ) . '"' . checked( isset( $listed[ $code ] ), true, false ) . ( $is_own ? $asks : '' ) . '><span>' . esc_html( $name ) . ( $is_own ? ' <span class="th-muted">' . esc_html__( '(you are here)', 'towerhound' ) . '</span>' : '' ) . '</span></label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+			echo '<label data-th-words="' . esc_attr( $code . ' ' . $country . ' ' . Countries::NAMES[ $code ] ) . '"><input type="checkbox" name="countries[]" value="' . esc_attr( $code ) . '"' . checked( isset( $listed[ $code ] ), true, false ) . ( $is_own ? ' disabled aria-describedby="th-own-country"' : '' ) . '><span>' . esc_html( $country ) . ( $is_own ? ' <span class="th-muted">' . esc_html__( '(you are here)', 'towerhound' ) . '</span>' : '' ) . '</span></label>';
 		}
-		echo '</div><p class="th-muted" role="status" data-th-no-match="' . esc_attr__( 'No country with this name.', 'towerhound' ) . '"></p>';
-		if ( '' !== $asks ) {
-			echo '<noscript><label><input type="checkbox" name="own_country" value="' . esc_attr( $own ) . '"> ' . esc_html__( 'Block the country I am in as well, if I selected it', 'towerhound' ) . '</label></noscript>';
-		}
-		echo '</fieldset>';
+		echo '</div></div>';
 	}
 }

@@ -377,33 +377,32 @@ final class CountryTest extends TestCase {
 	}
 
 	/** Saves the selection like the form does. */
-	private static function save( array $countries, $confirmed = '' ) {
+	private static function save( array $countries ) {
 		$method = new \ReflectionMethod( Actions::class, 'save_countries' );
 		$method->setAccessible( true );
-		return $method->invoke( null, $countries, Settings::blocked_countries(), $confirmed );
+		return $method->invoke( null, $countries );
 	}
 
-	public function test_the_own_country_is_only_blocked_when_the_administrator_says_so() {
+	public function test_the_own_country_is_never_stored() {
 		Settings::update( array( 'country_list' => array() ) );
 		self::install();
 		$this->assertSame( 'country_left_out', self::save( array( 'XA', 'XB' ) ) );
 		$this->assertSame( array( 'XA' ), Settings::get( 'country_list' ) );
-		$this->assertSame( 'country_left_out', self::save( array( 'XA', 'XB' ), 'XA' ), 'another one was confirmed' );
-		$this->assertSame( 'saved', self::save( array( 'XA', 'XB' ), 'XB' ) );
-		$this->assertSame( array( 'XA', 'XB' ), Settings::get( 'country_list' ) );
-		$this->assertSame( 'saved', self::save( array( 'XB' ) ), 'it is blocked already' );
-		// It was selected while nothing was blocked, so nobody was asked.
-		Settings::update( array( 'country_scope' => '' ) );
-		$before = Settings::blocked_countries();
-		Settings::update( array( 'country_scope' => 'login' ) );
-		self::install();
-		$method = new \ReflectionMethod( Actions::class, 'save_countries' );
-		$method->setAccessible( true );
-		$this->assertSame( 'country_left_out', $method->invoke( null, array( 'XB' ), $before, '' ) );
-		$this->assertSame( array(), Settings::get( 'country_list' ) );
-		// An address that is always allowed cannot lock itself out.
+		$this->assertSame( 'saved', self::save( array( 'XA' ) ) );
+		// Selected from elsewhere: the form of somebody who is there now does not send it.
+		foreach ( array( array( 'XA' ), array( 'XA', 'XB' ) ) as $sent ) {
+			Settings::update( array( 'country_list' => array( 'XA', 'XB' ) ) );
+			$this->assertSame( 'country_left_out', self::save( $sent ) );
+			$this->assertSame( array( 'XA' ), Settings::get( 'country_list' ) );
+		}
+		// An address that is always allowed makes no difference.
 		Settings::update( array( 'allowlist_ips' => self::FOREIGN ) );
-		$this->assertSame( 'saved', self::save( array( 'XB' ) ) );
+		$this->assertSame( 'country_left_out', self::save( array( 'XB' ) ) );
+		$this->assertSame( array(), Settings::get( 'country_list' ) );
+		// Nobody knows the country of this address.
+		$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+		$this->assertSame( 'saved', self::save( array( 'XA', 'XB' ) ) );
+		$this->assertSame( array( 'XA', 'XB' ), Settings::get( 'country_list' ) );
 	}
 
 	public function test_the_administrator_learns_that_their_country_could_not_be_checked() {
@@ -420,6 +419,12 @@ final class CountryTest extends TestCase {
 		$this->assertSame( array(), array_diff( array( 'TR', 'DE', 'US', 'CN', 'RU', 'GB' ), array_keys( Countries::NAMES ) ) );
 		$this->assertGreaterThan( 240, count( Countries::NAMES ) );
 		$this->assertNotContains( '', Countries::NAMES );
+	}
+
+	public function test_every_country_is_in_one_continent() {
+		$codes = explode( ' ', implode( ' ', Countries::CONTINENTS ) );
+		sort( $codes );
+		$this->assertSame( array_keys( Countries::NAMES ), $codes );
 	}
 
 	/* ---- Updates ---- */

@@ -279,7 +279,8 @@ For `login` nothing runs before WordPress. `login_init` covers `wp-login.php` an
 valid cookie and for an account created in the same request (a shop does that at the checkout). A refused login does not count as a failed one.
 The exemptions are those of the list above. Refused requests are counted (`country_blocked_<day>`), and at most 20 an hour are logged, with the category `country`.
 
-`Admin\Actions::save_countries()` gets the data first and leaves the country of the administrator out until it is confirmed. The licence of the data (CC BY 4.0) and the
+`Admin\Actions::save_countries()` gets the data first and always leaves the country of the administrator out; the form shows it as disabled. Which continent
+a country is listed under is in `Admin\Countries::CONTINENTS`. The licence of the data (CC BY 4.0) and the
 terms of DB-IP want a link on pages that use it: `BlockPage` shows the first of the `sources` in the file, and the setting says so.
 
 ### Two-factor login

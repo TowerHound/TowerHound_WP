@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T15:40:21+00:00\n"
-"Project-Id-Version: TowerHound 0.21.0\n"
+"POT-Creation-Date: 2027-01-01T18:30:41+00:00\n"
+"Project-Id-Version: TowerHound 0.21.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -46,7 +46,7 @@ msgid "Settings saved."
 msgstr ""
 
 #: src/Admin/Actions.php:81
-msgid "Settings saved, but the country you are in right now was left out, so that you do not lock yourself out. To block it all the same, select it again and confirm."
+msgid "Settings saved, but the country you are in right now was left out: it cannot be blocked, so that you do not lock yourself out."
 msgstr ""
 
 #: src/Admin/Actions.php:82
@@ -560,12 +560,12 @@ msgstr ""
 msgid "This site cannot be connected, because its server cannot sign requests. Update WordPress to 5.2 or newer, or ask your host to turn on the sodium extension of PHP."
 msgstr ""
 
-#: src/Admin/Actions.php:881
-#: src/Admin/Actions.php:905
+#: src/Admin/Actions.php:878
+#: src/Admin/Actions.php:902
 msgid "You do not have permission to do this."
 msgstr ""
 
-#: src/Admin/Actions.php:887
+#: src/Admin/Actions.php:884
 msgid "This page has been open for too long, so nothing was changed. Reload the page and try again."
 msgstr ""
 
@@ -1021,6 +1021,34 @@ msgstr ""
 
 #: src/Admin/Confirm.php:86
 msgid "Your WordPress password"
+msgstr ""
+
+#: src/Admin/Countries.php:309
+msgid "Africa"
+msgstr ""
+
+#: src/Admin/Countries.php:310
+msgid "Asia"
+msgstr ""
+
+#: src/Admin/Countries.php:311
+msgid "Europe"
+msgstr ""
+
+#: src/Admin/Countries.php:312
+msgid "North America"
+msgstr ""
+
+#: src/Admin/Countries.php:313
+msgid "Oceania"
+msgstr ""
+
+#: src/Admin/Countries.php:314
+msgid "South America"
+msgstr ""
+
+#: src/Admin/Countries.php:315
+msgid "Antarctica"
 msgstr ""
 
 #: src/Admin/Finder.php:43
@@ -2574,53 +2602,57 @@ msgid "Your site seems to be behind a proxy, and TowerHound reads the address of
 msgstr ""
 
 #. translators: 1: IP address, 2: country.
-#: src/Admin/Screens/CountryScreen.php:98
+#: src/Admin/Screens/CountryScreen.php:99
 #, php-format
-msgid "Your own address %1$s belongs to %2$s, which you block. You get through because you are logged in, and this browser gets through for 90 days after that. Add the address to the always allowed ones below if it is yours for good."
+msgid "Your own address %1$s belongs to %2$s, which is blocked. You still get through, because you are logged in. Nobody can select the country they are in, so %2$s is no longer blocked once you save these settings."
 msgstr ""
 
-#: src/Admin/Screens/CountryScreen.php:113
-msgid "Block the country you are in?"
-msgstr ""
-
-#: src/Admin/Screens/CountryScreen.php:113
-msgid "You are in this country right now. When you are logged out, you only get in with a browser in which you were logged in within the last 90 days. If you lose that one, add define( 'TOWERHOUND_DISABLE_FIREWALL', true ); to wp-config.php to get in."
-msgstr ""
-
-#: src/Admin/Screens/CountryScreen.php:113
-msgid "Block it anyway"
-msgstr ""
-
-#: src/Admin/Screens/CountryScreen.php:115
+#: src/Admin/Screens/CountryScreen.php:111
 msgid "Blocked countries"
 msgstr ""
 
 #. translators: 1: number of countries, 2: their names.
-#: src/Admin/Screens/CountryScreen.php:117
-#: src/Admin/Screens/CountryScreen.php:120
+#: src/Admin/Screens/CountryScreen.php:113
+#: src/Admin/Screens/CountryScreen.php:115
 #, php-format
 msgid "%1$s selected: %2$s"
 msgstr ""
 
-#: src/Admin/Screens/CountryScreen.php:117
-#: src/Admin/Screens/CountryScreen.php:120
+#: src/Admin/Screens/CountryScreen.php:113
+#: src/Admin/Screens/CountryScreen.php:115
 msgid "None selected yet, so nobody is blocked."
 msgstr ""
 
-#: src/Admin/Screens/CountryScreen.php:121
+#. translators: %s: country.
+#: src/Admin/Screens/CountryScreen.php:118
+#, php-format
+msgid "You are in %s right now. You cannot select this country, so that you do not lock yourself out."
+msgstr ""
+
+#: src/Admin/Screens/CountryScreen.php:120
 msgid "Find a country"
 msgstr ""
 
 #: src/Admin/Screens/CountryScreen.php:125
-msgid "(you are here)"
-msgstr ""
-
-#: src/Admin/Screens/CountryScreen.php:127
 msgid "No country with this name."
 msgstr ""
 
-#: src/Admin/Screens/CountryScreen.php:129
-msgid "Block the country I am in as well, if I selected it"
+#. translators: 1: number of selected countries, 2: number of all countries of a continent.
+#: src/Admin/Screens/CountryScreen.php:139
+#, php-format
+msgid "%1$s of %2$s selected"
+msgstr ""
+
+#: src/Admin/Screens/CountryScreen.php:142
+msgid "Select all"
+msgstr ""
+
+#: src/Admin/Screens/CountryScreen.php:143
+msgid "Select none"
+msgstr ""
+
+#: src/Admin/Screens/CountryScreen.php:146
+msgid "(you are here)"
 msgstr ""
 
 #: src/Admin/Screens/DashboardScreen.php:109

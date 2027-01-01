@@ -267,6 +267,17 @@ final class Countries {
 		'ZW' => 'Zimbabwe',
 	);
 
+	/** Countries of every continent, each in one of them. Türkiye, the Caucasus and Kazakhstan count as Asia, Russia and Cyprus as Europe. */
+	const CONTINENTS = array(
+		'africa'        => 'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW',
+		'asia'          => 'AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IO IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE',
+		'europe'        => 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK',
+		'north-america' => 'AG AI AW BB BL BM BQ BS BZ CA CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MF MQ MS MX NI PA PM PR SV SX TC TT US VC VG VI',
+		'oceania'       => 'AS AU CC CK CX FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV UM VU WF WS',
+		'south-america' => 'AR BO BR CL CO EC FK GF GY PE PY SR UY VE',
+		'antarctica'    => 'AQ BV GS HM TF',
+	);
+
 	/**
 	 * All countries in the order of their names.
 	 *
@@ -286,6 +297,32 @@ final class Countries {
 			}
 		);
 		return $names;
+	}
+
+	/**
+	 * All countries by continent.
+	 *
+	 * @return array[] Key of CONTINENTS => {name, countries (code => name, in the order of the names)}.
+	 */
+	public static function by_continent() {
+		$labels = array(
+			'africa'        => __( 'Africa', 'towerhound' ),
+			'asia'          => __( 'Asia', 'towerhound' ),
+			'europe'        => __( 'Europe', 'towerhound' ),
+			'north-america' => __( 'North America', 'towerhound' ),
+			'oceania'       => __( 'Oceania', 'towerhound' ),
+			'south-america' => __( 'South America', 'towerhound' ),
+			'antarctica'    => __( 'Antarctica', 'towerhound' ),
+		);
+		$names  = self::all();
+		$groups = array();
+		foreach ( self::CONTINENTS as $key => $codes ) {
+			$groups[ $key ] = array(
+				'name'      => $labels[ $key ],
+				'countries' => array_intersect_key( $names, array_flip( explode( ' ', $codes ) ) ),
+			);
+		}
+		return $groups;
 	}
 
 	/**
