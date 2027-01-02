@@ -49,7 +49,9 @@ final class Comparison {
 
 	const MAX_BYTES = 6291456; // Covers all files of WordPress that people edit, and all but one of the others.
 	const MAX_COUNT = 300000;  // Lines of one file that are compared. The longest file of WordPress has less than half of that.
-	const MAX_LINES = 500;     // Changed lines shown.
+	const MAX_LINES = 500;     // Added lines shown.
+	const REMOVED   = 250;     // Removed lines shown. They have a limit of their own, so that they cannot use up the one of added lines.
+	const IN_A_ROW  = 50;      // Removed lines shown in one place, so that what was added there is not far below.
 	const CONTEXT   = 3;       // Lines shown before and after a change.
 	const WIDTH     = 400;     // Bytes shown per line.
 	const BEFORE    = 60;      // Bytes shown before the difference in a line that is longer than that.
@@ -61,7 +63,8 @@ final class Comparison {
 	 *
 	 * @param string $path Stored path.
 	 * @return array {status: one of the constants above, or NONE or FAILED of Originals, version: of WordPress, size: int,
-	 *               original_size: int, added: int, removed: int, more: changed lines that are not shown,
+	 *               original_size: int, added: int, removed: int, more_added: added lines that are not shown,
+	 *               more_removed: the same for removed lines, masked: whether something in the added lines is masked,
 	 *               has_versions: see CoreIntegrity, parts: list of lists of lines, see line()}. Everything but the
 	 *               status is there only when it is known.
 	 */
@@ -142,15 +145,21 @@ final class Comparison {
 			return array( 'status' => self::SECRET ) + $result;
 		}
 
-		$parts = array();
-		$shown = 0;
-		$end   = -1; // Line of the current file after the last one in the list.
+		$parts   = array();
+		$added   = 0; // Lines in the list.
+		$removed = 0;
+		$masked  = false;
+		$end     = -1; // Line of the current file after the last one in the list.
 		foreach ( $blocks as $n => $block ) {
-			if ( $shown >= self::MAX_LINES ) {
+			if ( $added >= self::MAX_LINES ) {
 				break;
 			}
 			list( $a, $a_count, $b, $b_count ) = $block;
 
+			$lost = array_slice( $old, $a, min( $a_count, self::IN_A_ROW, self::REMOVED - $removed ) );
+			if ( ! $lost && 0 === $b_count ) {
+				continue;
+			}
 			$start = max( 0, $b - self::CONTEXT );
 			if ( $end < 0 || $start > $end ) {
 				$parts[] = array();
@@ -161,25 +170,33 @@ final class Comparison {
 			for ( $i = $start; $i < $b; $i++ ) {
 				$parts[ $part ][] = self::line( ' ', $i + 1, $new[ $i ] );
 			}
-			$lost   = array_slice( $old, $a, $a_count );
-			$gained = self::masked( $added[ $n ] );
-			$public = self::masked( implode( "\n", $lost ) ); // To find the difference in a long line, both need the same masks.
-			for ( $i = 0; $i < $a_count && $shown < self::MAX_LINES; $i++, $shown++ ) {
-				$parts[ $part ][] = self::line( '-', 0, strlen( $lost[ $i ] ) > self::WIDTH ? $public[ $i ] : $lost[ $i ], $gained );
+			$raw    = array_slice( $new, $b, min( $b_count, self::MAX_LINES - $added ) );
+			$gained = self::masked( $raw, $b > 0 ? $new[ $b - 1 ] : '' );
+			$public = self::masked( $lost, $a > 0 ? $old[ $a - 1 ] : '' ); // To find the difference in a long line, both need the same masks.
+			foreach ( $lost as $i => $text ) {
+				$parts[ $part ][] = self::line( '-', 0, strlen( $text ) > self::WIDTH && null !== $public[ $i ] ? $public[ $i ] : $text, $gained );
 			}
-			for ( $i = 0; $i < $b_count && $shown < self::MAX_LINES; $i++, $shown++ ) {
-				$parts[ $part ][] = self::line( '+', $b + $i + 1, $gained[ $i ], $public );
+			if ( $a_count > count( $lost ) ) {
+				$parts[ $part ][] = self::gap( $a_count - count( $lost ) );
 			}
-			$end = $b + $b_count;
-			if ( $shown < self::MAX_LINES ) {
+			foreach ( $gained as $i => $text ) {
+				$masked           = $masked || $text !== $raw[ $i ];
+				$parts[ $part ][] = self::line( '+', $b + $i + 1, null === $text ? Preview::unchecked() : $text, $public );
+			}
+			$added   += count( $gained );
+			$removed += count( $lost );
+			$end      = $b + $b_count;
+			if ( $added < self::MAX_LINES ) {
 				$until = min( count( $new ), $end + self::CONTEXT, isset( $blocks[ $n + 1 ] ) ? $blocks[ $n + 1 ][2] : PHP_INT_MAX );
 				for ( ; $end < $until; $end++ ) {
 					$parts[ $part ][] = self::line( ' ', $end + 1, $new[ $end ] );
 				}
 			}
 		}
-		$result['parts'] = $parts;
-		$result['more']  = $result['added'] + $result['removed'] - $shown;
+		$result['parts']        = $parts;
+		$result['masked']       = $masked;
+		$result['more_added']   = $result['added'] - $added;
+		$result['more_removed'] = $result['removed'] - $removed;
 		return $result;
 	}
 
@@ -195,14 +212,34 @@ final class Comparison {
 	}
 
 	/**
-	 * Splits lines and masks the values in them that look like credentials.
+	 * Masks the values in lines that look like credentials.
 	 *
-	 * @param string $lines Lines.
-	 * @return string[]
+	 * @param string[] $lines  Lines.
+	 * @param string   $before The line before them. The name of a value can be there.
+	 * @return array The lines. Null for one that could not be checked.
 	 */
-	private static function masked( $lines ) {
-		$lines = Preview::mask( $lines ); // All at once, because a value can be on the line after its name.
-		return array_map( array( Preview::class, 'mask' ), explode( "\n", $lines ) ); // One by one, for a value without an end.
+	private static function masked( array $lines, $before ) {
+		$text = Preview::mask( $before . "\n" . implode( "\n", $lines ) ); // All at once, because a value can be on the line after its name.
+		if ( null !== $text ) {
+			return $lines ? array_slice( explode( "\n", $text ), 1 ) : array();
+		}
+		return array_map( array( Preview::class, 'mask' ), $lines );
+	}
+
+	/**
+	 * Stands for removed lines that are not in the list.
+	 *
+	 * @param int $count Number of lines.
+	 * @return array See line().
+	 */
+	private static function gap( $count ) {
+		return array(
+			'kind'   => '-',
+			'number' => 0,
+			/* translators: %s: number of lines. */
+			'text'   => sprintf( _n( '[%s more line of the original]', '[%s more lines of the original]', $count, 'towerhound' ), $count ),
+			'rest'   => 0,
+		);
 	}
 
 	/**
@@ -211,13 +248,13 @@ final class Comparison {
 	 * @param string   $kind   "+" for a line that only the current file has, "-" for one of the original, " " for both.
 	 * @param int      $number Line number in the current file, 0 for none.
 	 * @param string   $text   Line.
-	 * @param string[] $others Lines that were there instead. Of a long line, the part that differs from them is shown.
+	 * @param array    $others Lines that were there instead, null for an unknown one. Of a long line, the part that differs from them is shown.
 	 * @return array {kind, number, text, rest: number of bytes after the text that are not shown}
 	 */
 	private static function line( $kind, $number, $text, array $others = array() ) {
 		if ( '+' === $kind ) {
 			// Code is often pushed out of sight with spaces.
-			$text = (string) preg_replace_callback(
+			$short = preg_replace_callback(
 				'/[ \t]{' . self::GAP . ',}+/',
 				function ( $gap ) {
 					/* translators: %s: number of space characters that stand here in a line of code. */
@@ -225,12 +262,13 @@ final class Comparison {
 				},
 				$text
 			);
+			$text  = null === $short ? $text : $short;
 		}
 		$start = 0;
 		if ( strlen( $text ) > self::WIDTH ) {
 			$same = 0;
 			foreach ( array_slice( $others, 0, self::COMPARED ) as $other ) {
-				$same = max( $same, strspn( $text ^ $other, "\0" ) );
+				$same = max( $same, strspn( $text ^ (string) $other, "\0" ) );
 			}
 			$start = self::boundary( $text, max( 0, $same - self::BEFORE ) );
 		}

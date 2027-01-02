@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-02T10:21:01+00:00\n"
+"POT-Creation-Date: 2027-01-02T11:18:01+00:00\n"
 "Project-Id-Version: TowerHound 0.25.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -2837,7 +2837,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/ComparePanel.php:33
-#: src/Admin/Screens/ComparePanel.php:100
+#: src/Admin/Screens/ComparePanel.php:120
 msgid "Differences from the original"
 msgstr ""
 
@@ -2848,23 +2848,23 @@ msgid "Compared with the file of WordPress %s from WordPress.org. Lines with a p
 msgstr ""
 
 #. translators: 1: file size, 2: file size.
-#: src/Admin/Screens/ComparePanel.php:44
+#: src/Admin/Screens/ComparePanel.php:45
 #, php-format
 msgid "File on your site: %1$s. Original: %2$s."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:51
+#: src/Admin/Screens/ComparePanel.php:52
 msgid "Back to the finding"
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:53
+#: src/Admin/Screens/ComparePanel.php:54
 #: src/Admin/Screens/FindingsScreen.php:325
 #: src/Admin/Screens/FixPanel.php:34
 msgid "Fix this file"
 msgstr ""
 
 #. translators: %s: number of lines.
-#: src/Admin/Screens/ComparePanel.php:66
+#: src/Admin/Screens/ComparePanel.php:67
 #, php-format
 msgid "%s line added"
 msgid_plural "%s lines added"
@@ -2872,71 +2872,79 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of lines.
-#: src/Admin/Screens/ComparePanel.php:68
+#: src/Admin/Screens/ComparePanel.php:69
 #, php-format
 msgid "%s line removed"
 msgid_plural "%s lines removed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/ComparePanel.php:79
+#: src/Admin/Screens/ComparePanel.php:80
 msgid "The package of WordPress in your language has a slightly different version of this file. It is compared with the English one, so a line about the language can be harmless."
 msgstr ""
 
+#: src/Admin/Screens/ComparePanel.php:91
+msgid "Something in the added lines looks like a password or a key and is masked. Code can be made to look like that too. Open the file over SFTP to see what is there."
+msgstr ""
+
+#. translators: %s: number of lines.
+#: src/Admin/Screens/ComparePanel.php:95
+#, php-format
+msgid "%s more added line is not shown. Open the file over SFTP to see all of it."
+msgid_plural "%s more added lines are not shown. Open the file over SFTP to see all of it."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of lines.
+#: src/Admin/Screens/ComparePanel.php:99
+#, php-format
+msgid "%s more removed line is not shown."
+msgid_plural "%s more removed lines are not shown."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %s: file size, e.g. 12 KB.
-#: src/Admin/Screens/ComparePanel.php:107
+#: src/Admin/Screens/ComparePanel.php:127
 #, php-format
 msgid "[%s more in this line]"
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:113
-msgid "Values that look like passwords or keys are masked."
-msgstr ""
-
-#. translators: %s: number of lines.
-#: src/Admin/Screens/ComparePanel.php:116
-#, php-format
-msgid "%s more line differs and is not shown. Open the file over SFTP to see all of it."
-msgid_plural "%s more lines differ and are not shown. Open the file over SFTP to see all of it."
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/Admin/Screens/ComparePanel.php:129
+#: src/Admin/Screens/ComparePanel.php:144
 msgid "The file is the same as the original now. Go back and check it again to close this finding."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:131
+#: src/Admin/Screens/ComparePanel.php:146
 msgid "All lines are the same as in the original. Only the characters that end the lines differ, which happens when a program saves the file in another format."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:133
+#: src/Admin/Screens/ComparePanel.php:148
 msgid "This file is not text, for example an image or a font, so there are no lines to compare. Its content differs from the original."
 msgstr ""
 
 #. translators: 1: file size, 2: number of lines.
-#: src/Admin/Screens/ComparePanel.php:136
+#: src/Admin/Screens/ComparePanel.php:151
 #, php-format
 msgid "This file is too large to be compared here. The limit is %1$s and %2$s lines. Download it over SFTP and compare it with a fresh copy of WordPress, or replace it with the original."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:138
+#: src/Admin/Screens/ComparePanel.php:153
 #: src/Admin/Screens/FindingsScreen.php:378
 msgid "Not shown, because this file may contain passwords or keys. Open it over SFTP to look at it."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:140
+#: src/Admin/Screens/ComparePanel.php:155
 msgid "This is a link to another file, so its content is not shown. WordPress has no links among its files."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:142
+#: src/Admin/Screens/ComparePanel.php:157
 msgid "The file is not there any more, or the web server is not allowed to read it."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:144
+#: src/Admin/Screens/ComparePanel.php:159
 msgid "This file is not part of the WordPress version that is installed now. Scan the site again to update the results."
 msgstr ""
 
-#: src/Admin/Screens/ComparePanel.php:146
+#: src/Admin/Screens/ComparePanel.php:161
 msgid "The original could not be downloaded from WordPress.org. Try again later."
 msgstr ""
 
@@ -6281,10 +6289,30 @@ msgstr ""
 msgid "If you used the old password on other websites, change it there too."
 msgstr ""
 
+#. translators: %s: number of lines.
+#: src/Repair/Comparison.php:240
+#, php-format
+msgid "[%s more line of the original]"
+msgid_plural "[%s more lines of the original]"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %s: number of space characters that stand here in a line of code.
-#: src/Repair/Comparison.php:224
+#: src/Repair/Comparison.php:261
 #, php-format
 msgid "[%s spaces]"
+msgstr ""
+
+#. translators: %s: number of characters of a password, which are not shown.
+#: src/Scanner/Preview.php:201
+#, php-format
+msgid "[%s character masked]"
+msgid_plural "[%s characters masked]"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Scanner/Preview.php:210
+msgid "[This line could not be checked for passwords, so it is not shown. Open the file over SFTP to see it.]"
 msgstr ""
 
 #: src/Scanner/ScanRunner.php:195

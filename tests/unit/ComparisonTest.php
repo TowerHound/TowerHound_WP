@@ -68,7 +68,7 @@ final class ComparisonTest extends TestCase {
 		$result = $this->compare( "<?php\neval( \$_POST['x'] );\n// One.\n// Two.\n// Three.\n// 4.\n// Five.\n" );
 		$this->assertSame( Comparison::DIFFERENT, $result['status'] );
 		$this->assertSame( '7.2', $result['version'] );
-		$this->assertSame( array( 2, 1, 0 ), array( $result['added'], $result['removed'], $result['more'] ) );
+		$this->assertSame( array( 2, 1, 0, 0 ), array( $result['added'], $result['removed'], $result['more_added'], $result['more_removed'] ) );
 		$this->assertSame( " 1 <?php\n+2 eval( \$_POST['x'] );\n 3 // One.\n 4 // Two.\n 5 // Three.\n- // Four.\n+6 // 4.\n 7 // Five.\n 8 \n--\n", self::text( $result ) );
 	}
 
@@ -145,7 +145,52 @@ final class ComparisonTest extends TestCase {
 			'no end'      => array( "\$token = 'hunter2" ),
 			'long line'   => array( str_repeat( 'a();', 300 ) . "\$token = 'hunter2';" . str_repeat( 'a();', 300 ) . "\n\$token = 'hunter2';" ),
 			'address'     => array( 'ftp://user:hunter2@example.com/' ),
+			'other name'  => array( "define( 'DB_PASS', 'hunter2' );" ),
+			'escaped'     => array( "\$password = 'ab\\'hunter2';" ),
+			'call'        => array( "\$mail->setPassword( 'hunter2' );" ),
 		);
+	}
+
+	public function test_a_value_after_a_name_that_was_there_before_is_masked() {
+		$original = "<?php\n\$password =\n\t'';\nx();\n";
+		$result   = $this->compare( str_replace( "''", "'hunter2'", $original ), $original );
+		$this->assertStringContainsString( "+3     '******** [7 characters masked]';\n", self::text( $result ) );
+	}
+
+	public function test_it_says_when_something_is_masked() {
+		$this->assertFalse( $this->compare( self::ORIGINAL . "/******** x ********/\n" )['masked'] );
+		$result = $this->compare( self::ORIGINAL . "/*token='*/eval( \$_POST[\"x\"] );\n" );
+		$this->assertTrue( $result['masked'] );
+		$this->assertStringContainsString( "+7 /*token='******** [22 characters masked]\n", self::text( $result ) );
+	}
+
+	/**
+	 * @dataProvider long_lines
+	 */
+	public function test_a_very_long_line_does_not_hide_the_lines_around_it( $line ) {
+		$text = self::text( $this->compare( self::ORIGINAL . "first();\n{$line}\nsystem( \$x );\n" ) );
+		$this->assertStringContainsString( "+7 first();\n", $text );
+		$this->assertStringContainsString( '+8 ' . substr( $line, 0, 5 ), $text );
+		$this->assertStringContainsString( "+9 system( \$x );\n", $text );
+	}
+
+	public function long_lines() {
+		return array(
+			'word'    => array( str_repeat( 'aGVsbG8', 430000 ) ),
+			'quotes'  => array( "\$token = '" . str_repeat( 'aGVsbG8+', 370000 ) . "';" ),
+			'no end'  => array( 'token="' . str_repeat( 'a b ', 700000 ) ),
+			'spaces'  => array( 'token=' . str_repeat( ' ', 3000000 ) . "'" ),
+			'names'   => array( str_repeat( 'token ', 500000 ) ),
+			'address' => array( '://a:' . str_repeat( 'b', 3000000 ) ),
+		);
+	}
+
+	public function test_a_line_that_cannot_be_checked_says_so() {
+		ini_set( 'pcre.jit', '0' );
+		ini_set( 'pcre.backtrack_limit', '3' );
+		$result = Comparison::texts( "1\n2", "1\nx();\ntoken=hunter2\ny();\n2" );
+		$this->assertSame( " 1 1\n+2 x();\n+3 " . Preview::unchecked() . "\n+4 y();\n 5 2\n--\n", self::text( $result ) );
+		$this->assertTrue( $result['masked'] );
 	}
 
 	public function test_a_link_is_not_followed() {
@@ -192,8 +237,57 @@ final class ComparisonTest extends TestCase {
 
 	public function test_long_lists_end_and_say_so() {
 		$result = $this->compare( self::ORIGINAL . str_repeat( "x();\n", 2000 ) );
-		$this->assertSame( array( 2000, 2000 - Comparison::MAX_LINES ), array( $result['added'], $result['more'] ) );
+		$this->assertSame( array( 2000, 2000 - Comparison::MAX_LINES ), array( $result['added'], $result['more_added'] ) );
 		$this->assertCount( Comparison::MAX_LINES + Comparison::CONTEXT, $result['parts'][0] );
+	}
+
+	private static function count_kind( array $result, $kind ) {
+		return array_sum(
+			array_map(
+				function ( $part ) use ( $kind ) {
+					return count( array_keys( array_column( $part, 'kind' ), $kind, true ) );
+				},
+				$result['parts']
+			)
+		);
+	}
+
+	public function test_malware_instead_of_a_long_file_is_shown() {
+		$result = $this->compare( "<?php eval( \$_POST['x'] );", "<?php\n" . implode( "\n", range( 1, 1700 ) ) );
+		$text   = self::text( $result );
+		$this->assertSame( array( 1, 1701, 0, 1651 ), array( $result['added'], $result['removed'], $result['more_added'], $result['more_removed'] ) );
+		$this->assertStringContainsString( "- [1651 more lines of the original]\n+1 <?php eval( \$_POST['x'] );\n", $text );
+	}
+
+	public function test_removed_lines_do_not_use_up_the_limit_of_added_ones() {
+		$original = array();
+		$current  = array();
+		for ( $i = 0; $i < 20; $i++ ) {
+			for ( $n = 0; $n < 100; $n++ ) {
+				$original[] = "old $i $n";
+			}
+			$current[]  = "new_$i();";
+			$original[] = "same $i";
+			$current[]  = "same $i";
+		}
+		$result = $this->compare( implode( "\n", $current ), implode( "\n", $original ) );
+		$this->assertSame( array( 0, 2000 - Comparison::REMOVED ), array( $result['more_added'], $result['more_removed'] ) );
+		$this->assertSame( 20, self::count_kind( $result, '+' ) );
+		$this->assertStringContainsString( "- [100 more lines of the original]\n+39 new_19();\n", self::text( $result ) );
+	}
+
+	public function test_places_where_only_lines_were_removed_end_the_list_at_some_time() {
+		$original = array();
+		$current  = array();
+		for ( $i = 0; $i < 1000; $i++ ) {
+			array_push( $original, "a $i", "b $i", "same $i" );
+			$current[] = "same $i";
+		}
+		$current[] = 'evil();';
+		$result    = $this->compare( implode( "\n", $current ), implode( "\n", $original ) );
+		$this->assertSame( Comparison::REMOVED, self::count_kind( $result, '-' ) );
+		$this->assertSame( 2000 - Comparison::REMOVED, $result['more_removed'] );
+		$this->assertStringContainsString( "+1001 evil();\n", self::text( $result ) );
 	}
 
 	/* ---- Long lines ---- */

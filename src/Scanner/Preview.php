@@ -25,6 +25,12 @@ final class Preview {
 	const MASK = '********';
 
 	/**
+	 * Names of values that are credentials, as part of a regular expression without regard to upper and lower case. "pass" counts
+	 * only as a word of its own, because it is also in words such as "passed" and "compass".
+	 */
+	const NAMES = '(?:passw(?:or)?d|passwort|passphrase|pwd|secret|token|api_?-?key|private_?-?key|access_?-?key|auth_?-?key|salt|credential|(?<![a-z])pass(?![a-z])|(?:user|db|smtp|ftp|sql|mail|admin|root|my)pass(?![a-z])|(?-i:Pass(?![a-z])))[\w.-]{0,100}+';
+
+	/**
 	 * Lines around the reported line, or the first lines.
 	 *
 	 * @param string $abs  Absolute path.
@@ -108,25 +114,100 @@ final class Preview {
 	 * @return bool
 	 */
 	public static function has_credentials( $content ) {
-		return (bool) preg_match( '/[\'"](?:DB_(?:PASSWORD|USER|HOST)|(?:SECURE_)?AUTH_(?:KEY|SALT)|LOGGED_IN_(?:KEY|SALT)|NONCE_(?:KEY|SALT))[\'"]\s*,|-----BEGIN [A-Z ]*PRIVATE KEY-----/', $content );
+		// An error counts as yes.
+		return 0 !== preg_match( '/[\'"](?:DB_(?:PASSWORD|USER|HOST)|(?:SECURE_)?AUTH_(?:KEY|SALT)|LOGGED_IN_(?:KEY|SALT)|NONCE_(?:KEY|SALT))[\'"]\s*+,|-----BEGIN [A-Z ]{0,40}PRIVATE KEY(?: BLOCK)?-----/', $content );
 	}
 
 	/**
-	 * Replaces values that look like credentials.
+	 * Replaces values that look like credentials, and says how long they were: whoever changed a file can make code look like one.
+	 * The number of lines stays the same.
 	 *
-	 * @param string $text One line.
-	 * @return string
+	 * Lines can be made to keep the server busy or to exceed the limits of regular expressions. That is why every repetition in
+	 * the patterns is short or is never given back, and why PHP looks for the end of a value in quotes.
+	 *
+	 * @param string $text One or more lines.
+	 * @return string|null Null if the text could not be checked. It must not be shown then.
 	 */
 	public static function mask( $text ) {
-		// A whole word that contains one of these names. Words and spaces are read once and never given back, so that a long line
-		// that was made for it cannot keep the server busy.
-		$word = '(?<![\w.-])(?=[\w.-]*(?:passw(?:or)?d|passwort|pwd|secret|token|api_?-?key|private_?-?key|access_?-?key|auth_?-?key|salt|credential))[\w.-]++';
-		// Values in quotes, as in PHP arrays, assignments, constants and JSON.
-		$text = preg_replace( '/(' . $word . '[\'"]?\s*+\]?\s*+(?:=>|=|:|,)\s*+)([\'"]).*?(?:\2|$)/i', '$1$2' . self::MASK . '$2', $text );
-		// Values without quotes, as in environment files.
-		$text = preg_replace( '/(' . $word . '\s*+[=:]\s*)(?![\'"$>=\s])[^\s;,&]+/i', '$1' . self::MASK, (string) $text );
+		$text = self::mask_quoted( $text );
+		// Values without quotes, as in environment files. Not the name of a function that is called, or what follows "Token::".
+		$text = null === $text ? null : self::mask_matches( '/(' . self::NAMES . '\s*+[=:]\s*+)(?![\'"$>=:]|[a-z_\\\\][\w\\\\]{0,100}+\((?:[\s\'"$)]|$))([^\s;,&]++)/i', $text );
 		// user:password@host in URLs.
-		return (string) preg_replace( '~(://[^/\s:@]+:)[^@\s/]+@~', '$1' . self::MASK . '@', (string) $text );
+		return null === $text ? null : self::mask_matches( '~(://[^/\s:@]++:)([^@\s/]++)(?=@)~', $text );
+	}
+
+	/**
+	 * Masks values in quotes, as in PHP arrays, assignments, constants, calls and JSON. A value ends at the end of its line.
+	 *
+	 * @param string $text Text.
+	 * @return string|null Null on an error.
+	 */
+	private static function mask_quoted( $text ) {
+		// The name, what is between it and the value, e.g. "' => " or "(", and perhaps a function around the value.
+		$pattern = '/' . self::NAMES . '[\'"]?\s*+\]?\s*+(?:=>|[=:,(])\s*+(?:[a-z_\\\\][\w\\\\]{0,100}+\s*+\(\s*+)?([\'"])/i';
+		$size    = strlen( $text );
+		$result  = '';
+		$done    = 0;
+		while ( true ) {
+			$found = preg_match( $pattern, $text, $match, PREG_OFFSET_CAPTURE, $done );
+			if ( false === $found ) {
+				return null;
+			}
+			if ( 0 === $found ) {
+				return $result . substr( $text, $done );
+			}
+			$start = $match[1][1] + 1;
+			$end   = $start + strcspn( $text, $match[1][0] . "\\\r\n", $start );
+			while ( $end < $size && '\\' === $text[ $end ] ) {
+				// The character after a backslash does not end the value, except for the end of the line.
+				$end += 1 + ( $end + 1 < $size && false === strpos( "\r\n", $text[ $end + 1 ] ) ? 1 : 0 );
+				$end += strcspn( $text, $match[1][0] . "\\\r\n", $end );
+			}
+			$result .= substr( $text, $done, $start - $done ) . ( $end > $start ? self::masked( substr( $text, $start, $end - $start ) ) : '' );
+			$done    = $end;
+			if ( $done < $size && $text[ $done ] === $match[1][0] ) {
+				$result .= $text[ $done ];
+				++$done;
+			}
+		}
+	}
+
+	/**
+	 * Masks the second group of every match and keeps the first.
+	 *
+	 * @param string $pattern Regular expression that matches nothing but the two groups.
+	 * @param string $text    Text.
+	 * @return string|null Null on an error.
+	 */
+	private static function mask_matches( $pattern, $text ) {
+		return preg_replace_callback(
+			$pattern,
+			function ( $found ) {
+				return $found[1] . self::masked( $found[2] );
+			},
+			$text
+		);
+	}
+
+	/**
+	 * What is shown instead of a value.
+	 *
+	 * @param string $value Value.
+	 * @return string
+	 */
+	private static function masked( $value ) {
+		$length = function_exists( 'mb_strlen' ) ? mb_strlen( $value, 'UTF-8' ) : strlen( $value );
+		/* translators: %s: number of characters of a password, which are not shown. */
+		return self::MASK . ' ' . sprintf( _n( '[%s character masked]', '[%s characters masked]', $length, 'towerhound' ), $length );
+	}
+
+	/**
+	 * What is shown instead of a line that mask() could not check.
+	 *
+	 * @return string
+	 */
+	public static function unchecked() {
+		return __( '[This line could not be checked for passwords, so it is not shown. Open the file over SFTP to see it.]', 'towerhound' );
 	}
 
 	/**
@@ -138,7 +219,10 @@ final class Preview {
 	 */
 	private static function clean( $text, $find ) {
 		$text = self::mask( (string) $text );
-		$pos  = '' === $find ? false : stripos( $text, $find );
+		if ( null === $text ) {
+			return self::unchecked();
+		}
+		$pos = '' === $find ? false : stripos( $text, $find );
 		if ( false !== $pos && $pos > 40 ) {
 			$text = '...' . substr( $text, $pos - 20 ); // Code appended to binary data.
 		}

@@ -206,14 +206,20 @@ repair a site. It never overwrites a file that changed since. The owner of a res
 original like a replacement does and uses it only if it has an official checksum. Nothing is stored or changed.
 
 - **Own code for the differences.** `Scanner\LineDiff` does not use the classes of WordPress (`wp-includes/Text`): their files are
-  among those that can be infected, and looking at one must not run it. Its time does not explode for texts that were made for it.
+  among those that can be infected, and looking at one must not run it. Its time does not explode for texts that were made for it;
+  lines are compared by a hash with a random prefix, because they could be made to collide as keys of an array.
 - **Secrets.** What is in the original is public, so only added lines can hold a secret. `Preview` masks values that look like
   credentials. Nothing is shown if the added lines hold the keys or the database login of a site, or if the name of the file says
-  that it is for credentials. A password without a telling name next to it cannot be recognized.
+  that it is for credentials. A password without a telling name next to it cannot be recognized, and of a value with several lines,
+  such as a heredoc, only the first one is masked.
+- **Masks can hide code.** Whoever changed the file can write code that looks like a password. A mask says how many characters it
+  hides, and a note above the lines says that something is masked. A line that could not be checked is replaced by a text that says
+  so, never by nothing.
 - **Hiding places.** A single carriage return ends a line, because it ends a comment in PHP. Many spaces in a row are replaced by
   their number, and a long line is shown from where it differs. A zero byte does not make a text binary; only the original decides.
-- **Limits.** 6 MB and 300,000 lines per file, 500 changed lines on the screen. The screen says what is missing. Symbolic links are
-  not followed.
+- **Limits.** 6 MB and 300,000 lines per file. On the screen 500 added lines and, counted separately, 250 removed ones, at most 50
+  in one place: code that replaces a whole file must not be lost below the lines it replaced. The screen says above the lines what
+  is missing. Symbolic links are not followed.
 - **Translated WordPress.** The download has the English release. A few files, such as `version.php`, differ in the translated
   packages; the screen says so.
 

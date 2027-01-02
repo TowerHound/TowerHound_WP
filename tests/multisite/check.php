@@ -676,7 +676,8 @@ $finding = TowerHound\Scanner\Findings::find( 'wp-links-opml.php', 'core.modifie
 $compare = $page . '&tab=findings&finding=' . $finding['id'] . '&do=compare';
 $answer  = lab_open( 'root', $compare );
 lab_check( 'the network administrator sees what was added', 200 === $answer[0] && false !== strpos( $answer[1], 'lab_added( &#039;&lt;b&gt;&#039; );</ins>' ) && false !== strpos( $answer[1], '3 lines added, 0 lines removed' ), $answer[0] );
-lab_check( 'but no password', false !== strpos( $answer[1], '$smtp_password = &#039;********&#039;;' ) && false === strpos( $answer[1], 'hunter2' ) );
+lab_check( 'but no password', false !== strpos( $answer[1], '$smtp_password = &#039;******** [7 characters masked]&#039;;' ) && false === strpos( $answer[1], 'hunter2' ) );
+lab_check( 'it says that something is masked', false !== strpos( $answer[1], 'Code can be made to look like that too.' ) );
 lab_same( 'who administrates a site does not see it', 403, lab_open( 'anna', $compare )[0] );
 file_put_contents( $file, $original );
 unlink( LAB . '/original.txt' );

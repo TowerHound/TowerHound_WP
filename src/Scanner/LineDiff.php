@@ -39,6 +39,14 @@ final class LineDiff {
 	 * @return array[] List of {position in the old text, number of its lines, position in the new text, number of its lines}.
 	 */
 	public static function blocks( array $original, array $current ) {
+		// Every line gets a number, equal ones the same. Lines are never keys of an array: they can be made so that PHP takes very
+		// long to tell them apart. The prefix is not known to whoever makes them.
+		$prefix   = random_bytes( 16 );
+		$numbers  = array();
+		$original = self::numbers( $original, $prefix, $numbers );
+		$current  = self::numbers( $current, $prefix, $numbers );
+		unset( $numbers );
+
 		$blocks = array();
 		$parts  = array( array( 0, count( $original ), 0, count( $current ), 0 ) ); // The next one is at the end.
 		while ( $parts ) {
@@ -80,6 +88,26 @@ final class LineDiff {
 	}
 
 	/**
+	 * Replaces lines by numbers.
+	 *
+	 * @param string[] $lines   Lines.
+	 * @param string   $prefix  Secret text that is hashed with every line.
+	 * @param int[]    $numbers Numbers by hash. New ones are added.
+	 * @return int[]
+	 */
+	private static function numbers( array $lines, $prefix, array &$numbers ) {
+		$result = array();
+		foreach ( $lines as $line ) {
+			$hash = md5( $prefix . $line, true );
+			if ( ! isset( $numbers[ $hash ] ) ) {
+				$numbers[ $hash ] = count( $numbers );
+			}
+			$result[] = $numbers[ $hash ];
+		}
+		return $result;
+	}
+
+	/**
 	 * Adds a part, or makes the last one longer if this one follows it directly.
 	 *
 	 * @param array[] $blocks  See blocks().
@@ -104,12 +132,12 @@ final class LineDiff {
 	/**
 	 * Lines that are in both parts exactly once: the longest series that has the same order in both.
 	 *
-	 * @param string[] $original Lines.
-	 * @param int      $a        Start of the part.
-	 * @param int      $a_end    End of the part.
-	 * @param string[] $current  Lines.
-	 * @param int      $b        Start of the part.
-	 * @param int      $b_end    End of the part.
+	 * @param int[] $original Numbers of the lines.
+	 * @param int   $a        Start of the part.
+	 * @param int   $a_end    End of the part.
+	 * @param int[] $current  Numbers of the lines.
+	 * @param int   $b        Start of the part.
+	 * @param int   $b_end    End of the part.
 	 * @return array[] List of {position in the old text, position in the new text}.
 	 */
 	private static function unique( array $original, $a, $a_end, array $current, $b, $b_end ) {
@@ -155,12 +183,12 @@ final class LineDiff {
 	/**
 	 * The longest series of equal lines in two short parts.
 	 *
-	 * @param string[] $original Lines.
-	 * @param int      $a        Start of the part.
-	 * @param int      $a_end    End of the part.
-	 * @param string[] $current  Lines.
-	 * @param int      $b        Start of the part.
-	 * @param int      $b_end    End of the part.
+	 * @param int[] $original Numbers of the lines.
+	 * @param int   $a        Start of the part.
+	 * @param int   $a_end    End of the part.
+	 * @param int[] $current  Numbers of the lines.
+	 * @param int   $b        Start of the part.
+	 * @param int   $b_end    End of the part.
 	 * @return array[] See unique().
 	 */
 	private static function longest( array $original, $a, $a_end, array $current, $b, $b_end ) {

@@ -89,4 +89,22 @@ final class LineDiffTest extends TestCase {
 		$this->assert_right( array_merge( $original, $original ), array_merge( $current, $current ) );
 		$this->assertLessThan( 20, microtime( true ) - $start );
 	}
+
+	/**
+	 * PHP gives all of these lines the same place in an array, which makes 40,000 of them take more than ten seconds as keys.
+	 */
+	public function test_lines_with_the_same_hash_in_php_are_not_slow() {
+		$lines = array();
+		for ( $i = 0; $i < 40000; $i++ ) {
+			$line = '';
+			for ( $bit = 0; $bit < 16; $bit++ ) {
+				$line .= $i >> $bit & 1 ? 'Ez' : 'FY';
+			}
+			$lines[] = $line;
+		}
+		$original = array_map( 'strval', range( 1, 300 ) );
+		$start    = microtime( true );
+		$this->assertSame( array( array( 0, 300, 0, 40000 ) ), LineDiff::blocks( $original, $lines ) );
+		$this->assertLessThan( 2, microtime( true ) - $start );
+	}
 }

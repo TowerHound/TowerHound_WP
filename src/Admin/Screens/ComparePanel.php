@@ -36,6 +36,7 @@ final class ComparePanel {
 			echo '<p>' . esc_html( sprintf( __( 'Compared with the file of WordPress %s from WordPress.org. Lines with a plus are only in the file on your site, lines with a minus only in the original. The numbers are those of the file on your site.', 'towerhound' ), $result['version'] ) ) . '</p>';
 			echo '<p><strong>' . esc_html( self::counts( $result ) ) . '</strong></p></div>';
 			self::versions( $result );
+			self::hidden( $result );
 			self::lines( $result );
 		} else {
 			echo '<p>' . esc_html( self::reason( $result ) ) . '</p>';
@@ -81,6 +82,25 @@ final class ComparePanel {
 	}
 
 	/**
+	 * Says what the list does not show. It comes first, because whoever changed the file may have hidden code there.
+	 *
+	 * @param array $result See Comparison::of().
+	 */
+	private static function hidden( array $result ) {
+		if ( $result['masked'] ) {
+			Ui::note( 'medium', __( 'Something in the added lines looks like a password or a key and is masked. Code can be made to look like that too. Open the file over SFTP to see what is there.', 'towerhound' ) );
+		}
+		if ( $result['more_added'] > 0 ) {
+			/* translators: %s: number of lines. */
+			Ui::note( 'medium', sprintf( _n( '%s more added line is not shown. Open the file over SFTP to see all of it.', '%s more added lines are not shown. Open the file over SFTP to see all of it.', $result['more_added'], 'towerhound' ), Format::number( $result['more_added'] ) ) );
+		}
+		if ( $result['more_removed'] > 0 ) {
+			/* translators: %s: number of lines. */
+			Ui::note( 'info', sprintf( _n( '%s more removed line is not shown.', '%s more removed lines are not shown.', $result['more_removed'], 'towerhound' ), Format::number( $result['more_removed'] ) ) );
+		}
+	}
+
+	/**
 	 * Prints the lines.
 	 *
 	 * @param array $result See Comparison::of().
@@ -110,11 +130,6 @@ final class ComparePanel {
 			}
 		}
 		echo '</pre>';
-		echo '<p class="th-muted">' . esc_html__( 'Values that look like passwords or keys are masked.', 'towerhound' ) . '</p>';
-		if ( $result['more'] > 0 ) {
-			/* translators: %s: number of lines. */
-			Ui::note( 'medium', sprintf( _n( '%s more line differs and is not shown. Open the file over SFTP to see all of it.', '%s more lines differ and are not shown. Open the file over SFTP to see all of it.', $result['more'], 'towerhound' ), Format::number( $result['more'] ) ) );
-		}
 	}
 
 	/**
