@@ -669,6 +669,7 @@ $file     = ABSPATH . 'wp-links-opml.php';
 $original = file_get_contents( $file );
 file_put_contents( LAB . '/original.txt', $original );
 file_put_contents( $file, $original . "\n\$smtp_password = 'hunter2';\nlab_added( '<b>' );\n" );
+wp_installing( false ); // Creating a site left this on here. Until then, nothing that is cached reaches the other requests.
 TowerHound\Support\Options::set_cached( TowerHound\Scanner\CoreChecksums::CACHE_PREFIX . md5( get_bloginfo( 'version' ) . '|en_US' ), array( 'wp-links-opml.php' => md5( $original ) ), 600 );
 TowerHound\Scanner\Findings::record( 1, 'wp-links-opml.php', TowerHound\Scanner\Findings::CATEGORY_INTEGRITY, 'core.modified', 'high' );
 $finding = TowerHound\Scanner\Findings::find( 'wp-links-opml.php', 'core.modified' );
