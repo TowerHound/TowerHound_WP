@@ -64,7 +64,7 @@ final class RecoveryTest extends TestCase {
 
 	/** Renews the keys. Returns {code, how often new cookies were made}. */
 	private function renew() {
-		$code   = Keys::prepare();
+		$code   = Keys::get_ready();
 		$signed = 0;
 		if ( '' === $code ) {
 			$code = Keys::renew( function () use ( &$signed ) { ++$signed; } );

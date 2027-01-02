@@ -183,10 +183,11 @@ final class Keys {
 
 	/**
 	 * Finds out whether the keys can be renewed, and opens pages of the site to be able to compare later. Nothing is changed.
+	 * It is not called prepare(), because Plugin Check takes every call with that name for a database query.
 	 *
 	 * @return string Code like that of problem(), empty when renew() can be called.
 	 */
-	public static function prepare() {
+	public static function get_ready() {
 		$problem = self::problem();
 		if ( '' === $problem ) {
 			self::$before = Probe::run();
