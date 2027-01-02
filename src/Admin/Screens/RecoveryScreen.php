@@ -293,8 +293,7 @@ final class RecoveryScreen {
 		echo '<section class="th-card th-stack th-stack-16" role="status" aria-labelledby="th-recovery-copy"><h2 class="th-h3" id="th-recovery-copy">' . esc_html__( 'The old wp-config.php is still there', 'towerhound' ) . '</h2><p>' . esc_html__( 'Renewing the security keys did not get to its end, so TowerHound does not know whether your site works with the new file. Open the start page and a few others, also without being logged in.', 'towerhound' ) . '</p><ul class="th-rest"><li>';
 		/* translators: %s: name of a file. */
 		echo esc_html( sprintf( __( 'If something is broken, rename the file %s to wp-config.php over SFTP. This puts the old one back.', 'towerhound' ), $kept ) ) . '</li><li>' . esc_html__( 'If everything works, delete it. It has the password of your database.', 'towerhound' ) . '</li></ul>';
-		echo '<form method="post" action="' . esc_url( self::url() ) . '"><input type="hidden" name="' . esc_attr( self::COPY ) . '" value="1">';
-		wp_nonce_field( self::COPY, '_wpnonce', false );
+		echo '<form method="post" action="' . esc_url( self::url() ) . '"><input type="hidden" name="' . esc_attr( self::COPY ) . '" value="1"><input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( self::COPY ) ) . '">'; // Without an ID, because the other form has one with this name.
 		echo '<button type="submit" class="th-btn">' . esc_html__( 'My site works, delete the old file', 'towerhound' ) . '</button></form></section>';
 	}
 

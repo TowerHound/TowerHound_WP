@@ -84,7 +84,7 @@ final class Confirm {
 			return;
 		}
 		/* translators: %s: number of minutes. */
-		$help = $always ? __( 'This page asks for it every time.', 'towerhound' ) : sprintf( __( 'You are not asked again for the next %s minutes.', 'towerhound' ), self::MINUTES );
+		$help = $always ? __( 'The one you have now, not a new one. This page asks for it every time.', 'towerhound' ) : sprintf( __( 'You are not asked again for the next %s minutes.', 'towerhound' ), self::MINUTES );
 		echo '<div class="th-field"><label for="' . esc_attr( $id ) . '">' . esc_html__( 'Your WordPress password', 'towerhound' ) . '</label><input type="password" class="th-input th-input-text" id="' . esc_attr( $id ) . '" name="password" required autocomplete="current-password" aria-describedby="' . esc_attr( $id . '-help' ) . '"><p class="th-muted" id="' . esc_attr( $id . '-help' ) . '">' . esc_html( $help ) . '</p></div>';
 	}
 }

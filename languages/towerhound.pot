@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T23:01:09+00:00\n"
+"POT-Creation-Date: 2027-01-02T00:04:13+00:00\n"
 "Project-Id-Version: TowerHound 0.23.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -581,12 +581,12 @@ msgstr ""
 
 #: src/Admin/AdminPage.php:82
 #: src/Admin/Screens/ChangesScreen.php:44
-#: src/Admin/Screens/DashboardScreen.php:396
+#: src/Admin/Screens/DashboardScreen.php:400
 msgid "File changes"
 msgstr ""
 
 #: src/Admin/AdminPage.php:83
-#: src/Admin/Screens/DashboardScreen.php:416
+#: src/Admin/Screens/DashboardScreen.php:420
 #: src/Admin/Screens/FirewallScreen.php:57
 #: src/Admin/Screens/FirewallScreen.php:58
 msgid "Firewall"
@@ -1023,7 +1023,7 @@ msgstr ""
 
 #. translators: %s: number of minutes.
 #: src/Admin/Confirm.php:87
-msgid "This page asks for it every time."
+msgid "The one you have now, not a new one. This page asks for it every time."
 msgstr ""
 
 #: src/Admin/Confirm.php:87
@@ -1332,7 +1332,7 @@ msgstr ""
 
 #: src/Admin/Events.php:153
 #: src/Admin/Finder.php:113
-#: src/Admin/Screens/DashboardScreen.php:293
+#: src/Admin/Screens/DashboardScreen.php:297
 #: src/Admin/Screens/FirewallScreen.php:403
 msgid "Request firewall"
 msgstr ""
@@ -1381,7 +1381,7 @@ msgstr ""
 
 #: src/Admin/Events.php:161
 #: src/Admin/Finder.php:110
-#: src/Admin/Screens/DashboardScreen.php:300
+#: src/Admin/Screens/DashboardScreen.php:304
 #: src/Admin/Screens/FirewallScreen.php:432
 msgid "Login protection"
 msgstr ""
@@ -1618,7 +1618,7 @@ msgid "Nothing"
 msgstr ""
 
 #: src/Admin/Events.php:303
-#: src/Admin/Screens/DashboardScreen.php:321
+#: src/Admin/Screens/DashboardScreen.php:325
 #: src/Admin/Screens/EarlyScreen.php:34
 #: src/Admin/Screens/TweaksScreen.php:98
 #: src/Admin/Screens/TwoFactorScreen.php:119
@@ -1629,7 +1629,7 @@ msgstr ""
 
 #: src/Admin/Events.php:304
 #: src/Admin/Screens/CountryScreen.php:31
-#: src/Admin/Screens/DashboardScreen.php:321
+#: src/Admin/Screens/DashboardScreen.php:325
 #: src/Admin/Screens/EarlyScreen.php:32
 #: src/Admin/Screens/TwoFactorScreen.php:119
 #: src/Admin/Screens/TwoFactorScreen.php:300
@@ -1668,7 +1668,7 @@ msgid "Activity"
 msgstr ""
 
 #: src/Admin/Finder.php:48
-#: src/Admin/Screens/DashboardScreen.php:355
+#: src/Admin/Screens/DashboardScreen.php:359
 msgid "Findings"
 msgstr ""
 
@@ -1818,7 +1818,7 @@ msgid "locked out unlock"
 msgstr ""
 
 #: src/Admin/Finder.php:180
-#: src/Admin/Screens/DashboardScreen.php:308
+#: src/Admin/Screens/DashboardScreen.php:312
 #: src/Admin/Screens/FirewallScreen.php:51
 #: src/Admin/Screens/TwoFactorScreen.php:296
 #: src/Login/TwoFactorPages.php:125
@@ -1911,7 +1911,7 @@ msgstr ""
 
 #: src/Admin/Finder.php:231
 #: src/Admin/Screens/FindingsScreen.php:185
-#: src/Admin/Screens/RecoveryScreen.php:200
+#: src/Admin/Screens/RecoveryScreen.php:253
 msgid "After an attack"
 msgstr ""
 
@@ -2118,7 +2118,7 @@ msgstr ""
 
 #: src/Admin/Labels.php:115
 #: src/Admin/Screens/ExceptionsScreen.php:36
-#: src/Admin/Screens/RecoveryScreen.php:313
+#: src/Admin/Screens/RecoveryScreen.php:407
 msgid "Added"
 msgstr ""
 
@@ -2483,13 +2483,13 @@ msgid "Try part of a user name or of an IP address."
 msgstr ""
 
 #: src/Admin/Screens/ActivityScreen.php:207
-#: src/Admin/Screens/RecoveryScreen.php:313
+#: src/Admin/Screens/RecoveryScreen.php:407
 #: src/Admin/Screens/TwoFactorScreen.php:180
 msgid "User"
 msgstr ""
 
 #: src/Admin/Screens/ActivityScreen.php:210
-#: src/Admin/Screens/RecoveryScreen.php:335
+#: src/Admin/Screens/RecoveryScreen.php:429
 #: src/Admin/Screens/TwoFactorScreen.php:137
 msgid "Network administrator"
 msgstr ""
@@ -2503,7 +2503,7 @@ msgid "Everybody who logged in and did not log out since is listed, once for eac
 msgstr ""
 
 #: src/Admin/Screens/ActivityScreen.php:219
-#: src/Admin/Screens/RecoveryScreen.php:243
+#: src/Admin/Screens/RecoveryScreen.php:320
 msgid "Log everybody out"
 msgstr ""
 
@@ -2668,8 +2668,8 @@ msgid "The first scan records your files. From the second scan on, this page sho
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:53
-#: src/Admin/Screens/DashboardScreen.php:120
-#: src/Admin/Screens/DashboardScreen.php:136
+#: src/Admin/Screens/DashboardScreen.php:124
+#: src/Admin/Screens/DashboardScreen.php:140
 #: src/Admin/Screens/FindingsScreen.php:74
 msgid "Run the first scan"
 msgstr ""
@@ -2901,7 +2901,7 @@ msgid "Send to this address"
 msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:123
-#: src/Admin/Screens/RecoveryScreen.php:313
+#: src/Admin/Screens/RecoveryScreen.php:407
 msgid "Email address"
 msgstr ""
 
@@ -3320,12 +3320,12 @@ msgid "%1$s of %2$s selected"
 msgstr ""
 
 #: src/Admin/Screens/CountryScreen.php:142
-#: src/Admin/Screens/RecoveryScreen.php:309
+#: src/Admin/Screens/RecoveryScreen.php:403
 msgid "Select all"
 msgstr ""
 
 #: src/Admin/Screens/CountryScreen.php:143
-#: src/Admin/Screens/RecoveryScreen.php:309
+#: src/Admin/Screens/RecoveryScreen.php:403
 msgid "Select none"
 msgstr ""
 
@@ -3333,87 +3333,91 @@ msgstr ""
 msgid "(you are here)"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:109
+#: src/Admin/Screens/DashboardScreen.php:57
+msgid "Renewing the security keys did not get to its end. Open “After an attack” under Scan results to see what is left to do."
+msgstr ""
+
+#: src/Admin/Screens/DashboardScreen.php:113
 msgid "Review the file"
 msgid_plural "Review the files"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:111
+#: src/Admin/Screens/DashboardScreen.php:115
 #, php-format
 msgid "See %s finding"
 msgid_plural "See all %s findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:115
-#: src/Admin/Screens/DashboardScreen.php:441
+#: src/Admin/Screens/DashboardScreen.php:119
+#: src/Admin/Screens/DashboardScreen.php:445
 msgid "See what to do"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:118
-#: src/Admin/Screens/DashboardScreen.php:140
+#: src/Admin/Screens/DashboardScreen.php:122
+#: src/Admin/Screens/DashboardScreen.php:144
 #, php-format
 msgid "See %s open finding"
 msgid_plural "See %s open findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:124
+#: src/Admin/Screens/DashboardScreen.php:128
 msgid "Review"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:127
+#: src/Admin/Screens/DashboardScreen.php:131
 msgid "See what was checked"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:130
 #: src/Admin/Screens/DashboardScreen.php:134
+#: src/Admin/Screens/DashboardScreen.php:138
 #: src/Admin/Screens/FindingsScreen.php:58
 msgid "See the progress"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:136
+#: src/Admin/Screens/DashboardScreen.php:140
 msgid "Run the scan again"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:161
+#: src/Admin/Screens/DashboardScreen.php:165
 msgid "The last scan did not finish, so there may be more."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:165
+#: src/Admin/Screens/DashboardScreen.php:169
 msgid "One file needs your review"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:167
+#: src/Admin/Screens/DashboardScreen.php:171
 #, php-format
 msgid "%s file needs your review"
 msgid_plural "%s files need your review"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:175
+#: src/Admin/Screens/DashboardScreen.php:179
 msgid "Attackers look for sites with such versions. Open the warning to see what to do."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:176
+#: src/Admin/Screens/DashboardScreen.php:180
 msgid "Attackers look for sites with such versions. Open the list to see what to do about each one."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:178
+#: src/Admin/Screens/DashboardScreen.php:182
 msgid "The last scan did not finish either."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:183
+#: src/Admin/Screens/DashboardScreen.php:187
 #, php-format
 msgid "%1$s %2$s has a known vulnerability"
 msgstr ""
 
 #. translators: %s: number of plugins and themes.
-#: src/Admin/Screens/DashboardScreen.php:185
-#: src/Admin/Screens/DashboardScreen.php:439
+#: src/Admin/Screens/DashboardScreen.php:189
+#: src/Admin/Screens/DashboardScreen.php:443
 #, php-format
 msgid "%s installed version has a known vulnerability"
 msgid_plural "%s installed versions have known vulnerabilities"
@@ -3421,43 +3425,43 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:193
+#: src/Admin/Screens/DashboardScreen.php:197
 #, php-format
 msgid "%s file to check when you have time"
 msgid_plural "%s files to check when you have time"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:194
+#: src/Admin/Screens/DashboardScreen.php:198
 msgid "Nothing here is urgent. Look at each file once: ignore the ones you know and remove the ones you don’t."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:202
+#: src/Admin/Screens/DashboardScreen.php:206
 #, php-format
 msgid "Today’s scan checked %s files and found no problems."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:205
+#: src/Admin/Screens/DashboardScreen.php:209
 #, php-format
 msgid "Yesterday’s scan checked %s files and found no problems."
 msgstr ""
 
 #. translators: 1: short date, 2: number of files.
-#: src/Admin/Screens/DashboardScreen.php:208
+#: src/Admin/Screens/DashboardScreen.php:212
 #, php-format
 msgid "The last scan on %1$s checked %2$s files and found no problems."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:213
+#: src/Admin/Screens/DashboardScreen.php:217
 #, php-format
 msgid "The last scan checked %s files and found nothing new."
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:215
+#: src/Admin/Screens/DashboardScreen.php:219
 #, php-format
 msgid "%s finding is ignored."
 msgid_plural "%s findings are ignored."
@@ -3465,179 +3469,179 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: day and time, e.g. "tomorrow at about 2:43 pm".
-#: src/Admin/Screens/DashboardScreen.php:219
+#: src/Admin/Screens/DashboardScreen.php:223
 msgid "Automatic scans are switched off."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:219
+#: src/Admin/Screens/DashboardScreen.php:223
 #, php-format
 msgid "The next one runs %s."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:220
+#: src/Admin/Screens/DashboardScreen.php:224
 msgid "Nothing needs your attention"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:224
+#: src/Admin/Screens/DashboardScreen.php:228
 msgid "The last scan did not finish"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:227
+#: src/Admin/Screens/DashboardScreen.php:231
 #, php-format
 msgid "TowerHound cannot tell whether anything changed on your site since %s. Run the scan again to find out."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:228
+#: src/Admin/Screens/DashboardScreen.php:232
 msgid "No scan has been completed yet, so TowerHound cannot tell whether your site is clean. Run the scan again to find out."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:233
+#: src/Admin/Screens/DashboardScreen.php:237
 msgid "The last scan was stopped"
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/DashboardScreen.php:235
+#: src/Admin/Screens/DashboardScreen.php:239
 #, php-format
 msgid "The numbers below come from %s. Run the scan again to bring them up to date."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:240
+#: src/Admin/Screens/DashboardScreen.php:244
 msgid "The first scan is running"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:241
+#: src/Admin/Screens/DashboardScreen.php:245
 msgid "TowerHound is reading your files for the first time. This can take a few minutes on a large site. The results will show up here."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:246
+#: src/Admin/Screens/DashboardScreen.php:250
 msgid "Your site has not been scanned yet"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:247
+#: src/Admin/Screens/DashboardScreen.php:251
 #: src/Admin/Screens/FindingsScreen.php:73
 msgid "The first scan lists all files, compares WordPress with the official release and looks for malicious code. It only reads files and changes nothing."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:263
+#: src/Admin/Screens/DashboardScreen.php:267
 msgid "There is a PHP file in your uploads folder, where WordPress only keeps media. Attackers often hide scripts there, so check this one first."
 msgstr ""
 
 #. translators: 1: title of a finding, 2: file name.
-#: src/Admin/Screens/DashboardScreen.php:269
+#: src/Admin/Screens/DashboardScreen.php:273
 #, php-format
 msgid "Start with “%1$s” in %2$s. It is at the top of the list, and every finding explains what to do."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:280
+#: src/Admin/Screens/DashboardScreen.php:284
 msgid "Scans run only when you start them"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:280
+#: src/Admin/Screens/DashboardScreen.php:284
 msgid "Starts once the site is connected"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:282
+#: src/Admin/Screens/DashboardScreen.php:286
 #, php-format
 msgid "Next one %s"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:286
+#: src/Admin/Screens/DashboardScreen.php:290
 msgid "Daily scan"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:294
+#: src/Admin/Screens/DashboardScreen.php:298
 msgid "Blocks injection attempts"
 msgstr ""
 
 #. translators: 1: number of attempts, 2: number of minutes.
-#: src/Admin/Screens/DashboardScreen.php:302
+#: src/Admin/Screens/DashboardScreen.php:306
 #, php-format
 msgid "%1$s tries in %2$s minutes"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:309
+#: src/Admin/Screens/DashboardScreen.php:313
 msgid "A code after the password, for your account"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:315
+#: src/Admin/Screens/DashboardScreen.php:319
 msgid "Protection"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:355
-#: src/Admin/Screens/DashboardScreen.php:396
+#: src/Admin/Screens/DashboardScreen.php:359
+#: src/Admin/Screens/DashboardScreen.php:400
 msgid "Open list"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:356
+#: src/Admin/Screens/DashboardScreen.php:360
 msgid "open"
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/DashboardScreen.php:388
+#: src/Admin/Screens/DashboardScreen.php:392
 #, php-format
 msgid "since %s"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:390
+#: src/Admin/Screens/DashboardScreen.php:394
 msgid "shown from the second scan on"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:392
+#: src/Admin/Screens/DashboardScreen.php:396
 msgid "no scan yet"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:416
+#: src/Admin/Screens/DashboardScreen.php:420
 msgid "Open log"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:417
+#: src/Admin/Screens/DashboardScreen.php:421
 msgid "request blocked in 24 hours"
 msgid_plural "requests blocked in 24 hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:421
+#: src/Admin/Screens/DashboardScreen.php:425
 msgid "login lockout"
 msgid_plural "login lockouts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:437
+#: src/Admin/Screens/DashboardScreen.php:441
 msgid "Vulnerable"
 msgstr ""
 
 #. translators: 1: title of a finding, 2: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:450
+#: src/Admin/Screens/DashboardScreen.php:454
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:456
+#: src/Admin/Screens/DashboardScreen.php:460
 #, php-format
 msgid "Check %s suspicious file"
 msgid_plural "Check %s suspicious files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:458
+#: src/Admin/Screens/DashboardScreen.php:462
 msgid "Show files"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:473
+#: src/Admin/Screens/DashboardScreen.php:477
 #, php-format
 msgid "Confirm %s modified file"
 msgid_plural "Confirm %s modified files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:475
+#: src/Admin/Screens/DashboardScreen.php:479
 msgid "Compare"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:485
+#: src/Admin/Screens/DashboardScreen.php:489
 #, php-format
 msgid "%s file was too large to check"
 msgid_plural "%s files were too large to check"
@@ -3645,16 +3649,16 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of megabytes.
-#: src/Admin/Screens/DashboardScreen.php:487
+#: src/Admin/Screens/DashboardScreen.php:491
 #, php-format
 msgid "Files over the %s MB limit you set are listed but not read."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:488
+#: src/Admin/Screens/DashboardScreen.php:492
 msgid "Change limit"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:496
+#: src/Admin/Screens/DashboardScreen.php:500
 msgid "When you have time"
 msgstr ""
 
@@ -3750,7 +3754,7 @@ msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:123
 #: src/Admin/Screens/FindingsScreen.php:265
-#: src/Admin/Screens/RecoveryScreen.php:291
+#: src/Admin/Screens/RecoveryScreen.php:385
 #: src/Admin/Screens/TweaksScreen.php:218
 #: src/Login/TwoFactorView.php:140
 msgid "Copy"
@@ -4569,7 +4573,7 @@ msgid "Files you moved to quarantine, and earlier versions of files you replaced
 msgstr ""
 
 #: src/Admin/Screens/QuarantineScreen.php:31
-#: src/Admin/Screens/RecoveryScreen.php:200
+#: src/Admin/Screens/RecoveryScreen.php:253
 #: src/Admin/Screens/VulnerabilitiesScreen.php:63
 msgid "Back to the findings"
 msgstr ""
@@ -4583,7 +4587,7 @@ msgid "Open a finding and choose “Fix this file” to move its file here."
 msgstr ""
 
 #: src/Admin/Screens/QuarantineScreen.php:47
-#: src/Admin/Screens/RecoveryScreen.php:350
+#: src/Admin/Screens/RecoveryScreen.php:447
 msgid "What was done"
 msgstr ""
 
@@ -4626,317 +4630,409 @@ msgstr ""
 msgid "Put this file back?"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:72
+#: src/Admin/Screens/RecoveryScreen.php:79
 msgid "Nothing was done, because this page has been open for too long. Please try again."
 msgstr ""
 
+#: src/Admin/Screens/RecoveryScreen.php:165
+msgid "Nothing was done. Enter a new password for yourself, or confirm that you have changed it since the attack."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:168
+msgid "Nothing was done, because the two entries of your new password are not the same."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:171
+msgid "Nothing was done, because your new password is the same as the one you have now."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:175
+msgid "Nothing was done, because WordPress does not allow the character “\\” in a password."
+msgstr ""
+
+#. translators: %s: number of characters.
+#: src/Admin/Screens/RecoveryScreen.php:179
+#, php-format
+msgid "Nothing was done. Your new password needs at least %s characters."
+msgstr ""
+
 #. translators: %s: names.
-#: src/Admin/Screens/RecoveryScreen.php:141
+#: src/Admin/Screens/RecoveryScreen.php:193
 #, php-format
 msgid "Nothing was done, because there is no user with this name or email address: %s"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:144
+#: src/Admin/Screens/RecoveryScreen.php:196
 msgid "Nothing was done. Select the users whose two-factor login you want to reset."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:144
+#: src/Admin/Screens/RecoveryScreen.php:196
 msgid "Nothing was done, because nothing was selected."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:147
-msgid "Nothing was done. Change your own password in your profile, so that you are not locked out."
+#: src/Admin/Screens/RecoveryScreen.php:199
+msgid "Nothing was done. Your own new password belongs in the field at the top, not among the other users."
 msgstr ""
 
 #. translators: %s: number of users.
-#: src/Admin/Screens/RecoveryScreen.php:151
+#: src/Admin/Screens/RecoveryScreen.php:203
 #, php-format
 msgid "Nothing was done. Select at most %s users at a time."
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Admin/Screens/RecoveryScreen.php:156
+#: src/Admin/Screens/RecoveryScreen.php:208
 #, php-format
 msgid "Nothing was done, because you are not allowed to change the account %s."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:169
+#: src/Admin/Screens/RecoveryScreen.php:221
 msgid "Nothing was done, because this is not the password of your account."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:170
+#: src/Admin/Screens/RecoveryScreen.php:222
 msgid "Nothing was done, because a wrong password was entered too often. Wait 15 minutes."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:182
+#: src/Admin/Screens/RecoveryScreen.php:234
 msgid "DISALLOW_FILE_MODS in wp-config.php forbids WordPress to change files."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:183
+#: src/Admin/Screens/RecoveryScreen.php:235
 msgid "The web server is not allowed to replace wp-config.php, or the file is a link or belongs to another user."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:184
+#: src/Admin/Screens/RecoveryScreen.php:236
 msgid "A setting of PHP on this server prevents TowerHound from making sure that your site still works with a new wp-config.php."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:185
+#: src/Admin/Screens/RecoveryScreen.php:237
 msgid "At least one of the keys is not written in wp-config.php as usual. It may come from another file or from the settings of the server."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:186
+#: src/Admin/Screens/RecoveryScreen.php:238
 msgid "Another plugin provides the keys of this site, or they are from a very old version of WordPress."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:187
+#: src/Admin/Screens/RecoveryScreen.php:239
 msgid "Your site cannot open its own pages, so TowerHound could not have noticed if it stopped working."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:188
+#: src/Admin/Screens/RecoveryScreen.php:240
 msgid "TowerHound was changing another file at the same time. Try again in a minute."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:189
+#: src/Admin/Screens/RecoveryScreen.php:241
 msgid "The new file could not be written completely, or somebody else changed wp-config.php at the same time."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:190
+#: src/Admin/Screens/RecoveryScreen.php:242
+msgid "Decide first what happens with the old wp-config.php, see the top of this page."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:243
 msgid "Your site stopped working with the new file, so TowerHound put the old one back at once."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:191
+#: src/Admin/Screens/RecoveryScreen.php:244
 msgid "Your site does not work with the new file, and the old one could not be put back. It is next to wp-config.php and its name begins with “.towerhound-”. Rename it to wp-config.php over SFTP."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:200
+#: src/Admin/Screens/RecoveryScreen.php:253
 msgid "The malicious files are gone, but whoever put them there may still be logged in or know passwords. Lock them out here."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:202
+#: src/Admin/Screens/RecoveryScreen.php:255
 msgid "This concerns the accounts of all users, and your role is not allowed to edit users. Ask another administrator."
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/RecoveryScreen.php:220
+#: src/Admin/Screens/RecoveryScreen.php:276
 #, php-format
 msgid "%s urgent finding is still open. Look at it first: as long as malicious code runs on the site, it can read new passwords as well."
 msgid_plural "%s urgent findings are still open. Look at them first: as long as malicious code runs on the site, it can read new passwords as well."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/RecoveryScreen.php:243
-msgid "Ends every session on every device. You stay logged in on this one. Everybody else has to log in again, customers as well."
+#. translators: %s: number of minutes.
+#: src/Admin/Screens/RecoveryScreen.php:290
+#, php-format
+msgid "The security keys are being renewed right now, or the server stopped while it did that. Reload this page in %s minutes: then it says whether something is left to do. If your site does not work until then, look next to wp-config.php for a file whose name begins with “.towerhound-” and rename it to wp-config.php over SFTP. It is the old one."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:293
+msgid "The old wp-config.php is still there"
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:293
+msgid "Renewing the security keys did not get to its end, so TowerHound does not know whether your site works with the new file. Open the start page and a few others, also without being logged in."
+msgstr ""
+
+#. translators: %s: name of a file.
+#: src/Admin/Screens/RecoveryScreen.php:295
+#, php-format
+msgid "If something is broken, rename the file %s to wp-config.php over SFTP. This puts the old one back."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:295
+msgid "If everything works, delete it. It has the password of your database."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:297
+msgid "My site works, delete the old file"
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:320
+msgid "Ends every session on every device. You stay logged in on this one. Everybody else has to log in again, customers as well. Links for a new password from earlier emails stop working."
 msgstr ""
 
 #. translators: %s: number of users.
-#: src/Admin/Screens/RecoveryScreen.php:248
+#: src/Admin/Screens/RecoveryScreen.php:325
 #, php-format
 msgid "%s user has some. With one of these, a program gets in without the normal password, and a new normal password does not change that."
 msgid_plural "%s users have some. With one of these, a program gets in without the normal password, and a new normal password does not change that."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/RecoveryScreen.php:248
+#: src/Admin/Screens/RecoveryScreen.php:325
 msgid "Nobody has one right now."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:249
+#: src/Admin/Screens/RecoveryScreen.php:326
 msgid "Delete all application passwords"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:249
+#: src/Admin/Screens/RecoveryScreen.php:326
 msgid "apps and services that are connected to your site with one. They need a new one. Keys that other plugins give out, for example those of a shop, are not deleted: look for them in these plugins."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:258
+#: src/Admin/Screens/RecoveryScreen.php:335
 msgid "Confirm it is you"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:258
+#: src/Admin/Screens/RecoveryScreen.php:335
 msgid "This cannot be undone. It can take a minute. Leave the page open."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:260
+#: src/Admin/Screens/RecoveryScreen.php:337
 msgid "Lock attackers out"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:270
+#: src/Admin/Screens/RecoveryScreen.php:346
+msgid "Your own password"
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:346
+msgid "If the attacker knows it, they log in again as soon as everybody was logged out. So it is changed first. You stay logged in."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:348
+msgid "New password"
+msgstr ""
+
+#. translators: %s: number of characters.
+#: src/Admin/Screens/RecoveryScreen.php:350
+#, php-format
+msgid "At least %s characters. Take one that you use nowhere else."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:351
+msgid "New password again"
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:352
+msgid "I have changed it since the attack, so it can stay"
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:362
 msgid "WordPress signs login cookies with them. Who has read them can make cookies of their own. Renewing them also logs everybody else out."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:272
+#: src/Admin/Screens/RecoveryScreen.php:364
 msgid "If they are in wp-config.php, TowerHound makes a copy of the file first and puts it back if your site stops working. The next scan reports the file as changed."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:274
+#: src/Admin/Screens/RecoveryScreen.php:366
 msgid "Renew the security keys"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:274
+#: src/Admin/Screens/RecoveryScreen.php:366
 msgid "plugins that encrypt something with these keys, such as the password of a mail server. You have to enter it again there."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:278
+#: src/Admin/Screens/RecoveryScreen.php:370
 msgid "Not possible from here."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:289
+#: src/Admin/Screens/RecoveryScreen.php:383
 msgid "Do it yourself"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:289
+#: src/Admin/Screens/RecoveryScreen.php:383
 msgid "Make a copy of wp-config.php. Then replace the lines with the same names in it with these, or add them above the line that says “stop editing”. They were made for you just now and are not stored. Everybody has to log in again afterwards, you as well."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:289
+#: src/Admin/Screens/RecoveryScreen.php:383
 msgid "New security keys"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:291
+#: src/Admin/Screens/RecoveryScreen.php:385
 msgid "the new keys"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:307
+#: src/Admin/Screens/RecoveryScreen.php:401
 msgid "Reset passwords"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:309
+#: src/Admin/Screens/RecoveryScreen.php:403
 msgid "Select administrators"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:311
-msgid "The old password stops working at once, and the user gets an email with a link to choose a new one. Everybody who can write or administrate is listed, except you."
+#: src/Admin/Screens/RecoveryScreen.php:405
+msgid "The old password stops working at once, and the user gets an email with a link to choose a new one. Everybody who can write or manage something is listed, except you."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:311
+#: src/Admin/Screens/RecoveryScreen.php:405
 msgid "Check the email addresses first."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:311
+#: src/Admin/Screens/RecoveryScreen.php:405
 msgid "An attacker may have added an account or put their own address into one, and would get the link. Delete accounts that nobody knows."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:313
+#: src/Admin/Screens/RecoveryScreen.php:407
 msgid "Select"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:313
+#: src/Admin/Screens/RecoveryScreen.php:407
 msgid "Role"
 msgstr ""
 
 #. translators: %s: number of users.
-#: src/Admin/Screens/RecoveryScreen.php:321
+#: src/Admin/Screens/RecoveryScreen.php:415
 #, php-format
 msgid "There are more. Only the %s with the most rights are listed. Enter the others below."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:323
+#: src/Admin/Screens/RecoveryScreen.php:417
 msgid "Other users"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:323
+#: src/Admin/Screens/RecoveryScreen.php:417
 msgid "User names or email addresses, one per line. For example customers whose accounts were misused."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:324
+#: src/Admin/Screens/RecoveryScreen.php:418
 msgid "Also reset the two-factor login of these users"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:324
+#: src/Admin/Screens/RecoveryScreen.php:418
 msgid "Recommended if the attacker could read your database, which is usually the case when malicious PHP code ran on the site. They can then make the same codes as the phones of your users, and new security keys do not change that. Until a user has set it up again, the new password alone is enough."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:336
+#: src/Admin/Screens/RecoveryScreen.php:430
 msgid "On another site of the network"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:337
+#: src/Admin/Screens/RecoveryScreen.php:431
 msgid "Open profile"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:337
+#: src/Admin/Screens/RecoveryScreen.php:431
 msgid "None, so no link can be sent"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:339
+#: src/Admin/Screens/RecoveryScreen.php:433
+msgid "Has rights without a role"
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:436
 msgid "Two-factor login is on"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:352
+#: src/Admin/Screens/RecoveryScreen.php:449
+msgid "Your own password was changed."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:449
+msgid "Your own password could not be changed. Another plugin may manage it."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:452
 msgid "Everybody was logged out except you."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:358
+#: src/Admin/Screens/RecoveryScreen.php:458
 msgid "All application passwords were deleted."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:358
+#: src/Admin/Screens/RecoveryScreen.php:458
 msgid "Not all application passwords could be deleted. Another plugin may keep them. Look for them in the profiles of your users."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:361
+#: src/Admin/Screens/RecoveryScreen.php:461
 msgid "The security keys were renewed, and your site works with them."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:361
+#: src/Admin/Screens/RecoveryScreen.php:461
 msgid "The security keys were not renewed."
 msgstr ""
 
+#: src/Admin/Screens/RecoveryScreen.php:464
+msgid "While this ran, somebody set a password or made an application password. TowerHound undid that. The activity log may show who it was."
+msgstr ""
+
+#: src/Admin/Screens/RecoveryScreen.php:466
+msgid "Somebody set passwords or made application passwords again and again while this ran. They may have got in again. Malicious code is probably still running on your site: remove it, and then do this once more."
+msgstr ""
+
 #. translators: %s: user names.
-#: src/Admin/Screens/RecoveryScreen.php:379
+#: src/Admin/Screens/RecoveryScreen.php:484
 #, php-format
 msgid "New password, and a link was sent by email: %s"
 msgstr ""
 
 #. translators: %s: user names.
-#: src/Admin/Screens/RecoveryScreen.php:383
+#: src/Admin/Screens/RecoveryScreen.php:488
 #, php-format
 msgid "New password, but the email with the link could not be sent. They can use “Lost your password?” on the login page, or you set a password in their profile: %s"
 msgstr ""
 
 #. translators: %s: user names.
-#: src/Admin/Screens/RecoveryScreen.php:387
+#: src/Admin/Screens/RecoveryScreen.php:492
 #, php-format
 msgid "The password could not be changed. Another plugin may manage it: %s"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:408
-msgid "Change your own password in your profile. Take one that you use nowhere else."
-msgstr ""
-
-#: src/Admin/Screens/RecoveryScreen.php:408
-msgid "Open your profile"
-msgstr ""
-
-#: src/Admin/Screens/RecoveryScreen.php:409
+#: src/Admin/Screens/RecoveryScreen.php:513
 msgid "Set up your own two-factor login again if you had it during the attack, or for the first time."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:409
+#: src/Admin/Screens/RecoveryScreen.php:513
 msgid "Open two-factor login"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:410
+#: src/Admin/Screens/RecoveryScreen.php:514
 msgid "Change the password of the database at your host and in wp-config.php, and the passwords of your hosting account, SFTP and email."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:411
+#: src/Admin/Screens/RecoveryScreen.php:515
 msgid "Update WordPress, plugins and themes, and delete those you do not need. Otherwise the attacker can come back the same way."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:411
+#: src/Admin/Screens/RecoveryScreen.php:515
 msgid "Open updates"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:412
+#: src/Admin/Screens/RecoveryScreen.php:516
 msgid "Run the scan again, and watch the activity log in the next days."
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:412
+#: src/Admin/Screens/RecoveryScreen.php:516
 msgid "Open the activity log"
 msgstr ""
 
-#: src/Admin/Screens/RecoveryScreen.php:414
+#: src/Admin/Screens/RecoveryScreen.php:518
 msgid "What only you can do"
 msgstr ""
 
@@ -6002,28 +6098,28 @@ msgid "Go back"
 msgstr ""
 
 #. translators: %s: name of the site.
-#: src/Recovery/Recovery.php:236
+#: src/Recovery/Recovery.php:381
 #, php-format
 msgid "[%s] Choose a new password"
 msgstr ""
 
 #. translators: 1: name of the site, 2: its address.
-#: src/Recovery/Recovery.php:239
+#: src/Recovery/Recovery.php:384
 #, php-format
 msgid "After a security problem, an administrator of %1$s (%2$s) reset your password. The old one does not work any more."
 msgstr ""
 
 #. translators: %s: user name.
-#: src/Recovery/Recovery.php:241
+#: src/Recovery/Recovery.php:386
 #, php-format
 msgid "User name: %s"
 msgstr ""
 
-#: src/Recovery/Recovery.php:242
+#: src/Recovery/Recovery.php:387
 msgid "Choose a new password here. Take one that you use nowhere else:"
 msgstr ""
 
-#: src/Recovery/Recovery.php:244
+#: src/Recovery/Recovery.php:389
 msgid "If you used the old password on other websites, change it there too."
 msgstr ""
 

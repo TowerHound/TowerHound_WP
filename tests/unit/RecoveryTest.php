@@ -352,7 +352,9 @@ final class RecoveryTest extends TestCase {
 		if ( 'undone' === $code[0] ) {
 			$this->markTestSkipped( 'Runs as root.' );
 		}
-		$this->assertSame( array( 'undo_failed', 2 ), $code );
+		$this->assertSame( array( 'undo_failed', 1 ), $code );
+		$keys = KeyFile::values( file_get_contents( $this->file ), Keys::NAMES );
+		$this->assertSame( $keys['AUTH_KEY'][0] . $keys['AUTH_SALT'][0], wp_salt( 'auth' ), 'the cookies fit to the file that is in place' );
 		$copy = Keys::settle();
 		$this->assertSame( $old, file_get_contents( ABSPATH . $copy ) );
 		$this->assertSame( 0600, fileperms( ABSPATH . $copy ) & 0777 );

@@ -332,13 +332,15 @@ final class Recovery {
 
 				self::$passwords[ $id ]['is_checked'] = true;
 			}
-			if ( ! $is_same ) {
-				self::set_password( $id, $entry['password'] );
-				// Not tried twice: a plugin that checks passwords in its own way would look like somebody who never stops.
-				self::$passwords[ $id ]['is_checked'] = $hash === $entry['hash'];
-
-				$is_changed = true;
+			if ( $is_same ) {
+				continue;
 			}
+			self::set_password( $id, $entry['password'] );
+			// If the new one does not fit either, a plugin checks passwords in its own way, and nobody did anything.
+			$is_odd     = $hash === $entry['hash'] && ! wp_check_password( $entry['password'], self::$passwords[ $id ]['hash'], $id );
+			$is_changed = $is_changed || ! $is_odd;
+
+			self::$passwords[ $id ]['is_checked'] = $is_odd;
 		}
 		return $is_changed;
 	}

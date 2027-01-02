@@ -349,6 +349,13 @@ final class Keys {
 		if ( null === $undo ) {
 			return true;
 		}
+		// The file comes first. If it cannot be put back, the site goes on with the new keys, and then the cookies have to fit to them.
+		// Somebody else may have changed the file since. Theirs is not touched.
+		$is_new = '' !== $undo['file'] && SafeFile::sha256( $undo['file'] ) === hash( 'sha256', $undo['code'] );
+		if ( $is_new && ( ! self::looks_like( $undo['backup'], $undo['file'] ) || ! @rename( $undo['backup'], $undo['file'] ) ) ) {
+			@chmod( $undo['backup'], 0600 );
+			return false;
+		}
 		foreach ( $undo['options'] as $name => $value ) {
 			update_site_option( $name, $value );
 		}
@@ -358,12 +365,7 @@ final class Keys {
 		if ( '' === $undo['file'] ) {
 			return true;
 		}
-		// Somebody else may have changed the file since. Theirs is not touched.
-		if ( SafeFile::sha256( $undo['file'] ) === hash( 'sha256', $undo['code'] ) ) {
-			if ( ! self::looks_like( $undo['backup'], $undo['file'] ) || ! @rename( $undo['backup'], $undo['file'] ) ) {
-				@chmod( $undo['backup'], 0600 );
-				return false;
-			}
+		if ( $is_new ) {
 			$wait = SafeFile::refresh( $undo['file'] );
 			sleep( (int) $wait );
 		}
