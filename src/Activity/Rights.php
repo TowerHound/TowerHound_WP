@@ -33,6 +33,61 @@ final class Rights {
 	/** The same, but shops give it to a role for everyday work and limit it on their own. So having it does not make an administrator. */
 	const USERS = 'edit_users';
 
+	/** Capabilities with which somebody can write or manage something: all others of WordPress, except that to read. */
+	const WRITE = array(
+		'edit_users',
+		'list_users',
+		'add_users',
+		'remove_users',
+		'delete_users',
+		'edit_posts',
+		'edit_others_posts',
+		'edit_published_posts',
+		'edit_private_posts',
+		'publish_posts',
+		'delete_posts',
+		'delete_others_posts',
+		'delete_published_posts',
+		'delete_private_posts',
+		'read_private_posts',
+		'edit_pages',
+		'edit_others_pages',
+		'edit_published_pages',
+		'edit_private_pages',
+		'publish_pages',
+		'delete_pages',
+		'delete_others_pages',
+		'delete_published_pages',
+		'delete_private_pages',
+		'read_private_pages',
+		'upload_files',
+		'unfiltered_html',
+		'moderate_comments',
+		'manage_categories',
+		'manage_links',
+		'import',
+		'export',
+		'edit_dashboard',
+		'edit_theme_options',
+		'switch_themes',
+		'delete_themes',
+		'delete_plugins',
+		'update_core',
+		'update_plugins',
+		'update_themes',
+		'manage_woocommerce',
+		'manage_network',
+		'manage_network_options',
+		'manage_network_plugins',
+		'manage_network_themes',
+		'manage_network_users',
+		'manage_sites',
+		'create_sites',
+		'delete_sites',
+		'setup_network',
+		'upgrade_network',
+	);
+
 	/** Capabilities that a text names at most. */
 	const MAX_LISTED = 10;
 
@@ -141,6 +196,114 @@ final class Rights {
 			return Journal::IMPORTANT;
 		}
 		return self::have( $stored, array( 'edit_posts' ) ) ? Journal::STAFF : Journal::VISITORS;
+	}
+
+	/**
+	 * Place of somebody with these rights in lists of users. Not the same as pool(): that one only knows who writes posts, and everybody
+	 * with another right would take space in the log from them.
+	 *
+	 * @param bool[] $stored See stored(), of the current site.
+	 * @return int 2 for who can take over the site, 1 for others who can write or manage something, otherwise 0.
+	 */
+	private static function level( array $stored ) {
+		if ( self::are_full( $stored ) ) {
+			return 2;
+		}
+		return self::have( $stored, self::WRITE ) ? 1 : 0;
+	}
+
+	/**
+	 * SQL that puts users in the order of their rights: first who can take over the site, then others who can write or manage something.
+	 *
+	 * @return string[] {statement with the columns user_id and level (2 or 1) for users who have such rights, condition for the
+	 *                  administrators of the network on the table of users with the name "u"}
+	 */
+	public static function ranking() {
+		global $wpdb;
+		$full   = array_merge( array( 'administrator', self::USERS ), self::FULL );
+		$write  = self::WRITE;
+		$others = array();
+		foreach ( array_map( 'strval', array_keys( wp_roles()->roles ) ) as $role ) {
+			$level = self::level( array( $role => true ) );
+			if ( 2 === $level ) {
+				$full[] = $role;
+			} elseif ( 1 === $level ) {
+				$write[] = $role;
+			} elseif ( self::is_plain( $role ) ) {
+				$others[] = $wpdb->prepare( '%s', serialize( array( $role => true ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- to compare it with what WordPress stores.
+			}
+		}
+		$has = function ( array $names ) use ( $wpdb ) {
+			$tests = array();
+			foreach ( array_unique( $names ) as $name ) {
+				$tests[] = $wpdb->prepare( 'c.meta_value LIKE %s', '%"' . $wpdb->esc_like( $name ) . '"%' );
+			}
+			return implode( ' OR ', $tests );
+		};
+		$key = $wpdb->prepare( 'c.meta_key = %s', $wpdb->get_blog_prefix() . 'capabilities' );
+		$top = 'u.ID = 0';
+		if ( Network::is_on() ) { // Rights on any of the sites count.
+			$admins = array_map( 'strval', get_super_admins() );
+			$key    = $wpdb->prepare( 'c.meta_key LIKE %s', $wpdb->esc_like( $wpdb->base_prefix ) . '%capabilities' );
+			$top    = $admins ? $wpdb->prepare( 'u.user_login IN (' . implode( ', ', array_fill( 0, count( $admins ), '%s' ) ) . ')', $admins ) : $top; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- only placeholders.
+		}
+		if ( $others ) { // Saves the long comparison for the customers of a shop. To the byte, because "Customer" can be another role.
+			$key .= ' AND CAST(c.meta_value AS BINARY) NOT IN (' . implode( ', ', $others ) . ')';
+		}
+
+		$test = array( $has( $full ), $has( $write ) );
+		foreach ( self::unusual( $key, $full, $write ) as $i => $rows ) {
+			$test[ $i ] .= $rows ? ' OR c.umeta_id IN (' . implode( ', ', $rows ) . ')' : '';
+		}
+		// Made once and then joined, which takes half as long on a large shop as looking up the rights of each user.
+		$rights = "SELECT c.user_id, MAX(CASE WHEN {$test[0]} THEN 2 WHEN {$test[1]} THEN 1 ELSE 0 END) AS level FROM {$wpdb->usermeta} c WHERE {$key} GROUP BY c.user_id HAVING level > 0";
+		return array( $rights, '(' . $top . ')' );
+	}
+
+	/**
+	 * Finds rights that are stored in a way in which the database does not find their names. PHP also reads names with characters that are
+	 * written as numbers (S:5:"\61dmin"). WordPress never writes that, but somebody who wants to hide an account can. And a role with a
+	 * number for a name has no quotes around it. The value is only searched and not unserialized, because it may come from an attacker.
+	 *
+	 * @param string   $where Condition for the rows, prepared, on the table of user meta with the name "c".
+	 * @param string[] $full  Roles and capabilities with which somebody can take over the site.
+	 * @param string[] $write Roles and capabilities with which somebody can write or manage something.
+	 * @return array[] {rows with one of the first, rows with one of the others}
+	 */
+	private static function unusual( $where, array $full, array $write ) {
+		global $wpdb;
+		$tests = array();
+		$ids   = array();
+		foreach ( array( $full, $write ) as $i => $names ) {
+			$parts = array();
+			foreach ( array_unique( $names ) as $name ) {
+				$parts[] = '"' . preg_quote( $name, '/' ) . '"';
+				if ( (string) (int) $name === $name ) {
+					$parts[] = preg_quote( '-' === $name[0] ? 'i:-' : 'i:', '/' ) . '\\+?0*' . ltrim( $name, '-' ) . ';';
+					$ids[]   = $name;
+				}
+			}
+			$tests[ $i ] = '/' . implode( '|', $parts ) . '/';
+		}
+		$found = array( array(), array() );
+		$odd   = $wpdb->prepare( 'CAST(c.meta_value AS BINARY) LIKE %s', '%S:%' ) . ( $ids ? $wpdb->prepare( ' OR c.meta_value LIKE %s', '%i:%' ) : '' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- both parts are prepared.
+		foreach ( (array) $wpdb->get_results( "SELECT c.umeta_id, c.meta_value FROM {$wpdb->usermeta} c WHERE {$where} AND ({$odd})", ARRAY_A ) as $row ) {
+			$text = preg_replace_callback(
+				'/\\\\([0-9a-f]{2})/i',
+				function ( $code ) {
+					return chr( hexdec( $code[1] ) );
+				},
+				$row['meta_value']
+			);
+			foreach ( $tests as $i => $test ) {
+				if ( preg_match( $test, $text ) ) {
+					$found[ $i ][] = (int) $row['umeta_id'];
+					break;
+				}
+			}
+		}
+		return $found;
 	}
 
 	/**

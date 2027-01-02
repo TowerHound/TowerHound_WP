@@ -84,6 +84,8 @@ final class Events {
 			'app_password_added'   => __( 'Added an application password for %s', 'towerhound' ),
 			/* translators: %s: user name. */
 			'app_password_deleted' => __( 'Deleted an application password of %s', 'towerhound' ),
+			'all_apps_deleted'     => __( 'Deleted all application passwords', 'towerhound' ),
+			'sessions_ended'       => __( 'Logged everybody out', 'towerhound' ),
 			/* translators: %s: user name. */
 			'two_factor_on'        => __( 'Set up two-factor login for %s', 'towerhound' ),
 			/* translators: %s: user name. */
@@ -109,6 +111,7 @@ final class Events {
 			'core_updated'         => __( 'Updated WordPress', 'towerhound' ),
 			/* translators: %s: name of the setting. */
 			'setting_changed'      => __( 'Changed the setting “%s”', 'towerhound' ),
+			'keys_renewed'         => __( 'Renewed the security keys', 'towerhound' ),
 			/* translators: %s: names of roles. */
 			'roles_edited'         => __( 'Changed what these roles may do: %s', 'towerhound' ),
 			/* translators: %s: name of the setting. */
@@ -255,7 +258,7 @@ final class Events {
 			$found[ __( 'Name', 'towerhound' ) ] = $detail['name'];
 		}
 		if ( isset( $detail['how'] ) ) {
-			$found[ __( 'How', 'towerhound' ) ] = __( 'With the link from an email', 'towerhound' );
+			$found[ __( 'How', 'towerhound' ) ] = 'recovery' === $detail['how'] ? __( 'On the page “After an attack”', 'towerhound' ) : __( 'With the link from an email', 'towerhound' );
 		}
 		if ( isset( $detail['where'] ) ) {
 			$found[ __( 'Where', 'towerhound' ) ] = __( 'On all sites of the network', 'towerhound' );

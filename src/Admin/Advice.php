@@ -46,7 +46,7 @@ final class Advice {
 		return array(
 			__( 'Compare the file with a clean copy of the same plugin, theme or WordPress version. If it is not part of it, treat it as malicious.', 'towerhound' ),
 			__( 'Choose “Fix this file” below. It replaces the file with the original from WordPress.org, or moves it to quarantine if there is none.', 'towerhound' ),
-			__( 'Change the passwords of all administrators and of the database, then run the scan again.', 'towerhound' ),
+			__( 'When all of them are gone, open “After an attack” above the list of findings. There you log everybody out and reset passwords. Then change the password of the database and run the scan again.', 'towerhound' ),
 		);
 	}
 

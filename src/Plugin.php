@@ -31,6 +31,7 @@ use TowerHound\Firewall\Traffic;
 use TowerHound\Login\LoginGuard;
 use TowerHound\Login\TwoFactorGate;
 use TowerHound\Repair\Probe;
+use TowerHound\Recovery\Keys;
 use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\ScanRunner;
@@ -155,6 +156,7 @@ final class Plugin {
 		RateLimit::clear();
 		Setup::deactivate();
 		Uploads::remove();
+		Keys::settle();
 	}
 
 	/**
@@ -172,6 +174,7 @@ final class Plugin {
 		Traffic::prune();
 		RateLimit::prune( PHP_INT_MAX );
 		Repairs::settle();
+		Keys::settle();
 		Setup::maintain();
 		Uploads::maintain();
 		Scans::prune( $scan_keep );

@@ -23,6 +23,7 @@ defined( 'ABSPATH' ) || exit;
 final class Finder {
 
 	const LIMIT = 5; // Results per group.
+	const ICONS = array( 'gear', 'login', 'wall', 'shield', 'file', 'high', 'medium', 'low', 'info', 'ok', 'close' ); // The page has these ready for the results.
 
 	/**
 	 * Searches everything.
@@ -224,6 +225,14 @@ final class Finder {
 				'words' => __( 'sessions online users', 'towerhound' ),
 				'url'   => AdminPage::url( 'activity', array( 'view' => Screens\ActivityScreen::SESSIONS ) ),
 				'icon'  => 'login',
+				'mono'  => false,
+			),
+			array(
+				'title' => __( 'After an attack', 'towerhound' ),
+				'text'  => __( 'Scan results. Log everybody out, reset passwords, renew the security keys', 'towerhound' ),
+				'words' => __( 'hacked recovery end sessions force password reset application passwords salts secret keys wp-config', 'towerhound' ),
+				'url'   => Screens\RecoveryScreen::url(),
+				'icon'  => 'shield',
 				'mono'  => false,
 			),
 			array(

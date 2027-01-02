@@ -410,14 +410,15 @@
 
 	/**
 	 * Whether the content must not be replaced: there are unsaved changes, the cursor is in a field of the settings or of
-	 * the connection, a password is being asked for, or the page shows a key or backup codes of two-factor login.
+	 * the connection, a password is being asked for, or the page shows something once: a key, backup codes of two-factor login
+	 * or what was done after an attack.
 	 *
 	 * @return {boolean}
 	 */
 	function isEditing() {
 		var form = settingsForm();
 		var active = document.activeElement;
-		return isDirty() || !! find( '.th-fix-form, .th-own' ) || ( active.matches( 'input, textarea, select' ) && ( ( !! form && form.contains( active ) ) || !! active.closest( '.th-connect-form' ) ) );
+		return isDirty() || !! find( '.th-fix-form, .th-own, .th-recovery' ) || ( active.matches( 'input, textarea, select' ) && ( ( !! form && form.contains( active ) ) || !! active.closest( '.th-connect-form' ) ) );
 	}
 
 	function showDirty() {
@@ -548,6 +549,39 @@
 		} );
 		showCountries();
 		showDirty();
+	} );
+
+	/* ---- After an attack ---- */
+
+	// This form leaves the page, because the browser gets a new login. A second click must not send it again.
+	app.addEventListener( 'submit', function ( event ) {
+		if ( ! event.target.hasAttribute( 'data-th-once' ) ) {
+			return;
+		}
+		var button = buttonOf( event.target );
+		if ( button.classList.contains( 'is-busy' ) ) {
+			event.preventDefault();
+			return;
+		}
+		button.classList.add( 'is-busy' );
+		button.setAttribute( 'aria-disabled', 'true' );
+	} );
+
+	window.addEventListener( 'pageshow', function ( event ) {
+		var form = event.persisted && find( '[data-th-once]' ); // Back from the next page.
+		if ( form ) {
+			release( buttonOf( form ) );
+		}
+	} );
+
+	app.addEventListener( 'click', function ( event ) {
+		var button = event.target.closest( '[data-th-pick]' );
+		if ( button ) {
+			var kind = button.getAttribute( 'data-th-pick' );
+			findAll( 'input[name="users[]"]' ).forEach( function ( box ) {
+				box.checked = 'all' === kind || ( 'full' === kind && box.hasAttribute( 'data-th-full' ) );
+			} );
+		}
 	} );
 
 	window.addEventListener( 'beforeunload', function ( event ) {
@@ -1256,6 +1290,9 @@
 	function prepare() {
 		findAll( '[data-th-copy]' ).forEach( function ( button ) {
 			button.hidden = false;
+		} );
+		findAll( '[data-th-select]' ).forEach( function ( buttons ) {
+			buttons.hidden = false;
 		} );
 		showCountries();
 		if ( settingsForm() ) {

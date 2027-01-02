@@ -15,6 +15,7 @@ Scans need a free key, which connects the site to TowerHound. The plugin contain
 - **Blocked addresses**: IP addresses and CIDR ranges, for a limited time or permanently.
 - **Live traffic**: requests that reach WordPress, recorded only while the screen is open.
 - **Login protection**: lockout after repeated failed logins (login form, XML-RPC, application passwords).
+- **After an attack**: logs everybody out except the administrator who does it, resets passwords, deletes application passwords, renews the security keys.
 - **Activity log**: logins, changes to users, plugins, themes, WordPress and important settings, and who is logged in. Local only.
 - **Security tweaks**, all off by default: XML-RPC, file editor, application passwords, user names, login errors, PHP files
   in uploads.
@@ -54,6 +55,7 @@ src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Rules/            signature packages: signature and version check, storage
 src/Repair/           quarantine, originals, restoring, check that the site still works
+src/Recovery/         after an attack: sessions, passwords, application passwords, security keys in wp-config.php
 src/Firewall/         request rules, request inspection, exceptions, blocked addresses and countries, request limit, log, live traffic
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
 src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
@@ -172,7 +174,8 @@ second request would judge the site while the first one has broken it.
 
 1. `SafeFile::problem()` refuses paths that leave the site, symbolic links (the file or any directory below the root),
    and directories that are not writable. `wp-config.php` is refused, because without it WordPress offers its setup to
-   every visitor; so are the files of the plugin and sites with `DISALLOW_FILE_MODS`.
+   every visitor; so are the files of the plugin and sites with `DISALLOW_FILE_MODS`. Only the security keys in it can be renewed,
+   in a way of its own, see [After an attack](#after-an-attack).
 2. For a replacement, `Originals` finds the release with the classes of the scanner (`CoreIntegrity`, `Packages`,
    `PackageChecksums`), downloads the file and lets the same classes check it. WordPress.org has no checksum list for
    themes; there the package itself is the reference, as in the scan. A custom plugin or theme can share its directory
@@ -321,6 +324,56 @@ second factor or a role that needs one, it counts only with the mark `towerhound
 the password, but tokens from before stay valid. And as long as somebody whose role needs a second factor has not set one up, whoever
 knows the password can do it in their place.
 
+### After an attack
+
+`Admin\Screens\RecoveryScreen` is a view of the scan results. Its form is sent to the page itself and handled on `load-…`, before anything
+is printed, because the browser gets new cookies and the answer names users. It is not among the `Admin\Actions`, and there is no way to it
+from WP-CLI, the panel or an API. It needs the capability to manage TowerHound and `edit_users`, a nonce, and the password every time:
+that it was confirmed a moment ago does not count here. The form is checked as a whole first. If anything in it is wrong, such as
+a user name that nobody has, nothing is done. Either a new password of one's own is entered, or a box says that it was changed since the
+attack: who knows the old one would log in again right after everybody was logged out, and could make an application password.
+
+`Recovery\Recovery::run()` then goes through these steps. What a step did stays, whatever happens to the next one.
+
+1. **The own password** is changed first, if a new one was entered.
+2. **Application passwords and sessions** are next, and once more after the passwords: setting many of them takes some seconds, and until
+   then an old one still opens the account. Links for a new password from earlier emails lose their validity with the sessions, because
+   who could write to the database can have made one that is valid for years. All sessions end with `WP_Session_Tokens::destroy_all_for_all_users()`, that of the
+   administrator too, because it may have been copied. They get a new one, which the rest of the request uses by way of `$_COOKIE`. The
+   browser gets the cookies at the end, once.
+3. **Passwords** of the selected users become random. The own account is refused here: nobody should depend on an email.
+   If it was asked for, the second factor is reset in the same step, never without a new password. An attacker who could read the
+   database has the secrets of two-factor login, and new security keys do not change that.
+4. **Security keys**, see below.
+5. **A second look.** A request that was let in before the sessions ended goes on, and can set a password or make an application password
+   after all that. So after 3 seconds the stored passwords are compared with those that were set, the application passwords counted and
+   the sessions ended again. If somebody did something, it is undone and looked at again, at most four times. The page says so.
+6. **Emails** with the link of WordPress for a new password, at most for 20 seconds. Who did not get one is named on the page.
+
+Every step is in the activity log.
+
+**The security keys** (`Recovery\Keys`). Each of the eight keys is a constant in `wp-config.php` or, if it is missing there or still has the
+placeholder, an option that WordPress made. Options are simply written. For the file:
+
+- `KeyFile` reads the code with the tokenizer of PHP and replaces only the value in `define( 'AUTH_KEY', '…' )`. Comments and everything else
+  stay the same to the byte, and the result has to be valid PHP. A key that comes from the environment, from another file or from a
+  loop is not touched: then nothing is changed at all.
+- Nothing is changed either if the directory is not writable, the file is a link or belongs to another user, `DISALLOW_FILE_MODS` is
+  set, a plugin changes the keys, OPcache would go on running the old file, or the site cannot open its own pages. The page says
+  so beforehand where that is possible, and shows new keys to put in by hand.
+- The copy and the new version are written next to the file, readable only for the web server's user, and take its name with `rename()`.
+  So there is no moment without `wp-config.php`. Permissions and group stay the same.
+- After that, this request signs with the new keys as well (filter `salt`), and `Repair\Probe` opens the TowerHound page, the start page
+  and the login page. The first one only opens if WordPress accepts a cookie that was signed with the new keys. If a page is worse than
+  before, or PHP stops with an error or `exit`, the copy takes its place again and the options get their old values.
+- The copy has the password of the database, so it is deleted right away. There are two cases in which it stays as
+  `.towerhound-<32 characters>.tmp` (option `towerhound_keys`): the way back failed, or PHP was killed (`SIGKILL`, power loss, a limit of
+  the web server) before it could go back. In the second case nobody checked the new file, and if the site does not work with it, the
+  old one has to be renamed over SFTP. The page names the file and keeps it until an administrator says that the site works; the
+  dashboard points to the page. Until then the keys cannot be renewed again. Deleting the plugin deletes the copy too.
+
+`Support\Lock` is the same as for other files. Changes to files that others make in the same second are noticed by their checksum.
+
 ### Activity log
 
 `src/Activity` notes who did what. Nothing in `src/Connect` reads it, which `tests/unit/ActivityTest.php` checks; the panel gets nothing
@@ -346,7 +399,9 @@ of it.
 - `Recorder` has the changes. It looks at what WordPress stores and not at what it reports: the user meta `…capabilities`, and the options
   `active_plugins`, `active_sitewide_plugins`, `site_admins` and `stylesheet`. So a role that is written directly, a single capability
   and a plugin that is activated silently are noticed too. The database takes `wp_càpabilities` or a name with a space at the end for the
-  same row, so for every name that is not plain ASCII it is asked which one it means. `Rights` decides what makes an administrator, and such entries are marked. All
+  same row, so for every name that is not plain ASCII it is asked which one it means. `Rights` decides what makes an administrator, and such entries
+  are marked. For the lists of users the database looks for the names of rights in what is stored. PHP also reads names that are written
+  in another way (`S:5:"\61dmin"`), so such rows are searched once more with these characters put back (`Rights::unusual()`). All
   steps of one request are one entry, and none if the rights are the same in the end, unless somebody was an administrator in
   between. Changed roles are compared once at the end of the request. A new site of a network is not taken for changes of its settings.
 - **What is not stored:** passwords, codes, keys, email addresses (unless one is a user name), and what was typed as the user name when
@@ -534,6 +589,7 @@ login guard, the roles that need two-factor login, and the request limit), `towe
 `towerhound_firewall_rules` (autoloaded, firewall rules of the last signed package),
 `towerhound_ip_list_dir` and `towerhound_countries_dir` (autoloaded, names of the directories of the list of known bad addresses and of the country data),
 `towerhound_exceptions` (not autoloaded, read only after a rule matched),
+`towerhound_keys` (only while the security keys are renewed: names of the files that have to be deleted afterwards),
 `towerhound_early` (autoloaded, state of the firewall that runs before WordPress), `towerhound_early_dir` (name of its directory),
 `towerhound_early_passes` (checksums of logins that it does not check), `towerhound_early_left` (when the loader may be deleted). Entries of the
 firewall log and the activity log are kept 30 days (configurable), scans and resolved findings 90 days, commands until a day after they

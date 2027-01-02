@@ -16,6 +16,26 @@ add_action(
 	}
 );
 
+// A request that was let in before the sessions ended, and that writes two seconds after her password was reset: see "After an attack".
+add_filter(
+	'query',
+	function ( $query ) {
+		static $since = 0;
+		if ( ! is_file( LAB . '/late.txt' ) ) {
+			return $query;
+		}
+		$id = (int) file_get_contents( LAB . '/late.txt' );
+		if ( 0 === $since && 0 === strpos( $query, 'UPDATE' ) && false !== strpos( $query, '`user_pass`' ) && preg_match( "/`ID` = '?$id'?$/D", trim( $query ) ) ) {
+			$since = microtime( true );
+		} elseif ( $since > 0 && microtime( true ) - $since > 2 ) {
+			unlink( LAB . '/late.txt' );
+			$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->users, array( 'user_pass' => md5( 'late-pass' ) ), array( 'ID' => $id ) );
+			update_user_meta( $id, '_application_passwords', array( array( 'uuid' => 'late', 'name' => 'late', 'password' => 'x' ) ) );
+		}
+		return $query;
+	}
+);
+
 add_filter(
 	'pre_http_request',
 	function ( $answer, $args, $url ) {

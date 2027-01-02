@@ -36,10 +36,11 @@ final class Confirm {
 	/**
 	 * Checks the password that was sent, unless it was confirmed a short while ago.
 	 *
+	 * @param bool $always Whether it has to be there even then.
 	 * @return string Notice code, empty when the action may go on.
 	 */
-	public static function check() {
-		if ( ! self::is_needed() ) {
+	public static function check( $always = false ) {
+		if ( ! $always && ! self::is_needed() ) {
 			return '';
 		}
 		$user  = wp_get_current_user();
@@ -75,14 +76,15 @@ final class Confirm {
 	/**
 	 * Prints the password field, if it is needed.
 	 *
-	 * @param string $id ID of the field, different for each form of a page.
+	 * @param string $id     ID of the field, different for each form of a page.
+	 * @param bool   $always Whether it is needed even if the password was confirmed a short while ago.
 	 */
-	public static function field( $id = 'th-password' ) {
-		if ( ! self::is_needed() ) {
+	public static function field( $id = 'th-password', $always = false ) {
+		if ( ! $always && ! self::is_needed() ) {
 			return;
 		}
 		/* translators: %s: number of minutes. */
-		$help = sprintf( __( 'You are not asked again for the next %s minutes.', 'towerhound' ), self::MINUTES );
+		$help = $always ? __( 'The one you have now, not a new one. This page asks for it every time.', 'towerhound' ) : sprintf( __( 'You are not asked again for the next %s minutes.', 'towerhound' ), self::MINUTES );
 		echo '<div class="th-field"><label for="' . esc_attr( $id ) . '">' . esc_html__( 'Your WordPress password', 'towerhound' ) . '</label><input type="password" class="th-input th-input-text" id="' . esc_attr( $id ) . '" name="password" required autocomplete="current-password" aria-describedby="' . esc_attr( $id . '-help' ) . '"><p class="th-muted" id="' . esc_attr( $id . '-help' ) . '">' . esc_html( $help ) . '</p></div>';
 	}
 }

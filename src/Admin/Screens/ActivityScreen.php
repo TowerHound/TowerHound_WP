@@ -216,7 +216,7 @@ final class ActivityScreen {
 		/* translators: 1: number of rows shown, 2: number of all rows. */
 		$text  = sprintf( __( 'Showing %1$s of %2$s.', 'towerhound' ), Format::number( min( $show, count( $all ) ) ), Format::number( count( $all ) ) );
 		$text .= ' ' . __( 'Everybody who logged in and did not log out since is listed, once for each browser. They may not be on your site right now. To end the sessions of a user, open their profile.', 'towerhound' );
-		echo '<div class="th-list-foot"><p>' . esc_html( trim( $text . ' ' . $cut ) ) . '</p>';
+		echo '<div class="th-list-foot"><p>' . esc_html( trim( $text . ' ' . $cut ) ) . ' <a class="th-link" data-th-nav href="' . esc_url( RecoveryScreen::url() ) . '">' . esc_html__( 'Log everybody out', 'towerhound' ) . '</a></p>';
 		if ( count( $all ) > $show ) {
 			$args = array(
 				'view' => self::SESSIONS,

@@ -182,6 +182,7 @@ final class FindingsScreen {
 		echo '<a class="th-link" data-th-nav href="' . esc_url( AdminPage::url( 'findings', array( 'view' => 'quarantine' ) ) ) . '">' . esc_html( sprintf( __( 'Quarantine (%s)', 'towerhound' ), Format::number( Repairs::count() ) ) ) . '</a>';
 		/* translators: %s: number of plugins, themes and WordPress itself. */
 		echo '<a class="th-link" data-th-nav href="' . esc_url( VulnerabilitiesScreen::url() ) . '">' . esc_html( sprintf( __( 'Known vulnerabilities (%s)', 'towerhound' ), Format::number( count( Warnings::all() ) ) ) ) . '</a>';
+		echo '<a class="th-link" data-th-nav href="' . esc_url( RecoveryScreen::url() ) . '">' . esc_html__( 'After an attack', 'towerhound' ) . '</a>';
 		Ui::search(
 			'th-search',
 			__( 'Search findings', 'towerhound' ),

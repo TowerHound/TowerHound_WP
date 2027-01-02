@@ -113,6 +113,7 @@ final class AdminPage {
 			80
 		);
 		add_action( 'load-' . self::$hook, array( Screens\TwoFactorScreen::class, 'handle' ) ); // Before anything is printed.
+		add_action( 'load-' . self::$hook, array( Screens\RecoveryScreen::class, 'handle' ) );
 		foreach ( self::tabs() as $key => $tab ) {
 			if ( 'dashboard' === $key ) {
 				add_submenu_page( self::SLUG, __( 'TowerHound', 'towerhound' ), $tab[0], Network::capability(), self::SLUG, array( __CLASS__, 'render' ) );
@@ -347,6 +348,8 @@ final class AdminPage {
 					Screens\QuarantineScreen::render();
 				} elseif ( Screens\VulnerabilitiesScreen::VIEW === self::arg( 'view' ) ) {
 					Screens\VulnerabilitiesScreen::render();
+				} elseif ( Screens\RecoveryScreen::VIEW === self::arg( 'view' ) ) {
+					Screens\RecoveryScreen::render();
 				} elseif ( $running && 'list' !== self::arg( 'view' ) ) {
 					Screens\ScanScreen::render( $running );
 				} else {
@@ -467,7 +470,7 @@ final class AdminPage {
 			<p class="th-finder-foot"><?php esc_html_e( 'Press / on any TowerHound page to open this.', 'towerhound' ); ?></p>
 			<template id="th-finder-icons">
 				<?php
-				foreach ( array( 'gear', 'login', 'wall', 'file', 'high', 'medium', 'low', 'info', 'ok', 'close' ) as $icon ) {
+				foreach ( Finder::ICONS as $icon ) {
 					Ui::icon( $icon, 20 );
 				}
 				?>

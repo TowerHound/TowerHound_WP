@@ -4,7 +4,7 @@ Tags: security, malware, firewall, two-factor authentication, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.22.0
+Stable tag: 0.23.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,9 +17,9 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 The firewall and login protection work as soon as you activate the plugin. Scans need a TowerHound key. It is free: enter your email address in the plugin, confirm the email, and the first scan starts.
 
 * **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
-* **Up-to-date signatures.** Connected sites ask TowerHound for new signatures once a day, without an update of the plugin. With the free key a new signature arrives 30 days after its release, with a paid plan right away.
-* **Changed file detection.** Every scan compares each file's size, modification time and SHA-256 hash with the previous scan and lists files that were added, modified or deleted.
-* **Core file integrity.** Compares WordPress core files with the official checksums published by WordPress.org and reports modified, missing and unknown files.
+* **Up-to-date signatures.** Connected sites get new signatures once a day, without a plugin update: with a paid plan right away, with the free key 30 days after their release.
+* **Changed file detection.** Every scan compares size, modification time and SHA-256 hash of each file with the previous scan and lists added, modified and deleted files.
+* **Core file integrity.** Compares WordPress core files with the official checksums of WordPress.org and reports modified, missing and unknown files.
 * **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported.
 * **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked before you let it block, and an exception takes one click. Connected sites get new firewall rules together with the signatures, on the same terms.
 * **PHP files that do not load WordPress.** An option lets the server run the firewall before every PHP file of the site, so that requests straight to a file of a plugin are checked as well. Off by default.
@@ -36,8 +36,9 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Security tweaks.** Block XML-RPC, lock the plugin and theme file editor, block application passwords, hide user names from visitors, give no hints when a login fails, and keep the server from running PHP files in the uploads folder. Each one says what it can break, is off until you switch it on, and can be switched off again.
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
+* **After an attack.** Log everybody else out, reset passwords, delete application passwords and renew the security keys.
 * **Quick search.** Press `/` to find a file, a finding, an IP address or a setting.
-* **Panel.** Connected sites are listed in your account at TowerHound. With a paid plan you also see the findings of all your sites there and can start scans, quarantine or repair files and block addresses from it.
+* **Panel.** Connected sites are listed in your TowerHound account. With a paid plan you also see all findings there and can start scans, quarantine or repair files and block addresses.
 
 TowerHound never changes your files on its own. It does so only when an administrator asks for it and confirms it with the password, or when you ask for it in the panel of a paid plan. `define( 'TOWERHOUND_MONITOR_ONLY', true );` in `wp-config.php` turns off all changes from the panel.
 
@@ -253,6 +254,18 @@ The log stays in the database of your site. Nothing of it is sent to TowerHound 
 
 Yes. It sees what goes through WordPress, also when a plugin gives somebody rights or switches on another plugin without telling WordPress. It does not see who changes the database or files directly, for example over phpMyAdmin or FTP; changed files are reported by the scan. Deleted themes are noticed since WordPress 5.8. Somebody who can run code of their own on your site can also change the log.
 
+= My site was hacked and I removed the malicious files. What now? =
+
+Open **TowerHound > Scan results > After an attack**. Malicious files are often only half of it: the attacker may still be logged in, know passwords or have an application password. There you can, with your password:
+
+* **change your own password** first, because an attacker who knows it would log in again at once;
+* **log everybody out** except you, on all devices. Links for a new password from earlier emails stop working as well;
+* **reset the passwords** of the users you select. They get an email with a link to choose a new one. Check their email addresses first, because an attacker may have changed one. If you wish, their two-factor login is reset as well;
+* **delete all application passwords**;
+* **renew the security keys** of WordPress. This is off until you switch it on, because plugins that encrypt something with these keys need it again afterwards. TowerHound copies `wp-config.php` first, opens your site with the new keys, and puts the old file back if something does not work. If it cannot change the file safely, it changes nothing and shows you the lines to put in yourself.
+
+The page also lists what only you can do, such as changing the password of the database.
+
 = Will the firewall block my own work? =
 
 Logged-in users who may post unfiltered HTML (administrators and editors) are never blocked. On a network that is only network administrators, because the sites share their files and users. You can also add your IP address to the always allowed addresses under **Firewall > Firewall settings**.
@@ -352,6 +365,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.23.0 =
+* New: **After an attack**, a page under **Scan results** that locks out whoever broke in: it changes your own password, logs everybody else out, resets the passwords of the users you select, deletes all application passwords and, if you wish, renews the security keys in `wp-config.php`. It asks for your password every time.
 
 = 0.22.0 =
 * New: **Activity log** with logins, failed logins, changes to users and roles, plugins, themes, WordPress and important settings, and a list of who is logged in. It stays on your site, is kept as long as the firewall log (30 days unless you changed it) and has no passwords in it.
