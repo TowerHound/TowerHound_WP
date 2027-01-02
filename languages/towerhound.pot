@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-02T06:19:34+00:00\n"
-"Project-Id-Version: TowerHound 0.24.0\n"
+"POT-Creation-Date: 2027-01-02T11:18:01+00:00\n"
+"Project-Id-Version: TowerHound 0.25.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -415,7 +415,7 @@ msgid "TowerHound does not change this file, because it is a symbolic link or in
 msgstr ""
 
 #: src/Admin/Actions.php:239
-#: src/Admin/Screens/FindingsScreen.php:304
+#: src/Admin/Screens/FindingsScreen.php:317
 msgid "The file is not there any more. Check it again to close this finding."
 msgstr ""
 
@@ -575,7 +575,7 @@ msgid "Dashboard"
 msgstr ""
 
 #: src/Admin/AdminPage.php:81
-#: src/Admin/Screens/FindingsScreen.php:55
+#: src/Admin/Screens/FindingsScreen.php:56
 msgid "Scan results"
 msgstr ""
 
@@ -863,6 +863,10 @@ msgstr ""
 
 #: src/Admin/Advice.php:134
 msgid "This file is part of WordPress, but its content differs from the official release. Core files should never be edited, so a change often means that someone added code."
+msgstr ""
+
+#: src/Admin/Advice.php:135
+msgid "Select “Compare with the original” below to see which lines were changed."
 msgstr ""
 
 #: src/Admin/Advice.php:138
@@ -1911,7 +1915,7 @@ msgid "sessions online users"
 msgstr ""
 
 #: src/Admin/Finder.php:231
-#: src/Admin/Screens/FindingsScreen.php:185
+#: src/Admin/Screens/FindingsScreen.php:191
 #: src/Admin/Screens/RecoveryScreen.php:253
 msgid "After an attack"
 msgstr ""
@@ -2139,7 +2143,7 @@ msgstr ""
 
 #: src/Admin/Labels.php:116
 #: src/Admin/Screens/ChangesScreen.php:199
-#: src/Admin/Screens/FindingsScreen.php:368
+#: src/Admin/Screens/FindingsScreen.php:404
 msgid "Modified"
 msgstr ""
 
@@ -2341,7 +2345,7 @@ msgstr ""
 
 #: src/Admin/Screens/ActivityScreen.php:61
 #: src/Admin/Screens/ChangesScreen.php:113
-#: src/Admin/Screens/FindingsScreen.php:162
+#: src/Admin/Screens/FindingsScreen.php:168
 #: src/Admin/Screens/FirewallScreen.php:217
 msgid "All"
 msgstr ""
@@ -2450,7 +2454,7 @@ msgstr ""
 #: src/Admin/Screens/ActivityScreen.php:128
 #: src/Admin/Screens/ActivityScreen.php:226
 #: src/Admin/Screens/BlocksScreen.php:133
-#: src/Admin/Screens/FindingsScreen.php:103
+#: src/Admin/Screens/FindingsScreen.php:109
 #: src/Admin/Screens/FirewallScreen.php:321
 #: src/Admin/Screens/QuarantineScreen.php:74
 #: src/Admin/Screens/TwoFactorScreen.php:204
@@ -2674,7 +2678,7 @@ msgid "What was added, modified or deleted since the scan before. Code files com
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:51
-#: src/Admin/Screens/FindingsScreen.php:73
+#: src/Admin/Screens/FindingsScreen.php:74
 msgid "No scan has been completed yet"
 msgstr ""
 
@@ -2685,7 +2689,7 @@ msgstr ""
 #: src/Admin/Screens/ChangesScreen.php:53
 #: src/Admin/Screens/DashboardScreen.php:125
 #: src/Admin/Screens/DashboardScreen.php:141
-#: src/Admin/Screens/FindingsScreen.php:74
+#: src/Admin/Screens/FindingsScreen.php:75
 msgid "Run the first scan"
 msgstr ""
 
@@ -2768,12 +2772,12 @@ msgid "File"
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:199
-#: src/Admin/Screens/FindingsScreen.php:365
+#: src/Admin/Screens/FindingsScreen.php:401
 msgid "Size"
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:199
-#: src/Admin/Screens/FindingsScreen.php:371
+#: src/Admin/Screens/FindingsScreen.php:407
 msgid "SHA-256"
 msgstr ""
 
@@ -2831,6 +2835,118 @@ msgid "They are in %s folder. Expected if you updated WordPress, plugins or them
 msgid_plural "They are in %s folders. Expected if you updated WordPress, plugins or themes."
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/Admin/Screens/ComparePanel.php:33
+#: src/Admin/Screens/ComparePanel.php:120
+msgid "Differences from the original"
+msgstr ""
+
+#. translators: %s: WordPress version.
+#: src/Admin/Screens/ComparePanel.php:36
+#, php-format
+msgid "Compared with the file of WordPress %s from WordPress.org. Lines with a plus are only in the file on your site, lines with a minus only in the original. The numbers are those of the file on your site."
+msgstr ""
+
+#. translators: 1: file size, 2: file size.
+#: src/Admin/Screens/ComparePanel.php:45
+#, php-format
+msgid "File on your site: %1$s. Original: %2$s."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:52
+msgid "Back to the finding"
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:54
+#: src/Admin/Screens/FindingsScreen.php:325
+#: src/Admin/Screens/FixPanel.php:34
+msgid "Fix this file"
+msgstr ""
+
+#. translators: %s: number of lines.
+#: src/Admin/Screens/ComparePanel.php:67
+#, php-format
+msgid "%s line added"
+msgid_plural "%s lines added"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of lines.
+#: src/Admin/Screens/ComparePanel.php:69
+#, php-format
+msgid "%s line removed"
+msgid_plural "%s lines removed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Screens/ComparePanel.php:80
+msgid "The package of WordPress in your language has a slightly different version of this file. It is compared with the English one, so a line about the language can be harmless."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:91
+msgid "Something in the added lines looks like a password or a key and is masked. Code can be made to look like that too. Open the file over SFTP to see what is there."
+msgstr ""
+
+#. translators: %s: number of lines.
+#: src/Admin/Screens/ComparePanel.php:95
+#, php-format
+msgid "%s more added line is not shown. Open the file over SFTP to see all of it."
+msgid_plural "%s more added lines are not shown. Open the file over SFTP to see all of it."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of lines.
+#: src/Admin/Screens/ComparePanel.php:99
+#, php-format
+msgid "%s more removed line is not shown."
+msgid_plural "%s more removed lines are not shown."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: file size, e.g. 12 KB.
+#: src/Admin/Screens/ComparePanel.php:127
+#, php-format
+msgid "[%s more in this line]"
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:144
+msgid "The file is the same as the original now. Go back and check it again to close this finding."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:146
+msgid "All lines are the same as in the original. Only the characters that end the lines differ, which happens when a program saves the file in another format."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:148
+msgid "This file is not text, for example an image or a font, so there are no lines to compare. Its content differs from the original."
+msgstr ""
+
+#. translators: 1: file size, 2: number of lines.
+#: src/Admin/Screens/ComparePanel.php:151
+#, php-format
+msgid "This file is too large to be compared here. The limit is %1$s and %2$s lines. Download it over SFTP and compare it with a fresh copy of WordPress, or replace it with the original."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:153
+#: src/Admin/Screens/FindingsScreen.php:378
+msgid "Not shown, because this file may contain passwords or keys. Open it over SFTP to look at it."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:155
+msgid "This is a link to another file, so its content is not shown. WordPress has no links among its files."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:157
+msgid "The file is not there any more, or the web server is not allowed to read it."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:159
+msgid "This file is not part of the WordPress version that is installed now. Scan the site again to update the results."
+msgstr ""
+
+#: src/Admin/Screens/ComparePanel.php:161
+msgid "The original could not be downloaded from WordPress.org. Try again later."
+msgstr ""
 
 #: src/Admin/Screens/ConnectScreen.php:55
 msgid "This site was removed from your TowerHound account, so its connection has ended. You can connect it again with a new or an existing key."
@@ -3391,7 +3507,7 @@ msgstr ""
 
 #: src/Admin/Screens/DashboardScreen.php:135
 #: src/Admin/Screens/DashboardScreen.php:139
-#: src/Admin/Screens/FindingsScreen.php:58
+#: src/Admin/Screens/FindingsScreen.php:59
 msgid "See the progress"
 msgstr ""
 
@@ -3534,7 +3650,7 @@ msgid "Your site has not been scanned yet"
 msgstr ""
 
 #: src/Admin/Screens/DashboardScreen.php:252
-#: src/Admin/Screens/FindingsScreen.php:73
+#: src/Admin/Screens/FindingsScreen.php:74
 msgid "The first scan lists all files, compares WordPress with the official release and looks for malicious code. It only reads files and changes nothing."
 msgstr ""
 
@@ -3777,7 +3893,7 @@ msgid "Line for the configuration of Nginx"
 msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:123
-#: src/Admin/Screens/FindingsScreen.php:265
+#: src/Admin/Screens/FindingsScreen.php:271
 #: src/Admin/Screens/RecoveryScreen.php:385
 #: src/Admin/Screens/TweaksScreen.php:237
 #: src/Login/TwoFactorView.php:140
@@ -3871,227 +3987,222 @@ msgstr ""
 msgid "Add exception"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:55
+#: src/Admin/Screens/FindingsScreen.php:56
 msgid "Ignored findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:58
+#: src/Admin/Screens/FindingsScreen.php:59
 msgid "A scan is running. New findings are added to this list as they are found."
 msgstr ""
 
 #. translators: 1: day and time, 2: reason.
-#: src/Admin/Screens/FindingsScreen.php:61
+#: src/Admin/Screens/FindingsScreen.php:62
 #, php-format
 msgid "The scan on %1$s did not finish: %2$s The list below may be incomplete."
 msgstr ""
 
 #. translators: %s: day and time.
-#: src/Admin/Screens/FindingsScreen.php:64
+#: src/Admin/Screens/FindingsScreen.php:65
 #, php-format
 msgid "The scan on %s was stopped before it finished. The list below may be incomplete."
 msgstr ""
 
 #. translators: 1: number of rows shown, 2: number of all rows.
-#: src/Admin/Screens/FindingsScreen.php:101
+#: src/Admin/Screens/FindingsScreen.php:107
 #: src/Admin/Screens/QuarantineScreen.php:68
 #, php-format
 msgid "Showing %1$s of %2$s"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:123
+#: src/Admin/Screens/FindingsScreen.php:129
 msgid "Findings you decided to ignore. One comes back to the open list when its file changes."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:126
+#: src/Admin/Screens/FindingsScreen.php:132
 msgid "What TowerHound finds in your files is listed here."
 msgstr ""
 
 #. translators: 1: number of files, 2: duration, e.g. "1 minute".
-#: src/Admin/Screens/FindingsScreen.php:129
+#: src/Admin/Screens/FindingsScreen.php:135
 #, php-format
 msgid "%1$s file indexed in %2$s."
 msgid_plural "%1$s files indexed in %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/FindingsScreen.php:132
+#: src/Admin/Screens/FindingsScreen.php:138
 msgid "This was the first scan."
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/FindingsScreen.php:137
+#: src/Admin/Screens/FindingsScreen.php:143
 #, php-format
 msgid "No new findings since %s."
 msgstr ""
 
 #. translators: 1: number of findings, 2: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/FindingsScreen.php:140
+#: src/Admin/Screens/FindingsScreen.php:146
 #, php-format
 msgid "%1$s new finding since %2$s."
 msgid_plural "%1$s new findings since %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/FindingsScreen.php:160
+#: src/Admin/Screens/FindingsScreen.php:166
 msgid "Filter by severity"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/FindingsScreen.php:167
+#: src/Admin/Screens/FindingsScreen.php:173
 #, php-format
 msgid "Open findings (%s)"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/FindingsScreen.php:171
+#: src/Admin/Screens/FindingsScreen.php:177
 #: src/Admin/Screens/VulnerabilitiesScreen.php:82
 #, php-format
 msgid "Ignored (%s)"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/FindingsScreen.php:182
+#: src/Admin/Screens/FindingsScreen.php:188
 #, php-format
 msgid "Quarantine (%s)"
 msgstr ""
 
 #. translators: %s: number of plugins, themes and WordPress itself.
-#: src/Admin/Screens/FindingsScreen.php:184
+#: src/Admin/Screens/FindingsScreen.php:190
 #, php-format
 msgid "Known vulnerabilities (%s)"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:188
+#: src/Admin/Screens/FindingsScreen.php:194
 msgid "Search findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:211
+#: src/Admin/Screens/FindingsScreen.php:217
 msgid "No findings match"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:211
+#: src/Admin/Screens/FindingsScreen.php:217
 msgid "Try another severity or a shorter search text."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:213
+#: src/Admin/Screens/FindingsScreen.php:219
 msgid "You have not ignored any findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:213
+#: src/Admin/Screens/FindingsScreen.php:219
 msgid "Ignore a finding when you know the file and trust it. It moves here and comes back if the file changes."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:215
+#: src/Admin/Screens/FindingsScreen.php:221
 msgid "No open findings"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:215
+#: src/Admin/Screens/FindingsScreen.php:221
 msgid "Core files, new files and changed files are checked by every scan."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:217
+#: src/Admin/Screens/FindingsScreen.php:223
 msgid "No findings so far"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:217
+#: src/Admin/Screens/FindingsScreen.php:223
 msgid "The first scan is still running."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:229
+#: src/Admin/Screens/FindingsScreen.php:235
 msgid "Severity"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:229
+#: src/Admin/Screens/FindingsScreen.php:235
 msgid "Finding"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:229
+#: src/Admin/Screens/FindingsScreen.php:235
 msgid "First seen"
 msgstr ""
 
 #. translators: 1: position in the list, 2: number of findings in the list.
-#: src/Admin/Screens/FindingsScreen.php:260
+#: src/Admin/Screens/FindingsScreen.php:266
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:265
+#: src/Admin/Screens/FindingsScreen.php:271
 msgid "the path"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:284
+#: src/Admin/Screens/FindingsScreen.php:297
 msgid "Why it was flagged"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:287
+#: src/Admin/Screens/FindingsScreen.php:300
 msgid "Where it may come from"
 msgstr ""
 
 #. translators: %s: plugin name.
-#: src/Admin/Screens/FindingsScreen.php:290
+#: src/Admin/Screens/FindingsScreen.php:303
 #, php-format
 msgid "If you use %s and the lines below look harmless, ignore this finding."
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:294
+#: src/Admin/Screens/FindingsScreen.php:307
 #: src/Admin/Screens/RecommendationsScreen.php:63
 msgid "What to do"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:312
-#: src/Admin/Screens/FixPanel.php:34
-msgid "Fix this file"
+#: src/Admin/Screens/FindingsScreen.php:330
+msgid "Compare with the original"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:317
+#: src/Admin/Screens/FindingsScreen.php:335
 msgid "Check file again"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:322
+#: src/Admin/Screens/FindingsScreen.php:340
 msgid "Stop ignoring"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:322
+#: src/Admin/Screens/FindingsScreen.php:340
 #: src/Admin/Screens/VulnerabilitiesScreen.php:138
 msgid "Ignore"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:324
+#: src/Admin/Screens/FindingsScreen.php:342
 msgid "Next"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:324
+#: src/Admin/Screens/FindingsScreen.php:342
 msgid "finding"
 msgstr ""
 
 #. translators: %s: line number.
-#: src/Admin/Screens/FindingsScreen.php:339
+#: src/Admin/Screens/FindingsScreen.php:375
 msgid "First lines of the file"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:339
+#: src/Admin/Screens/FindingsScreen.php:375
 #, php-format
 msgid "Lines from line %s"
 msgstr ""
 
-#: src/Admin/Screens/FindingsScreen.php:342
-msgid "Not shown, because this file may contain passwords or keys. Open it over SFTP to look at it."
-msgstr ""
-
 #. translators: %s: plugin name.
-#: src/Admin/Screens/FindingsScreen.php:385
+#: src/Admin/Screens/FindingsScreen.php:421
 #, php-format
 msgid "It is in the folder of the plugin %s. It may be part of the plugin or may have been added later, so compare it with a fresh copy of the plugin."
 msgstr ""
 
 #. translators: %s: theme name.
-#: src/Admin/Screens/FindingsScreen.php:389
+#: src/Admin/Screens/FindingsScreen.php:425
 #, php-format
 msgid "It is in the folder of the theme %s. It may be part of the theme or may have been added later, so compare it with a fresh copy of the theme."
 msgstr ""
 
 #. translators: %s: plugin name.
-#: src/Admin/Screens/FindingsScreen.php:392
+#: src/Admin/Screens/FindingsScreen.php:428
 #, php-format
 msgid "The folder name matches the plugin %s, which stores its own files there. Anyone can use that name, so check the content as well."
 msgstr ""
@@ -6176,6 +6287,32 @@ msgstr ""
 
 #: src/Recovery/Recovery.php:389
 msgid "If you used the old password on other websites, change it there too."
+msgstr ""
+
+#. translators: %s: number of lines.
+#: src/Repair/Comparison.php:240
+#, php-format
+msgid "[%s more line of the original]"
+msgid_plural "[%s more lines of the original]"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of space characters that stand here in a line of code.
+#: src/Repair/Comparison.php:261
+#, php-format
+msgid "[%s spaces]"
+msgstr ""
+
+#. translators: %s: number of characters of a password, which are not shown.
+#: src/Scanner/Preview.php:201
+#, php-format
+msgid "[%s character masked]"
+msgid_plural "[%s characters masked]"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Scanner/Preview.php:210
+msgid "[This line could not be checked for passwords, so it is not shown. Open the file over SFTP to see it.]"
 msgstr ""
 
 #: src/Scanner/ScanRunner.php:195

@@ -43,6 +43,9 @@ add_filter(
 		if ( preg_match( '/(^|\.)network\.test$/D', $host ) ) {
 			return $answer;
 		}
+		if ( 'core.svn.wordpress.org' === $host && is_file( LAB . '/original.txt' ) ) {
+			return array( 'headers' => array(), 'body' => file_get_contents( LAB . '/original.txt' ), 'response' => array( 'code' => 200, 'message' => '' ), 'cookies' => array(), 'filename' => null );
+		}
 		if ( 'api.towerhound.com' !== $host ) {
 			return new WP_Error( 'http_request_failed', 'There is no internet in this test.' );
 		}

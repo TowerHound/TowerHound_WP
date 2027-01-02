@@ -118,6 +118,27 @@ final class CoreIntegrity {
 	}
 
 	/**
+	 * Whether this is the official content of a path, byte for byte.
+	 *
+	 * @param string $path    Stored path.
+	 * @param string $content Content.
+	 * @return bool
+	 */
+	public function is_official( $path, $content ) {
+		return isset( $this->expected( $path )[ md5( $content ) ] );
+	}
+
+	/**
+	 * Whether the release packages of WordPress have different versions of a path, see the description of this class.
+	 *
+	 * @param string $path Stored path.
+	 * @return bool
+	 */
+	public function has_versions( $path ) {
+		return count( $this->expected( $path ) ) > 1;
+	}
+
+	/**
 	 * Official md5 values of a path, as keys.
 	 *
 	 * @param string $path Stored path.

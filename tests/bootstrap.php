@@ -18,6 +18,9 @@ if ( ! function_exists( '__' ) ) {
 	function __( $text, $domain = 'default' ) {
 		return $text;
 	}
+	function _n( $single, $plural, $number, $domain = 'default' ) {
+		return 1 === $number ? $single : $plural;
+	}
 }
 
 // Short versions of the WordPress functions that the firewall uses. They remove what the originals remove.

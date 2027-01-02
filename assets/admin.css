@@ -570,6 +570,7 @@
 
 .towerhound-admin .th-toolbar-end {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 12px;
 }
@@ -1646,6 +1647,36 @@
 
 .towerhound-admin .th-code .is-marked {
 	background: #3a2c0e;
+}
+
+.towerhound-admin .th-app .th-diff {
+	max-height: 70vh;
+	overflow-y: auto;
+}
+
+.towerhound-admin .th-diff :is(ins, del) {
+	min-height: 1.8em;
+	padding: 0 14px;
+	text-decoration: none;
+}
+
+.towerhound-admin .th-diff ins {
+	background: #123c2b;
+	color: inherit;
+}
+
+.towerhound-admin .th-diff del {
+	background: #4a1b20;
+	color: inherit;
+}
+
+.towerhound-admin .th-diff .th-diff-gap {
+	border-top: 1px solid #33415c;
+}
+
+.towerhound-admin .th-diff em {
+	color: #a9b8ce;
+	font-style: normal;
 }
 
 .towerhound-admin .th-facts div {

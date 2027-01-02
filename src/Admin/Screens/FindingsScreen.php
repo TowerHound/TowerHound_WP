@@ -12,6 +12,7 @@ use TowerHound\Admin\Advice;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Labels;
 use TowerHound\Admin\Ui;
+use TowerHound\Repair\Originals;
 use TowerHound\Repair\Repairs;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Origin;
@@ -94,6 +95,11 @@ final class FindingsScreen {
 			$filter['show'] = $show;
 		}
 		$rows = Findings::by_ids( array_slice( $ids, 0, $show ) );
+
+		if ( 'compare' === AdminPage::arg( 'do' ) && self::is_changed_core( $rows[ $position ] ) ) {
+			self::detail( $rows[ $position ], $position, $ids, $filter ); // Lines of code need the whole width.
+			return;
+		}
 
 		echo '<div class="th-split"><section class="th-card th-card-list">';
 		self::table( $rows, $ids[ $position ], $filter );
@@ -281,6 +287,13 @@ final class FindingsScreen {
 			return;
 		}
 
+		$is_changed = self::is_changed_core( $row );
+		if ( $is_changed && 'compare' === AdminPage::arg( 'do' ) ) {
+			ComparePanel::render( $row['path'], AdminPage::url( 'findings', $here ), AdminPage::url( 'findings', $here + array( 'do' => 'fix' ) ) );
+			echo '</section>';
+			return;
+		}
+
 		echo '<div class="th-block"><h3 class="th-h4">' . esc_html__( 'Why it was flagged', 'towerhound' ) . '</h3><p>' . esc_html( $advice['why'] ) . '</p></div>';
 
 		if ( $origin ) {
@@ -311,6 +324,11 @@ final class FindingsScreen {
 			Ui::icon( 'check', 16, '2' );
 			echo esc_html__( 'Fix this file', 'towerhound' ) . '</a>';
 		}
+		if ( $exists && $is_changed ) {
+			echo '<a class="th-btn" data-th-nav="detail" href="' . esc_url( AdminPage::url( 'findings', $here + array( 'do' => 'compare' ) ) ) . '">';
+			Ui::icon( 'file', 16 );
+			echo esc_html__( 'Compare with the original', 'towerhound' ) . '</a>';
+		}
 		Ui::form( 'recheck', $nonce, $fields );
 		echo '<button type="submit" class="th-btn' . ( $exists ? '' : ' th-btn-primary' ) . '">';
 		Ui::icon( 'refresh', 16 );
@@ -324,6 +342,24 @@ final class FindingsScreen {
 			echo '<a class="th-btn th-btn-plain" data-th-nav="detail" href="' . esc_url( AdminPage::url( 'findings', array_merge( $filter, array( 'finding' => $next ) ) ) ) . '">' . esc_html__( 'Next', 'towerhound' ) . '<span class="screen-reader-text"> ' . esc_html__( 'finding', 'towerhound' ) . '</span></a>';
 		}
 		echo '</div></section>';
+	}
+
+	/**
+	 * Whether a finding is about a file of WordPress that differs from the original. Malicious code in such a file is a finding
+	 * of its own.
+	 *
+	 * @param array $row Finding.
+	 * @return bool
+	 */
+	private static function is_changed_core( array $row ) {
+		if ( 'core.modified' === $row['rule_id'] ) {
+			return true;
+		}
+		if ( Findings::CATEGORY_FILE !== $row['category'] || ! Originals::is_core_path( $row['path'] ) ) {
+			return false;
+		}
+		$change = Findings::find( $row['path'], 'core.modified' );
+		return $change && 'resolved' !== $change['status'];
 	}
 
 	/**

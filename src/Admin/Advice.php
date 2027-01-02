@@ -132,7 +132,7 @@ final class Advice {
 			),
 			'core.modified'                => array(
 				'why'   => __( 'This file is part of WordPress, but its content differs from the official release. Core files should never be edited, so a change often means that someone added code.', 'towerhound' ),
-				'steps' => self::steps_core(),
+				'steps' => array_merge( array( __( 'Select “Compare with the original” below to see which lines were changed.', 'towerhound' ) ), self::steps_core() ),
 			),
 			'core.missing'                 => array(
 				'why'   => __( 'This file is part of your WordPress version but is not on the server. It may have been deleted by hand, by a cleanup tool or by an update that did not finish.', 'towerhound' ),
