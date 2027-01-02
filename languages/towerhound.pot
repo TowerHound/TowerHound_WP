@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-02T00:17:34+00:00\n"
-"Project-Id-Version: TowerHound 0.23.0\n"
+"POT-Creation-Date: 2027-01-02T06:19:34+00:00\n"
+"Project-Id-Version: TowerHound 0.24.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -21,7 +21,7 @@ msgstr ""
 #: src/Admin/AdminPage.php:94
 #: src/Admin/AdminPage.php:107
 #: src/Admin/AdminPage.php:119
-#: src/Admin/AdminPage.php:425
+#: src/Admin/AdminPage.php:429
 msgid "TowerHound"
 msgstr ""
 
@@ -581,12 +581,12 @@ msgstr ""
 
 #: src/Admin/AdminPage.php:82
 #: src/Admin/Screens/ChangesScreen.php:44
-#: src/Admin/Screens/DashboardScreen.php:400
+#: src/Admin/Screens/DashboardScreen.php:401
 msgid "File changes"
 msgstr ""
 
 #: src/Admin/AdminPage.php:83
-#: src/Admin/Screens/DashboardScreen.php:420
+#: src/Admin/Screens/DashboardScreen.php:421
 #: src/Admin/Screens/FirewallScreen.php:57
 #: src/Admin/Screens/FirewallScreen.php:58
 msgid "Firewall"
@@ -601,7 +601,8 @@ msgstr ""
 
 #: src/Admin/AdminPage.php:85
 #: src/Admin/Finder.php:107
-#: src/Admin/Screens/TweaksScreen.php:33
+#: src/Admin/Screens/TweaksScreen.php:34
+#: src/Admin/Screens/TweaksScreen.php:94
 msgid "Security tweaks"
 msgstr ""
 
@@ -676,7 +677,7 @@ msgid "Enter"
 msgstr ""
 
 #: src/Admin/AdminPage.php:277
-#: src/Admin/AdminPage.php:466
+#: src/Admin/AdminPage.php:470
 msgid "Close"
 msgstr ""
 
@@ -702,31 +703,31 @@ msgstr ""
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: src/Admin/AdminPage.php:397
+#: src/Admin/AdminPage.php:401
 msgid "TowerHound dashboard"
 msgstr ""
 
-#: src/Admin/AdminPage.php:403
-#: src/Admin/AdminPage.php:465
+#: src/Admin/AdminPage.php:407
+#: src/Admin/AdminPage.php:469
 msgid "Find a file, finding, IP or setting"
 msgstr ""
 
-#: src/Admin/AdminPage.php:407
+#: src/Admin/AdminPage.php:411
 msgid "Last scan"
 msgstr ""
 
-#: src/Admin/AdminPage.php:407
+#: src/Admin/AdminPage.php:411
 #: src/Admin/Screens/ConnectScreen.php:269
 msgid "Never"
 msgstr ""
 
 #. translators: %s: percentage.
-#: src/Admin/AdminPage.php:412
+#: src/Admin/AdminPage.php:416
 #, php-format
 msgid "Scanning, %s%%"
 msgstr ""
 
-#: src/Admin/AdminPage.php:416
+#: src/Admin/AdminPage.php:420
 #: src/Admin/Screens/ConnectScreen.php:80
 #: src/Admin/Screens/ConnectScreen.php:111
 #: src/Admin/Screens/ConnectScreen.php:316
@@ -735,23 +736,23 @@ msgstr ""
 msgid "Connect this site"
 msgstr ""
 
-#: src/Admin/AdminPage.php:421
+#: src/Admin/AdminPage.php:425
 msgid "Run scan now"
 msgstr ""
 
-#: src/Admin/AdminPage.php:462
+#: src/Admin/AdminPage.php:466
 msgid "Find anything in TowerHound"
 msgstr ""
 
-#: src/Admin/AdminPage.php:468
+#: src/Admin/AdminPage.php:472
 msgid "Results"
 msgstr ""
 
-#: src/Admin/AdminPage.php:470
+#: src/Admin/AdminPage.php:474
 msgid "Press / on any TowerHound page to open this."
 msgstr ""
 
-#: src/Admin/AdminPage.php:483
+#: src/Admin/AdminPage.php:487
 #: src/Admin/Screens/ConnectScreen.php:106
 #: src/Admin/Screens/FixPanel.php:70
 #: src/Admin/Screens/QuarantineScreen.php:94
@@ -1332,7 +1333,7 @@ msgstr ""
 
 #: src/Admin/Events.php:153
 #: src/Admin/Finder.php:113
-#: src/Admin/Screens/DashboardScreen.php:297
+#: src/Admin/Screens/DashboardScreen.php:298
 #: src/Admin/Screens/FirewallScreen.php:403
 msgid "Request firewall"
 msgstr ""
@@ -1381,7 +1382,7 @@ msgstr ""
 
 #: src/Admin/Events.php:161
 #: src/Admin/Finder.php:110
-#: src/Admin/Screens/DashboardScreen.php:304
+#: src/Admin/Screens/DashboardScreen.php:305
 #: src/Admin/Screens/FirewallScreen.php:432
 msgid "Login protection"
 msgstr ""
@@ -1438,31 +1439,31 @@ msgstr ""
 
 #: src/Admin/Events.php:171
 #: src/Admin/Finder.php:123
-#: src/Admin/Screens/TweaksScreen.php:42
+#: src/Admin/Screens/TweaksScreen.php:44
 msgid "Block XML-RPC"
 msgstr ""
 
 #: src/Admin/Events.php:172
 #: src/Admin/Finder.php:124
-#: src/Admin/Screens/TweaksScreen.php:49
+#: src/Admin/Screens/TweaksScreen.php:51
 msgid "Lock the file editor"
 msgstr ""
 
 #: src/Admin/Events.php:173
 #: src/Admin/Finder.php:126
-#: src/Admin/Screens/TweaksScreen.php:66
+#: src/Admin/Screens/TweaksScreen.php:68
 msgid "Hide user names"
 msgstr ""
 
 #: src/Admin/Events.php:174
 #: src/Admin/Finder.php:127
-#: src/Admin/Screens/TweaksScreen.php:72
+#: src/Admin/Screens/TweaksScreen.php:74
 msgid "Same message for every failed login"
 msgstr ""
 
 #: src/Admin/Events.php:175
 #: src/Admin/Finder.php:125
-#: src/Admin/Screens/TweaksScreen.php:56
+#: src/Admin/Screens/TweaksScreen.php:58
 msgid "Block application passwords"
 msgstr ""
 
@@ -1618,9 +1619,9 @@ msgid "Nothing"
 msgstr ""
 
 #: src/Admin/Events.php:303
-#: src/Admin/Screens/DashboardScreen.php:325
+#: src/Admin/Screens/DashboardScreen.php:326
 #: src/Admin/Screens/EarlyScreen.php:34
-#: src/Admin/Screens/TweaksScreen.php:98
+#: src/Admin/Screens/TweaksScreen.php:117
 #: src/Admin/Screens/TwoFactorScreen.php:119
 #: src/Admin/Screens/TwoFactorScreen.php:298
 #: src/Admin/Ui.php:200
@@ -1629,7 +1630,7 @@ msgstr ""
 
 #: src/Admin/Events.php:304
 #: src/Admin/Screens/CountryScreen.php:31
-#: src/Admin/Screens/DashboardScreen.php:325
+#: src/Admin/Screens/DashboardScreen.php:326
 #: src/Admin/Screens/EarlyScreen.php:32
 #: src/Admin/Screens/TwoFactorScreen.php:119
 #: src/Admin/Screens/TwoFactorScreen.php:300
@@ -1668,7 +1669,7 @@ msgid "Activity"
 msgstr ""
 
 #: src/Admin/Finder.php:48
-#: src/Admin/Screens/DashboardScreen.php:359
+#: src/Admin/Screens/DashboardScreen.php:360
 msgid "Findings"
 msgstr ""
 
@@ -1769,7 +1770,7 @@ msgid "login error username password hint hardening"
 msgstr ""
 
 #: src/Admin/Finder.php:128
-#: src/Admin/Screens/TweaksScreen.php:125
+#: src/Admin/Screens/TweaksScreen.php:144
 msgid "PHP files in the uploads folder"
 msgstr ""
 
@@ -1818,7 +1819,7 @@ msgid "locked out unlock"
 msgstr ""
 
 #: src/Admin/Finder.php:180
-#: src/Admin/Screens/DashboardScreen.php:312
+#: src/Admin/Screens/DashboardScreen.php:313
 #: src/Admin/Screens/FirewallScreen.php:51
 #: src/Admin/Screens/TwoFactorScreen.php:296
 #: src/Login/TwoFactorPages.php:125
@@ -1924,37 +1925,51 @@ msgid "hacked recovery end sessions force password reset application passwords s
 msgstr ""
 
 #: src/Admin/Finder.php:239
+#: src/Admin/Screens/RecommendationsScreen.php:41
+#: src/Admin/Screens/TweaksScreen.php:92
+msgid "Recommendations"
+msgstr ""
+
+#: src/Admin/Finder.php:240
+msgid "Security tweaks. Risky settings that are easy to correct"
+msgstr ""
+
+#: src/Admin/Finder.php:241
+msgid "hardening php version https ssl certificate debug log display errors admin user name registration default role automatic updates permissions site health"
+msgstr ""
+
+#: src/Admin/Finder.php:247
 #: src/Admin/Screens/FirewallScreen.php:48
 #: src/Admin/Screens/TrafficScreen.php:31
 msgid "Live traffic"
 msgstr ""
 
-#: src/Admin/Finder.php:240
+#: src/Admin/Finder.php:248
 msgid "Firewall. Requests as they arrive"
 msgstr ""
 
-#: src/Admin/Finder.php:241
+#: src/Admin/Finder.php:249
 msgid "visitors realtime requests"
 msgstr ""
 
 #. translators: %s: date and time.
-#: src/Admin/Finder.php:265
+#: src/Admin/Finder.php:273
 #, php-format
 msgid "Locked out until %s"
 msgstr ""
 
 #. translators: %s: date and time.
-#: src/Admin/Finder.php:276
+#: src/Admin/Finder.php:284
 #, php-format
 msgid "Blocked until %s"
 msgstr ""
 
-#: src/Admin/Finder.php:276
+#: src/Admin/Finder.php:284
 msgid "Blocked permanently"
 msgstr ""
 
 #. translators: %s: number of requests.
-#: src/Admin/Finder.php:292
+#: src/Admin/Finder.php:300
 #, php-format
 msgid "Firewall, Activity. %s blocked request"
 msgid_plural "Firewall, Activity. %s blocked requests"
@@ -1962,18 +1977,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: file path.
-#: src/Admin/Finder.php:316
+#: src/Admin/Finder.php:324
 #, php-format
 msgid "Ignored, %s"
 msgstr ""
 
 #. translators: %s: folder.
-#: src/Admin/Finder.php:349
+#: src/Admin/Finder.php:357
 #, php-format
 msgid "File changes, %s"
 msgstr ""
 
-#: src/Admin/Finder.php:349
+#: src/Admin/Finder.php:357
 #: src/Admin/Screens/ChangesScreen.php:198
 msgid "Site root"
 msgstr ""
@@ -2575,7 +2590,7 @@ msgstr ""
 #: src/Admin/Screens/BlocksScreen.php:100
 #: src/Admin/Screens/FirewallScreen.php:218
 #: src/Admin/Screens/TrafficScreen.php:98
-#: src/Admin/Screens/TweaksScreen.php:127
+#: src/Admin/Screens/TweaksScreen.php:146
 msgid "Blocked"
 msgstr ""
 
@@ -2668,8 +2683,8 @@ msgid "The first scan records your files. From the second scan on, this page sho
 msgstr ""
 
 #: src/Admin/Screens/ChangesScreen.php:53
-#: src/Admin/Screens/DashboardScreen.php:124
-#: src/Admin/Screens/DashboardScreen.php:140
+#: src/Admin/Screens/DashboardScreen.php:125
+#: src/Admin/Screens/DashboardScreen.php:141
 #: src/Admin/Screens/FindingsScreen.php:74
 msgid "Run the first scan"
 msgstr ""
@@ -3333,91 +3348,92 @@ msgstr ""
 msgid "(you are here)"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:57
+#: src/Admin/Screens/DashboardScreen.php:58
 msgid "Renewing the security keys did not get to its end. Open “After an attack” under Scan results to see what is left to do."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:113
+#: src/Admin/Screens/DashboardScreen.php:114
 msgid "Review the file"
 msgid_plural "Review the files"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:115
+#: src/Admin/Screens/DashboardScreen.php:116
 #, php-format
 msgid "See %s finding"
 msgid_plural "See all %s findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:119
-#: src/Admin/Screens/DashboardScreen.php:445
+#: src/Admin/Screens/DashboardScreen.php:120
+#: src/Admin/Screens/DashboardScreen.php:446
+#: src/Admin/Screens/DashboardScreen.php:494
 msgid "See what to do"
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:122
-#: src/Admin/Screens/DashboardScreen.php:144
+#: src/Admin/Screens/DashboardScreen.php:123
+#: src/Admin/Screens/DashboardScreen.php:145
 #, php-format
 msgid "See %s open finding"
 msgid_plural "See %s open findings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:128
+#: src/Admin/Screens/DashboardScreen.php:129
 msgid "Review"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:131
+#: src/Admin/Screens/DashboardScreen.php:132
 msgid "See what was checked"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:134
-#: src/Admin/Screens/DashboardScreen.php:138
+#: src/Admin/Screens/DashboardScreen.php:135
+#: src/Admin/Screens/DashboardScreen.php:139
 #: src/Admin/Screens/FindingsScreen.php:58
 msgid "See the progress"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:140
+#: src/Admin/Screens/DashboardScreen.php:141
 msgid "Run the scan again"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:165
+#: src/Admin/Screens/DashboardScreen.php:166
 msgid "The last scan did not finish, so there may be more."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:169
+#: src/Admin/Screens/DashboardScreen.php:170
 msgid "One file needs your review"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:171
+#: src/Admin/Screens/DashboardScreen.php:172
 #, php-format
 msgid "%s file needs your review"
 msgid_plural "%s files need your review"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:179
+#: src/Admin/Screens/DashboardScreen.php:180
 msgid "Attackers look for sites with such versions. Open the warning to see what to do."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:180
+#: src/Admin/Screens/DashboardScreen.php:181
 msgid "Attackers look for sites with such versions. Open the list to see what to do about each one."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:182
+#: src/Admin/Screens/DashboardScreen.php:183
 msgid "The last scan did not finish either."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:187
+#: src/Admin/Screens/DashboardScreen.php:188
 #, php-format
 msgid "%1$s %2$s has a known vulnerability"
 msgstr ""
 
 #. translators: %s: number of plugins and themes.
-#: src/Admin/Screens/DashboardScreen.php:189
-#: src/Admin/Screens/DashboardScreen.php:443
+#: src/Admin/Screens/DashboardScreen.php:190
+#: src/Admin/Screens/DashboardScreen.php:444
 #, php-format
 msgid "%s installed version has a known vulnerability"
 msgid_plural "%s installed versions have known vulnerabilities"
@@ -3425,43 +3441,43 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:197
+#: src/Admin/Screens/DashboardScreen.php:198
 #, php-format
 msgid "%s file to check when you have time"
 msgid_plural "%s files to check when you have time"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:198
+#: src/Admin/Screens/DashboardScreen.php:199
 msgid "Nothing here is urgent. Look at each file once: ignore the ones you know and remove the ones you don’t."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:206
+#: src/Admin/Screens/DashboardScreen.php:207
 #, php-format
 msgid "Today’s scan checked %s files and found no problems."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:209
+#: src/Admin/Screens/DashboardScreen.php:210
 #, php-format
 msgid "Yesterday’s scan checked %s files and found no problems."
 msgstr ""
 
 #. translators: 1: short date, 2: number of files.
-#: src/Admin/Screens/DashboardScreen.php:212
+#: src/Admin/Screens/DashboardScreen.php:213
 #, php-format
 msgid "The last scan on %1$s checked %2$s files and found no problems."
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:217
+#: src/Admin/Screens/DashboardScreen.php:218
 #, php-format
 msgid "The last scan checked %s files and found nothing new."
 msgstr ""
 
 #. translators: %s: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:219
+#: src/Admin/Screens/DashboardScreen.php:220
 #, php-format
 msgid "%s finding is ignored."
 msgid_plural "%s findings are ignored."
@@ -3469,179 +3485,187 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: day and time, e.g. "tomorrow at about 2:43 pm".
-#: src/Admin/Screens/DashboardScreen.php:223
+#: src/Admin/Screens/DashboardScreen.php:224
 msgid "Automatic scans are switched off."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:223
+#: src/Admin/Screens/DashboardScreen.php:224
 #, php-format
 msgid "The next one runs %s."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:224
+#: src/Admin/Screens/DashboardScreen.php:225
 msgid "Nothing needs your attention"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:228
+#: src/Admin/Screens/DashboardScreen.php:229
 msgid "The last scan did not finish"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:231
+#: src/Admin/Screens/DashboardScreen.php:232
 #, php-format
 msgid "TowerHound cannot tell whether anything changed on your site since %s. Run the scan again to find out."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:232
+#: src/Admin/Screens/DashboardScreen.php:233
 msgid "No scan has been completed yet, so TowerHound cannot tell whether your site is clean. Run the scan again to find out."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:237
+#: src/Admin/Screens/DashboardScreen.php:238
 msgid "The last scan was stopped"
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/DashboardScreen.php:239
+#: src/Admin/Screens/DashboardScreen.php:240
 #, php-format
 msgid "The numbers below come from %s. Run the scan again to bring them up to date."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:244
+#: src/Admin/Screens/DashboardScreen.php:245
 msgid "The first scan is running"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:245
+#: src/Admin/Screens/DashboardScreen.php:246
 msgid "TowerHound is reading your files for the first time. This can take a few minutes on a large site. The results will show up here."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:250
+#: src/Admin/Screens/DashboardScreen.php:251
 msgid "Your site has not been scanned yet"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:251
+#: src/Admin/Screens/DashboardScreen.php:252
 #: src/Admin/Screens/FindingsScreen.php:73
 msgid "The first scan lists all files, compares WordPress with the official release and looks for malicious code. It only reads files and changes nothing."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:267
+#: src/Admin/Screens/DashboardScreen.php:268
 msgid "There is a PHP file in your uploads folder, where WordPress only keeps media. Attackers often hide scripts there, so check this one first."
 msgstr ""
 
 #. translators: 1: title of a finding, 2: file name.
-#: src/Admin/Screens/DashboardScreen.php:273
+#: src/Admin/Screens/DashboardScreen.php:274
 #, php-format
 msgid "Start with “%1$s” in %2$s. It is at the top of the list, and every finding explains what to do."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:284
+#: src/Admin/Screens/DashboardScreen.php:285
 msgid "Scans run only when you start them"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:284
+#: src/Admin/Screens/DashboardScreen.php:285
 msgid "Starts once the site is connected"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:286
+#: src/Admin/Screens/DashboardScreen.php:287
 #, php-format
 msgid "Next one %s"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:290
+#: src/Admin/Screens/DashboardScreen.php:291
 msgid "Daily scan"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:298
+#: src/Admin/Screens/DashboardScreen.php:299
 msgid "Blocks injection attempts"
 msgstr ""
 
 #. translators: 1: number of attempts, 2: number of minutes.
-#: src/Admin/Screens/DashboardScreen.php:306
+#: src/Admin/Screens/DashboardScreen.php:307
 #, php-format
 msgid "%1$s tries in %2$s minutes"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:313
+#: src/Admin/Screens/DashboardScreen.php:314
 msgid "A code after the password, for your account"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:319
+#: src/Admin/Screens/DashboardScreen.php:320
 msgid "Protection"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:359
-#: src/Admin/Screens/DashboardScreen.php:400
+#: src/Admin/Screens/DashboardScreen.php:360
+#: src/Admin/Screens/DashboardScreen.php:401
 msgid "Open list"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:360
+#: src/Admin/Screens/DashboardScreen.php:361
 msgid "open"
 msgstr ""
 
 #. translators: %s: names a scan, e.g. "yesterday’s scan".
-#: src/Admin/Screens/DashboardScreen.php:392
+#: src/Admin/Screens/DashboardScreen.php:393
 #, php-format
 msgid "since %s"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:394
+#: src/Admin/Screens/DashboardScreen.php:395
 msgid "shown from the second scan on"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:396
+#: src/Admin/Screens/DashboardScreen.php:397
 msgid "no scan yet"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:420
+#: src/Admin/Screens/DashboardScreen.php:421
 msgid "Open log"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:421
+#: src/Admin/Screens/DashboardScreen.php:422
 msgid "request blocked in 24 hours"
 msgid_plural "requests blocked in 24 hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:425
+#: src/Admin/Screens/DashboardScreen.php:426
 msgid "login lockout"
 msgid_plural "login lockouts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:441
+#: src/Admin/Screens/DashboardScreen.php:442
 msgid "Vulnerable"
 msgstr ""
 
 #. translators: 1: title of a finding, 2: number of findings.
-#: src/Admin/Screens/DashboardScreen.php:454
+#: src/Admin/Screens/DashboardScreen.php:455
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:460
+#: src/Admin/Screens/DashboardScreen.php:461
 #, php-format
 msgid "Check %s suspicious file"
 msgid_plural "Check %s suspicious files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:462
+#: src/Admin/Screens/DashboardScreen.php:463
 msgid "Show files"
 msgstr ""
 
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:477
+#: src/Admin/Screens/DashboardScreen.php:478
 #, php-format
 msgid "Confirm %s modified file"
 msgid_plural "Confirm %s modified files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Screens/DashboardScreen.php:479
+#: src/Admin/Screens/DashboardScreen.php:480
 msgid "Compare"
 msgstr ""
 
+#. translators: %s: number of settings.
+#: src/Admin/Screens/DashboardScreen.php:492
+#, php-format
+msgid "Correct %s risky setting"
+msgid_plural "Correct %s risky settings"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %s: number of files.
-#: src/Admin/Screens/DashboardScreen.php:489
+#: src/Admin/Screens/DashboardScreen.php:504
 #, php-format
 msgid "%s file was too large to check"
 msgid_plural "%s files were too large to check"
@@ -3649,16 +3673,16 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of megabytes.
-#: src/Admin/Screens/DashboardScreen.php:491
+#: src/Admin/Screens/DashboardScreen.php:506
 #, php-format
 msgid "Files over the %s MB limit you set are listed but not read."
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:492
+#: src/Admin/Screens/DashboardScreen.php:507
 msgid "Change limit"
 msgstr ""
 
-#: src/Admin/Screens/DashboardScreen.php:500
+#: src/Admin/Screens/DashboardScreen.php:515
 msgid "When you have time"
 msgstr ""
 
@@ -3713,7 +3737,7 @@ msgid "Prepare"
 msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:84
-#: src/Admin/Screens/TweaksScreen.php:156
+#: src/Admin/Screens/TweaksScreen.php:175
 #: src/Login/TwoFactorView.php:114
 msgid "Switch on"
 msgstr ""
@@ -3739,7 +3763,7 @@ msgid "Switch this off before you move the site to another folder or server."
 msgstr ""
 
 #: src/Admin/Screens/EarlyScreen.php:111
-#: src/Admin/Screens/TweaksScreen.php:145
+#: src/Admin/Screens/TweaksScreen.php:164
 #: src/Login/TwoFactorView.php:171
 msgid "Switch off"
 msgstr ""
@@ -3755,7 +3779,7 @@ msgstr ""
 #: src/Admin/Screens/EarlyScreen.php:123
 #: src/Admin/Screens/FindingsScreen.php:265
 #: src/Admin/Screens/RecoveryScreen.php:385
-#: src/Admin/Screens/TweaksScreen.php:218
+#: src/Admin/Screens/TweaksScreen.php:237
 #: src/Login/TwoFactorView.php:140
 msgid "Copy"
 msgstr ""
@@ -4010,6 +4034,7 @@ msgid "If you use %s and the lines below look harmless, ignore this finding."
 msgstr ""
 
 #: src/Admin/Screens/FindingsScreen.php:294
+#: src/Admin/Screens/RecommendationsScreen.php:63
 msgid "What to do"
 msgstr ""
 
@@ -4628,6 +4653,35 @@ msgstr ""
 
 #: src/Admin/Screens/QuarantineScreen.php:88
 msgid "Put this file back?"
+msgstr ""
+
+#: src/Admin/Screens/RecommendationsScreen.php:41
+msgid "Settings of WordPress and your server that are risky and easy to correct. TowerHound only looks at them and changes none. You see here how they are right now, and nothing of it is sent."
+msgstr ""
+
+#. translators: %s: number of settings.
+#: src/Admin/Screens/RecommendationsScreen.php:43
+#, php-format
+msgid "%s to correct"
+msgid_plural "%s to correct"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Screens/RecommendationsScreen.php:43
+msgid "Nothing to correct"
+msgstr ""
+
+#: src/Admin/Screens/RecommendationsScreen.php:61
+#: src/Admin/Ui.php:339
+msgid "Now"
+msgstr ""
+
+#: src/Admin/Screens/RecommendationsScreen.php:62
+msgid "Risk"
+msgstr ""
+
+#: src/Admin/Screens/RecommendationsScreen.php:87
+msgid "Nothing to do here"
 msgstr ""
 
 #: src/Admin/Screens/RecoveryScreen.php:79
@@ -5322,165 +5376,169 @@ msgstr ""
 msgid "Pages that come from a cache never reach WordPress. Requests answered by a page cache or by Cloudflare’s cache are not listed under Live traffic, and TowerHound cannot block them. To shut an address out completely, block it at Cloudflare or in the server’s firewall as well."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:33
+#: src/Admin/Screens/TweaksScreen.php:34
 msgid "Close parts of WordPress that attackers like and many sites do not need. TowerHound switches nothing on by itself, and you can switch everything off again."
 msgstr ""
 
 #. translators: 1: number of tweaks that are on, 2: number of all tweaks.
-#: src/Admin/Screens/TweaksScreen.php:35
+#: src/Admin/Screens/TweaksScreen.php:36
 #, php-format
 msgid "%1$s of %2$s on"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:39
+#: src/Admin/Screens/TweaksScreen.php:41
 msgid "Ways into WordPress"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:43
+#: src/Admin/Screens/TweaksScreen.php:45
 msgid "Refuses every request to xmlrpc.php, an old interface for other programs. Attackers use it to try many passwords in one request and to send requests from your site to others (pingbacks)."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:44
+#: src/Admin/Screens/TweaksScreen.php:46
 msgid "the Jetpack plugin, the WordPress mobile app, other programs that publish over XML-RPC, and pingbacks and trackbacks from other sites."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:45
+#: src/Admin/Screens/TweaksScreen.php:47
 msgid "Jetpack is active on this site and needs XML-RPC."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:50
+#: src/Admin/Screens/TweaksScreen.php:52
 msgid "Removes the plugin and theme file editor from WordPress. With a stolen administrator login it is the easiest way to put code into your site. Updates and installations go on working."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:51
+#: src/Admin/Screens/TweaksScreen.php:53
 msgid "nothing on your site. To change code you need SFTP or the file manager of your host."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:52
+#: src/Admin/Screens/TweaksScreen.php:54
 msgid "A line in wp-config.php does this already (DISALLOW_FILE_EDIT or DISALLOW_FILE_MODS). It can only be changed there."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:57
+#: src/Admin/Screens/TweaksScreen.php:59
 msgid "WordPress lets users make extra passwords for other programs. They usually work without the second step of a two-factor login, and they stay valid when the normal password changes. This refuses them all and hides them in the profiles. They are not deleted and work again when you switch this off."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:58
+#: src/Admin/Screens/TweaksScreen.php:60
 msgid "programs and services that log in with such a password, for example the WordPress mobile app, automation services and tools that manage several sites."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:63
+#: src/Admin/Screens/TweaksScreen.php:65
 msgid "User names"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:67
+#: src/Admin/Screens/TweaksScreen.php:69
 msgid "WordPress tells every visitor the user names of authors: in the REST API, in its sitemap, in embedded posts, in the code of comments and at addresses such as /?author=1. This stops it for visitors who are not logged in. Names that your theme or another plugin shows stay visible, for example in links to author pages."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:68
+#: src/Admin/Screens/TweaksScreen.php:70
 msgid "apps and separate front ends that read authors from the REST API without a login, author pages on sites with plain permalinks, and the listing of author pages in search engines."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:73
+#: src/Admin/Screens/TweaksScreen.php:75
 msgid "Normally the login form says whether the user name does not exist or only the password is wrong. With this it always says the same. The forms for a lost password and for registration still tell whether an account exists."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:74
+#: src/Admin/Screens/TweaksScreen.php:76
 msgid "nothing, but somebody who mistypes the user name is not told so."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:98
+#: src/Admin/Screens/TweaksScreen.php:91
+msgid "Tweaks"
+msgstr ""
+
+#: src/Admin/Screens/TweaksScreen.php:117
 msgid "Not available"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:114
+#: src/Admin/Screens/TweaksScreen.php:133
 msgid "Application passwords came with WordPress 5.6. This site has an older version."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:116
+#: src/Admin/Screens/TweaksScreen.php:135
 msgid "Users of this site have made application passwords. Find out what uses them before you switch this on."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:129
+#: src/Admin/Screens/TweaksScreen.php:148
 msgid "Not working"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:129
+#: src/Admin/Screens/TweaksScreen.php:148
 msgid "Not blocked"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:131
+#: src/Admin/Screens/TweaksScreen.php:150
 msgid "Not tested"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:133
+#: src/Admin/Screens/TweaksScreen.php:152
 msgid "The uploads folder is for images and documents. When a plugin has a gap that lets an attacker upload a PHP file, the attacker runs it by opening its address. This makes the web server refuse such files."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:134
+#: src/Admin/Screens/TweaksScreen.php:153
 msgid "the few plugins that put PHP files into the uploads folder and have visitors open them directly. Files that WordPress loads by itself are not affected."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:137
+#: src/Admin/Screens/TweaksScreen.php:156
 msgid "This covers only the uploads folder of the main site. Your network began before WordPress 3.5 and has the uploads of its other sites in wp-content/blogs.dir. TowerHound neither blocks nor tests PHP files there. Add the same rules for that folder yourself, or ask your host to do so."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:142
+#: src/Admin/Screens/TweaksScreen.php:161
 msgid "Test again"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:153
+#: src/Admin/Screens/TweaksScreen.php:172
 msgid "TowerHound writes the rules into the .htaccess file of the uploads folder and tests them. If they do not work or other files no longer open, it takes them back at once."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:161
+#: src/Admin/Screens/TweaksScreen.php:180
 msgid "Test the server"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:174
+#: src/Admin/Screens/TweaksScreen.php:193
 msgid "The rules of TowerHound are in the .htaccess file of the folder. It is not known whether they work, because the last test failed or something changed since then. Test it again."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:175
+#: src/Admin/Screens/TweaksScreen.php:194
 msgid "It is not known yet whether your server runs PHP files in this folder."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:180
+#: src/Admin/Screens/TweaksScreen.php:199
 #, php-format
 msgid "The rules of TowerHound are in the .htaccess file of the folder, but the server ignores them. Tested: %s."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:182
+#: src/Admin/Screens/TweaksScreen.php:201
 #, php-format
 msgid "Your server runs PHP files in this folder. Tested: %s."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:186
+#: src/Admin/Screens/TweaksScreen.php:205
 #, php-format
 msgid "The rules of TowerHound are in the .htaccess file of the folder, and the server follows them. Tested: %s. TowerHound tests this once a day."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:188
+#: src/Admin/Screens/TweaksScreen.php:207
 #, php-format
 msgid "Your server does not run PHP files in this folder. This comes from its own configuration and can only be changed there. Tested: %s. TowerHound tests this once a day."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:207
+#: src/Admin/Screens/TweaksScreen.php:226
 msgid "TowerHound cannot switch this on, because it has no rules for the software of your server. Ask your host to refuse PHP files in the uploads folder. Then test it here."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:213
+#: src/Admin/Screens/TweaksScreen.php:232
 msgid "Your server is Nginx, which TowerHound cannot change. Add this line to the configuration of your site, or ask your host to do so. It has to be above the location block that hands PHP files to PHP-FPM, because Nginx uses the first one that matches. Then reload Nginx and test it here."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:214
+#: src/Admin/Screens/TweaksScreen.php:233
 msgid "You can add these lines to the .htaccess file of the uploads folder yourself, or ask your host to do so. Then test it here."
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:216
+#: src/Admin/Screens/TweaksScreen.php:235
 msgid "Rules for the server"
 msgstr ""
 
-#: src/Admin/Screens/TweaksScreen.php:218
+#: src/Admin/Screens/TweaksScreen.php:237
 msgid "the rules"
 msgstr ""
 
@@ -5708,6 +5766,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/VulnerabilitiesScreen.php:131
+#: src/Tweaks/Recommendations.php:500
 msgid "Go to the updates"
 msgstr ""
 
@@ -5811,10 +5870,6 @@ msgstr ""
 #: src/Admin/Ui.php:338
 #, php-format
 msgid "%s yesterday"
-msgstr ""
-
-#: src/Admin/Ui.php:339
-msgid "Now"
 msgstr ""
 
 #: src/Firewall/BlockPage.php:101
@@ -6149,6 +6204,335 @@ msgstr ""
 
 #: src/Scanner/ScanRunner.php:917
 msgid "Some plugins or themes could not be compared with their originals because the download from WordPress.org failed. Their files were scanned like all other files."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:143
+msgid "PHP version"
+msgstr ""
+
+#. translators: %s: version number.
+#: src/Tweaks/Recommendations.php:147
+#, php-format
+msgid "This site runs on PHP %s. TowerHound does not know yet how long this version gets security fixes."
+msgstr ""
+
+#. translators: 1: version number, 2: date.
+#: src/Tweaks/Recommendations.php:153
+#, php-format
+msgid "This site runs on PHP %1$s. The makers of PHP fix security problems in it until %2$s."
+msgstr ""
+
+#. translators: 1: version number, 2: date.
+#: src/Tweaks/Recommendations.php:159
+#, php-format
+msgid "This site runs on PHP %1$s. The makers of PHP stopped fixing security problems in it on %2$s."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:160
+msgid "Problems that become known in this version stay open, and attackers can use them. Some hosts go on fixing old versions themselves. Ask yours if you cannot change the version."
+msgstr ""
+
+#. translators: %s: version number.
+#: src/Tweaks/Recommendations.php:162
+#, php-format
+msgid "Make a backup and update WordPress, your plugins and your theme. Then select PHP %s or newer in the control panel of your host, and look at your site afterwards. If something does not work, you can go back to the old version there."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:189
+msgid "Encrypted connection (HTTPS)"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:190
+msgid "Passwords, login cookies and everything that visitors enter travel unencrypted. Others can read and change them on the way, for example in a public Wi-Fi."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:192
+msgid "The server has a certificate already, because you opened this page over HTTPS."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:194
+msgid "Do not change the addresses yet, or you may not be able to log in any more. You opened this page over HTTPS, but a service in front of your server (such as Cloudflare) passes it on in a way that WordPress does not recognize. In Cloudflare, set the encryption mode to Full (strict), which needs a certificate on your server. With another service, ask your host to tell PHP about HTTPS. Then open this page again, and go on only when it says here that the server has a certificate."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:196
+msgid "Switch on a certificate in the control panel of your host first. Most hosts have free ones. Then open this page with https:// at the beginning, and go on only when it says here that the server has a certificate."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:202
+msgid "The addresses of all sites of the network begin with https://."
+msgstr ""
+
+#. translators: 1: number of sites, 2: addresses of some of them.
+#: src/Tweaks/Recommendations.php:209
+#, php-format
+msgid "%1$s site of the network has an address that begins with http://: %2$s"
+msgid_plural "%1$s sites of the network have addresses that begin with http://: %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Tweaks/Recommendations.php:211
+msgid "Then open each site in the list of sites, click Edit and change http:// to https://. WordPress does not let you change the address of the main site there. Change its options “home” and “siteurl” with WP-CLI, or ask your host to do so."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:212
+msgid "Open the list of sites"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:217
+msgid "The address of the site begins with https://."
+msgstr ""
+
+#. translators: %s: address.
+#: src/Tweaks/Recommendations.php:224
+#, php-format
+msgid "WordPress uses an address without encryption: %s"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:227
+msgid "Then change http:// to https:// in the lines with WP_HOME and WP_SITEURL in wp-config.php. If one of the two is missing there, change it under Settings, General."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:228
+msgid "Then change http:// to https:// in both addresses under Settings, General. You have to log in again after that."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:229
+#: src/Tweaks/Recommendations.php:677
+msgid "Open the general settings"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:327
+msgid "Error messages"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:329
+msgid "Visitors do not see error messages of PHP."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:337
+msgid "The debug mode of WordPress is on (WP_DEBUG) and shows error messages of PHP on the pages of your site, to visitors as well."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:338
+msgid "The PHP settings of your server (display_errors) show error messages on the pages of your site, to visitors as well."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:339
+msgid "The messages name folders, plugins and sometimes parts of database queries. This helps attackers to find a way in."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:341
+msgid "In wp-config.php, set WP_DEBUG to false. The debug mode is only needed while somebody looks for an error. To keep it on without showing the messages, set WP_DEBUG_DISPLAY to false."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:342
+msgid "Switch off display_errors in the PHP settings in the control panel of your host. If you do not find it there, add the line ini_set( 'display_errors', '0' ); to wp-config.php, above the line that says to stop editing."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:362
+msgid "Debug log"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:367
+msgid "WordPress writes no debug log, and there is no old one in wp-content."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:367
+msgid "WordPress writes its debug log into a folder outside your site."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:375
+#, php-format
+msgid "The debug mode of WordPress is on and writes errors to a file inside your site: %s"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:377
+#, php-format
+msgid "There is an old debug log inside your site: %s"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:378
+msgid "Unless your server refuses it, everybody who knows the address of this file can read it. Such logs name folders, plugins and database queries, and sometimes hold email addresses or keys."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:380
+msgid "If you are not looking for an error right now, set WP_DEBUG and WP_DEBUG_LOG to false in wp-config.php and delete the file. If you need the log, set WP_DEBUG_LOG to the path of a file outside the folder of your site (WordPress 5.1 or newer)."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:381
+msgid "Delete the file over SFTP or with the file manager of your host. WordPress does not need it."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:382
+msgid "See whether it opens"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:458
+msgid "Rights of wp-config.php"
+msgstr ""
+
+#. translators: %s: rights of a file, for example 644.
+#: src/Tweaks/Recommendations.php:462
+#, php-format
+msgid "Other accounts of the server cannot change the file (%s)."
+msgstr ""
+
+#. translators: %s: rights of a file, for example 666.
+#: src/Tweaks/Recommendations.php:468
+#, php-format
+msgid "Every account of the server may change the file (%s)."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:469
+msgid "This file has the password of your database, and PHP runs it with every page. If your server is shared, an attacker who got into another site on it can take over yours."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:470
+msgid "Set the rights (permissions) of the file to 640, or to 644 if your site does not open with that. You can do this in an SFTP program or the file manager of your host."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:480
+msgid "Security updates of WordPress"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:483
+msgid "WordPress installs its security updates by itself."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:486
+msgid "WordPress does not install them by itself, because the files of your site are under version control (such as Git)."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:487
+msgid "Make sure that somebody installs new versions of WordPress within a few days. If nobody uses the version control any more, delete its folder (.git, .svn or .hg). It should not be open to visitors anyway."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:489
+msgid "WordPress cannot install them by itself, because PHP may not change the files of your site, or works with another account than the one they belong to."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:490
+msgid "Ask your host to run PHP with the account that the files belong to. Until then, make sure that somebody installs new versions of WordPress within a few days. If your host or a service installs them for you, there is nothing to do."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:492
+msgid "WordPress does not install them by itself, because a plugin, the theme or a setting of the site switched that off."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:493
+msgid "Look for a plugin that manages updates and allow minor updates of WordPress there. If your host or a service installs them for you, there is nothing to do."
+msgstr ""
+
+#. translators: %s: name of a constant.
+#: src/Tweaks/Recommendations.php:496
+#, php-format
+msgid "WordPress does not install them by itself, because a line with %s in wp-config.php switches that off."
+msgstr ""
+
+#. translators: %s: name of a constant.
+#: src/Tweaks/Recommendations.php:498
+#, php-format
+msgid "Remove the line with %s from wp-config.php. If your host or a service installs the updates for you, leave it as it is."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:500
+msgid "Attackers often start to use a security problem of WordPress within hours after the update is out. Without automatic updates your site stays open to them until somebody installs it."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:573
+msgid "User name “admin”"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:576
+msgid "No account has this user name."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:579
+msgid "There is an account with this user name, but it is not an administrator."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:584
+msgid "An administrator of this site has the user name “admin”."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:585
+msgid "Programs that guess passwords try this name first. With it they only have to find the password."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:587
+msgid "WordPress cannot change a user name. Add a new user with another name and another email address, give it the same rights and log in with it. Then delete “admin” and hand its posts over to the new user. If “admin” is a network administrator, take that right away first."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:588
+msgid "WordPress cannot change a user name. Add a new administrator with another name and another email address, and log in with it. Then delete “admin”. WordPress asks what to do with its posts: hand them over to the new user."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:589
+msgid "Open the users"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:622
+msgid "Plugin and theme file editor"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:624
+msgid "Nobody can change the code of plugins and themes in WordPress."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:629
+msgid "Administrators can change the code of plugins and themes in WordPress."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:630
+msgid "With a stolen administrator login this is the easiest way to put malicious code into your site."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:631
+msgid "Switch on “Lock the file editor” among the tweaks. Updates and installations go on working."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:632
+msgid "Go to the tweak"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:645
+msgid "Registration"
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:647
+msgid "Visitors cannot make an account with the registration form of WordPress."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:661
+#, php-format
+msgid "Visitors can make an account and get the role %s. They can write drafts with it, but not publish them. If you do not need that, Subscriber is the safer role."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:663
+#, php-format
+msgid "Visitors can make an account and get the role %s, which cannot do much."
+msgstr ""
+
+#. translators: %s: name of a user role.
+#: src/Tweaks/Recommendations.php:670
+#, php-format
+msgid "Everybody can make an account on your site and gets the role %s."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:672
+msgid "Whoever registers can take over your site. Attackers look for sites with this setting, and some change it themselves to come back later."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:673
+msgid "Whoever registers gets rights that only people you know should have, such as to publish, to upload files or to manage a part of the site. Many gaps in plugins are open only to users with such rights."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:675
+msgid "Under Settings, General, set “New User Default Role” to Subscriber. If you need no registration, also switch off “Anyone can register”. Then look through the list of users for administrators you do not know."
+msgstr ""
+
+#: src/Tweaks/Recommendations.php:676
+msgid "Under Settings, General, set “New User Default Role” to Subscriber. If you need no registration, also switch off “Anyone can register”."
 msgstr ""
 
 #: src/Tweaks/Tweaks.php:145

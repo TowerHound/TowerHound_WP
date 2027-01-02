@@ -54,7 +54,7 @@ TowerHound panel and get new signatures at once.
 | **File integrity**: core and WordPress.org plugin files against official checksums; unknown files in `wp-admin/` and `wp-includes/`; PHP files under `uploads/` | ✅ | | | Highest signal, lowest false-positive rate, no signature data of our own needed (checksums come from WordPress.org). |
 | **Malware signature scan** of PHP/JS/HTML files (hash + pattern signatures) | ✅ | | | Core value of a scanner; needs the rule pipeline in §5, which is also the base for the free/premium split. |
 | **Vulnerable software check**: core, plugins, themes against a vulnerability database | ✅ | | | Cheap (one lookup per installed component) and very high value: most WordPress compromises start from a known vulnerable plugin. Data source: Wordfence Intelligence (decision Q3). |
-| **Basic hardening checks** (file editor enabled, `WP_DEBUG_DISPLAY` on, default `admin` user, outdated PHP, directory listing in uploads, …) | ✅ (≈10 checks) | more | | Read-only checks, cheap, good onboarding value. No automatic changes. |
+| **Recommendations** (hardening checks): outdated PHP, no HTTPS, error messages on the pages, debug log inside the site, open registration with a powerful role, `wp-config.php` writable for everybody, no automatic security updates, an administrator called `admin`, file editor enabled | ✅ (0.24) | | | Nine read-only checks with the current state, the risk and what to do. Free for everybody and local only. No automatic changes, and no requests: whether uploads can be listed would need one, so it is not checked. |
 | **Security tweaks**: XML-RPC, file editor, application passwords, user enumeration, login errors, PHP in uploads | ✅ (0.16) | | | Opt-in switches, each with what it can break. Free for everybody. The one that needs the web server is shown as on only after a test. |
 | **Login protection**: failed-login rate limit and lockout, XML-RPC auth limiting | ✅ | | | Brute force is the most common attack seen in logs; this code runs only on login/XML-RPC/REST-users requests, so it costs nothing on normal page views. |
 | **Reporting**: dashboard, scan history, findings list with ignore/resolve. E-mail about new critical and high findings comes from TowerHound, not from the plugin; there is no weekly summary | ✅ | | | Without reporting nothing above is visible. |
@@ -146,7 +146,7 @@ flowchart TB
     Boot["towerhound.php<br/>bootstrap, autoloader, hooks"]
     Login["Login Guard<br/>(login, XML-RPC, REST users)"]
     Runner["Job Runner<br/>time-sliced, resumable, locked"]
-    Scan["Scanners<br/>integrity · signatures · vulnerabilities · hardening"]
+    Scan["Scanners<br/>integrity · signatures · vulnerabilities"]
     Rules["Rule Store<br/>signed bundles, verified with sodium"]
     Find["Findings + Quarantine"]
     Notify["Notifier (wp_mail)"]
@@ -176,7 +176,8 @@ flowchart TB
 | Bootstrap | Version/PHP checks, PSR-4 autoloader for `TowerHound\` (no Composer runtime dependency), hook registration only for what is needed on the current request | every request (must stay tiny) |
 | Login Guard | Count failed logins per IP and per username, lockout with exponential backoff, limit on login attempts batched into a single XML-RPC request, block `?author=N` and `/wp-json/wp/v2/users` enumeration for anonymous users, generic error messages | login / XML-RPC / REST users requests only |
 | Job Runner | Executes scans as slices of ≤ 20 s, keeps a cursor in the DB, chains slices, prevents concurrent runs (§4.3) | WP-Cron, loopback request, WP-CLI, admin page |
-| Scanners | File walker + four checkers (integrity, signatures, vulnerabilities, hardening) | inside Job Runner |
+| Scanners | File walker + three checkers (integrity, signatures, vulnerabilities) | inside Job Runner |
+| Recommendations | Risky settings of WordPress, PHP and the site (`Tweaks\Recommendations`). Looked at when the page or the dashboard is opened, never stored as findings | admin page |
 | Rule Store | Downloads rule bundles, verifies Ed25519 signature, stores verified bundle, exposes compiled signatures | Job Runner |
 | Findings + Quarantine | Persist findings with status (`open`, `ignored`, `resolved`, `quarantined`), move files to and from quarantine | Job Runner, admin actions |
 | Notifier | Email on new critical finding, weekly summary; rate-limited to avoid mail floods | Job Runner |
@@ -248,8 +249,7 @@ Tables are created with `dbDelta`, versioned with a schema version option, and d
 
 **How the engine stays inside them**
 
-1. **Slices.** A scan is a job with stages (`inventory → integrity → packages → signatures → vulnerabilities → hardening →
-   report`). Each request processes files until it reaches a time budget (default 20 s, lowered automatically if
+1. **Slices.** A scan is a job with stages (`inventory → integrity → packages → signatures → vulnerabilities → report`). Each request processes files until it reaches a time budget (default 20 s, lowered automatically if
    `max_execution_time` is smaller) or a file budget, saves its cursor and exits. The next slice continues.
 2. **Incremental by default.** The file index stores size, mtime, inode and SHA-256. Unchanged files are skipped
    unless the rule bundle changed since the file was last scanned. A full re-hash runs weekly (catches mtime-forging
@@ -467,10 +467,11 @@ besides the e-mail verification link.
 |---|---|---|
 | E-mail address (at registration), consent record (terms version, time) | — | File contents (exception: a single flagged file the user explicitly submits for analysis, v2) |
 | Site URL, WordPress/PHP versions, plugin version, multisite flag | Findings: path relative to `ABSPATH`, finding type, signature ID, SHA-256, size, mtime, severity, status | The matched code excerpt (it can contain credentials); only line number and signature ID |
-| Last scan time and finding counts by severity (no paths); WordPress, plugins and themes in a version with a known vulnerability: name, slug, version, active flag, records (since 0.15.0, for the panel) | Hardening check results | Database contents, posts, options, `wp-config.php` |
+| Last scan time and finding counts by severity (no paths); WordPress, plugins and themes in a version with a known vulnerability: name, slug, version, active flag, records (since 0.15.0, for the panel) | — | Database contents, posts, options, `wp-config.php` |
 | | Login protection counters (failed attempts, lockouts per day) | WordPress user names, e-mail addresses of site users, the user list |
 | | Audit events of TowerHound actions, with the WordPress user ID only | Visitor and attacker IPs (exceptions: requests while someone has the live traffic open in the panel, deleted within 48 hours; since 0.20.0, only if an administrator agreed, blocked attackers for the public statistics, see below) |
 | | | The activity log of the site and who is logged in (since 0.22.0) |
+| | | The recommendations (since 0.24.0) |
 | | | Passwords, salts, API keys, cookies, the full license key after registration |
 
 Every site matches vulnerabilities locally against the downloaded list, so its plugin inventory stays on the site; only what

@@ -625,6 +625,45 @@ wp_set_password( 'anna-pass', $anna->ID );
 wp_set_password( 'root-pass', get_user_by( 'login', 'root' )->ID );
 wpmu_delete_user( $hidden );
 
+echo "-- Recommendations\n";
+lab_login( 'root', $url['main'] );
+lab_login( 'anna', $url['one'] );
+$seen = function () use ( $page ) {
+	$answer = lab_open( 'root', $page . '&tab=tweaks&view=recommendations' );
+	preg_match_all( '~id="th-advice-([a-z_]+)" .*?<dd>(.*?)</dd>~s', $answer[1], $found );
+	return array( $answer[0], array_combine( $found[1], $found[2] ), $answer[1] );
+};
+list( $status, $found, $html ) = $seen();
+lab_check( 'the page opens, with the sites that have no HTTPS', 200 === $status && isset( $found['https'] ) && false !== strpos( $found['https'], '3 sites of the network' ), $found );
+lab_check( 'registration is left out, and there is no form on it', ! isset( $found['registration'] ) && false === strpos( $html, '>Registration<' ) && ! preg_match( '~<form[^>]*>(?!.*towerhound_scan_start).*th-advice-~s', $html ) );
+lab_same( 'who administrates a site does not see it', 403, lab_open( 'anna', $page . '&tab=tweaks&view=recommendations' )[0] );
+$old = array();
+foreach ( array( 1, 3 ) as $id ) {
+	foreach ( array( 'home', 'siteurl' ) as $name ) {
+		$old[] = array( $id, $name, get_blog_option( $id, $name ) );
+		$wpdb->update( $wpdb->get_blog_prefix( $id ) . 'options', array( 'option_value' => 'https://secure.test' ), array( 'option_name' => $name ) );
+	}
+}
+$answer = TowerHound\Tweaks\Recommendations::all( true )['https']['now'];
+lab_check( 'one that has HTTPS is not counted', 0 === strpos( $answer, '1 site of the network' ) && false !== strpos( $answer, (string) wp_parse_url( $url['one'], PHP_URL_HOST ) ), $answer );
+$wpdb->query( 'ALTER TABLE ' . $wpdb->get_blog_prefix( 2 ) . 'options MODIFY option_value longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL' );
+lab_same( 'tables with different collations are no problem', $answer, TowerHound\Tweaks\Recommendations::all( true )['https']['now'] );
+$wpdb->query( 'RENAME TABLE ' . $wpdb->get_blog_prefix( 3 ) . 'options TO lab_gone' );
+lab_same( 'and neither is a site without its table', $answer, TowerHound\Tweaks\Recommendations::all( true )['https']['now'] );
+$wpdb->query( 'RENAME TABLE lab_gone TO ' . $wpdb->get_blog_prefix( 3 ) . 'options' );
+foreach ( $old as $row ) {
+	$wpdb->update( $wpdb->get_blog_prefix( $row[0] ) . 'options', array( 'option_value' => $row[2] ), array( 'option_name' => $row[1] ) );
+}
+lab_same( 'the dashboard takes an answer that is up to an hour old', $answer, TowerHound\Tweaks\Recommendations::all()['https']['now'] );
+wp_cache_flush();
+lab_check( 'nobody is called admin', ! isset( $seen()[1]['admin'] ) );
+$admin = wpmu_create_user( 'admin', 'admin-pass', 'admin@network.test' );
+add_user_to_blog( 3, $admin, 'subscriber' );
+lab_check( 'somebody without rights does not matter', ! isset( $seen()[1]['admin'] ) );
+add_user_to_blog( 3, $admin, 'administrator' );
+lab_check( 'who administrates one of the sites does', isset( $seen()[1]['admin'] ) );
+wpmu_delete_user( $admin );
+
 TwoFactor::enable( $anna->ID, $secret, 1 ); // For gone.php.
 
 lab_end();

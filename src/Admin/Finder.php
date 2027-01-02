@@ -236,6 +236,14 @@ final class Finder {
 				'mono'  => false,
 			),
 			array(
+				'title' => __( 'Recommendations', 'towerhound' ),
+				'text'  => __( 'Security tweaks. Risky settings that are easy to correct', 'towerhound' ),
+				'words' => __( 'hardening php version https ssl certificate debug log display errors admin user name registration default role automatic updates permissions site health', 'towerhound' ),
+				'url'   => Screens\RecommendationsScreen::url(),
+				'icon'  => 'shield',
+				'mono'  => false,
+			),
+			array(
 				'title' => __( 'Live traffic', 'towerhound' ),
 				'text'  => __( 'Firewall. Requests as they arrive', 'towerhound' ),
 				'words' => __( 'visitors realtime requests', 'towerhound' ),

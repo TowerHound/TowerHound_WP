@@ -19,6 +19,7 @@ Scans need a free key, which connects the site to TowerHound. The plugin contain
 - **Activity log**: logins, changes to users, plugins, themes, WordPress and important settings, and who is logged in. Local only.
 - **Security tweaks**, all off by default: XML-RPC, file editor, application passwords, user names, login errors, PHP files
   in uploads.
+- **Recommendations**: risky settings such as an old PHP version, and how to correct them. Only looks, changes nothing.
 - **Admin pages** (TowerHound menu): dashboard, scan results with explanations and code preview, file changes,
   firewall activity, activity log, security tweaks, settings, and a search over all of them. WP-CLI: `wp towerhound scan|status|findings`.
 - **Connection to TowerHound**: registration by e-mail or key, reports to the panel, and signed commands from it.
@@ -61,7 +62,7 @@ src/Early/            the firewall for PHP files that do not load WordPress: loa
 src/Update/           new versions of the plugin from TowerHound; not in the build for the WordPress.org directory
 src/Login/            failed login counter and lockouts, two-factor login, one-time codes, QR codes
 src/Activity/         activity log: storage, logins, changes, open sessions
-src/Tweaks/           security tweaks: hooks in WordPress, and the rules for the uploads folder
+src/Tweaks/           security tweaks: hooks in WordPress, and the rules for the uploads folder; recommendations
 src/Admin/            page frame, actions, search, explanations of the findings
 src/Admin/Screens/    one class per tab
 src/Cli/              WP-CLI commands
@@ -222,6 +223,31 @@ Everything is off until an administrator switches it on; an update never adds on
 Not included on purpose: closing the whole REST API (breaks forms and the block editor), hiding the WordPress version (stops
 nobody, and breaks caching when it removes `ver=`), another login address and another table prefix (easy to find out, and
 they lock people out), security headers (pages from a cache would not have them; they belong into the server).
+
+### Recommendations
+
+`Tweaks\Recommendations` looks at nine settings: the PHP version, HTTPS, error messages on the pages, the debug log, registration,
+the rights of `wp-config.php`, automatic security updates, the user name `admin` and the file editor. Each entry has the
+current state, the risk and what to do, with a link to the place where it is changed. The page is a view of the tab "Security
+tweaks"; the dashboard counts what is open under "When you have time".
+
+- It only reads. It changes nothing, sends nothing, opens no address and stores no result, so an entry is gone as soon as the
+  setting is right. There is no button that corrects something, on purpose. One question leaves a trace for a moment: to see
+  whether PHP may change its files, WordPress makes an empty file in its folder and deletes it again, as on its page for updates.
+- What WordPress decides is asked from WordPress: `WP_Automatic_Updater`, `Core_Upgrader` and the filter `auto_update_core` say
+  whether security updates install themselves, so that constants, options, filters, version control and the access to the files
+  count as they do there. `should_update()` is not used, because it can send an email to the administrator.
+- Behind a service that ends HTTPS in front of the server, `https://` in the addresses leads to an endless redirect as long as
+  `is_ssl()` is false. If `X-Forwarded-Proto` or `CF-Visitor` tell of HTTPS, the page says to correct that first. Anybody can send
+  these headers, so they only choose the text.
+- Whether the debug log opens depends on the web server. The page says so and links to it instead of trying. The folder of the
+  web server (`DOCUMENT_ROOT`) counts as part of the site, because WordPress can be in a folder below it.
+- `Recommendations::PHP_ENDS` has the last day of security fixes for each PHP version, from
+  [php.net](https://www.php.net/supported-versions.php). Add a line when a new version is out. A version that is not in the list
+  is never called old.
+- In a network the addresses of all sites are looked at, 100 with one query. The dashboard uses an answer that is up to an hour
+  old, the page asks again. `admin` counts if it administrates the network or any of the sites. Registration is left out,
+  because new users get no role on a site there.
 
 ### Connection to TowerHound
 
