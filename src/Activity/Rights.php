@@ -195,7 +195,21 @@ final class Rights {
 		if ( self::are_full( $stored ) ) {
 			return Journal::IMPORTANT;
 		}
-		return self::have( $stored, self::WRITE ) ? Journal::STAFF : Journal::VISITORS;
+		return self::have( $stored, array( 'edit_posts' ) ) ? Journal::STAFF : Journal::VISITORS;
+	}
+
+	/**
+	 * Place of somebody with these rights in lists of users. Not the same as pool(): that one only knows who writes posts, and everybody
+	 * with another right would take space in the log from them.
+	 *
+	 * @param bool[] $stored See stored(), of the current site.
+	 * @return int 2 for who can take over the site, 1 for others who can write or manage something, otherwise 0.
+	 */
+	private static function level( array $stored ) {
+		if ( self::are_full( $stored ) ) {
+			return 2;
+		}
+		return self::have( $stored, self::WRITE ) ? 1 : 0;
 	}
 
 	/**
@@ -211,10 +225,10 @@ final class Rights {
 		$others = array();
 		$has_id = false;
 		foreach ( array_map( 'strval', array_keys( wp_roles()->roles ) ) as $role ) {
-			$pool = self::pool( array( $role => true ) );
-			if ( Journal::IMPORTANT === $pool ) {
+			$level = self::level( array( $role => true ) );
+			if ( 2 === $level ) {
 				$full[] = $role;
-			} elseif ( Journal::STAFF === $pool ) {
+			} elseif ( 1 === $level ) {
 				$write[] = $role;
 			} elseif ( self::is_plain( $role ) ) {
 				$others[] = $wpdb->prepare( '%s', serialize( array( $role => true ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- to compare it with what WordPress stores.
@@ -240,8 +254,8 @@ final class Rights {
 		}
 
 		$test = array( $has( $full ), $has( $write ) );
-		foreach ( self::unusual( $key, $has_id ) as $level => $rows ) {
-			$test[ $level ] .= $rows ? ' OR c.umeta_id IN (' . implode( ', ', $rows ) . ')' : '';
+		foreach ( self::unusual( $key, $has_id ) as $i => $rows ) {
+			$test[ $i ] .= $rows ? ' OR c.umeta_id IN (' . implode( ', ', $rows ) . ')' : '';
 		}
 		// Made once and then joined, which takes half as long on a large shop as looking up the rights of each user.
 		$rights = "SELECT c.user_id, MAX(CASE WHEN {$test[0]} THEN 2 WHEN {$test[1]} THEN 1 ELSE 0 END) AS level FROM {$wpdb->usermeta} c WHERE {$key} GROUP BY c.user_id HAVING level > 0";
@@ -264,9 +278,9 @@ final class Rights {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- both parts are prepared.
 		foreach ( (array) $wpdb->get_results( "SELECT c.umeta_id, c.meta_value FROM {$wpdb->usermeta} c WHERE {$where} AND ({$test})", ARRAY_A ) as $row ) {
 			$stored = is_serialized( $row['meta_value'] ) ? @unserialize( trim( $row['meta_value'] ), array( 'allowed_classes' => false ) ) : ''; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions, WordPress.PHP.NoSilencedErrors -- WordPress reads it in the same way.
-			$pool   = self::pool( array_map( 'boolval', is_array( $stored ) ? $stored : array() ) );
-			if ( Journal::VISITORS !== $pool ) {
-				$found[ Journal::IMPORTANT === $pool ? 0 : 1 ][] = (int) $row['umeta_id'];
+			$level  = self::level( array_map( 'boolval', is_array( $stored ) ? $stored : array() ) );
+			if ( $level > 0 ) {
+				$found[ 2 === $level ? 0 : 1 ][] = (int) $row['umeta_id'];
 			}
 		}
 		return $found;
