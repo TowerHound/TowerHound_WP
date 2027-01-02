@@ -44,6 +44,16 @@ final class Originals {
 	const MAX_COMPARED = 200;
 
 	/**
+	 * Whether a file is where WordPress has its own files.
+	 *
+	 * @param string $path Stored path.
+	 * @return bool
+	 */
+	public static function is_core_path( $path ) {
+		return false === strpos( $path, '/' ) || preg_match( '~^wp-(?:admin|includes)/~', $path );
+	}
+
+	/**
 	 * Finds the original of a file. Asks WordPress.org for the checksums unless they are cached.
 	 *
 	 * @param string $path Stored path.
@@ -55,7 +65,7 @@ final class Originals {
 		if ( FileTypes::in_uploads( $path, $uploads ) ) {
 			return self::NONE;
 		}
-		if ( false === strpos( $path, '/' ) || preg_match( '~^wp-(?:admin|includes)/~', $path ) ) {
+		if ( self::is_core_path( $path ) ) {
 			$sets = CoreChecksums::sets();
 			if ( empty( $sets ) ) {
 				return self::FAILED;

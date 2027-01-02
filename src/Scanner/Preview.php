@@ -118,11 +118,13 @@ final class Preview {
 	 * @return string
 	 */
 	public static function mask( $text ) {
-		$word = '[\w.-]*(?:passw(?:or)?d|passwort|pwd|secret|token|api_?-?key|private_?-?key|access_?-?key|auth_?-?key|salt|credential)[\w.-]*';
+		// A whole word that contains one of these names. Words and spaces are read once and never given back, so that a long line
+		// that was made for it cannot keep the server busy.
+		$word = '(?<![\w.-])(?=[\w.-]*(?:passw(?:or)?d|passwort|pwd|secret|token|api_?-?key|private_?-?key|access_?-?key|auth_?-?key|salt|credential))[\w.-]++';
 		// Values in quotes, as in PHP arrays, assignments, constants and JSON.
-		$text = preg_replace( '/(' . $word . '[\'"]?\s*\]?\s*(?:=>|=|:|,)\s*)([\'"]).*?(?:\2|$)/i', '$1$2' . self::MASK . '$2', $text );
+		$text = preg_replace( '/(' . $word . '[\'"]?\s*+\]?\s*+(?:=>|=|:|,)\s*+)([\'"]).*?(?:\2|$)/i', '$1$2' . self::MASK . '$2', $text );
 		// Values without quotes, as in environment files.
-		$text = preg_replace( '/(' . $word . '\s*[=:]\s*)(?![\'"$>=\s])[^\s;,&]+/i', '$1' . self::MASK, (string) $text );
+		$text = preg_replace( '/(' . $word . '\s*+[=:]\s*)(?![\'"$>=\s])[^\s;,&]+/i', '$1' . self::MASK, (string) $text );
 		// user:password@host in URLs.
 		return (string) preg_replace( '~(://[^/\s:@]+:)[^@\s/]+@~', '$1' . self::MASK . '@', (string) $text );
 	}
@@ -140,13 +142,24 @@ final class Preview {
 		if ( false !== $pos && $pos > 40 ) {
 			$text = '...' . substr( $text, $pos - 20 ); // Code appended to binary data.
 		}
-		$text = str_replace( "\t", '    ', substr( $text, 0, self::WIDTH * 4 ) );
+		return self::printable( substr( $text, 0, self::WIDTH * 4 ), self::WIDTH );
+	}
+
+	/**
+	 * Makes text safe to display: valid UTF-8, no control characters, limited width. It masks nothing.
+	 *
+	 * @param string $text  Text.
+	 * @param int    $width Characters.
+	 * @return string
+	 */
+	public static function printable( $text, $width ) {
+		$text = str_replace( "\t", '    ', $text );
 		if ( function_exists( 'mb_convert_encoding' ) ) {
 			$text = mb_convert_encoding( $text, 'UTF-8', 'UTF-8' );
-			$text = mb_strlen( $text, 'UTF-8' ) > self::WIDTH ? mb_substr( $text, 0, self::WIDTH, 'UTF-8' ) . '...' : $text;
+			$text = mb_strlen( $text, 'UTF-8' ) > $width ? mb_substr( $text, 0, $width, 'UTF-8' ) . '...' : $text;
 		} else {
 			$text = (string) preg_replace( '/[^\x20-\x7E]/', '?', $text );
-			$text = strlen( $text ) > self::WIDTH ? substr( $text, 0, self::WIDTH ) . '...' : $text;
+			$text = strlen( $text ) > $width ? substr( $text, 0, $width ) . '...' : $text;
 		}
 		// Control characters and bidirectional overrides, which can make code look different from what it is.
 		$clean = preg_replace( '/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]|\xE2\x80[\xAA-\xAE]|\xE2\x81[\xA6-\xA9]/', '?', $text );

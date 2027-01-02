@@ -60,6 +60,25 @@ final class PreviewTest extends TestCase {
 		$this->assertSame( $line, Preview::mask( $line ) );
 	}
 
+	/**
+	 * Lines that an attacker can write to keep the server busy.
+	 *
+	 * @dataProvider slow_lines
+	 */
+	public function test_masking_takes_no_long_time( $line ) {
+		$start = microtime( true );
+		$this->assertSame( $line, Preview::mask( $line ) );
+		$this->assertLessThan( 5, microtime( true ) - $start );
+	}
+
+	public function slow_lines() {
+		return array(
+			array( str_repeat( 'pwd', 200000 ) ),
+			array( 'salt' . str_repeat( ' ', 600000 ) . '.' ),
+			array( str_repeat( 'aGVsbG8', 90000 ) ),
+		);
+	}
+
 	public function test_lines_around_the_reported_line() {
 		$preview = Preview::excerpt( implode( "\n", range( 101, 120 ) ), 10 );
 		$this->assertSame( 8, $preview['first'] );
