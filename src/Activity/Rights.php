@@ -223,7 +223,6 @@ final class Rights {
 		$full   = array_merge( array( 'administrator', self::USERS ), self::FULL );
 		$write  = self::WRITE;
 		$others = array();
-		$has_id = false;
 		foreach ( array_map( 'strval', array_keys( wp_roles()->roles ) ) as $role ) {
 			$level = self::level( array( $role => true ) );
 			if ( 2 === $level ) {
@@ -233,7 +232,6 @@ final class Rights {
 			} elseif ( self::is_plain( $role ) ) {
 				$others[] = $wpdb->prepare( '%s', serialize( array( $role => true ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- to compare it with what WordPress stores.
 			}
-			$has_id = $has_id || (string) (int) $role === $role;
 		}
 		$has = function ( array $names ) use ( $wpdb ) {
 			$tests = array();
@@ -254,7 +252,7 @@ final class Rights {
 		}
 
 		$test = array( $has( $full ), $has( $write ) );
-		foreach ( self::unusual( $key, $has_id ) as $i => $rows ) {
+		foreach ( self::unusual( $key, $full, $write ) as $i => $rows ) {
 			$test[ $i ] .= $rows ? ' OR c.umeta_id IN (' . implode( ', ', $rows ) . ')' : '';
 		}
 		// Made once and then joined, which takes half as long on a large shop as looking up the rights of each user.
@@ -265,22 +263,44 @@ final class Rights {
 	/**
 	 * Finds rights that are stored in a way in which the database does not find their names. PHP also reads names with characters that are
 	 * written as numbers (S:5:"\61dmin"). WordPress never writes that, but somebody who wants to hide an account can. And a role with a
-	 * number for a name has no quotes around it.
+	 * number for a name has no quotes around it. The value is only searched and not unserialized, because it may come from an attacker.
 	 *
-	 * @param string $where  Condition for the rows, prepared, on the table of user meta with the name "c".
-	 * @param bool   $has_id Whether there is a role with a number for a name.
-	 * @return array[] {rows with which somebody can take over the site, rows with other rights to write or manage something}
+	 * @param string   $where Condition for the rows, prepared, on the table of user meta with the name "c".
+	 * @param string[] $full  Roles and capabilities with which somebody can take over the site.
+	 * @param string[] $write Roles and capabilities with which somebody can write or manage something.
+	 * @return array[] {rows with one of the first, rows with one of the others}
 	 */
-	private static function unusual( $where, $has_id ) {
+	private static function unusual( $where, array $full, array $write ) {
 		global $wpdb;
+		$tests = array();
+		$ids   = array();
+		foreach ( array( $full, $write ) as $i => $names ) {
+			$parts = array();
+			foreach ( array_unique( $names ) as $name ) {
+				$parts[] = '"' . preg_quote( $name, '/' ) . '"';
+				if ( (string) (int) $name === $name ) {
+					$parts[] = preg_quote( '-' === $name[0] ? 'i:-' : 'i:', '/' ) . '\\+?0*' . ltrim( $name, '-' ) . ';';
+					$ids[]   = $name;
+				}
+			}
+			$tests[ $i ] = '/' . implode( '|', $parts ) . '/';
+		}
 		$found = array( array(), array() );
-		$test  = $wpdb->prepare( 'CAST(c.meta_value AS BINARY) LIKE %s', '%S:%' ) . ( $has_id ? $wpdb->prepare( ' OR c.meta_value LIKE %s', '%i:%' ) : '' );
+		$odd   = $wpdb->prepare( 'CAST(c.meta_value AS BINARY) LIKE %s', '%S:%' ) . ( $ids ? $wpdb->prepare( ' OR c.meta_value LIKE %s', '%i:%' ) : '' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- both parts are prepared.
-		foreach ( (array) $wpdb->get_results( "SELECT c.umeta_id, c.meta_value FROM {$wpdb->usermeta} c WHERE {$where} AND ({$test})", ARRAY_A ) as $row ) {
-			$stored = is_serialized( $row['meta_value'] ) ? @unserialize( trim( $row['meta_value'] ), array( 'allowed_classes' => false ) ) : ''; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions, WordPress.PHP.NoSilencedErrors -- WordPress reads it in the same way.
-			$level  = self::level( array_map( 'boolval', is_array( $stored ) ? $stored : array() ) );
-			if ( $level > 0 ) {
-				$found[ 2 === $level ? 0 : 1 ][] = (int) $row['umeta_id'];
+		foreach ( (array) $wpdb->get_results( "SELECT c.umeta_id, c.meta_value FROM {$wpdb->usermeta} c WHERE {$where} AND ({$odd})", ARRAY_A ) as $row ) {
+			$text = preg_replace_callback(
+				'/\\\\([0-9a-f]{2})/i',
+				function ( $code ) {
+					return chr( hexdec( $code[1] ) );
+				},
+				$row['meta_value']
+			);
+			foreach ( $tests as $i => $test ) {
+				if ( preg_match( $test, $text ) ) {
+					$found[ $i ][] = (int) $row['umeta_id'];
+					break;
+				}
 			}
 		}
 		return $found;

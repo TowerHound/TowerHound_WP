@@ -401,7 +401,7 @@ of it.
   and a plugin that is activated silently are noticed too. The database takes `wp_càpabilities` or a name with a space at the end for the
   same row, so for every name that is not plain ASCII it is asked which one it means. `Rights` decides what makes an administrator, and such entries
   are marked. For the lists of users the database looks for the names of rights in what is stored. PHP also reads names that are written
-  in another way (`S:5:"\61dmin"`), so it looks at such rows itself (`Rights::ranking()`). All
+  in another way (`S:5:"\61dmin"`), so such rows are searched once more with these characters put back (`Rights::unusual()`). All
   steps of one request are one entry, and none if the rights are the same in the end, unless somebody was an administrator in
   between. Changed roles are compared once at the end of the request. A new site of a network is not taken for changes of its settings.
 - **What is not stored:** passwords, codes, keys, email addresses (unless one is a user name), and what was typed as the user name when
