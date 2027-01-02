@@ -102,7 +102,7 @@ final class Recovery {
 		}
 		$result = array();
 		if ( $wish['keys'] ) {
-			$result['keys']   = Keys::prepare(); // Needs the cookies that are still valid now.
+			$result['keys']   = Keys::get_ready(); // Needs the cookies that are still valid now.
 			$wish['sessions'] = $wish['sessions'] || '' === $result['keys'];
 		}
 		if ( '' !== $wish['own'] ) {
