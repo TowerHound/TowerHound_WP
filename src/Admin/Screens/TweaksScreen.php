@@ -8,6 +8,7 @@
 namespace TowerHound\Admin\Screens;
 
 use TowerHound\Admin\Actions;
+use TowerHound\Admin\AdminPage;
 use TowerHound\Admin\Confirm;
 use TowerHound\Admin\Format;
 use TowerHound\Admin\Ui;
@@ -34,6 +35,7 @@ final class TweaksScreen {
 		/* translators: 1: number of tweaks that are on, 2: number of all tweaks. */
 		Ui::pill( $on > 0 ? 'ok' : 'off', sprintf( __( '%1$s of %2$s on', 'towerhound' ), Format::number( $on ), Format::number( $total ) ) );
 		echo '</div>';
+		self::subnav( '' );
 
 		Ui::form( 'save_settings', 'towerhound_settings', array( 'section' => 'tweaks' ), 'th-form' );
 		echo '<section class="th-card th-settings"><h2 class="th-h2">' . esc_html__( 'Ways into WordPress', 'towerhound' ) . '</h2>';
@@ -77,6 +79,23 @@ final class TweaksScreen {
 		Ui::save_bar();
 		echo '</form>';
 		self::uploads();
+	}
+
+	/**
+	 * Prints the links between the views of the tab.
+	 *
+	 * @param string $current Current view.
+	 */
+	public static function subnav( $current ) {
+		$views = array(
+			''                          => __( 'Tweaks', 'towerhound' ),
+			RecommendationsScreen::VIEW => __( 'Recommendations', 'towerhound' ),
+		);
+		echo '<nav class="th-subnav" aria-label="' . esc_attr__( 'Security tweaks', 'towerhound' ) . '">';
+		foreach ( $views as $view => $label ) {
+			echo '<a href="' . esc_url( AdminPage::url( 'tweaks', array( 'view' => $view ) ) ) . '"' . ( $view === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a>';
+		}
+		echo '</nav>';
 	}
 
 	/**

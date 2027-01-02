@@ -1084,6 +1084,37 @@
 
 .towerhound-admin .th-vulnerable details .th-records { margin-top: 12px; }
 
+/* ---- Recommendations ---- */
+
+.towerhound-admin .th-app .th-recommendation dl {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+}
+
+.towerhound-admin .th-recommendation dl div {
+	display: grid;
+	grid-template-columns: 110px minmax(0, 86ch);
+	gap: 4px 16px;
+}
+
+.towerhound-admin .th-app .th-recommendation dt {
+	font-weight: 600;
+	color: var(--th-slate);
+}
+
+.towerhound-admin .th-app .th-recommendation dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 782px) {
+	.towerhound-admin .th-recommendation dl div {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 /* ---- After an attack ---- */
 
 .towerhound-admin .th-list-text {

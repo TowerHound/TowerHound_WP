@@ -366,7 +366,11 @@ final class AdminPage {
 				Screens\ActivityScreen::render();
 				break;
 			case 'tweaks':
-				Screens\TweaksScreen::render();
+				if ( Screens\RecommendationsScreen::VIEW === self::arg( 'view' ) ) {
+					Screens\RecommendationsScreen::render();
+				} else {
+					Screens\TweaksScreen::render();
+				}
 				break;
 			case 'settings':
 				Screens\SettingsScreen::render();

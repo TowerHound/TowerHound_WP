@@ -21,6 +21,7 @@ use TowerHound\Recovery\Keys;
 use TowerHound\Scanner\Findings;
 use TowerHound\Scanner\Scans;
 use TowerHound\Support\Settings;
+use TowerHound\Tweaks\Recommendations;
 use TowerHound\Vulnerabilities\Warnings;
 
 defined( 'ABSPATH' ) || exit;
@@ -478,6 +479,20 @@ final class DashboardScreen {
 				ChangesScreen::modified_summary( $last ),
 				__( 'Compare', 'towerhound' ),
 				AdminPage::url( 'changes', array( 'type' => 'modified' ) ),
+			);
+		}
+		$advice = Recommendations::open();
+		if ( $advice ) {
+			$level   = reset( $advice )['level'];
+			$titles  = array_keys( $advice );
+			$tasks[] = array(
+				$level,
+				Labels::severity( $level ),
+				/* translators: %s: number of settings. */
+				sprintf( _n( 'Correct %s risky setting', 'Correct %s risky settings', count( $advice ), 'towerhound' ), Format::number( count( $advice ) ) ),
+				implode( ', ', array_slice( $titles, 0, 3 ) ) . ( count( $titles ) > 3 ? ', …' : '' ),
+				__( 'See what to do', 'towerhound' ),
+				RecommendationsScreen::url(),
 			);
 		}
 		$info = Findings::open_by_rule( 'info' );

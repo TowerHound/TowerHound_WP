@@ -4,7 +4,7 @@ Tags: security, malware, firewall, two-factor authentication, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.23.0
+Stable tag: 0.24.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,10 +18,10 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 
 * **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
 * **Up-to-date signatures.** Connected sites get new signatures once a day, without a plugin update: with a paid plan right away, with the free key 30 days after their release.
-* **Changed file detection.** Every scan compares size, modification time and SHA-256 hash of each file with the previous scan and lists added, modified and deleted files.
+* **Changed file detection.** Every scan lists files that were added, modified or deleted since the scan before.
 * **Core file integrity.** Compares WordPress core files with the official checksums of WordPress.org and reports modified, missing and unknown files.
-* **Original plugins and themes are left alone.** Plugin and theme files that are identical to the release in the WordPress.org directory are not reported.
-* **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. Blocked requests are logged. A log only mode shows what would be blocked, and an exception takes one click. Connected sites get new firewall rules together with the signatures, on the same terms.
+* **Original plugins and themes are left alone.** Plugin and theme files identical to their WordPress.org release are not reported.
+* **Basic firewall.** Blocks requests that carry SQL injection, cross-site scripting, path traversal and code injection patterns, known attack tools and probes for sensitive files. A log only mode shows what would be blocked, and an exception takes one click. Connected sites get new firewall rules together with the signatures, on the same terms.
 * **PHP files that do not load WordPress.** An option lets the server run the firewall before every PHP file of the site, so that direct requests to plugin files are checked as well. Off by default.
 * **Blocked addresses.** Block an IP address or range for an hour, a day, a week or permanently, with one click from the firewall log or the live traffic.
 * **Known bad addresses.** Requests from addresses that attacked other websites are refused. TowerHound puts the list together from public sources and its own entries, and signs it; your site compares its visitors with it and sends no address anywhere. The list comes with the paid plans. Off by default.
@@ -32,8 +32,9 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Live traffic.** See requests as they reach WordPress. They are recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 * **Two-factor login.** After the password, WordPress asks for a code of an authenticator app, or for a backup code that works once. Every user can set it up, and you can require it by role. The QR code is made on your site, and nothing is sent to anybody.
-* **Activity log.** See logins and failed logins, changes to users, roles, plugins, themes, WordPress and important settings, and who is logged in right now. The log stays on your site and is never sent to TowerHound.
+* **Activity log.** See logins and failed logins, changes to users, roles, plugins, themes, WordPress and important settings, and who is logged in right now. It is never sent to TowerHound.
 * **Security tweaks.** Block XML-RPC, lock the plugin and theme file editor, block application passwords, hide user names from visitors, give no hints when a login fails, and keep the server from running PHP files in the uploads folder. Each one says what it can break and is off by default.
+* **Recommendations.** Shows risky settings, such as an old PHP version or a missing HTTPS, and how to correct them. It changes none itself.
 * **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
 * **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
 * **After an attack.** Log everybody else out, reset passwords, delete application passwords and renew the security keys.
@@ -365,6 +366,9 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.24.0 =
+* New: **Recommendations** under **Security tweaks** shows settings that are risky and easy to correct: an old PHP version, no HTTPS, error messages that visitors can see, a debug log inside the site, registration that gives too many rights, a `wp-config.php` that everybody on the server can change, missing security updates, an administrator called `admin` and the open file editor. Every entry says how it is now, what can happen and what to do. TowerHound changes none of them and sends nothing of it.
 
 = 0.23.0 =
 * New: **After an attack**, a page under **Scan results** that locks out whoever broke in: it changes your own password, logs everybody else out, resets the passwords of the users you select, deletes all application passwords and, if you wish, renews the security keys in `wp-config.php`. It asks for your password every time.
