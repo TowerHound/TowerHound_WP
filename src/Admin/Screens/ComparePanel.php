@@ -132,8 +132,8 @@ final class ComparePanel {
 			case Comparison::BINARY:
 				return __( 'This file is not text, for example an image or a font, so there are no lines to compare. Its content differs from the original.', 'towerhound' );
 			case Comparison::LARGE:
-				/* translators: %s: file size. */
-				return sprintf( __( 'This file is too large to be compared here; the limit is %s. Download it over SFTP and compare it with a fresh copy of WordPress, or replace it with the original.', 'towerhound' ), Format::size( Comparison::MAX_BYTES ) );
+				/* translators: 1: file size, 2: number of lines. */
+				return sprintf( __( 'This file is too large to be compared here. The limit is %1$s and %2$s lines. Download it over SFTP and compare it with a fresh copy of WordPress, or replace it with the original.', 'towerhound' ), Format::size( Comparison::MAX_BYTES ), Format::number( Comparison::MAX_COUNT ) );
 			case Comparison::SECRET:
 				return __( 'Not shown, because this file may contain passwords or keys. Open it over SFTP to look at it.', 'towerhound' );
 			case Comparison::LINK:

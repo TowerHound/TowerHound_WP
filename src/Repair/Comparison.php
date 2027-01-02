@@ -35,7 +35,7 @@ final class Comparison {
 	/** An image, a font or something else that has no lines. */
 	const BINARY = 'binary';
 
-	/** One of the files is larger than MAX_BYTES. */
+	/** One of the files is larger than MAX_BYTES or has more lines than MAX_COUNT. */
 	const LARGE = 'large';
 
 	/** The file may hold credentials. */
@@ -48,6 +48,7 @@ final class Comparison {
 	const UNAVAILABLE = 'unavailable';
 
 	const MAX_BYTES = 6291456; // Covers all files of WordPress that people edit, and all but one of the others.
+	const MAX_COUNT = 300000;  // Lines of one file that are compared. The longest file of WordPress has less than half of that.
 	const MAX_LINES = 500;     // Changed lines shown.
 	const CONTEXT   = 3;       // Lines shown before and after a change.
 	const WIDTH     = 400;     // Bytes shown per line.
@@ -119,6 +120,9 @@ final class Comparison {
 	 * @return array See of().
 	 */
 	public static function texts( $original, $current ) {
+		if ( max( substr_count( $current, "\n" ), substr_count( $current, "\r" ) ) > self::MAX_COUNT ) {
+			return array( 'status' => self::LARGE ); // Before the lines take up memory.
+		}
 		$old    = self::lines( $original );
 		$new    = self::lines( $current );
 		$blocks = LineDiff::blocks( $old, $new );
@@ -158,12 +162,13 @@ final class Comparison {
 				$parts[ $part ][] = self::line( ' ', $i + 1, $new[ $i ] );
 			}
 			$lost   = array_slice( $old, $a, $a_count );
-			$gained = explode( "\n", Preview::mask( $added[ $n ] ) ); // All at once, because a value can be on the line after its name.
+			$gained = self::masked( $added[ $n ] );
+			$public = self::masked( implode( "\n", $lost ) ); // To find the difference in a long line, both need the same masks.
 			for ( $i = 0; $i < $a_count && $shown < self::MAX_LINES; $i++, $shown++ ) {
-				$parts[ $part ][] = self::line( '-', 0, $lost[ $i ], $gained );
+				$parts[ $part ][] = self::line( '-', 0, strlen( $lost[ $i ] ) > self::WIDTH ? $public[ $i ] : $lost[ $i ], $gained );
 			}
 			for ( $i = 0; $i < $b_count && $shown < self::MAX_LINES; $i++, $shown++ ) {
-				$parts[ $part ][] = self::line( '+', $b + $i + 1, $gained[ $i ], $lost );
+				$parts[ $part ][] = self::line( '+', $b + $i + 1, $gained[ $i ], $public );
 			}
 			$end = $b + $b_count;
 			if ( $shown < self::MAX_LINES ) {
@@ -190,6 +195,17 @@ final class Comparison {
 	}
 
 	/**
+	 * Splits lines and masks the values in them that look like credentials.
+	 *
+	 * @param string $lines Lines.
+	 * @return string[]
+	 */
+	private static function masked( $lines ) {
+		$lines = Preview::mask( $lines ); // All at once, because a value can be on the line after its name.
+		return array_map( array( Preview::class, 'mask' ), explode( "\n", $lines ) ); // One by one, for a value without an end.
+	}
+
+	/**
 	 * One line for the screen.
 	 *
 	 * @param string   $kind   "+" for a line that only the current file has, "-" for one of the original, " " for both.
@@ -200,7 +216,6 @@ final class Comparison {
 	 */
 	private static function line( $kind, $number, $text, array $others = array() ) {
 		if ( '+' === $kind ) {
-			$text = Preview::mask( $text ); // Again, for a value without an end.
 			// Code is often pushed out of sight with spaces.
 			$text = (string) preg_replace_callback(
 				'/[ \t]{' . self::GAP . ',}+/',

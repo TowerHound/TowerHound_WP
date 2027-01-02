@@ -664,6 +664,23 @@ add_user_to_blog( 3, $admin, 'administrator' );
 lab_check( 'who administrates one of the sites does', isset( $seen()[1]['admin'] ) );
 wpmu_delete_user( $admin );
 
+echo "-- Comparison with the original\n";
+$file     = ABSPATH . 'wp-links-opml.php';
+$original = file_get_contents( $file );
+file_put_contents( LAB . '/original.txt', $original );
+file_put_contents( $file, $original . "\n\$smtp_password = 'hunter2';\nlab_added( '<b>' );\n" );
+TowerHound\Support\Options::set_cached( TowerHound\Scanner\CoreChecksums::CACHE_PREFIX . md5( get_bloginfo( 'version' ) . '|en_US' ), array( 'wp-links-opml.php' => md5( $original ) ), 600 );
+TowerHound\Scanner\Findings::record( 1, 'wp-links-opml.php', TowerHound\Scanner\Findings::CATEGORY_INTEGRITY, 'core.modified', 'high' );
+$finding = TowerHound\Scanner\Findings::find( 'wp-links-opml.php', 'core.modified' );
+$compare = $page . '&tab=findings&finding=' . $finding['id'] . '&do=compare';
+$answer  = lab_open( 'root', $compare );
+lab_check( 'the network administrator sees what was added', 200 === $answer[0] && false !== strpos( $answer[1], 'lab_added( &#039;&lt;b&gt;&#039; );</ins>' ) && false !== strpos( $answer[1], '3 lines added, 0 lines removed' ), $answer[0] );
+lab_check( 'but no password', false !== strpos( $answer[1], '$smtp_password = &#039;********&#039;;' ) && false === strpos( $answer[1], 'hunter2' ) );
+lab_same( 'who administrates a site does not see it', 403, lab_open( 'anna', $compare )[0] );
+file_put_contents( $file, $original );
+unlink( LAB . '/original.txt' );
+$wpdb->delete( TowerHound\Support\Schema::table( 'findings' ), array( 'id' => $finding['id'] ) );
+
 TwoFactor::enable( $anna->ID, $secret, 1 ); // For gone.php.
 
 lab_end();

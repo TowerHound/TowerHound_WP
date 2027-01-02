@@ -4,7 +4,7 @@ Tags: security, malware, firewall, two-factor authentication, file integrity
 Requires at least: 4.7
 Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 0.24.0
+Stable tag: 0.25.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ TowerHound watches your WordPress site for malicious code and unexpected file ch
 
 The firewall and login protection work as soon as you activate the plugin. Scans need a TowerHound key. It is free: enter your email address in the plugin, confirm the email, and the first scan starts.
 
-* **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, from WP-CLI, or once a day on its own.
+* **Malware scan.** Scans WordPress core, plugins, themes and uploads for web shells, backdoors, obfuscated code, injected scripts and malicious server configuration. Runs from the admin screen, WP-CLI, or daily on its own.
 * **Up-to-date signatures.** Connected sites get new signatures once a day, without a plugin update: with a paid plan right away, with the free key 30 days after their release.
 * **Changed file detection.** Every scan lists files that were added, modified or deleted since the scan before.
 * **Core file integrity.** Compares WordPress core files with the official checksums of WordPress.org and reports modified, missing and unknown files.
@@ -27,16 +27,16 @@ The firewall and login protection work as soon as you activate the plugin. Scans
 * **Known bad addresses.** Requests from addresses that attacked other websites are refused. TowerHound puts the list together from public sources and its own entries, and signs it; your site compares its visitors with it and sends no address anywhere. The list comes with the paid plans. Off by default.
 * **Country blocking.** Refuse logins, or all requests, from the countries you select. Search engines such as Google and Bing get through, and you cannot select the country you are in. Your site looks up the country itself and sends no address anywhere. The country data comes with the paid plans. Off by default.
 * **Request limit.** An address that sends too many requests in a minute has to wait. Off by default.
-* **WordPress networks (multisite).** Activated for the whole network, TowerHound protects all of its sites together, with one scan, one set of settings and one entry in the panel.
+* **WordPress networks (multisite).** Activated for the whole network, TowerHound protects all of its sites together, with one scan, one set of settings and one panel entry.
 * **Known vulnerabilities.** Warns when WordPress, a plugin or a theme has a known vulnerability, and names the version that fixes it. The comparison runs on your site, and the warnings of a connected site are shown in the panel too. The data comes from Wordfence Intelligence, and every warning links to its record there.
-* **Live traffic.** See requests as they reach WordPress. They are recorded only while you look at the screen.
+* **Live traffic.** See requests as they reach WordPress, recorded only while you look at the screen.
 * **Login protection.** Locks an IP address out for a while after too many failed logins (login form, XML-RPC, application passwords).
 * **Two-factor login.** After the password, WordPress asks for a code of an authenticator app, or for a backup code that works once. Every user can set it up, and you can require it by role. The QR code is made on your site, and nothing is sent to anybody.
 * **Activity log.** See logins and failed logins, changes to users, roles, plugins, themes, WordPress and important settings, and who is logged in right now. It is never sent to TowerHound.
 * **Security tweaks.** Block XML-RPC, lock the plugin and theme file editor, block application passwords, hide user names from visitors, give no hints when a login fails, and keep the server from running PHP files in the uploads folder. Each one says what it can break and is off by default.
 * **Recommendations.** Shows risky settings, such as an old PHP version or a missing HTTPS, and how to correct them. It changes none itself.
-* **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question. Values that look like passwords or keys are masked, and files that hold them are never shown.
-* **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, and TowerHound takes it back by itself if your site stops working.
+* **Explained findings.** Every finding says why it was reported, where the file may come from and what to do next, and shows the lines in question, for WordPress files all that was changed. Values that look like passwords or keys are masked, and files that hold them are never shown.
+* **Quarantine and repair.** Replace a changed WordPress, plugin or theme file with the verified original from WordPress.org, or move a malicious file to quarantine. Every change can be taken back, which TowerHound does by itself if your site stops working.
 * **After an attack.** Log everybody else out, reset passwords, delete application passwords and renew the security keys.
 * **Quick search.** Press `/` to find a file, a finding, an IP address or a setting.
 * **Panel.** Connected sites are listed in your TowerHound account. With a paid plan you also see all findings there and can start scans, quarantine or repair files and block addresses.
@@ -75,12 +75,12 @@ TowerHound is run by the makers of this plugin: [terms of service](https://tower
 
 **WordPress.org**
 
-Requests are sent only during a scan, when you check a file again or fix it, here or in the panel, and, with a paid plan, before findings are reported, to find out whether an original exists:
+Requests are sent only during a scan, when you check a file again, compare or fix it, here or in the panel, and, with a paid plan, before findings are reported, to find out whether an original exists:
 
 * **WordPress checksums** from `https://api.wordpress.org/core/checksums/1.0/`. The request contains the WordPress version and the site locale.
 * **Plugin checksums** from `https://downloads.wordpress.org/plugin-checksums/`. The request contains the directory name and the version of one plugin.
 * **Original themes** from `https://downloads.wordpress.org/theme/`. The request contains the directory name and the version of one theme. The theme is downloaded to a temporary file, compared and deleted; it is never installed or run.
-* **The original of one file**, only when you choose to replace it: from `https://core.svn.wordpress.org/` for WordPress itself (the request contains the WordPress version and the path of the file), from `https://downloads.wordpress.org/plugin/` and `https://downloads.wordpress.org/theme/` for plugins and themes (directory name and version). The file is used only if it matches the official checksum.
+* **The original of one file**, only when you compare or replace it: from `https://core.svn.wordpress.org/` for WordPress itself (the request contains the WordPress version and the path of the file), from `https://downloads.wordpress.org/plugin/` and `https://downloads.wordpress.org/theme/` for plugins and themes (directory name and version). The file is used only if it matches the official checksum.
 
 Plugins and themes are asked for one by one, and only when they have files that are new, changed or reported. This includes inactive ones, those in other copies of WordPress below your site, and paid or custom ones, because the plugin cannot know beforehand whether the directory has them. Plugins and themes whose header names another update source (`Update URI`) are left out. The requests do not contain the address of your site, file contents or personal data. As with every web request, WordPress.org sees the IP address of your server.
 
@@ -366,6 +366,10 @@ They are deleted with it, unless **Keep data after uninstalling** is on under **
 It moves to the ignored list. TowerHound remembers the SHA-256 hash of the file and opens the finding again as soon as the file changes.
 
 == Changelog ==
+
+= 0.25.0 =
+* New: **Compare with the original** on a changed WordPress file shows which lines were added and removed. The original comes from WordPress.org and is checked against the official checksum. Values that look like passwords or keys are masked, and files that hold them, such as `wp-config.php`, are not shown.
+* Scan results: the links and the search field no longer stick out of the page on tablets.
 
 = 0.24.0 =
 * New: **Recommendations** under **Security tweaks** shows settings that are risky and easy to correct: an old PHP version, no HTTPS, error messages that visitors can see, a debug log inside the site, registration that gives too many rights, a `wp-config.php` that everybody on the server can change, missing security updates, an administrator called `admin` and the open file editor. Every entry says how it is now, what can happen and what to do. TowerHound changes none of them and sends nothing of it.

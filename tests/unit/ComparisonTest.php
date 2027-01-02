@@ -185,6 +185,11 @@ final class ComparisonTest extends TestCase {
 		$this->assertSame( Comparison::LARGE, $this->compare( 'x', str_repeat( "line\n", 1300000 ) )['status'] );
 	}
 
+	public function test_a_file_with_countless_lines_is_not_compared() {
+		$this->assertSame( Comparison::LARGE, $this->compare( str_repeat( "\n", 5000000 ) )['status'] );
+		$this->assertSame( Comparison::LARGE, $this->compare( str_repeat( "\r", 5000000 ) )['status'] );
+	}
+
 	public function test_long_lists_end_and_say_so() {
 		$result = $this->compare( self::ORIGINAL . str_repeat( "x();\n", 2000 ) );
 		$this->assertSame( array( 2000, 2000 - Comparison::MAX_LINES ), array( $result['added'], $result['more'] ) );
@@ -202,6 +207,13 @@ final class ComparisonTest extends TestCase {
 		$this->assertStringStartsWith( '...' . substr( $start, -Comparison::BEFORE ) . 'EVILklm', $lines[2]['text'] );
 		$this->assertSame( strlen( $end ) + 4 + Comparison::BEFORE - Comparison::WIDTH, $lines[2]['rest'] );
 		$this->assertLessThan( 1000, strlen( $lines[0]['text'] ) );
+	}
+
+	public function test_a_masked_value_before_the_difference_in_a_long_line_does_not_hide_it() {
+		$start  = str_repeat( 'a(b);', 200 ) . "token='x';" . str_repeat( 'a(b);', 200 );
+		$result = $this->compare( "{$start}EVIL();c();", "{$start}c();" );
+		$this->assertStringContainsString( 'a(b);EVIL();c();', $result['parts'][0][1]['text'] );
+		$this->assertStringContainsString( 'a(b);c();', $result['parts'][0][0]['text'] );
 	}
 
 	public function test_code_behind_many_spaces_is_shown() {

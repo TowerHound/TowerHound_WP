@@ -10,6 +10,7 @@ Scans need a free key, which connects the site to TowerHound. The plugin contain
 - **Comparison with the originals**: plugin and theme files identical to their WordPress.org release are not reported.
 - **Quarantine and repair**, on request only: move the file of a finding to quarantine or replace it with the verified
   original from WordPress.org, and put it back. Changes that break the site are undone.
+- **Line by line**: the differences between a changed WordPress file and its original.
 - **Basic firewall**: SQL injection, XSS, path traversal and code injection patterns, attack tools, sensitive file
   probes; blocked requests are logged. Log only mode, and exceptions for one rule, path and field.
 - **Blocked addresses**: IP addresses and CIDR ranges, for a limited time or permanently.
@@ -55,7 +56,7 @@ resources/            the same set in readable form, not part of the zip
 src/Plugin.php        hook registration, activation, daily maintenance
 src/Scanner/          time-sliced scan job, file index, core and package checksums, signature engine, findings
 src/Rules/            signature packages: signature and version check, storage
-src/Repair/           quarantine, originals, restoring, check that the site still works
+src/Repair/           quarantine, originals, comparison with them, restoring, check that the site still works
 src/Recovery/         after an attack: sessions, passwords, application passwords, security keys in wp-config.php
 src/Firewall/         request rules, request inspection, exceptions, blocked addresses and countries, request limit, log, live traffic
 src/Early/            the firewall for PHP files that do not load WordPress: loader, setup, copy of the settings
@@ -198,6 +199,23 @@ The original is then next to its place as `.towerhound-<32 characters>.tmp` and 
 
 Restoring works the same way in the other direction. It does not need step 3 to succeed, because it may be the way to
 repair a site. It never overwrites a file that changed since. The owner of a restored file is the user PHP runs as.
+
+### How a file is compared
+
+**Compare with the original** is offered for files that `CoreIntegrity` found to be modified. `Repair\Comparison` downloads the
+original like a replacement does and uses it only if it has an official checksum. Nothing is stored or changed.
+
+- **Own code for the differences.** `Scanner\LineDiff` does not use the classes of WordPress (`wp-includes/Text`): their files are
+  among those that can be infected, and looking at one must not run it. Its time does not explode for texts that were made for it.
+- **Secrets.** What is in the original is public, so only added lines can hold a secret. `Preview` masks values that look like
+  credentials. Nothing is shown if the added lines hold the keys or the database login of a site, or if the name of the file says
+  that it is for credentials. A password without a telling name next to it cannot be recognized.
+- **Hiding places.** A single carriage return ends a line, because it ends a comment in PHP. Many spaces in a row are replaced by
+  their number, and a long line is shown from where it differs. A zero byte does not make a text binary; only the original decides.
+- **Limits.** 6 MB and 300,000 lines per file, 500 changed lines on the screen. The screen says what is missing. Symbolic links are
+  not followed.
+- **Translated WordPress.** The download has the English release. A few files, such as `version.php`, differ in the translated
+  packages; the screen says so.
 
 ### Security tweaks
 
