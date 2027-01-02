@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-02T05:49:48+00:00\n"
+"POT-Creation-Date: 2027-01-02T05:58:13+00:00\n"
 "Project-Id-Version: TowerHound 0.24.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/TowerHound_WP\n"
 "X-Domain: towerhound\n"
@@ -5766,7 +5766,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Screens/VulnerabilitiesScreen.php:131
-#: src/Tweaks/Recommendations.php:450
+#: src/Tweaks/Recommendations.php:472
 msgid "Go to the updates"
 msgstr ""
 
@@ -6293,229 +6293,229 @@ msgid "Then change http:// to https:// in both addresses under Settings, General
 msgstr ""
 
 #: src/Tweaks/Recommendations.php:225
-#: src/Tweaks/Recommendations.php:581
+#: src/Tweaks/Recommendations.php:603
 msgid "Open the general settings"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:290
+#: src/Tweaks/Recommendations.php:312
 msgid "Error messages"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:292
+#: src/Tweaks/Recommendations.php:314
 msgid "Visitors do not see error messages of PHP."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:300
+#: src/Tweaks/Recommendations.php:322
 msgid "The debug mode of WordPress is on (WP_DEBUG) and shows error messages of PHP on the pages of your site, to visitors as well."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:301
+#: src/Tweaks/Recommendations.php:323
 msgid "The PHP settings of your server (display_errors) show error messages on the pages of your site, to visitors as well."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:302
+#: src/Tweaks/Recommendations.php:324
 msgid "The messages name folders, plugins and sometimes parts of database queries. This helps attackers to find a way in."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:304
+#: src/Tweaks/Recommendations.php:326
 msgid "In wp-config.php, set WP_DEBUG to false. The debug mode is only needed while somebody looks for an error. To keep it on without showing the messages, set WP_DEBUG_DISPLAY to false."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:305
+#: src/Tweaks/Recommendations.php:327
 msgid "Switch off display_errors in the PHP settings in the control panel of your host. If you do not find it there, add the line ini_set( 'display_errors', '0' ); to wp-config.php, above the line that says to stop editing."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:325
+#: src/Tweaks/Recommendations.php:347
 msgid "Debug log"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:330
+#: src/Tweaks/Recommendations.php:352
 msgid "WordPress writes no debug log, and there is no old one in wp-content."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:330
+#: src/Tweaks/Recommendations.php:352
 msgid "WordPress writes its debug log into a folder outside your site."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:338
+#: src/Tweaks/Recommendations.php:360
 #, php-format
 msgid "The debug mode of WordPress is on and writes errors to a file inside your site: %s"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:340
+#: src/Tweaks/Recommendations.php:362
 #, php-format
 msgid "There is an old debug log inside your site: %s"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:341
+#: src/Tweaks/Recommendations.php:363
 msgid "Unless your server refuses it, everybody who knows the address of this file can read it. Such logs name folders, plugins and database queries, and sometimes hold email addresses or keys."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:343
+#: src/Tweaks/Recommendations.php:365
 msgid "If you are not looking for an error right now, set WP_DEBUG and WP_DEBUG_LOG to false in wp-config.php and delete the file. If you need the log, set WP_DEBUG_LOG to the path of a file outside the folder of your site (WordPress 5.1 or newer)."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:344
+#: src/Tweaks/Recommendations.php:366
 msgid "Delete the file over SFTP or with the file manager of your host. WordPress does not need it."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:345
+#: src/Tweaks/Recommendations.php:367
 msgid "See whether it opens"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:411
+#: src/Tweaks/Recommendations.php:433
 msgid "Rights of wp-config.php"
 msgstr ""
 
 #. translators: %s: rights of a file, for example 644.
-#: src/Tweaks/Recommendations.php:415
+#: src/Tweaks/Recommendations.php:437
 #, php-format
 msgid "Other accounts of the server cannot change the file (%s)."
 msgstr ""
 
 #. translators: %s: rights of a file, for example 666.
-#: src/Tweaks/Recommendations.php:421
+#: src/Tweaks/Recommendations.php:443
 #, php-format
 msgid "Every account of the server may change the file (%s)."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:422
+#: src/Tweaks/Recommendations.php:444
 msgid "This file has the password of your database, and PHP runs it with every page. If your server is shared, an attacker who got into another site on it can take over yours."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:423
+#: src/Tweaks/Recommendations.php:445
 msgid "Set the rights (permissions) of the file to 640, or to 644 if your site does not open with that. You can do this in an SFTP program or the file manager of your host."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:433
+#: src/Tweaks/Recommendations.php:455
 msgid "Security updates of WordPress"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:436
+#: src/Tweaks/Recommendations.php:458
 msgid "WordPress installs its security updates by itself."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:439
+#: src/Tweaks/Recommendations.php:461
 msgid "WordPress does not install them by itself, because the files of your site are under version control (such as Git)."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:440
+#: src/Tweaks/Recommendations.php:462
 msgid "Make sure that somebody installs new versions of WordPress within a few days. If nobody uses the version control any more, delete its folder (.git, .svn or .hg). It should not be open to visitors anyway."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:442
+#: src/Tweaks/Recommendations.php:464
 msgid "WordPress does not install them by itself, because a plugin, the theme or a setting of the site switched that off."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:443
+#: src/Tweaks/Recommendations.php:465
 msgid "Look for a plugin that manages updates and allow minor updates of WordPress there. If your host or a service installs them for you, there is nothing to do."
 msgstr ""
 
 #. translators: %s: name of a constant.
-#: src/Tweaks/Recommendations.php:446
+#: src/Tweaks/Recommendations.php:468
 #, php-format
 msgid "WordPress does not install them by itself, because a line with %s in wp-config.php switches that off."
 msgstr ""
 
 #. translators: %s: name of a constant.
-#: src/Tweaks/Recommendations.php:448
+#: src/Tweaks/Recommendations.php:470
 #, php-format
 msgid "Remove the line with %s from wp-config.php. If your host or a service installs the updates for you, leave it as it is."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:450
+#: src/Tweaks/Recommendations.php:472
 msgid "Attackers often start to use a security problem of WordPress within hours after the update is out. Without automatic updates your site stays open to them until somebody installs it."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:485
+#: src/Tweaks/Recommendations.php:507
 msgid "User name “admin”"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:488
+#: src/Tweaks/Recommendations.php:510
 msgid "No account has this user name."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:491
+#: src/Tweaks/Recommendations.php:513
 msgid "There is an account with this user name, but it is not an administrator."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:496
+#: src/Tweaks/Recommendations.php:518
 msgid "An administrator of this site has the user name “admin”."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:497
+#: src/Tweaks/Recommendations.php:519
 msgid "Programs that guess passwords try this name first. With it they only have to find the password."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:499
+#: src/Tweaks/Recommendations.php:521
 msgid "WordPress cannot change a user name. Add a new user with another name and another email address, give it the same rights and log in with it. Then delete “admin” and hand its posts over to the new user. If “admin” is a network administrator, take that right away first."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:500
+#: src/Tweaks/Recommendations.php:522
 msgid "WordPress cannot change a user name. Add a new administrator with another name and another email address, and log in with it. Then delete “admin”. WordPress asks what to do with its posts: hand them over to the new user."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:501
+#: src/Tweaks/Recommendations.php:523
 msgid "Open the users"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:534
+#: src/Tweaks/Recommendations.php:556
 msgid "Plugin and theme file editor"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:536
+#: src/Tweaks/Recommendations.php:558
 msgid "Nobody can change the code of plugins and themes in WordPress."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:541
+#: src/Tweaks/Recommendations.php:563
 msgid "Administrators can change the code of plugins and themes in WordPress."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:542
+#: src/Tweaks/Recommendations.php:564
 msgid "With a stolen administrator login this is the easiest way to put malicious code into your site."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:543
+#: src/Tweaks/Recommendations.php:565
 msgid "Switch on “Lock the file editor” among the tweaks. Updates and installations go on working."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:544
+#: src/Tweaks/Recommendations.php:566
 msgid "Go to the tweak"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:557
+#: src/Tweaks/Recommendations.php:579
 msgid "Registration"
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:559
+#: src/Tweaks/Recommendations.php:581
 msgid "Visitors cannot make an account with the registration form of WordPress."
 msgstr ""
 
 #. translators: %s: name of a user role.
-#: src/Tweaks/Recommendations.php:568
+#: src/Tweaks/Recommendations.php:590
 #, php-format
 msgid "Visitors can make an account and get the role %s, which cannot do much."
 msgstr ""
 
 #. translators: %s: name of a user role.
-#: src/Tweaks/Recommendations.php:574
+#: src/Tweaks/Recommendations.php:596
 #, php-format
 msgid "Everybody can make an account on your site and gets the role %s."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:576
+#: src/Tweaks/Recommendations.php:598
 msgid "Whoever registers can take over your site. Attackers look for sites with this setting, and some change it themselves to come back later."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:577
+#: src/Tweaks/Recommendations.php:599
 msgid "Whoever registers can upload files or change what others wrote. Many gaps in plugins are open only to users with such rights, and this gives them to everybody."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:579
+#: src/Tweaks/Recommendations.php:601
 msgid "Under Settings, General, set “New User Default Role” to Subscriber. If you need no registration, also switch off “Anyone can register”. Then look through the list of users for administrators you do not know."
 msgstr ""
 
-#: src/Tweaks/Recommendations.php:580
+#: src/Tweaks/Recommendations.php:602
 msgid "Under Settings, General, set “New User Default Role” to Subscriber. If you need no registration, also switch off “Anyone can register”."
 msgstr ""
 

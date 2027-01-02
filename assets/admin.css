@@ -1101,11 +1101,13 @@
 
 .towerhound-admin .th-app .th-recommendation dt {
 	font-weight: 600;
+	line-height: 1.5;
 	color: var(--th-slate);
 }
 
 .towerhound-admin .th-app .th-recommendation dd {
 	margin: 0;
+	line-height: 1.5;
 	overflow-wrap: anywhere;
 }
 
