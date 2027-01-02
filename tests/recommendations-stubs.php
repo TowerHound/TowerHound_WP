@@ -15,6 +15,8 @@ $GLOBALS['th_wp'] = array(
 	'disabled' => false,   // Automatic updates.
 	'vcs'      => false,
 	'minor'    => true,
+	'files'    => true,    // Whether WordPress can write its files.
+	'filter'   => null,    // What a plugin answers to auto_update_core.
 );
 
 function get_bloginfo( $what ) {
@@ -50,6 +52,18 @@ function get_user_meta( $id, $key = '', $single = false ) {
 function translate_user_role( $name ) {
 	return $name;
 }
+function get_locale() {
+	return 'en_US';
+}
+function add_filter( $hook, $callback, $priority = 10, $args = 1 ) {}
+function remove_filter( $hook, $callback, $priority = 10 ) {}
+function apply_filters( $hook, $value, $offer = null ) {
+	if ( 'auto_update_core' !== $hook ) {
+		return $value;
+	}
+	$GLOBALS['th_wp']['offer'] = $offer;
+	return null === $GLOBALS['th_wp']['filter'] ? $value : $GLOBALS['th_wp']['filter'];
+}
 
 /** A role. */
 class TowerHound_Test_Role {
@@ -68,6 +82,8 @@ function get_role( $name ) {
 		'contributor'   => array( 'edit_posts' ),
 		'subscriber'    => array( 'read' ),
 		'helper'        => array( 'read', 'install_plugins' ),
+		'publisher'     => array( 'read', 'publish_posts', 'unfiltered_html' ),
+		'cleaner'       => array( 'read', 'list_users', 'delete_plugins', 'switch_themes' ),
 	);
 	return isset( $roles[ $name ] ) ? new TowerHound_Test_Role( $roles[ $name ] ) : null;
 }
@@ -80,6 +96,13 @@ function wp_roles() {
 }
 
 /** Like the classes of WordPress with the same names. */
+class Automatic_Upgrader_Skin {
+	public static $asked = array();
+	public function request_filesystem_credentials( $error = false, $context = '', $relaxed = false ) {
+		self::$asked = array( $error, $context, $relaxed );
+		return $GLOBALS['th_wp']['files'];
+	}
+}
 class WP_Automatic_Updater {
 	public function is_disabled() {
 		return $GLOBALS['th_wp']['disabled'] || ( defined( 'AUTOMATIC_UPDATER_DISABLED' ) && AUTOMATIC_UPDATER_DISABLED ) || ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS );

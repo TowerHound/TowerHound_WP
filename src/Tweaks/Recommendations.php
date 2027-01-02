@@ -188,9 +188,13 @@ final class Recommendations {
 	private static function https( $fresh ) {
 		$title = __( 'Encrypted connection (HTTPS)', 'towerhound' );
 		$risk  = __( 'Passwords, login cookies and everything that visitors enter travel unencrypted. Others can read and change them on the way, for example in a public Wi-Fi.', 'towerhound' );
-		$cert  = is_ssl()
-			? __( 'The server has a certificate already, because you opened this page over HTTPS.', 'towerhound' )
-			: __( 'Switch on a certificate in the control panel of your host first. Most hosts have free ones. Open the site with https:// to see whether it works.', 'towerhound' );
+		if ( is_ssl() ) {
+			$cert = __( 'The server has a certificate already, because you opened this page over HTTPS.', 'towerhound' );
+		} elseif ( self::is_behind_https() ) { // With https:// in the addresses WordPress would send every request for the login page to itself, forever.
+			$cert = __( 'Do not change the addresses yet, or you may not be able to log in any more. You opened this page over HTTPS, but a service in front of your server (such as Cloudflare) passes it on in a way that WordPress does not recognize. In Cloudflare, set the encryption mode to Full (strict), which needs a certificate on your server. With another service, ask your host to tell PHP about HTTPS. Then open this page again, and go on only when it says here that the server has a certificate.', 'towerhound' );
+		} else {
+			$cert = __( 'Switch on a certificate in the control panel of your host first. Most hosts have free ones. Then open this page with https:// at the beginning, and go on only when it says here that the server has a certificate.', 'towerhound' );
+		}
 
 		if ( Network::is_on() ) {
 			$sites = self::insecure_sites( $fresh );
@@ -224,6 +228,17 @@ final class Recommendations {
 				: __( 'Then change http:// to https:// in both addresses under Settings, General. You have to log in again after that.', 'towerhound' ) ),
 			array( __( 'Open the general settings', 'towerhound' ), admin_url( 'options-general.php' ) )
 		);
+	}
+
+	/**
+	 * Whether a service in front of the server says that the visitor uses HTTPS. Anybody can send these headers, so they only choose a text.
+	 *
+	 * @return bool
+	 */
+	private static function is_behind_https() {
+		$proto   = isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) : '';
+		$visitor = isset( $_SERVER['HTTP_CF_VISITOR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_VISITOR'] ) ) : '';
+		return 1 === preg_match( '/^\s*https\b/i', $proto ) || 1 === preg_match( '/"scheme"\s*:\s*"https"/i', $visitor );
 	}
 
 	/**
@@ -386,14 +401,24 @@ final class Recommendations {
 	}
 
 	/**
-	 * Whether a file is in the folder of WordPress or in wp-content, which are both open to visitors.
+	 * Whether a file is in a folder that is open to visitors: that of WordPress, wp-content, or that of the web server, which is above
+	 * WordPress if it has a folder of its own.
 	 *
 	 * @param string $file Path. The file does not have to exist yet.
 	 * @return bool
 	 */
 	private static function is_public( $file ) {
-		$dir = self::real( dirname( $file ) );
-		return 0 === strpos( $dir, self::real( ABSPATH ) ) || 0 === strpos( $dir, self::real( WP_CONTENT_DIR ) );
+		$dir  = self::real( dirname( $file ) );
+		$open = array( ABSPATH, WP_CONTENT_DIR );
+		if ( ! empty( $_SERVER['DOCUMENT_ROOT'] ) ) {
+			$open[] = wp_unslash( $_SERVER['DOCUMENT_ROOT'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a path of the server, only compared.
+		}
+		foreach ( array_map( array( __CLASS__, 'real' ), $open ) as $folder ) {
+			if ( '/' !== $folder && 0 === strpos( $dir, $folder ) ) { // Some servers give "/", which would be everything.
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -460,6 +485,9 @@ final class Recommendations {
 		if ( 'vcs' === $cause ) {
 			$now = __( 'WordPress does not install them by itself, because the files of your site are under version control (such as Git).', 'towerhound' );
 			$fix = __( 'Make sure that somebody installs new versions of WordPress within a few days. If nobody uses the version control any more, delete its folder (.git, .svn or .hg). It should not be open to visitors anyway.', 'towerhound' );
+		} elseif ( 'files' === $cause ) {
+			$now = __( 'WordPress cannot install them by itself, because PHP may not change the files of your site, or works with another account than the one they belong to.', 'towerhound' );
+			$fix = __( 'Ask your host to run PHP with the account that the files belong to. Until then, make sure that somebody installs new versions of WordPress within a few days. If your host or a service installs them for you, there is nothing to do.', 'towerhound' );
 		} elseif ( '' === $cause ) {
 			$now = __( 'WordPress does not install them by itself, because a plugin, the theme or a setting of the site switched that off.', 'towerhound' );
 			$fix = __( 'Look for a plugin that manages updates and allow minor updates of WordPress there. If your host or a service installs them for you, there is nothing to do.', 'towerhound' );
@@ -475,9 +503,12 @@ final class Recommendations {
 	/**
 	 * What keeps WordPress from installing its security updates. WordPress itself is asked, so that all its settings and filters count.
 	 *
-	 * @return string|null Name of a constant, "vcs", empty for something else, null if nothing does.
+	 * Not with WP_Automatic_Updater::should_update(), which can send an email to the administrator.
+	 *
+	 * @return string|null Name of a constant, "vcs", "files", empty for something else, null if nothing does.
 	 */
 	private static function updates_off() {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 		$updater = new \WP_Automatic_Updater();
 		if ( $updater->is_disabled() ) {
@@ -491,11 +522,46 @@ final class Recommendations {
 		if ( $updater->is_vcs_checkout( ABSPATH ) ) {
 			return 'vcs';
 		}
+		if ( ! self::can_write() ) {
+			return 'files';
+		}
 		$parts = preg_split( '/[.-]/', get_bloginfo( 'version' ) );
-		if ( \Core_Upgrader::should_update_to_version( $parts[0] . '.' . $parts[1] . '.999' ) ) {
+		$next  = $parts[0] . '.' . $parts[1] . '.999';
+		$offer = (object) array( // Like the one that WordPress gets for a real update.
+			'response'        => 'autoupdate',
+			'download'        => '',
+			'locale'          => get_locale(),
+			'packages'        => (object) array(),
+			'current'         => $next,
+			'version'         => $next,
+			'php_version'     => PHP_VERSION,
+			'mysql_version'   => '',
+			'new_bundled'     => '',
+			'partial_version' => '',
+			'new_files'       => true,
+		);
+		if ( apply_filters( 'auto_update_core', \Core_Upgrader::should_update_to_version( $next ), $offer ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- a filter of WordPress.
 			return null;
 		}
 		return defined( 'WP_AUTO_UPDATE_CORE' ) && false === WP_AUTO_UPDATE_CORE ? 'WP_AUTO_UPDATE_CORE' : '';
+	}
+
+	/**
+	 * Whether WordPress can change its own files without asking for an FTP login. It finds that out with an empty file that it makes and
+	 * deletes again, as on its own page for updates.
+	 *
+	 * @return bool
+	 */
+	private static function can_write() {
+		$keep = function ( $value, $old ) {
+			return $old;
+		};
+		// WordPress stores the name of an FTP server from wp-config.php when it is asked. Nothing is to change here.
+		add_filter( 'pre_update_option_ftp_credentials', $keep, PHP_INT_MAX, 2 );
+		$skin = new \Automatic_Upgrader_Skin();
+		$can  = (bool) $skin->request_filesystem_credentials( false, ABSPATH );
+		remove_filter( 'pre_update_option_ftp_credentials', $keep, PHP_INT_MAX );
+		return $can;
 	}
 
 	/**
@@ -585,9 +651,17 @@ final class Recommendations {
 		$names = wp_roles()->get_names();
 		$label = isset( $names[ $name ] ) ? translate_user_role( $names[ $name ] ) : $name;
 		$full  = $role && Rights::are_full( array( $name => true ) );
-		if ( ! $full && ! ( $role && ( $role->has_cap( 'upload_files' ) || $role->has_cap( 'edit_others_posts' ) ) ) ) {
-			/* translators: %s: name of a user role. */
-			return self::fine( $title, sprintf( __( 'Visitors can make an account and get the role %s, which cannot do much.', 'towerhound' ), $label ) );
+		$own   = array( 'edit_posts', 'delete_posts' ); // Without other rights only for drafts of one's own.
+		$may   = $role ? array_filter( Rights::WRITE, array( $role, 'has_cap' ) ) : array();
+		if ( ! $full && ! array_diff( $may, $own ) ) {
+			return self::fine(
+				$title,
+				$may
+					/* translators: %s: name of a user role. */
+					? sprintf( __( 'Visitors can make an account and get the role %s. They can write drafts with it, but not publish them. If you do not need that, Subscriber is the safer role.', 'towerhound' ), $label )
+					/* translators: %s: name of a user role. */
+					: sprintf( __( 'Visitors can make an account and get the role %s, which cannot do much.', 'towerhound' ), $label )
+			);
 		}
 		return self::item(
 			$full ? 'high' : 'medium',
@@ -596,7 +670,7 @@ final class Recommendations {
 			sprintf( __( 'Everybody can make an account on your site and gets the role %s.', 'towerhound' ), $label ),
 			$full
 				? __( 'Whoever registers can take over your site. Attackers look for sites with this setting, and some change it themselves to come back later.', 'towerhound' )
-				: __( 'Whoever registers can upload files or change what others wrote. Many gaps in plugins are open only to users with such rights, and this gives them to everybody.', 'towerhound' ),
+				: __( 'Whoever registers gets rights that only people you know should have, such as to publish, to upload files or to manage a part of the site. Many gaps in plugins are open only to users with such rights.', 'towerhound' ),
 			$full
 				? __( 'Under Settings, General, set “New User Default Role” to Subscriber. If you need no registration, also switch off “Anyone can register”. Then look through the list of users for administrators you do not know.', 'towerhound' )
 				: __( 'Under Settings, General, set “New User Default Role” to Subscriber. If you need no registration, also switch off “Anyone can register”.', 'towerhound' ),

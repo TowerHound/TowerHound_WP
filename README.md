@@ -232,10 +232,16 @@ current state, the risk and what to do, with a link to the place where it is cha
 tweaks"; the dashboard counts what is open under "When you have time".
 
 - It only reads. It changes nothing, sends nothing, opens no address and stores no result, so an entry is gone as soon as the
-  setting is right. There is no button that corrects something, on purpose.
-- What WordPress decides is asked from WordPress: `WP_Automatic_Updater` and `Core_Upgrader` say whether security updates install
-  themselves, so that constants, options, filters and version control count as they do there.
-- Whether the debug log opens depends on the web server. The page says so and links to it instead of trying.
+  setting is right. There is no button that corrects something, on purpose. One question leaves a trace for a moment: to see
+  whether PHP may change its files, WordPress makes an empty file in its folder and deletes it again, as on its page for updates.
+- What WordPress decides is asked from WordPress: `WP_Automatic_Updater`, `Core_Upgrader` and the filter `auto_update_core` say
+  whether security updates install themselves, so that constants, options, filters, version control and the access to the files
+  count as they do there. `should_update()` is not used, because it can send an email to the administrator.
+- Behind a service that ends HTTPS in front of the server, `https://` in the addresses leads to an endless redirect as long as
+  `is_ssl()` is false. If `X-Forwarded-Proto` or `CF-Visitor` tell of HTTPS, the page says to correct that first. Anybody can send
+  these headers, so they only choose the text.
+- Whether the debug log opens depends on the web server. The page says so and links to it instead of trying. The folder of the
+  web server (`DOCUMENT_ROOT`) counts as part of the site, because WordPress can be in a folder below it.
 - `Recommendations::PHP_ENDS` has the last day of security fixes for each PHP version, from
   [php.net](https://www.php.net/supported-versions.php). Add a line when a new version is out. A version that is not in the list
   is never called old.

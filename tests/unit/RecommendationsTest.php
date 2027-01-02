@@ -22,8 +22,9 @@ final class RecommendationsTest extends TestCase {
 				mkdir( ABSPATH . $folder, 0755, true );
 			}
 		}
-		file_put_contents( ABSPATH . 'wp-admin/includes/class-wp-upgrader.php', '<?php' );
-		file_put_contents( ABSPATH . 'wp-config.php', '<?php' );
+		foreach ( array( 'wp-admin/includes/class-wp-upgrader.php', 'wp-admin/includes/file.php', 'wp-config.php' ) as $file ) {
+			file_put_contents( ABSPATH . $file, "<?php\n" ); // PHP 7.3 does not read the tag without the end of the line.
+		}
 		chmod( ABSPATH . 'wp-config.php', 0644 );
 		ini_set( 'display_errors', '0' );
 		$GLOBALS['wpdb'] = new class() extends \TowerHound_Counting_Database {
@@ -42,7 +43,7 @@ final class RecommendationsTest extends TestCase {
 	}
 
 	private function clean() {
-		foreach ( array( 'wp-config.php', 'wp-content/debug.log', 'wp-admin/includes/class-wp-upgrader.php' ) as $file ) {
+		foreach ( array( 'wp-config.php', 'wp-content/debug.log', 'wp-admin/includes/class-wp-upgrader.php', 'wp-admin/includes/file.php' ) as $file ) {
 			if ( is_file( ABSPATH . $file ) ) {
 				unlink( ABSPATH . $file );
 			}
@@ -154,6 +155,25 @@ final class RecommendationsTest extends TestCase {
 		$this->fine( 'https' );
 	}
 
+	public function test_https_that_ends_in_front_of_the_server() {
+		$this->option( 'home', 'http://site.test' );
+		$GLOBALS['th_wp']['ssl'] = false;
+		foreach ( array( 'HTTP_X_FORWARDED_PROTO' => array( 'https', 'HTTPS, http' ), 'HTTP_CF_VISITOR' => array( '{"scheme":"https"}', '{\"scheme\":\"https\"}' ) ) as $name => $values ) {
+			foreach ( $values as $value ) {
+				$_SERVER[ $name ] = $value;
+				$this->assertStringContainsString( 'Do not change the addresses yet', $this->open( 'https', 'medium' ), $value );
+			}
+			unset( $_SERVER[ $name ] );
+		}
+		foreach ( array( 'HTTP_X_FORWARDED_PROTO' => 'http, https', 'HTTP_CF_VISITOR' => '{"scheme":"http"}' ) as $name => $value ) {
+			$_SERVER[ $name ] = $value;
+			$this->assertStringContainsString( 'Switch on a certificate', $this->open( 'https', 'medium' ), $value );
+		}
+		$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';
+		$GLOBALS['th_wp']['ssl']           = true; // WordPress knows.
+		$this->assertStringContainsString( 'has a certificate already', $this->open( 'https', 'medium' ) );
+	}
+
 	public function test_messages_on_the_pages() {
 		foreach ( array( '1', 'On', 'stdout', 'yes' ) as $value ) {
 			$this->assertTrue( Recommendations::shows_errors( $value ), $value );
@@ -201,6 +221,17 @@ final class RecommendationsTest extends TestCase {
 		$this->assertStringContainsString( 'outside your site', $this->fine( 'debug_log' ) );
 	}
 
+	public function test_a_log_above_wordpress_that_visitors_can_open() {
+		define( 'WP_DEBUG', true );
+		define( 'WP_DEBUG_LOG', dirname( ABSPATH ) . '/debug.log' );
+		foreach ( array( '', '/', rtrim( ABSPATH, '/' ) ) as $folder ) {
+			$_SERVER['DOCUMENT_ROOT'] = $folder;
+			$this->fine( 'debug_log' );
+		}
+		$_SERVER['DOCUMENT_ROOT'] = dirname( ABSPATH ); // WordPress has a folder of its own below.
+		$this->assertStringContainsString( 'inside your site: ' . WP_DEBUG_LOG, $this->open( 'debug_log', 'medium' ) );
+	}
+
 	public function test_rights_of_the_configuration() {
 		foreach ( array( 0600, 0640, 0644, 0664 ) as $mode ) {
 			chmod( ABSPATH . 'wp-config.php', $mode );
@@ -234,6 +265,23 @@ final class RecommendationsTest extends TestCase {
 		$this->assertStringContainsString( 'line with AUTOMATIC_UPDATER_DISABLED', $this->open( 'updates', 'low' ) );
 	}
 
+	public function test_updates_that_a_filter_switches() {
+		$GLOBALS['th_wp']['filter'] = false;
+		$this->assertStringContainsString( 'a plugin, the theme or a setting', $this->open( 'updates', 'low' ) );
+		$GLOBALS['th_wp']['minor']  = false;
+		$GLOBALS['th_wp']['filter'] = true;
+		$this->fine( 'updates' );
+		$this->assertSame( '7.2.999', $GLOBALS['th_wp']['offer']->current );
+	}
+
+	public function test_updates_without_access_to_the_files() {
+		$GLOBALS['th_wp']['files'] = false;
+		$this->assertStringContainsString( 'PHP may not change the files', $this->open( 'updates', 'low' ) );
+		$this->assertSame( array( false, ABSPATH, false ), \Automatic_Upgrader_Skin::$asked );
+		$GLOBALS['th_wp']['filter'] = true; // Changes nothing about the files.
+		$this->assertStringContainsString( 'PHP may not change the files', $this->open( 'updates', 'low' ) );
+	}
+
 	public function test_an_administrator_called_admin() {
 		$this->assertStringContainsString( 'No account', $this->fine( 'admin' ) );
 		$GLOBALS['th_wp']['users'] = array( 'admin' => array( 'subscriber' => true ) );
@@ -248,13 +296,13 @@ final class RecommendationsTest extends TestCase {
 		$this->option( 'default_role', 'administrator' );
 		$this->fine( 'registration' ); // Nobody can register.
 		$this->option( 'users_can_register', '1' );
-		foreach ( array( 'administrator' => 'high', 'helper' => 'high', 'author' => 'medium' ) as $role => $level ) {
+		foreach ( array( 'administrator' => 'high', 'helper' => 'high', 'author' => 'medium', 'publisher' => 'medium', 'cleaner' => 'medium' ) as $role => $level ) {
 			$this->option( 'default_role', $role );
 			$this->open( 'registration', $level );
 		}
-		foreach ( array( 'contributor', 'subscriber', 'gone' ) as $role ) {
+		foreach ( array( 'contributor' => 'can write drafts', 'subscriber' => 'cannot do much', 'gone' => 'cannot do much' ) as $role => $text ) {
 			$this->option( 'default_role', $role );
-			$this->fine( 'registration' );
+			$this->assertStringContainsString( $text, $this->fine( 'registration' ) );
 		}
 	}
 }
